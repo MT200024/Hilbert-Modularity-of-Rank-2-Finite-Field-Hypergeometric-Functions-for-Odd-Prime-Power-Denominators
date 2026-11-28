@@ -14,6 +14,7 @@ variable (p a : ℕ) [Fact (Nat.Prime p)]
 variable (F : Type*) [Field F] [NumberField F]
 variable [IsCyclotomicExtension {p^(a+1)} ℚ F]
 
+include a in
 theorem cyclotomic_unique_prime :
     (Ideal.primesOver (Ideal.span ({(p : ℤ)} : Set ℤ)) (𝓞 F)).ncard = 1 :=
   IsCyclotomicExtension.Rat.ncard_primesOver_of_prime_pow p a F
@@ -21,6 +22,7 @@ theorem cyclotomic_unique_prime :
 variable (P : Ideal (𝓞 F)) [P.IsPrime]
 variable [P.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
 
+include p a in
 theorem cyclotomic_inertia_one : P.inertiaDeg ℤ = 1 :=
   IsCyclotomicExtension.Rat.inertiaDeg_eq_of_prime_pow p a F P
 
@@ -42,11 +44,11 @@ variable [P.LiesOver (Ideal.span ({(q : ℤ)} : Set ℤ))]
 
 theorem cyclotomic_unramified_away (hq : ¬ q ∣ n) :
     P.ramificationIdx ℤ = 1 :=
-  IsCyclotomicExtension.Rat.ramificationIdx_eq_of_not_dvd n q F P hq
+  IsCyclotomicExtension.Rat.ramificationIdx_eq_of_not_dvd (m := n) q F P hq
 
 theorem cyclotomic_residue_degree_away (hq : ¬ q ∣ n) :
     P.inertiaDeg ℤ = orderOf (q : ZMod n) :=
-  IsCyclotomicExtension.Rat.inertiaDeg_eq_of_not_dvd n q F P hq
+  IsCyclotomicExtension.Rat.inertiaDeg_eq_of_not_dvd (m := n) q F P hq
 
 end Away
 end

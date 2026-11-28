@@ -121,8 +121,8 @@ theorem branchMate_depth (i : I) (h : branchMate s i ≠ i) :
         rw [Module31.norm_sub_swap w p]
         exact Module35.pair_depth_strict w p a s z d F i
 
-/-- All different blocks have depth at most the separation bound. -/
 include hz ho hpv in
+/-- All different blocks have depth at most the separation bound. -/
 theorem branchCross_depth (i j : I) (hne : j ≠ i) (hm : j ≠ branchMate s i) :
     v (r j-r i) ≤ B := by
   cases i with
@@ -209,8 +209,8 @@ theorem branchPartner_on_root (hinj : Function.Injective r) (i : I) :
 variable [Fact (Nat.Prime p)] (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p)
 variable (hpv : WithZero.log (w (p : K)) ≠ 0)
 
-/-- The explicit partner function gives the actual separated partition. -/
 include hz ho hpv in
+/-- The explicit partner function gives the actual separated partition. -/
 theorem full_branch_pairing :
     Module34.Pairing w R mate (thresholdRadius w p B) ∧
       ((R).filter (fun x => mate x = x)).card ≤ 2 := by
@@ -255,10 +255,10 @@ theorem full_branch_pairing :
       by_cases he : (2 : K) = F.roots none <;> simp [he]
     exact (Finset.card_le_card hsub).trans hcard
 
+include hz ho hpv in
 /-- This proves the odd-child assertion for the actual finite branch root set.
 Identifying clusters under base change to the algebraic closure and applying
 the geometric DDMM criterion remain separate obligations. -/
-include hz ho hpv in
 theorem full_branch_odd_children {P : Finset K} (hP : Module34.IsCluster w R P)
     (children : Finset (Finset K)) (hc : ∀ C ∈ children, Module34.IsChild w R P C) :
     (children.filter (fun C => C.card % 2 = 1)).card ≤ 2 := by
