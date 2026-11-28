@@ -73,6 +73,7 @@ variable (R : Finset K) (mate : K → K) (δ : ℤᵐ⁰)
 with the separated pairing and the odd-child bound for arbitrary discs
 in that closure. The hypotheses describe a finite pairing in the original
 field, not a geometric assertion about the closure. -/
+include hs in
 theorem algebraic_closure_cluster_bound
     (h : Module34.Pairing w R mate δ)
     (hfixed : (R.filter (fun x => mate x = x)).card ≤ 2) :

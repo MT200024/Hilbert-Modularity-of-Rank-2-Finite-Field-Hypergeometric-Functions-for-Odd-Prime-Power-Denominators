@@ -77,11 +77,13 @@ variable [Fact (Nat.Prime p)]
 variable (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p)
 variable (hpv : WithZero.log (w (p : K)) ≠ 0)
 
+include hz ho hpv in
 theorem fixed_cross_depth (l : Module31.RootLabel (p^a/2))
     (h : ¬(s = true ∧ l = none)) : v (F.roots l-2) ≤ B := by
   have hf := Module35.fixed_root_data w p a s z d F hz ho hpv
   cases s with
   | false =>
+    change Module23.normalizedOrder (w (p : K)) (w (F.roots l-2)) ≤ B
     rw [Module24.normalized_unit w p (hf.2.1 rfl l)]
     exact (Module31.bound_positive (p := p)).le
   | true =>
@@ -95,7 +97,7 @@ theorem fixed_cross_depth (l : Module31.RootLabel (p^a/2))
 theorem branchMate_depth (i : I) (h : branchMate s i ≠ i) :
     B < v (r (branchMate s i)-r i) := by
   have hsimple : B < v (F.roots none-Module31.endpoint K s) := by
-    simpa only [Module31.rootBlock,Module31.blockCentre] using F.deep none
+    exact F.deep none
   cases i with
   | none =>
     cases s with
@@ -120,6 +122,7 @@ theorem branchMate_depth (i : I) (h : branchMate s i ≠ i) :
         exact Module35.pair_depth_strict w p a s z d F i
 
 /-- All different blocks have depth at most the separation bound. -/
+include hz ho hpv in
 theorem branchCross_depth (i j : I) (hne : j ≠ i) (hm : j ≠ branchMate s i) :
     v (r j-r i) ≤ B := by
   cases i with
@@ -207,9 +210,10 @@ variable [Fact (Nat.Prime p)] (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p)
 variable (hpv : WithZero.log (w (p : K)) ≠ 0)
 
 /-- The explicit partner function gives the actual separated partition. -/
+include hz ho hpv in
 theorem full_branch_pairing :
     Module34.Pairing w R mate (thresholdRadius w p B) ∧
-      (R.filter (fun x => mate x = x)).card ≤ 2 := by
+      ((R).filter (fun x => mate x = x)).card ≤ 2 := by
   classical
   have h2 := (Module35.fixed_root_data w p a s z d F hz ho hpv).1
   have hinj := branchRoot_injective w p a s z d F h2
@@ -237,7 +241,7 @@ theorem full_branch_pairing :
       have hd := (lt_threshold_iff w p B hp0 hpv (sub_ne_zero.mpr hyx)).1 ht
       exact (not_lt_of_ge (branchCross_depth w p a s z d F hz ho hpv i j
         (fun he => hyx (congrArg r he)) (fun he => hym (congrArg r he)))) hd
-  · have hsub : R.filter (fun x => mate x = x) ⊆ ({2,F.roots none} : Finset K) := by
+  · have hsub : (R).filter (fun x => mate x = x) ⊆ ({2,F.roots none} : Finset K) := by
       intro x hx
       obtain ⟨hR,hfix⟩ := Finset.mem_filter.mp hx
       obtain ⟨i,rfl⟩ := branchRoot_surjective_on w p a s z d F x hR
@@ -254,6 +258,7 @@ theorem full_branch_pairing :
 /-- This proves the odd-child assertion for the actual finite branch root set.
 Identifying clusters under base change to the algebraic closure and applying
 the geometric DDMM criterion remain separate obligations. -/
+include hz ho hpv in
 theorem full_branch_odd_children {P : Finset K} (hP : Module34.IsCluster w R P)
     (children : Finset (Finset K)) (hc : ∀ C ∈ children, Module34.IsChild w R P C) :
     (children.filter (fun C => C.card % 2 = 1)).card ≤ 2 := by

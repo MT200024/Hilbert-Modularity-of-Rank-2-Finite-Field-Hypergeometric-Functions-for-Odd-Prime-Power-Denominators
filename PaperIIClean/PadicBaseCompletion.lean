@@ -23,7 +23,7 @@ theorem rational_prime_index : Rat.HeightOneSpectrum.primesEquiv v = p := by
     simpa only [map_natCast] using h
   have hm : (p.1 : ℤ) ∈ v.asIdeal.map (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)) := by
     simpa only [map_natCast] using
-      (Ideal.mem_map_of_mem (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)).toRingHom hmem)
+      (Ideal.mem_map_of_mem (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)) hmem)
   have hd := (Rat.HeightOneSpectrum.natGenerator_dvd_iff v).2 hm
   apply Subtype.ext
   change Rat.HeightOneSpectrum.natGenerator v = p.1

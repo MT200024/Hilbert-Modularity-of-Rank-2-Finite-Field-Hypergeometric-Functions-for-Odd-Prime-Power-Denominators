@@ -33,6 +33,7 @@ variable (e : Γ → Δ) (he : StrictMono e)
 variable (hval : ∀ x : K, u (f x) = e (w x)) (δ : Γ)
 
 /-- Separation and involutivity survive a compatible extension of valuations. -/
+include he hval in
 theorem image_pairing (h : Module34.Pairing w R mate δ) :
     Module34.Pairing u (R.image f) (imagePartner f R mate) (e δ) := by
   classical
@@ -73,6 +74,7 @@ theorem image_fixed_card :
 
 /-- The cluster assertion holds for all actual closed discs in the extension,
 not merely for discs whose centres lie in the original field. -/
+include he hval in
 theorem image_odd_children (h : Module34.Pairing w R mate δ)
     (hfixed : (R.filter (fun x => mate x = x)).card ≤ 2)
     {P : Finset E} (hP : Module34.IsCluster u (R.image f) P)
