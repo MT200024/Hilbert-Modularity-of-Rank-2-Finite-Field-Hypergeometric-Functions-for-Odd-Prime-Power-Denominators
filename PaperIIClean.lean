@@ -1,12 +1,51 @@
-/-
-Paper II clean research repository. This import tree contains **foundational
-calculations only** and deliberately does not claim to formalize the manuscript
-modularity theorem or all 56 statements.
--/
-import PaperIIClean.Parameters
 import PaperIIClean.CuspDepth
-import PaperIIClean.GPRVParameters
+import PaperIIClean.CuspHenselLifting
+import PaperIIClean.CuspRescaling
+import PaperIIClean.CuspValuedCompletion
+import PaperIIClean.CyclotomicAdicValuation
+import PaperIIClean.CyclotomicCentreBounds
+import PaperIIClean.CyclotomicDescent
+import PaperIIClean.CyclotomicFixedField
+import PaperIIClean.CyclotomicQuadraticCharacter
+import PaperIIClean.CyclotomicRamification
+import PaperIIClean.CyclotomicRootValuations
+import PaperIIClean.DicksonCoefficientValuations
+import PaperIIClean.DicksonCuspFactorization
+import PaperIIClean.DicksonDeckAlgebra
+import PaperIIClean.DicksonQuadraticCoefficient
+import PaperIIClean.DicksonRootFamilies
+import PaperIIClean.EulerQuotientGeometry
+import PaperIIClean.EulerReciprocity
+import PaperIIClean.EulerResidualTrace
 import PaperIIClean.Examples
 import PaperIIClean.FrobeniusPower
+import PaperIIClean.GPRVApplicability
+import PaperIIClean.GPRVDatumArithmetic
+import PaperIIClean.GPRVEisensteinAtZero
+import PaperIIClean.GPRVEulerGCD
+import PaperIIClean.GPRVEulerGeometry
+import PaperIIClean.GPRVGenericity
+import PaperIIClean.GPRVGeometricIrreducibility
+import PaperIIClean.GPRVKummerReduction
+import PaperIIClean.GPRVNonPower
+import PaperIIClean.GPRVParameters
+import PaperIIClean.IndexedCyclotomicCentres
+import PaperIIClean.IntegralCuspRescaling
+import PaperIIClean.LabelledGraphTransfer
+import PaperIIClean.LocalOrdinaryAlgebra
+import PaperIIClean.OrdinaryPrincipalUnits
+import PaperIIClean.Parameters
+import PaperIIClean.PrincipalUnitTopology
+import PaperIIClean.RaynaudDescent
+import PaperIIClean.RaynaudTorsionAlgebra
+import PaperIIClean.ResidualDescentAndPairing
+import PaperIIClean.ResidualFrobeniusDensity
+import PaperIIClean.ResidualInvolution
 import PaperIIClean.ResidualQuadratic
-import PaperIIClean.EulerReciprocity
+import PaperIIClean.ResidualSemisimpleDescent
+import PaperIIClean.TeichmullerCharacter
+import PaperIIClean.TwinClusterParity
+
+/-! Complete source import inventory for Hilbert Modularity of Rank-2 Finite-Field
+Hypergeometric Functions for Odd Prime-Power Denominators.
+Compilation and axiom auditing do not certify manuscript correspondence. -/

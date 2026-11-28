@@ -1,9 +1,8 @@
-
 name: Lean Formal Verification
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "strict-axiom-verification"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
@@ -13,19 +12,25 @@ permissions:
 
 jobs:
   verification:
-    name: Lean Compilation
+    name: Lean Compilation and Strict Axiom Audit
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Configure Lean and build project
+      - name: Validate complete source inventory
+        run: python3 scripts/verification_report.py --check-imports
+      - name: Configure Lean and build all formalization modules
         uses: leanprover/lean-action@v1
         with:
           auto-config: false
           build: true
           use-mathlib-cache: true
-
-      - name: Verify valued completion
-        run: lake build PaperIIClean.CuspValuedCompletion
+      - name: Run strict axiom audit and regression tests
+        run: python3 scripts/verification_report.py
+      - name: Upload verification reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-verification-report
+          path: reports/
+          if-no-files-found: warn
