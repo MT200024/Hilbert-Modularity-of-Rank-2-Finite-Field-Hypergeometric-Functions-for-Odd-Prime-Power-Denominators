@@ -63,7 +63,7 @@ theorem completionMap_injective : Function.Injective (completionMap v w) :=
   (completionMap v w).injective
 
 /-- Use only locally to avoid conflicting choices when K=L. -/
-def completionAlgebra : Algebra Kv Lw := (completionMap v w).toAlgebra
+@[instance_reducible] def completionAlgebra : Algebra Kv Lw := (completionMap v w).toAlgebra
 
 local instance : Algebra Kv Lw := completionAlgebra v w
 
@@ -111,8 +111,8 @@ theorem normalized_order_global (p : ℕ) (x : K)
   have he : v.asIdeal.ramificationIdx' w.asIdeal ≠ 0 :=
     Ideal.IsDedekindDomain.ramificationIdx'_ne_zero_of_liesOver w.asIdeal v.ne_bot
   have he' : (v.asIdeal.ramificationIdx' w.asIdeal : ℚ) ≠ 0 := by exact_mod_cast he
-  have hp' : (WithZero.log ((Valued.v : Valuation Kv ℤᵐ⁰)
-      (algebraMap K Kv (p : K))) : ℚ) ≠ 0 := by exact_mod_cast hp
+  have hp' : ((WithZero.log ((Valued.v : Valuation Kv ℤᵐ⁰)
+      (algebraMap K Kv (p : K))) : ℤ) : ℚ) ≠ 0 := by exact_mod_cast hp
   unfold Module23.normalizedOrder
   simp only [WithZero.log_pow, nsmul_eq_mul, Int.cast_mul, Int.cast_natCast]
   field_simp [he', hp']
@@ -129,7 +129,7 @@ local notation "w" => Module32.primeAbove L p
 def scaleBasePrime : HeightOneSpectrum (𝓞 K) := restrictedPrime (K := K) w
 
 instance scaleBasePrime_liesOver :
-    w.asIdeal.LiesOver (scaleBasePrime N s z d p).asIdeal :=
+    (w).asIdeal.LiesOver (scaleBasePrime N s z d p).asIdeal :=
   restrictedPrime_liesOver w
 
 theorem scaleBasePrime_above :
@@ -146,12 +146,12 @@ def scaleLocalEmbedding :
 theorem scaleLocalEmbedding_commutes (x : K) :
     scaleLocalEmbedding N s z d p (algebraMap K (ScaleBaseCompletion N s z d p) x) =
       Module32.scaleEmbedding N s z d p x :=
-  completionMap_algebraMap _ _ x
+  completionMap_algebraMap (scaleBasePrime N s z d p) w x
 
 theorem scaleLocalEmbedding_injective : Function.Injective (scaleLocalEmbedding N s z d p) :=
   (scaleLocalEmbedding N s z d p).injective
 
-def scaleLocalAlgebra :
+@[instance_reducible] def scaleLocalAlgebra :
     Algebra (ScaleBaseCompletion N s z d p) (Module32.ScaleCompletion N s z d p) :=
   completionAlgebra (scaleBasePrime N s z d p) w
 

@@ -42,3 +42,6 @@ historical record. No statement is promoted to fully verified solely by
 a kernel-axiom pass. All mathematical source files added here are candidates
 until GitHub Actions succeeds. External geometric/automorphic results
 are not declared as Lean axioms. This batch does not certify the main theorem.
+
+## Run #6 and follow-up
+Run #6 failed with nine diagnostic messages concentrated in three source issues: the rational cast of a discrete logarithm, the scale-place notation and dependent instances, and parsing of the positive-cusp conjunction. ClosedDiscParity compiled. The follow-up corrects these source issues and adds full branch degree, splitting, root multiplicity, exhaustion in arbitrary extension fields, and the signed polynomial identity. These additions remain candidates until the new strict build succeeds.
