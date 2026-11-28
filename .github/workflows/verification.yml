@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+      - name: Test continuous proof controller
+        run: python3 -m unittest discover -s scripts -p test_continuous_proof_controller.py
       - name: Validate complete source inventory
         run: python3 scripts/verification_report.py --check-imports
       - name: Configure Lean and build all formalization modules
