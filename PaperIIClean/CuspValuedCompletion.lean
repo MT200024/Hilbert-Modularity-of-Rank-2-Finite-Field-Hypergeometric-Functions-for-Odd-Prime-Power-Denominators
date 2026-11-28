@@ -4,7 +4,7 @@ import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.Tactic
 
-/-! Paper II: realize simultaneous quadratic scales in a completed number field.
+/-! Realization of simultaneous quadratic scales in a completed number field.
 The valuation is an actual height-one-prime valuation. The comparison of
 its field completion with a finite extension of the designated local
 cyclotomic field is a separate manuscript alignment obligation. -/
@@ -201,7 +201,7 @@ theorem integer_mem_iff (n : ℤ) : (n : RingOfIntegers L) ∈ v.asIdeal ↔ (p 
   calc
     (n : RingOfIntegers L) ∈ v.asIdeal ↔
         n ∈ v.asIdeal.comap (algebraMap ℤ (RingOfIntegers L)) := by
-      rw [Ideal.mem_comap, map_intCast]
+      simp only [Ideal.mem_comap, eq_intCast]
     _ ↔ n ∈ Ideal.span ({(p : ℤ)} : Set ℤ) := by rw [hP]
     _ ↔ (p : ℤ) ∣ n := Ideal.mem_span_singleton
 
@@ -381,7 +381,13 @@ theorem completed_cusp_family (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : 
     have hmap (g : K →+* E) (t : Bool) :
         g (cuspPerturbation (K := K) t x) =
           (if t then -(4*(x : E)) else 4*(x : E)) := by
-      cases t <;> simp [cuspPerturbation]
+      have hfour : g (4 : K) = (4 : E) := map_natCast g 4
+      have hxg : g (x : K) = (x : E) := map_ratCast g x
+      have hmul : g (4 * (x : K)) = 4 * (x : E) :=
+        (g.map_mul _ _).trans (congrArg₂ (· * ·) hfour hxg)
+      cases t
+      · exact hmul
+      · exact (g.map_neg _).trans (congrArg Neg.neg hmul)
     exact hmap f s
   have hd0 : f d ≠ 0 := by
     rw [hd]
@@ -428,7 +434,13 @@ theorem completed_ternary_twins (hz : IsPrimitiveRoot z (3^a)) (hx : x ≠ 0)
     have hmap (g : K →+* E) (t : Bool) :
         g (cuspPerturbation (K := K) t x) =
           (if t then -(4*(x : E)) else 4*(x : E)) := by
-      cases t <;> simp [cuspPerturbation]
+      have hfour : g (4 : K) = (4 : E) := map_natCast g 4
+      have hxg : g (x : K) = (x : E) := map_ratCast g x
+      have hmul : g (4 * (x : K)) = 4 * (x : E) :=
+        (g.map_mul _ _).trans (congrArg₂ (· * ·) hfour hxg)
+      cases t
+      · exact hmul
+      · exact (g.map_neg _).trans (congrArg Neg.neg hmul)
     exact hmap f s
   have hpv := scale_completion_prime_log (3^a) s z d 3
   have hk' : 2*(a : ℚ)+2 ≤ Module25.vnorm w 3 (x : E) := by
