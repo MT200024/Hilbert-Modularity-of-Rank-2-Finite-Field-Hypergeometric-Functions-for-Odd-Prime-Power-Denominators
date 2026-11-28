@@ -1,0 +1,191 @@
+import PaperIIClean.TeichmullerCharacter
+import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
+import Mathlib.Topology.Algebra.Group.Units
+import Mathlib.Topology.Algebra.Group.Quotient
+import Mathlib.Tactic
+
+/-!
+# Principal units and the adic topology
+
+The topology on units and their subgroups is the actual Mathlib topology.
+We prove the finite-quotient criterion needed in `lem:pro-p-removal`,
+including continuity of the canonical character removal when residue
+reduction is continuous into the discrete residue units. The arithmetic
+instantiation at the particular coefficient field remains a separate task.
+-/
+
+namespace PaperIIClean.Module22
+
+open Filter Topology
+
+section AdicPowers
+
+variable {R : Type*} [CommRing R] [TopologicalSpace R]
+
+/-- Principal-unit p-power iterates converge to one in the adic ring. -/
+theorem ring_principal_power_tendsto (I : Ideal R) (hI : IsAdic I)
+    (p : ℕ) (hp : (p : R) ∈ I) (u : R) (hu : u-1 ∈ I) :
+    Tendsto (fun n : ℕ => u^(p^n)) atTop (𝓝 (1 : R)) := by
+  rw [(hI.hasBasis_nhds (1 : R)).tendsto_right_iff]
+  intro m _
+  filter_upwards [eventually_ge_atTop m] with n hn
+  refine ⟨u^(p^n)-1, ?_, ?_⟩
+  · exact Ideal.pow_le_pow_right (by omega : m ≤ n+1)
+      (Module20.principal_power_iterate I p hp u hu n)
+  · ring
+
+/-- Convergence in the units topology requires both the value and inverse
+value to converge. Both follow from the principal-unit filtration. -/
+theorem units_principal_power_tendsto (I : Ideal R) (hI : IsAdic I)
+    (p : ℕ) (hp : (p : R) ∈ I) (u : Rˣ)
+    (hu : u ∈ Module20.principalUnits I) :
+    Tendsto (fun n : ℕ => u^(p^n)) atTop (𝓝 (1 : Rˣ)) := by
+  have ha := (Module20.mem_principalUnits I u).mp hu
+  have hb := (Module20.mem_principalUnits I u⁻¹).mp
+    ((Module20.principalUnits I).inv_mem hu)
+  have hv : Tendsto (fun n : ℕ => ((u^(p^n) : Rˣ) : R)) atTop (𝓝 (1 : R)) := by
+    simpa only [Units.val_pow_eq_pow_val] using ring_principal_power_tendsto I hI p hp (u : R) ha
+  have hi : Tendsto (fun n : ℕ => (((u⁻¹) ^ (p^n) : Rˣ) : R)) atTop (𝓝 (1 : R)) := by
+    simpa only [Units.val_pow_eq_pow_val] using
+      ring_principal_power_tendsto I hI p hp ((u⁻¹ : Rˣ) : R) hb
+  have ho : Tendsto (fun n : ℕ => MulOpposite.op (((u⁻¹) ^ (p^n) : Rˣ) : R)) atTop
+      (𝓝 (MulOpposite.op (1 : R))) :=
+    MulOpposite.continuous_op.continuousAt.tendsto.comp hi
+  change Tendsto (fun n : ℕ => u^(p^n)) atTop
+    (@nhds Rˣ (TopologicalSpace.induced (Units.embedProduct R) inferInstance) 1)
+  rw [nhds_induced, tendsto_comap_iff]
+  change Tendsto (fun n : ℕ => (((u^(p^n) : Rˣ) : R),
+    MulOpposite.op (((u^(p^n))⁻¹ : Rˣ) : R))) atTop
+    (𝓝 ((1 : R), MulOpposite.op (1 : R)))
+  simpa only [inv_pow] using hv.prodMk_nhds ho
+
+/-- Every subgroup of principal units has the same convergence property,
+with the induced topology on the subgroup itself. -/
+theorem subgroup_principal_power_tendsto (I : Ideal R) (hI : IsAdic I)
+    (p : ℕ) (hp : (p : R) ∈ I) (H : Subgroup Rˣ)
+    (hH : H ≤ Module20.principalUnits I) (u : H) :
+    Tendsto (fun n : ℕ => u^(p^n)) atTop (𝓝 (1 : H)) := by
+  rw [tendsto_subtype_rng]
+  change Tendsto (fun n : ℕ => (u : Rˣ)^(p^n)) atTop (𝓝 (1 : Rˣ))
+  exact units_principal_power_tendsto I hI p hp u (hH u.property)
+
+/-- Every continuous discrete quotient of any principal-unit subgroup
+is a p-group. No bound on the exponent of the whole unit group is asserted. -/
+theorem discrete_image_pgroup {Q : Type*} [Group Q] [TopologicalSpace Q]
+    [DiscreteTopology Q] (I : Ideal R) (hI : IsAdic I)
+    (p : ℕ) (hp : (p : R) ∈ I) (H : Subgroup Rˣ)
+    (hH : H ≤ Module20.principalUnits I) (f : H →* Q)
+    (hf : Continuous f) (hs : Function.Surjective f) : IsPGroup p Q := by
+  intro q
+  obtain ⟨u, rfl⟩ := hs q
+  have ht : Tendsto (fun n : ℕ => (f u)^(p^n)) atTop (𝓝 (1 : Q)) := by
+    simpa only [Function.comp_def, map_pow, map_one] using
+      hf.continuousAt.tendsto.comp (subgroup_principal_power_tendsto I hI p hp H hH u)
+  have hopen : IsOpen ({1} : Set Q) := isOpen_discrete _
+  have he := ht.eventually (hopen.mem_nhds (Set.mem_singleton (1 : Q)))
+  obtain ⟨n, hn⟩ := he.exists
+  exact ⟨n, hn⟩
+
+/-- Open normal quotients carry the discrete quotient topology. -/
+theorem open_normal_quotient_pgroup [IsTopologicalRing R]
+    (I : Ideal R) (hI : IsAdic I) (p : ℕ) (hp : (p : R) ∈ I)
+    (H : Subgroup Rˣ) (hH : H ≤ Module20.principalUnits I)
+    (N : Subgroup H) [N.Normal] (hN : IsOpen (N : Set H)) :
+    IsPGroup p (H ⧸ N) := by
+  let : DiscreteTopology (H ⧸ N) := QuotientGroup.discreteTopology hN
+  exact discrete_image_pgroup I hI p hp H hH (QuotientGroup.mk' N)
+    QuotientGroup.continuous_mk (QuotientGroup.mk'_surjective N)
+
+/-- If the subgroup is compact, all its open normal quotients are finite
+of p-power order. -/
+theorem compact_open_quotient_card [IsTopologicalRing R]
+    (I : Ideal R) (hI : IsAdic I) (p : ℕ) [Fact (Nat.Prime p)] (hp : (p : R) ∈ I)
+    (H : Subgroup Rˣ) [CompactSpace H] (hH : H ≤ Module20.principalUnits I)
+    (N : Subgroup H) [N.Normal] (hN : IsOpen (N : Set H)) :
+    ∃ j : ℕ, Nat.card (H ⧸ N) = p^j := by
+  let : Finite (H ⧸ N) := Module20.compact_open_quotient_finite N hN
+  exact IsPGroup.iff_card.mp (open_normal_quotient_pgroup I hI p hp H hH N hN)
+
+end AdicPowers
+
+section Image
+
+variable {R : Type*} [CommRing R] [TopologicalSpace R]
+variable {D : Type*} [Group D] [TopologicalSpace D] [CompactSpace D]
+
+/-- The actual image of a continuous character of a compact group is compact. -/
+theorem character_range_compact (phi : D →* Rˣ) (hc : Continuous phi) :
+    IsCompact (phi.range : Set Rˣ) := by
+  change IsCompact (Set.range phi)
+  exact isCompact_range hc
+
+/-- In a Hausdorff ring, this image is closed in the units topology. -/
+theorem character_range_closed [T2Space R] (phi : D →* Rˣ) (hc : Continuous phi) :
+    IsClosed (phi.range : Set Rˣ) :=
+  (character_range_compact phi hc).isClosed
+
+/-- The actual image subgroup has finite p-power open normal quotients.
+This is the finite-quotient criterion for pro-p groups once the image is
+known to be profinite. -/
+theorem character_range_quotient_card [IsTopologicalRing R]
+    (I : Ideal R) (hI : IsAdic I) (p : ℕ) [Fact (Nat.Prime p)] (hp : (p : R) ∈ I)
+    (phi : D →* Rˣ) (hc : Continuous phi)
+    (hphi : ∀ g, phi g ∈ Module20.principalUnits I)
+    (N : Subgroup phi.range) [N.Normal] (hN : IsOpen (N : Set phi.range)) :
+    ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j := by
+  let : CompactSpace phi.range := isCompact_iff_compactSpace.mp (character_range_compact phi hc)
+  apply compact_open_quotient_card I hI p hp phi.range _ N hN
+  rintro _ ⟨g, rfl⟩
+  exact hphi g
+
+end Image
+
+section Removal
+
+open IsLocalRing
+
+variable {R : Type*} [CommRing R] [IsLocalRing R] [TopologicalSpace R]
+variable {D : Type*} [Group D] [TopologicalSpace D]
+variable (p : ℕ) [Fact (Nat.Prime p)]
+variable [CharP (R ⧸ maximalIdeal R) p]
+variable [IsAdicComplete (maximalIdeal R) R]
+variable [Fintype (R ⧸ maximalIdeal R)]
+local notation "κ" => (R ⧸ maximalIdeal R)
+local notation "𝔪" => maximalIdeal R
+
+/-- A continuous residual character into discrete residue units has a
+continuous Teichmüller lift. -/
+theorem continuous_teich_character [TopologicalSpace κˣ] [DiscreteTopology κˣ]
+    (chi : D →* κˣ) (hc : Continuous chi) :
+    Continuous (Module21.teichCharacter (R := R) p chi) := by
+  have hl : Continuous (Module21.teichUnits (R := R) p) := continuous_of_discreteTopology
+  exact hl.comp hc
+
+/-- Character removal is continuous when reduction into the discrete
+residue units is continuous. The codomain is the actual principal-unit group. -/
+theorem continuous_removed_character [IsTopologicalRing R]
+    [TopologicalSpace κˣ] [DiscreteTopology κˣ]
+    (psi : D →* Rˣ) (hc : Continuous psi)
+    (hr : Continuous ((Module21.residueUnits R).comp psi)) :
+    Continuous (Module21.removedToPrincipal (R := R) p psi) := by
+  have hl := continuous_teich_character p ((Module21.residueUnits R).comp psi) hr
+  have hm : Continuous (fun g : D => psi g *
+      (Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi) g)⁻¹) :=
+    hc.mul hl.inv
+  exact hm.subtype_mk _
+
+end Removal
+
+end PaperIIClean.Module22
+
+#print axioms PaperIIClean.Module22.ring_principal_power_tendsto
+#print axioms PaperIIClean.Module22.units_principal_power_tendsto
+#print axioms PaperIIClean.Module22.subgroup_principal_power_tendsto
+#print axioms PaperIIClean.Module22.discrete_image_pgroup
+#print axioms PaperIIClean.Module22.open_normal_quotient_pgroup
+#print axioms PaperIIClean.Module22.compact_open_quotient_card
+#print axioms PaperIIClean.Module22.character_range_compact
+#print axioms PaperIIClean.Module22.character_range_closed
+#print axioms PaperIIClean.Module22.character_range_quotient_card
+#print axioms PaperIIClean.Module22.continuous_teich_character
+#print axioms PaperIIClean.Module22.continuous_removed_character

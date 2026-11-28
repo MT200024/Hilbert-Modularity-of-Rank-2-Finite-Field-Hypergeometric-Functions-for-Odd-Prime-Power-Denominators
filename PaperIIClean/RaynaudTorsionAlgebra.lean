@@ -1,0 +1,157 @@
+
+import Mathlib.Tactic
+
+/-!
+Paper II, authoritative manuscript uploaded 2026-11-24.
+Labels: lem:toric-factor, cor:B-toric, eq:Raynaud, lem:Y-rankone.
+
+The toric rank argument and the finite-level group algebra of Raynaud
+uniformization. The torus is written additively (nsmul stands for taking
+an nth power). The quotient map, its kernel, divisibility and lattice
+torsion-freeness are explicit hypotheses. No geometric uniformization,
+Tate module construction, or p-adic Hodge theory is asserted here.
+-/
+
+namespace PaperIIClean.Module12
+
+section Ranks
+
+/-- Equality in the sum of two toric rank bounds forces equality in both. -/
+theorem toric_rank_factors (dJ dB dC tJ tB tC : ℕ)
+    (hD : dJ = dB+dC) (hT : tJ = tB+tC) (hJ : tJ = dJ)
+    (hB : tB ≤ dB) (hC : tC ≤ dC) : tB = dB ∧ tC = dC := by
+  constructor
+  · omega
+  · omega
+
+/-- The dimension identity for a nonzero field degree forces rank one. -/
+theorem period_rank_one (d r : ℕ) (hd : 0 < d) (h : d*r = d) : r = 1 := by
+  apply mul_left_cancel₀ (Nat.ne_of_gt hd)
+  simpa only [mul_one] using h
+
+end Ranks
+
+section Torsion
+
+variable {T B : Type*} [AddCommGroup T] [AddCommGroup B]
+
+/-- An n-torsion point has a period for every choice of lift. -/
+theorem lift_period (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (n : ℕ) (t : T) (b : B)
+    (ht : q t = b) (hb : n • b = 0) : n • t ∈ Y := by
+  apply (hker (n • t)).1
+  rw [map_nsmul, ht, hb]
+
+/-- Every torsion point has a lift whose n-fold multiple is in the lattice. -/
+theorem torsion_period_exists (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (hq : Function.Surjective q)
+    (n : ℕ) (b : B) (hb : n • b = 0) :
+    ∃ t : T, q t = b ∧ n • t ∈ Y := by
+  obtain ⟨t, ht⟩ := hq b
+  exact ⟨t, ht, lift_period q Y hker n t b ht hb⟩
+
+/-- Two lifts of the same point differ by a lattice element. -/
+theorem lifts_differ_in_lattice (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (t s : T) (ht : q t = q s) :
+    t-s ∈ Y := by
+  apply (hker (t-s)).1
+  rw [map_sub, ht, sub_self]
+
+/-- Independence of the period class modulo nY, stated as an explicit witness. -/
+theorem boundary_independent (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (n : ℕ) (t s : T)
+    (ht : q t = q s) : ∃ y : T, y ∈ Y ∧ n • y = n • t - n • s := by
+  refine ⟨t-s, lifts_differ_in_lattice q Y hker t s ht, ?_⟩
+  rw [nsmul_sub]
+
+/-- The period of a sum of lifts is the sum of their periods. -/
+theorem boundary_additive (q : T →+ B) (n : ℕ) (t s : T) :
+    q (t+s) = q t+q s ∧ n • (t+s) = n • t+n • s := by
+  constructor
+  · rw [map_add]
+  · rw [nsmul_add]
+
+/-- Every lattice element is a period of a torsion point if nth roots exist. -/
+theorem boundary_surjective (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (n : ℕ)
+    (hdiv : ∀ y : T, y ∈ Y → ∃ t : T, n • t = y)
+    (y : T) (hy : y ∈ Y) :
+    ∃ t : T, n • t = y ∧ n • q t = 0 := by
+  obtain ⟨t, ht⟩ := hdiv y hy
+  refine ⟨t, ht, ?_⟩
+  rw [← map_nsmul, ht]
+  exact (hker y).2 hy
+
+/-- A period is zero modulo nY iff the point has an n-torsion lift. -/
+theorem boundary_zero_iff_torsion_lift (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (n : ℕ) (t : T) (b : B)
+    (ht : q t = b) :
+    (∃ y : T, y ∈ Y ∧ n • y = n • t) ↔
+      (∃ s : T, q s = b ∧ n • s = 0) := by
+  constructor
+  · rintro ⟨y, hy, hny⟩
+    refine ⟨t-y, ?_, ?_⟩
+    · rw [map_sub, ht, (hker y).2 hy, sub_zero]
+    · rw [nsmul_sub, hny, sub_self]
+  · rintro ⟨s, hs, hns⟩
+    refine ⟨t-s, lifts_differ_in_lattice q Y hker t s (ht.trans hs.symm), ?_⟩
+    rw [nsmul_sub, hns, sub_zero]
+
+/-- The restriction of the quotient map to n-torsion has trivial kernel
+if the lattice has no n-torsion. -/
+theorem torsion_kernel_zero (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (n : ℕ)
+    (hfree : ∀ y : T, y ∈ Y → n • y = 0 → y = 0)
+    (t : T) (ht : q t = 0) (hn : n • t = 0) : t = 0 := by
+  exact hfree t ((hker t).1 ht) hn
+
+/-- The same hypothesis gives injectivity on the n-torsion subgroup. -/
+theorem torsion_lift_unique (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (n : ℕ)
+    (hfree : ∀ y : T, y ∈ Y → n • y = 0 → y = 0)
+    (t s : T) (ht : q t = q s) (hn : n • t = 0) (hs : n • s = 0) :
+    t = s := by
+  apply sub_eq_zero.mp
+  apply hfree (t-s) (lifts_differ_in_lattice q Y hker t s ht)
+  rw [nsmul_sub, hn, hs, sub_zero]
+
+/-- Compatibility of a higher-level period with multiplication by p. -/
+theorem period_transition (q : T →+ B) (n p : ℕ) (t : T) :
+    q (p • t) = p • q t ∧ n • (p • t) = (n*p) • t := by
+  constructor
+  · rw [map_nsmul]
+  · rw [Nat.mul_comm n p, mul_nsmul]
+
+end Torsion
+
+section Transition
+
+variable {T : Type*} [AddCommGroup T]
+
+/-- Divisibility of the covering group gives surjectivity of the transition
+from (n*p)-torsion to n-torsion. -/
+theorem torsion_transition_surjective (n p : ℕ)
+    (hdiv : ∀ t : T, ∃ s : T, p • s = t)
+    (t : T) (ht : n • t = 0) :
+    ∃ s : T, p • s = t ∧ (n*p) • s = 0 := by
+  obtain ⟨s, hs⟩ := hdiv t
+  refine ⟨s, hs, ?_⟩
+  rw [Nat.mul_comm n p, mul_nsmul, hs, ht]
+
+end Transition
+
+end PaperIIClean.Module12
+
+#print axioms PaperIIClean.Module12.toric_rank_factors
+#print axioms PaperIIClean.Module12.period_rank_one
+#print axioms PaperIIClean.Module12.lift_period
+#print axioms PaperIIClean.Module12.torsion_period_exists
+#print axioms PaperIIClean.Module12.lifts_differ_in_lattice
+#print axioms PaperIIClean.Module12.boundary_independent
+#print axioms PaperIIClean.Module12.boundary_additive
+#print axioms PaperIIClean.Module12.boundary_surjective
+#print axioms PaperIIClean.Module12.boundary_zero_iff_torsion_lift
+#print axioms PaperIIClean.Module12.torsion_kernel_zero
+#print axioms PaperIIClean.Module12.torsion_lift_unique
+#print axioms PaperIIClean.Module12.period_transition
+#print axioms PaperIIClean.Module12.torsion_transition_surjective

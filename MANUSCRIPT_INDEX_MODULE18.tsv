@@ -1,0 +1,6 @@
+label	manuscript_line	module18_contribution	full_statement_status
+prop:direct-residual	1913	Abstract rank-two descent under all-element trace/determinant and semisimplicity hypotheses	Not certified by this module
+thm:intro-residual	275	Abstract residual decomposition component	Not certified by this module
+thm:input-CBN	3448	General CBN not proved; specialized algebra after all-element equality	Not certified by this module
+lem:ratio-field	2019	Character hypotheses retained	Not certified by this module
+lem:B-det	1847	Determinant hypothesis retained	Not certified by this module

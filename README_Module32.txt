@@ -1,0 +1,1 @@
+Extract into C:\Lean\PaperII_Faithful. Open PaperIIClean/CuspValuedCompletion.lean. Run lake env lean PaperIIClean/CuspValuedCompletion.lean, then $LASTEXITCODE. If zero errors and warnings and all axioms are standard, run lake build PaperIIClean.CuspValuedCompletion. Then $LASTEXITCODE. Candidate only, not yet compiled.

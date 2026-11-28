@@ -1,0 +1,7 @@
+label	start_line	coverage
+lem:cyclotomic-local-facts	375	Actual cyclotomic ideal and reduction results; completion bridge pending
+eq:degree-Kv	367	Full cyclotomic degree; real local degree pending
+eq:root-unity-valuation	384	Norm and ideal factorization; valuation identification pending
+lem:center-bounds	2077	Underlying valuation inputs strengthened; application pending
+lem:ratio-field	2019	Finite prime stabilization; absolute local comparison pending
+prop:direct-residual	1913	Reduction map algebra; actual representation pending

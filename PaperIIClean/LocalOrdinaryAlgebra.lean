@@ -1,0 +1,376 @@
+import PaperIIClean.RaynaudDescent
+import PaperIIClean.RaynaudTorsionAlgebra
+
+/-!
+Paper II (2026-11-24), def:DO, lem:Y-rankone, lem:Y-HT0, prop:DO,
+lem:local-weightzero, lem:pro-p-removal, lem:lattice-ordinary-ordering,
+prop:SWcheck, cor:V-auto.
+
+Algebraic parts only: a split rank-one quotient, its reduction, residual
+ordering, character removal, finite image, and labelled weight arithmetic.
+No p-adic Hodge comparison, local reciprocity, or modularity lifting is
+asserted. All hypotheses of the abstract results are explicit.
+-/
+
+namespace PaperIIClean.Module14
+
+section SplitQuotient
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
+/-- A lift of 1 splits a linear map onto the coefficient ring. -/
+theorem rank_one_section (q : V →ₗ[R] R) (s : V) (hs : q s = 1)
+    (a : R) : q (a • s) = a := by
+  rw [map_smul, hs, smul_eq_mul, mul_one]
+
+/-- Surjectivity of the rank-one quotient follows from the section. -/
+theorem rank_one_surjective (q : V →ₗ[R] R) (s : V) (hs : q s = 1) :
+    Function.Surjective q := by
+  intro a
+  exact ⟨a • s, rank_one_section q s hs a⟩
+
+/-- The residual vector after subtracting the section lies in the kernel. -/
+theorem rank_one_kernel_component (q : V →ₗ[R] R) (s : V)
+    (hs : q s = 1) (v : V) : q (v - q v • s) = 0 := by
+  rw [map_sub, rank_one_section q s hs, sub_self]
+
+/-- Every vector is the sum of a kernel vector and a multiple of the section. -/
+theorem rank_one_decomposition (q : V →ₗ[R] R) (s : V)
+    (hs : q s = 1) (v : V) : ∃ u : V, q u = 0 ∧ v = u + q v • s := by
+  refine ⟨v - q v • s, rank_one_kernel_component q s hs v, ?_⟩
+  abel
+
+/-- The scalar coordinate of any such decomposition is forced. -/
+theorem rank_one_coordinate_unique (q : V →ₗ[R] R) (s u v : V)
+    (hs : q s = 1) (hu : q u = 0) (a : R) (hv : v = u + a • s) :
+    a = q v := by
+  rw [hv, map_add, hu, rank_one_section q s hs, zero_add]
+
+/-- A vector simultaneously in the kernel and the section line is zero. -/
+theorem rank_one_intersection_zero (q : V →ₗ[R] R) (s : V)
+    (hs : q s = 1) (a : R) (ha : q (a • s) = 0) : a • s = 0 := by
+  rw [rank_one_section q s hs] at ha
+  rw [ha, zero_smul]
+
+/-- An equivariant quotient has an invariant kernel. -/
+theorem ordinary_kernel_stable (q : V →ₗ[R] R) (f : V →ₗ[R] V)
+    (psi : R) (hf : ∀ v, q (f v) = psi * q v) (v : V) (hv : q v = 0) :
+    q (f v) = 0 := by
+  rw [hf, hv, mul_zero]
+
+/-- An equivariant action on a lift of 1 has the asserted quotient scalar. -/
+theorem quotient_character_value (q : V →ₗ[R] R) (f : V →ₗ[R] V)
+    (s : V) (hs : q s = 1) (psi : R)
+    (hf : ∀ v, q (f v) = psi * q v) : q (f s) = psi := by
+  rw [hf, hs, mul_one]
+
+end SplitQuotient
+
+section FieldQuotient
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- A nonzero linear functional onto a field has a normalized section. -/
+theorem field_quotient_section (q : V →ₗ[K] K) (v : V) (hv : q v ≠ 0) :
+    ∃ s : V, q s = 1 := by
+  refine ⟨(q v)⁻¹ • v, ?_⟩
+  rw [map_smul, smul_eq_mul, inv_mul_cancel₀ hv]
+
+/-- A nonzero functional is surjective, without assuming a splitting. -/
+theorem field_quotient_surjective (q : V →ₗ[K] K) (v : V) (hv : q v ≠ 0) :
+    Function.Surjective q := by
+  obtain ⟨s, hs⟩ := field_quotient_section q v hv
+  exact rank_one_surjective q s hs
+
+end FieldQuotient
+
+section Descent
+
+variable {K G V W : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [AddCommGroup W] [Module K W]
+
+/-- A smaller splitting subgroup gives the same eigenspace provided it
+still has a trivial quotient and a nontrivial cyclotomic character.
+This uses the actual eigenspace identification from Module 13. -/
+theorem splitting_eigenspace_independent (rho : G → V →ₗ[K] V)
+    (H J : Set G) (chi : G → K) (q : V →ₗ[K] W)
+    (hkerH : ∀ v, q v = 0 → ∀ h ∈ H, rho h v = chi h • v)
+    (hkerJ : ∀ v, q v = 0 → ∀ h ∈ J, rho h v = chi h • v)
+    (hquotH : ∀ h ∈ H, ∀ v, q (rho h v) = q v)
+    (hquotJ : ∀ h ∈ J, ∀ v, q (rho h v) = q v)
+    (hntH : ∃ h ∈ H, chi h ≠ 1) (hntJ : ∃ h ∈ J, chi h ≠ 1) :
+    Module13.characterSubspace rho H chi = Module13.characterSubspace rho J chi := by
+  calc
+    _ = q.ker := (Module13.kernel_eq_characterSubspace rho H chi q hkerH hquotH hntH).symm
+    _ = _ := Module13.kernel_eq_characterSubspace rho J chi q hkerJ hquotJ hntJ
+
+end Descent
+
+section Reduction
+
+variable {R k : Type*} [CommRing R] [Field k]
+
+/-- A normalized quotient functional remains normalized after reduction. -/
+theorem reduced_section (f : R →+* k) (a b x y : R)
+    (h : a*x+b*y = 1) : f a*f x+f b*f y = 1 := by
+  simpa only [map_add, map_mul, map_one] using congrArg f h
+
+/-- A normalized two-coordinate quotient over the residue field is onto. -/
+theorem reduced_quotient_surjective (f : R →+* k) (a b x y : R)
+    (h : a*x+b*y = 1) :
+    Function.Surjective (fun z : k × k => f a*z.1+f b*z.2) := by
+  intro t
+  refine ⟨(t*f x,t*f y), ?_⟩
+  calc
+    f a*(t*f x)+f b*(t*f y) = t*(f a*f x+f b*f y) := by ring
+    _ = t := by rw [reduced_section f a b x y h, mul_one]
+
+/-- Reduction preserves both coefficient equations for an equivariant
+quotient of an upper-triangular two-dimensional action. -/
+theorem reduce_quotient_equations (f : R →+* k) (a b u v w psi : R)
+    (h1 : a*u = psi*a) (h2 : a*v+b*w = psi*b) :
+    f a*f u = f psi*f a ∧ f a*f v+f b*f w = f psi*f b := by
+  constructor
+  · simpa only [map_mul] using congrArg f h1
+  · simpa only [map_mul, map_add] using congrArg f h2
+
+end Reduction
+
+section ResidualOrdering
+
+variable {k : Type*} [Field k]
+
+/-- A nonzero equivariant functional on a triangular representation
+selects one of the two characters, uniformly for every group element. -/
+theorem residual_quotient_ordering {G : Type*} (a b : k)
+    (u v w psi : G → k) (hn : a ≠ 0 ∨ b ≠ 0)
+    (h1 : ∀ g, a*u g = psi g*a)
+    (h2 : ∀ g, a*v g+b*w g = psi g*b) : psi = u ∨ psi = w := by
+  by_cases ha : a = 0
+  · have hb : b ≠ 0 := hn.resolve_left (fun h => h ha)
+    right
+    funext g
+    have he := h2 g
+    rw [ha, zero_mul, zero_add] at he
+    apply mul_right_cancel₀ hb
+    calc
+      psi g*b = b*w g := he.symm
+      _ = w g*b := mul_comm _ _
+  · left
+    funext g
+    apply mul_right_cancel₀ ha
+    calc
+      psi g*a = a*u g := (h1 g).symm
+      _ = u g*a := mul_comm _ _
+omit [Field k] in
+/-- Distinct residual characters give an unambiguous ordering. -/
+theorem residual_ordering_unique {G : Type*} (u w psi : G → k)
+    (hd : u ≠ w) (h : psi = u ∨ psi = w) :
+    (psi = u ∧ psi ≠ w) ∨ (psi = w ∧ psi ≠ u) := by
+  rcases h with h | h
+  · exact Or.inl ⟨h, fun e => hd (h.symm.trans e)⟩
+  · exact Or.inr ⟨h, fun e => hd (e.symm.trans h)⟩
+
+/-- Normalization before reduction gives a nonzero residue functional. -/
+theorem reduced_functional_nonzero {R : Type*} [CommRing R]
+    (f : R →+* k) (a b x y : R) (h : a*x+b*y = 1) :
+    f a ≠ 0 ∨ f b ≠ 0 := by
+  by_cases ha : f a = 0
+  · right
+    intro hb
+    have he := reduced_section f a b x y h
+    rw [ha, hb, zero_mul, zero_mul, zero_add] at he
+    exact zero_ne_one he
+  · exact Or.inl ha
+
+/-- A split integral quotient selects one of the two residual characters. -/
+theorem integral_residual_ordering {R G : Type*} [CommRing R]
+    (f : R →+* k) (a b x y : R) (u v w psi : G → R)
+    (hs : a*x+b*y = 1) (h1 : ∀ g, a*u g = psi g*a)
+    (h2 : ∀ g, a*v g+b*w g = psi g*b) :
+    (fun g => f (psi g)) = (fun g => f (u g)) ∨
+    (fun g => f (psi g)) = (fun g => f (w g)) := by
+  apply residual_quotient_ordering (f a) (f b)
+    (fun g => f (u g)) (fun g => f (v g)) (fun g => f (w g))
+    (fun g => f (psi g)) (reduced_functional_nonzero f a b x y hs)
+  · intro g
+    exact (reduce_quotient_equations f a b (u g) (v g) (w g) (psi g) (h1 g) (h2 g)).1
+  · intro g
+    exact (reduce_quotient_equations f a b (u g) (v g) (w g) (psi g) (h1 g) (h2 g)).2
+
+end ResidualOrdering
+
+section CharacterRemoval
+
+variable {G U : Type*} [Group G] [CommGroup U]
+
+/-- The product with the inverse lift is again a group character. -/
+def removeCharacter (psi lift : G →* U) : G →* U where
+  toFun g := psi g * (lift g)⁻¹
+  map_one' := by simp
+  map_mul' g h := by
+    simp only [map_mul, mul_inv_rev]
+    ac_rfl
+
+/-- Removing a lift with the same reduction produces a character in the
+kernel of the reduction homomorphism. -/
+theorem removal_reduces_to_one {F : Type*} [Group F]
+    (red : U →* F) (psi lift : G →* U)
+    (h : ∀ g, red (psi g) = red (lift g)) (g : G) :
+    red (removeCharacter psi lift g) = 1 := by
+  change red (psi g * (lift g)⁻¹) = 1
+  rw [map_mul, map_inv, h g, mul_inv_cancel]
+
+/-- The original character is recovered by multiplying back the lift. -/
+theorem removal_recovers (psi lift : G →* U) (g : G) :
+    removeCharacter psi lift g * lift g = psi g := by
+  change (psi g * (lift g)⁻¹) * lift g = psi g
+  group
+
+/-- Two characters with finite image have a finite-image quotient. -/
+theorem removal_finite_image (psi lift : G →* U)
+    (hp : (Set.range psi).Finite) (hl : (Set.range lift).Finite) :
+    (Set.range (removeCharacter psi lift)).Finite := by
+  apply ((hp.prod hl).image (fun z : U × U => z.1 * z.2⁻¹)).subset
+  rintro _ ⟨g, rfl⟩
+  exact ⟨(psi g, lift g), ⟨⟨g,rfl⟩,⟨g,rfl⟩⟩, rfl⟩
+
+end CharacterRemoval
+
+section PrincipalUnits
+
+variable {R S : Type*} [CommRing R] [CommRing S]
+
+/-- Linearization of multiplication of principal units modulo the product
+of the two increments. -/
+theorem principal_unit_product (x y : R) :
+    (1+x)*(1+y)-1 = x+y+x*y := by ring
+
+/-- The first-order principal-unit calculation in a quotient ring. -/
+theorem principal_unit_linearization (f : R →+* S) (x y : R)
+    (h : f (x*y) = 0) : f ((1+x)*(1+y)-1) = f x+f y := by
+  rw [principal_unit_product, map_add, map_add, h, add_zero]
+
+/-- The kernel of the reduction map on units consists of elements of the
+form 1+x with x reducing to zero, expressed in the underlying ring. -/
+theorem principal_unit_iff (f : R →+* S) (u : R) :
+    f u = 1 ↔ ∃ x : R, f x = 0 ∧ u = 1+x := by
+  constructor
+  · intro hu
+    refine ⟨u-1, ?_, ?_⟩
+    · rw [map_sub, hu, map_one, sub_self]
+    · ring
+  · rintro ⟨x,hx,rfl⟩
+    rw [map_add, map_one, hx, add_zero]
+
+/-- Multiplication becomes addition in the actual quotient by I squared,
+not merely under an arbitrary map annihilating the cross term. -/
+theorem ideal_principal_unit_linearization (I : Ideal R) (x y : R)
+    (hx : x ∈ I) (hy : y ∈ I) :
+    Ideal.Quotient.mk (I * I) ((1+x)*(1+y)-1) =
+      Ideal.Quotient.mk (I * I) x + Ideal.Quotient.mk (I * I) y := by
+  apply principal_unit_linearization
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_mem_mul hx hy)
+
+end PrincipalUnits
+
+section FiniteQuotient
+
+variable {G Q U : Type*} [Group G] [Group Q] [Group U]
+
+/-- A character trivial on a finite-index normal subgroup has finite
+image, in the explicit finite-quotient presentation of Module 13. -/
+theorem finite_image_from_finite_quotient [Finite Q] (pi : G →* Q)
+    (chi : G →* U) (hp : Function.Surjective pi)
+    (hk : ∀ g, pi g = 1 → chi g = 1) : (Set.range chi).Finite :=
+  Module13.finite_image_of_finite_quotient pi chi hp hk
+
+/-- A finite image remains finite after restriction along a homomorphism. -/
+theorem finite_image_restriction {H : Type*} [Group H]
+    (i : H →* G) (chi : G →* U) (h : (Set.range chi).Finite) :
+    (Set.range (chi.comp i)).Finite := by
+  apply h.subset
+  rintro _ ⟨x,rfl⟩
+  exact ⟨i x,rfl⟩
+
+end FiniteQuotient
+
+section WeightArithmetic
+
+/-- The rank-one conclusion uses the dimension cancellation already
+verified in Module 12; the tower dimension identity is an input. -/
+theorem period_dimension_one (d r : ℕ) (hd : 0 < d) (h : d*r = d) : r = 1 :=
+  Module12.period_rank_one d r hd h
+
+/-- Two covariant Hodge--Tate weights in {0,-1} with sum -1 are 0 and -1. -/
+theorem covariant_weight_pair (a b : ℤ)
+    (_ha : a = 0 ∨ a = -1) (hb : b = 0 ∨ b = -1) (hs : a+b = -1) :
+    (a = 0 ∧ b = -1) ∨ (a = -1 ∧ b = 0) := by omega
+
+/-- The ordinary quotient of weight zero forces the other weight to -1. -/
+theorem ordinary_kernel_weight (a b : ℤ) (hb : b = 0) (hs : a+b = -1) :
+    a = -1 := by omega
+
+/-- Duality negates the weights; a weight-zero quotient gives weight zero. -/
+theorem dual_zero_weight (a : ℤ) (ha : a = 0) : -a = 0 := by omega
+
+/-- A zero-weight twist leaves the weight unchanged. -/
+theorem finite_twist_weight_arithmetic (a b : ℤ) (hb : b = 0) : a+b = a := by omega
+
+/-- The labelled Hilbert weight is two when the ordered weights are 0,-1. -/
+theorem hilbert_weight_two (a b k : ℤ) (ha : a = 0) (hb : b = -1)
+    (hk : a-b = k-1) : k = 2 := by omega
+
+/-- Apply the ordered weight calculation simultaneously to every label. -/
+theorem parallel_weight_two {I : Type*} (a b k : I → ℤ)
+    (ha : ∀ i, a i = 0 ∨ a i = -1) (hb : ∀ i, b i = 0 ∨ b i = -1)
+    (hs : ∀ i, a i+b i = -1) (ho : ∀ i, b i ≤ a i)
+    (hk : ∀ i, a i-b i = k i-1) : ∀ i, k i = 2 := by
+  intro i
+  have hp := covariant_weight_pair (a i) (b i) (ha i) (hb i) (hs i)
+  rcases hp with h | h
+  · exact hilbert_weight_two _ _ _ h.1 h.2 (hk i)
+  · rcases h with ⟨ha', hb'⟩
+    have hh := ho i
+    omega
+
+end WeightArithmetic
+
+end PaperIIClean.Module14
+
+
+#print axioms PaperIIClean.Module14.rank_one_section
+#print axioms PaperIIClean.Module14.rank_one_surjective
+#print axioms PaperIIClean.Module14.rank_one_kernel_component
+#print axioms PaperIIClean.Module14.rank_one_decomposition
+#print axioms PaperIIClean.Module14.rank_one_coordinate_unique
+#print axioms PaperIIClean.Module14.rank_one_intersection_zero
+#print axioms PaperIIClean.Module14.ordinary_kernel_stable
+#print axioms PaperIIClean.Module14.quotient_character_value
+#print axioms PaperIIClean.Module14.field_quotient_section
+#print axioms PaperIIClean.Module14.field_quotient_surjective
+#print axioms PaperIIClean.Module14.splitting_eigenspace_independent
+#print axioms PaperIIClean.Module14.reduced_section
+#print axioms PaperIIClean.Module14.reduced_quotient_surjective
+#print axioms PaperIIClean.Module14.reduce_quotient_equations
+#print axioms PaperIIClean.Module14.residual_quotient_ordering
+#print axioms PaperIIClean.Module14.residual_ordering_unique
+#print axioms PaperIIClean.Module14.reduced_functional_nonzero
+#print axioms PaperIIClean.Module14.integral_residual_ordering
+#print axioms PaperIIClean.Module14.removeCharacter
+#print axioms PaperIIClean.Module14.removal_reduces_to_one
+#print axioms PaperIIClean.Module14.removal_recovers
+#print axioms PaperIIClean.Module14.removal_finite_image
+#print axioms PaperIIClean.Module14.principal_unit_product
+#print axioms PaperIIClean.Module14.principal_unit_linearization
+#print axioms PaperIIClean.Module14.principal_unit_iff
+#print axioms PaperIIClean.Module14.ideal_principal_unit_linearization
+#print axioms PaperIIClean.Module14.finite_image_from_finite_quotient
+#print axioms PaperIIClean.Module14.finite_image_restriction
+#print axioms PaperIIClean.Module14.period_dimension_one
+#print axioms PaperIIClean.Module14.covariant_weight_pair
+#print axioms PaperIIClean.Module14.ordinary_kernel_weight
+#print axioms PaperIIClean.Module14.dual_zero_weight
+#print axioms PaperIIClean.Module14.finite_twist_weight_arithmetic
+#print axioms PaperIIClean.Module14.hilbert_weight_two
+#print axioms PaperIIClean.Module14.parallel_weight_two

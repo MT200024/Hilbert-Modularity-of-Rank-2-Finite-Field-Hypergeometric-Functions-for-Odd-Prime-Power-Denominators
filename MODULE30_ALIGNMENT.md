@@ -1,0 +1,15 @@
+# Module 30 — Cusp Hensel lifting and local root construction
+
+Authoritative source: `Pasted text(20261127-055550).txt`; SHA256 6a084814b89e29a1bce9ff1ebf9afa766050a0d210796c86d1b6b3adcbb7d72b. The exact manuscript contains 56 numbered theorem/lemma/proposition/definition/corollary statements. The primary goal is to close those statements, not maximize declaration count.
+
+## Mathematical scope
+
+The local target is `prop:twin-splitting-zero` (2170–2252), `prop:ternary-twins` (2447–2555), and the Hensel input (3436–3440). This candidate imports the verified integral polynomial constructions of Module 29. In a local adically complete ring, the reciprocal of a polynomial with constant term -1, after negation, is monic. If the reduction is X^r-1 (r=1 or 2), the reciprocal reduces to X^(n-r)(X^r-1), where n is the original degree. This gives simple unit residue roots, which lift by Mathlib's actual HenselianRing theorem. Inverting the lifted unit gives the root of the original polynomial. Uniqueness is obtained from the local-ring simple-root uniqueness theorem, not assumed. The valuation-ring application transports the roots back along the exact polynomial identities of Module 29 and proves their exact multiplicative displacement and that no other root belongs to the closed disc. The signed specializations target the actual Dickson polynomial at both cusps. Exact scale-depth equations, the construction of the simple scale, distance preservation, disjointness and a finite root-exhaustion criterion are included.
+
+## What is not yet closed
+
+The theorem statements still assume adic completeness of the chosen valuation ring. The existence of a single finite complete extension containing all square scales is not proved, and the strict scale inequalities are explicit premises of the Dickson specializations. The candidate proves the normalized comparison and scale identities needed to derive those inequalities but does not yet combine them for every index into the final paper proposition. The root-exhaustion theorem is a criterion, not an assembled family of N roots. The fixed branch root and full cluster picture still need assembly. The general nonmonic Hensel theorem as quoted in the paper is not claimed complete. Consequently neither original twin proposition is certified as fully formalized. The cumulative TSV is a conservative report-based index of all 56 labels; it is not a full semantic audit and does not certify a count of completed manuscript statements. External quoted inputs are distinguished from internally derived results.
+
+## Verification
+
+Candidate only. No Lean executable is present in the preparation environment. Current Mathlib public docs for `HenselianRing`, `IsAdicComplete.henselianRing`, `IsLocalRing.eq_of_eval_eq_zero_of_not_isUnit_sub`, `Polynomial.reflect`, `Polynomial.reflect_map`, and `Polynomial.eval₂_reflect_mul_pow` were consulted; exact pinned v4.34.0 raw source retrieval failed. No AXLE used. No previous Lean files changed. All new theorem names have matching print-axioms commands. Static checks are not a Lean build.

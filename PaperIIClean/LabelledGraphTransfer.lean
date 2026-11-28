@@ -1,0 +1,251 @@
+import Mathlib
+
+/-!
+Paper II: authoritative LaTeX manuscript uploaded 2026-11-24.
+Labels: lem:labelled-graph, eq:labelled-graph-chain.
+
+This file proves the linear algebra of the fixed graph and transfer maps.
+The geometric transfer identities, the identification of cohomological
+summands, and Galois equivariance of the geometric maps are not asserted
+without hypotheses. No new axioms are introduced.
+-/
+
+namespace PaperIIClean.Module6B
+
+section Graph
+
+variable {K V W : Type*} [Field K]
+  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+
+/-- The involution exchanging the two summands using J and its inverse. -/
+noncomputable def graphSwap (J : V ≃ₗ[K] W) (p : V × W) : V × W :=
+  (J.symm p.2, J p.1)
+
+theorem graphSwap_twice (J : V ≃ₗ[K] W) (p : V × W) :
+    graphSwap J (graphSwap J p) = p := by
+  apply Prod.ext
+  · exact J.symm_apply_apply p.1
+  · exact J.apply_symm_apply p.2
+
+/-- Fixed pairs are precisely the graph of J. -/
+theorem graph_fixed_iff (J : V ≃ₗ[K] W) (p : V × W) :
+    graphSwap J p = p ↔ p.2 = J p.1 := by
+  constructor
+  · intro h
+    exact (congrArg Prod.snd h).symm
+  · intro h
+    apply Prod.ext
+    · change J.symm p.2 = p.1
+      rw [h, J.symm_apply_apply]
+    · exact h.symm
+
+/-- The graph as a genuine linear subspace of the direct sum. -/
+noncomputable def labelledGraph (J : V ≃ₗ[K] W) : Submodule K (V × W) where
+  carrier := {p | p.2 = J p.1}
+  zero_mem' := by
+    change (0 : W) = J (0 : V)
+    simp
+  add_mem' := by
+    intro a b ha hb
+    change a.2 = J a.1 at ha
+    change b.2 = J b.1 at hb
+    change a.2 + b.2 = J (a.1 + b.1)
+    rw [map_add, ha, hb]
+  smul_mem' := by
+    intro c a ha
+    change a.2 = J a.1 at ha
+    change c • a.2 = J (c • a.1)
+    rw [map_smul, ha]
+
+theorem mem_labelledGraph_iff_fixed (J : V ≃ₗ[K] W) (p : V × W) :
+    p ∈ labelledGraph J ↔ graphSwap J p = p := by
+  change p.2 = J p.1 ↔ graphSwap J p = p
+  exact (graph_fixed_iff J p).symm
+
+/-- The inverse of the manuscript's character projection: v ↦ (v,Jv). -/
+noncomputable def graphEmbeddingEquiv (J : V ≃ₗ[K] W) : V ≃ₗ[K] labelledGraph J where
+  toFun v := ⟨(v, J v), rfl⟩
+  invFun p := p.val.1
+  left_inv := by intro v; rfl
+  right_inv := by
+    intro p
+    apply Subtype.ext
+    apply Prod.ext
+    · rfl
+    · have h : p.val.2 = J p.val.1 := p.property
+      exact h.symm
+  map_add' := by
+    intro a b
+    apply Subtype.ext
+    change (a + b, J (a + b)) = (a + b, J a + J b)
+    rw [map_add]
+  map_smul' := by
+    intro c a
+    apply Subtype.ext
+    change (c • a, J (c • a)) = (c • a, c • J a)
+    rw [map_smul]
+
+/-- Projection onto the first summand is a linear equivalence. -/
+noncomputable def graphProjectionEquiv (J : V ≃ₗ[K] W) : labelledGraph J ≃ₗ[K] V :=
+  (graphEmbeddingEquiv J).symm
+
+theorem graph_projection_apply (J : V ≃ₗ[K] W) (p : labelledGraph J) :
+    graphProjectionEquiv J p = p.val.1 := rfl
+
+theorem graph_projection_inverse (J : V ≃ₗ[K] W) (v : V) :
+    ((graphProjectionEquiv J).symm v).val = (v, J v) := rfl
+
+/-- The graph is preserved by any pair of operators commuting with J. -/
+theorem graph_preserved (J : V ≃ₗ[K] W)
+    (A : V →ₗ[K] V) (B : W →ₗ[K] W)
+    (hJ : ∀ v, B (J v) = J (A v))
+    (p : V × W) (hp : p ∈ labelledGraph J) :
+    (A p.1, B p.2) ∈ labelledGraph J := by
+  change p.2 = J p.1 at hp
+  change B p.2 = J (A p.1)
+  rw [hp, hJ]
+
+/-- The graph embedding intertwines commuting operators. -/
+theorem graph_embedding_equivariant (J : V ≃ₗ[K] W)
+    (A : V →ₗ[K] V) (B : W →ₗ[K] W)
+    (hJ : ∀ v, B (J v) = J (A v)) (v : V) :
+    ((graphEmbeddingEquiv J (A v)).val : V × W) = (A v, B (J v)) := by
+  change (A v, J (A v)) = (A v, B (J v))
+  rw [hJ]
+
+/-- Projection intertwines the operators on the graph and first summand. -/
+theorem graph_projection_equivariant (J : V ≃ₗ[K] W)
+    (A : V →ₗ[K] V) (B : W →ₗ[K] W)
+    (hJ : ∀ v, B (J v) = J (A v)) (p : labelledGraph J) :
+    graphProjectionEquiv J
+      ⟨(A p.val.1, B p.val.2), graph_preserved J A B hJ p.val p.property⟩ =
+      A (graphProjectionEquiv J p) := rfl
+
+end Graph
+
+section Transfer
+
+variable {K V W : Type*} [Field K] [CharZero K]
+  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+
+/-- q_* q^* = 2 implies injectivity of pullback in characteristic zero. -/
+theorem transfer_pull_injective (pull : W →ₗ[K] V) (push : V →ₗ[K] W)
+    (hpush : ∀ w, push (pull w) = (2 : K) • w) :
+    Function.Injective pull := by
+  intro a b hab
+  have h := congrArg push hab
+  simp only [hpush] at h
+  have htwo : (2 : K) ≠ 0 := by norm_num
+  calc
+    a = (2 : K)⁻¹ • ((2 : K) • a) := by
+      rw [smul_smul, inv_mul_cancel₀ htwo, one_smul]
+    _ = (2 : K)⁻¹ • ((2 : K) • b) := by rw [h]
+    _ = b := by rw [smul_smul, inv_mul_cancel₀ htwo, one_smul]
+
+omit [CharZero K] in
+/-- The two transfer identities force the image of pullback to be fixed. -/
+theorem transfer_pull_fixed (pull : W →ₗ[K] V) (push : V →ₗ[K] W)
+    (i : V →ₗ[K] V)
+    (hpush : ∀ w, push (pull w) = (2 : K) • w)
+    (hpull : ∀ v, pull (push v) = v + i v) (w : W) :
+    i (pull w) = pull w := by
+  have h : pull w + i (pull w) = pull w + pull w := by
+    calc
+      pull w + i (pull w) = pull (push (pull w)) := (hpull (pull w)).symm
+      _ = pull ((2 : K) • w) := by rw [hpush]
+      _ = pull w + pull w := by rw [map_smul, two_smul]
+  exact add_left_cancel h
+
+/-- The inverse on the invariant part is q_*/2. -/
+theorem transfer_inverse_on_fixed (pull : W →ₗ[K] V) (push : V →ₗ[K] W)
+    (i : V →ₗ[K] V) (hpull : ∀ v, pull (push v) = v + i v)
+    (v : V) (hv : i v = v) :
+    pull ((2 : K)⁻¹ • push v) = v := by
+  have htwo : (2 : K) ≠ 0 := by norm_num
+  rw [map_smul, hpull, hv, ← two_smul K v, smul_smul,
+    inv_mul_cancel₀ htwo, one_smul]
+
+/-- The image of q^* is precisely the invariant part, given transfer. -/
+theorem transfer_range_iff_fixed (pull : W →ₗ[K] V) (push : V →ₗ[K] W)
+    (i : V →ₗ[K] V)
+    (hpush : ∀ w, push (pull w) = (2 : K) • w)
+    (hpull : ∀ v, pull (push v) = v + i v) (v : V) :
+    v ∈ LinearMap.range pull ↔ i v = v := by
+  constructor
+  · rintro ⟨w, rfl⟩
+    exact transfer_pull_fixed pull push i hpush hpull w
+  · intro hv
+    exact ⟨(2 : K)⁻¹ • push v, transfer_inverse_on_fixed pull push i hpull v hv⟩
+
+/-- Fixed subspace of the involution (also defined for any linear operator). -/
+noncomputable def transferFixed (i : V →ₗ[K] V) : Submodule K V where
+  carrier := {v | i v = v}
+  zero_mem' := by change i 0 = 0; simp
+  add_mem' := by
+    intro a b ha hb
+    change i a = a at ha
+    change i b = b at hb
+    change i (a + b) = a + b
+    rw [map_add, ha, hb]
+  smul_mem' := by
+    intro c a ha
+    change i a = a at ha
+    change i (c • a) = c • a
+    rw [map_smul, ha]
+
+/-- The first isomorphism in the labelled graph lemma, in abstract linear algebra. -/
+noncomputable def transferEquiv (pull : W →ₗ[K] V) (push : V →ₗ[K] W)
+    (i : V →ₗ[K] V)
+    (hpush : ∀ w, push (pull w) = (2 : K) • w)
+    (hpull : ∀ v, pull (push v) = v + i v) : W ≃ₗ[K] transferFixed i where
+  toFun w := ⟨pull w, transfer_pull_fixed pull push i hpush hpull w⟩
+  invFun v := (2 : K)⁻¹ • push v.val
+  left_inv := by
+    intro w
+    change (2 : K)⁻¹ • push (pull w) = w
+    have htwo : (2 : K) ≠ 0 := by norm_num
+    rw [hpush, smul_smul, inv_mul_cancel₀ htwo, one_smul]
+  right_inv := by
+    intro v
+    apply Subtype.ext
+    exact transfer_inverse_on_fixed pull push i hpull v.val v.property
+  map_add' := by
+    intro a b
+    apply Subtype.ext
+    exact map_add pull a b
+  map_smul' := by
+    intro c a
+    apply Subtype.ext
+    exact map_smul pull c a
+
+/-- Pullback commutes with an operator whenever geometric equivariance is supplied. -/
+theorem transfer_equivariant (pull : W →ₗ[K] V) (push : V →ₗ[K] W)
+    (i : V →ₗ[K] V)
+    (hpush : ∀ w, push (pull w) = (2 : K) • w)
+    (hpull : ∀ v, pull (push v) = v + i v)
+    (A : W →ₗ[K] W) (B : V →ₗ[K] V)
+    (heq : ∀ w, pull (A w) = B (pull w)) (w : W) :
+    (transferEquiv pull push i hpush hpull (A w)).val =
+      B ((transferEquiv pull push i hpush hpull w).val) := by
+  exact heq w
+
+end Transfer
+
+end PaperIIClean.Module6B
+
+#print axioms PaperIIClean.Module6B.graphSwap_twice
+#print axioms PaperIIClean.Module6B.graph_fixed_iff
+#print axioms PaperIIClean.Module6B.mem_labelledGraph_iff_fixed
+#print axioms PaperIIClean.Module6B.graphEmbeddingEquiv
+#print axioms PaperIIClean.Module6B.graphProjectionEquiv
+#print axioms PaperIIClean.Module6B.graph_projection_apply
+#print axioms PaperIIClean.Module6B.graph_projection_inverse
+#print axioms PaperIIClean.Module6B.graph_preserved
+#print axioms PaperIIClean.Module6B.graph_embedding_equivariant
+#print axioms PaperIIClean.Module6B.graph_projection_equivariant
+#print axioms PaperIIClean.Module6B.transfer_pull_injective
+#print axioms PaperIIClean.Module6B.transfer_pull_fixed
+#print axioms PaperIIClean.Module6B.transfer_inverse_on_fixed
+#print axioms PaperIIClean.Module6B.transfer_range_iff_fixed
+#print axioms PaperIIClean.Module6B.transferEquiv
+#print axioms PaperIIClean.Module6B.transfer_equivariant

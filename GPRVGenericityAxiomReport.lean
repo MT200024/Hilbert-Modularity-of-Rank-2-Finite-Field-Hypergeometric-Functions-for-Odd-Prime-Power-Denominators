@@ -1,0 +1,7 @@
+import PaperIIClean.GPRVGenericity
+
+#print axioms PaperIIClean.Parameters.shiftedTop_nonintegral
+#print axioms PaperIIClean.Parameters.shiftedTopA_den_eq
+#print axioms PaperIIClean.Parameters.shiftedTopB_den_eq
+#print axioms PaperIIClean.Parameters.shiftedDifferences_den_eq
+#print axioms PaperIIClean.Parameters.shiftedDifferences_lcm_eq

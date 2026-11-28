@@ -1,0 +1,57 @@
+No.	Environment	Label	Source line	Module 15 contribution	Full statement certification
+1	theorem	thm:intro-finitefield	215	Not assessed in Module 15	Not certified by this module
+2	theorem	thm:intro-residual	275	Supporting residual descent; complete theorem not certified	Not certified by this module
+3	lemma	lem:cyclotomic-local-facts	375	Not assessed in Module 15	Not certified by this module
+4	lemma	lem:GPRV-applicability	534	Not assessed in Module 15	Not certified by this module
+5	proposition	prop:normalization	607	Not assessed in Module 15	Not certified by this module
+6	definition	def:DO	678	Not assessed in Module 15	Not certified by this module
+7	theorem	thm:input-gprv	727	Not assessed in Module 15	Not certified by this module
+8	lemma	lem:GPRV-frob-convention	807	Not assessed in Module 15	Not certified by this module
+9	definition	def:input-clusters	844	Not assessed in Module 15	Not certified by this module
+10	theorem	thm:input-ddmm	860	Not assessed in Module 15	Not certified by this module
+11	theorem	thm:input-raynaud	901	Not assessed in Module 15	Not certified by this module
+12	theorem	thm:input-hilbert-galois	929	Not assessed in Module 15	Not certified by this module
+13	theorem	thm:input-cft	993	Not assessed in Module 15	Not certified by this module
+14	proposition	prop:euler	1084	Not assessed in Module 15	Not certified by this module
+15	proposition	prop:Dickson-quotient	1148	Not assessed in Module 15	Not certified by this module
+16	definition	def:B	1312	Not assessed in Module 15	Not certified by this module
+17	proposition	prop:RM-algebraic	1337	Not assessed in Module 15	Not certified by this module
+18	lemma	lem:labelled-graph	1439	Not assessed in Module 15	Not certified by this module
+19	lemma	lem:B-irreducible	1509	Not assessed in Module 15	Not certified by this module
+20	lemma	lem:Euler-trace-direct	1554	Not assessed in Module 15	Not certified by this module
+21	lemma	lem:odd-N-correction	1686	Not assessed in Module 15	Not certified by this module
+22	proposition	prop:B-GPRV	1708	Not assessed in Module 15	Not certified by this module
+23	lemma	lem:B-det	1847	Bilinear eigenspace orthogonality/nondegeneracy and coordinate determinant; geometry remains open	Not certified by this module
+24	proposition	prop:direct-residual	1913	Integrated Euler polynomial, normal-subgroup fixed vectors, diagonal linear equivalence; geometric and semisimplification inputs remain open	Not certified by this module
+25	lemma	lem:ratio-field	2019	Global field identity prepared; local assertion remains open	Not certified by this module
+26	lemma	lem:center-bounds	2077	Not assessed in Module 15	Not certified by this module
+27	lemma	lem:quadratic-coeff	2123	Not assessed in Module 15	Not certified by this module
+28	proposition	prop:twin-splitting-zero	2170	Not assessed in Module 15	Not certified by this module
+29	lemma	lem:pair-cluster-parity	2254	Not assessed in Module 15	Not certified by this module
+30	theorem	thm:deep-toric	2279	Not assessed in Module 15	Not certified by this module
+31	lemma	lem:ternary-centers	2378	Not assessed in Module 15	Not certified by this module
+32	proposition	prop:ternary-twins	2447	Not assessed in Module 15	Not certified by this module
+33	theorem	thm:ternary-toric	2557	Not assessed in Module 15	Not certified by this module
+34	lemma	lem:toric-factor	2589	Not assessed in Module 15	Not certified by this module
+35	corollary	cor:B-toric	2621	Not assessed in Module 15	Not certified by this module
+36	lemma	lem:Raynaud-descent	2667	Not assessed in Module 15	Not certified by this module
+37	lemma	lem:Y-rankone	2703	Not assessed in Module 15	Not certified by this module
+38	lemma	lem:Y-HT0	2738	Not assessed in Module 15	Not certified by this module
+39	proposition	prop:DO	2758	Not assessed in Module 15	Not certified by this module
+40	corollary	cor:deep-DO	2789	Not assessed in Module 15	Not certified by this module
+41	theorem	thm:SWquoted	2812	Not assessed in Module 15	Not certified by this module
+42	lemma	lem:local-weightzero	2848	Not assessed in Module 15	Not certified by this module
+43	lemma	lem:pro-p-removal	2865	Not assessed in Module 15	Not certified by this module
+44	lemma	lem:lattice-ordinary-ordering	2894	Not assessed in Module 15	Not certified by this module
+45	proposition	prop:SWcheck	2936	Not assessed in Module 15	Not certified by this module
+46	corollary	cor:V-auto	3009	Not assessed in Module 15	Not certified by this module
+47	lemma	lem:promotion	3065	Polynomial descent and transport; density and representation isomorphism remain open	Not certified by this module
+48	proposition	prop:full-auto	3092	Not assessed in Module 15	Not certified by this module
+49	theorem	thm:input-hensel	3436	Not assessed in Module 15	Not certified by this module
+50	theorem	thm:input-newton	3442	Not assessed in Module 15	Not certified by this module
+51	theorem	thm:input-CBN	3448	Not assessed in Module 15	Not certified by this module
+52	lemma	lem:input-index-two	3468	Not assessed in Module 15	Not certified by this module
+53	theorem	thm:input-poincare-toric	3513	Not assessed in Module 15	Not certified by this module
+54	theorem	thm:input-rankone-derham	3522	Not assessed in Module 15	Not certified by this module
+55	theorem	thm:input-rankone-global	3537	Not assessed in Module 15	Not certified by this module
+56	proposition	prop:terminal-strict-audit	3608	Numerical depth implications; geometric inputs remain open	Not certified by this module

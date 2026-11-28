@@ -1,0 +1,6 @@
+import PaperIIClean.GPRVEisensteinAtZero
+
+#print axioms PaperIIClean.eulerCoverNumerator_coeff_one
+#print axioms PaperIIClean.eulerCoverNumerator_X_dvd
+#print axioms PaperIIClean.eulerCoverNumerator_X_sq_not_dvd
+#print axioms PaperIIClean.eulerCoverDenominator_X_not_dvd

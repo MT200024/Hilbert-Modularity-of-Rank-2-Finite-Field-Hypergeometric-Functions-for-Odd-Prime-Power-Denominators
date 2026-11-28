@@ -1,0 +1,5 @@
+import PaperIIClean.GPRVEulerGeometry
+
+#print axioms PaperIIClean.eulerCoverNumerator_at_zero
+#print axioms PaperIIClean.eulerCoverNumeratorCofactor_at_zero
+#print axioms PaperIIClean.eulerCoverDenominator_at_zero

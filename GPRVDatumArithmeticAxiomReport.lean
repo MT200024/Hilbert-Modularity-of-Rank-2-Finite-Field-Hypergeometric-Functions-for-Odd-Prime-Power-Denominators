@@ -1,0 +1,3 @@
+import PaperIIClean.GPRVDatumArithmetic
+
+#print axioms PaperIIClean.Parameters.gprvArithmeticConditions_proved

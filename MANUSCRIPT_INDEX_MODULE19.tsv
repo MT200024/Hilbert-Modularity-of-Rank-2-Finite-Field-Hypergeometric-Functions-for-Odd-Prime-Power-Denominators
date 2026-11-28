@@ -1,0 +1,56 @@
+Line	Kind	Label	Module 19 coverage	Full statement certified by Module 19
+215	theorem	thm:intro-finitefield	Not addressed by this module	No
+275	theorem	thm:intro-residual	Conditional residual algebra and density passage	No
+375	lemma	lem:cyclotomic-local-facts	Not addressed by this module	No
+534	lemma	lem:GPRV-applicability	Not addressed by this module	No
+607	proposition	prop:normalization	Not addressed by this module	No
+678	definition	def:DO	Not addressed by this module	No
+727	theorem	thm:input-gprv	Not addressed by this module	No
+807	lemma	lem:GPRV-frob-convention	Not addressed by this module	No
+844	definition	def:input-clusters	Not addressed by this module	No
+860	theorem	thm:input-ddmm	Not addressed by this module	No
+901	theorem	thm:input-raynaud	Not addressed by this module	No
+929	theorem	thm:input-hilbert-galois	Not addressed by this module	No
+993	theorem	thm:input-cft	Not addressed by this module	No
+1084	proposition	prop:euler	Not addressed by this module	No
+1148	proposition	prop:Dickson-quotient	Not addressed by this module	No
+1312	definition	def:B	Not addressed by this module	No
+1337	proposition	prop:RM-algebraic	Not addressed by this module	No
+1439	lemma	lem:labelled-graph	Not addressed by this module	No
+1509	lemma	lem:B-irreducible	Not addressed by this module	No
+1554	lemma	lem:Euler-trace-direct	Geometric trace still an input	No
+1686	lemma	lem:odd-N-correction	Not addressed by this module	No
+1708	proposition	prop:B-GPRV	Not addressed by this module	No
+1847	lemma	lem:B-det	Geometric determinant still an input	No
+1913	proposition	prop:direct-residual	Conditional residual algebra and density passage	No
+2019	lemma	lem:ratio-field	Not addressed by this module	No
+2077	lemma	lem:center-bounds	Not addressed by this module	No
+2123	lemma	lem:quadratic-coeff	Not addressed by this module	No
+2170	proposition	prop:twin-splitting-zero	Not addressed by this module	No
+2254	lemma	lem:pair-cluster-parity	Not addressed by this module	No
+2279	theorem	thm:deep-toric	Not addressed by this module	No
+2378	lemma	lem:ternary-centers	Not addressed by this module	No
+2447	proposition	prop:ternary-twins	Not addressed by this module	No
+2557	theorem	thm:ternary-toric	Not addressed by this module	No
+2589	lemma	lem:toric-factor	Not addressed by this module	No
+2621	corollary	cor:B-toric	Not addressed by this module	No
+2667	lemma	lem:Raynaud-descent	Not addressed by this module	No
+2703	lemma	lem:Y-rankone	Not addressed by this module	No
+2738	lemma	lem:Y-HT0	Not addressed by this module	No
+2758	proposition	prop:DO	Not addressed by this module	No
+2789	corollary	cor:deep-DO	Not addressed by this module	No
+2812	theorem	thm:SWquoted	Not addressed by this module	No
+2848	lemma	lem:local-weightzero	Not addressed by this module	No
+2865	lemma	lem:pro-p-removal	Not addressed by this module	No
+2894	lemma	lem:lattice-ordinary-ordering	Not addressed by this module	No
+2936	proposition	prop:SWcheck	Not addressed by this module	No
+3009	corollary	cor:V-auto	Not addressed by this module	No
+3065	lemma	lem:promotion	Matrix polynomial transport only	No
+3092	proposition	prop:full-auto	Not addressed by this module	No
+3436	theorem	thm:input-hensel	Not addressed by this module	No
+3442	theorem	thm:input-newton	Not addressed by this module	No
+3448	theorem	thm:input-CBN	Rank-two continuity passage only	No
+3468	lemma	lem:input-index-two	Not addressed by this module	No
+3513	theorem	thm:input-poincare-toric	Not addressed by this module	No
+3522	theorem	thm:input-rankone-derham	Not addressed by this module	No
+3537	theorem	thm:input-rankone-global	Not addressed by this module	No

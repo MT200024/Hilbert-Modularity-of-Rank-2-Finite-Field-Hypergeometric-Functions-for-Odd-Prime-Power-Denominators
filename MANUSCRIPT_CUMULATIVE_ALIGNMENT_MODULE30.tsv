@@ -1,0 +1,57 @@
+type	label	manuscript_line	prior_support_reports	status_through_29	module30_candidate	remaining_obligation
+theorem	thm:intro-finitefield	215		No supporting report located; not certified		Main theorem not verified; local, geometric and automorphic dependencies outstanding.
+theorem	thm:intro-residual	275	15; 18; 19	Partial support recorded; full audit pending		Residual algebra established in supporting modules; actual Galois representations, comparison and global-to-local character identification outstanding.
+lemma	lem:cyclotomic-local-facts	375	16; 17; 23; 24; 7	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:GPRV-applicability	534	early cyclotomic parameter/fixed-field work (provisional)	Partial support recorded; full audit pending		Earlier parameter stabilizer and fixed-field results; remaining genericity, denominator criterion and cited GPRV applicability to audit.
+proposition	prop:normalization	607		No supporting report located; not certified		Full source-level semantic alignment and dependency audit pending.
+definition	def:DO	678	14	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+theorem	thm:input-gprv	727		External quoted input; not independently certified		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:GPRV-frob-convention	807		No supporting report located; not certified		Full source-level semantic alignment and dependency audit pending.
+definition	def:input-clusters	844	11	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+theorem	thm:input-ddmm	860		External quoted input; not independently certified		Full source-level semantic alignment and dependency audit pending.
+theorem	thm:input-raynaud	901		External quoted input; not independently certified		Full source-level semantic alignment and dependency audit pending.
+theorem	thm:input-hilbert-galois	929		External quoted input; not independently certified		Full source-level semantic alignment and dependency audit pending.
+theorem	thm:input-cft	993		External quoted input; not independently certified		Full source-level semantic alignment and dependency audit pending.
+proposition	prop:euler	1084	6a	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+proposition	prop:Dickson-quotient	1148	6a	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+definition	def:B	1312		No supporting report located; not certified		Full source-level semantic alignment and dependency audit pending.
+proposition	prop:RM-algebraic	1337	6a	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:labelled-graph	1439	6b	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:B-irreducible	1509		No supporting report located; not certified		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:Euler-trace-direct	1554	19; 7	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:odd-N-correction	1686		No supporting report located; not certified		Full source-level semantic alignment and dependency audit pending.
+proposition	prop:B-GPRV	1708		No supporting report located; not certified		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:B-det	1847	15; 18; 19	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+proposition	prop:direct-residual	1913	15; 16; 17; 18; 19; 7; 8	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:ratio-field	2019	15; 16; 17; 18; 8	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:center-bounds	2077	16; 23; 24; 25; 9	Partial support recorded; full audit pending		M24–25 actual indexed discrete valuation bounds; precise ambient extension identification and full statement audit outstanding.
+lemma	lem:quadratic-coeff	2123	24; 25; 26; 27; 9	Partial support recorded; full audit pending		M26–29 actual factors and exact orders; ambient identification and final statement alignment not certified.
+proposition	prop:twin-splitting-zero	2170	10; 27; 28; 9	Partial support recorded; full audit pending	Candidate support	M30 candidate: actual local Hensel lifts and uniqueness in each disc; finite extension, strict inequalities from manuscript depth hypotheses, indexed exhaustion still to assemble.
+lemma	lem:pair-cluster-parity	2254	11	Partial support recorded; full audit pending	Candidate support	M11 abstract combinatorics; actual valuation discs, nesting and child decomposition not yet fully assembled.
+theorem	thm:deep-toric	2279	10; 11	Partial support recorded; full audit pending	Candidate support	Need actual branch-root partition, DDMM and Jacobian/isogeny infrastructure.
+lemma	lem:ternary-centers	2378	24; 25; 27; 9	Partial support recorded; full audit pending		M25–27 indexed bounds and coefficient order; ambient identification and statement alignment not certified.
+proposition	prop:ternary-twins	2447	10; 11; 28; 9	Partial support recorded; full audit pending	Candidate support	M30 candidate: actual signed local root lifting; simultaneous scales, both full indexed root partitions and fixed branch-root separation outstanding.
+theorem	thm:ternary-toric	2557	11	Partial support recorded; full audit pending	Candidate support	Need actual branch-root partition, DDMM and Jacobian/isogeny infrastructure.
+lemma	lem:toric-factor	2589	12	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+corollary	cor:B-toric	2621		No supporting report located; not certified		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:Raynaud-descent	2667	13; 14	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:Y-rankone	2703	12; 13; 14	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:Y-HT0	2738	13; 14	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+proposition	prop:DO	2758	14	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+corollary	cor:deep-DO	2789	14	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+theorem	thm:SWquoted	2812		External quoted input; not independently certified		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:local-weightzero	2848	14; 20	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:pro-p-removal	2865	14; 20; 21; 22	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:lattice-ordinary-ordering	2894	14; 20	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+proposition	prop:SWcheck	2936	14; 17; 20; 21; 22	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+corollary	cor:V-auto	3009	14	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:promotion	3065	15; 19	Partial support recorded; full audit pending		Full source-level semantic alignment and dependency audit pending.
+proposition	prop:full-auto	3092		No supporting report located; not certified		Full source-level semantic alignment and dependency audit pending.
+theorem	thm:input-hensel	3436		External quoted input; not independently certified	Candidate support	M30 candidate uses adically complete local ring Hensel theorem plus reciprocal argument for the rescalings; not a proof of every nonmonic polynomial case or of the precise complete DVR instantiation.
+theorem	thm:input-newton	3442		External quoted input; not independently certified		Full source-level semantic alignment and dependency audit pending.
+theorem	thm:input-CBN	3448	18; 19; 8	External quoted input; support recorded		Full source-level semantic alignment and dependency audit pending.
+lemma	lem:input-index-two	3468		No supporting report located; not certified		Full source-level semantic alignment and dependency audit pending.
+theorem	thm:input-poincare-toric	3513	12	External quoted input; support recorded		Full source-level semantic alignment and dependency audit pending.
+theorem	thm:input-rankone-derham	3522		External quoted input; not independently certified		Full source-level semantic alignment and dependency audit pending.
+theorem	thm:input-rankone-global	3537		External quoted input; not independently certified		Full source-level semantic alignment and dependency audit pending.
+proposition	prop:terminal-strict-audit	3608	15	Partial support recorded; full audit pending	Candidate support	M15 rational inequalities; M30 candidate actual valuation comparisons. Full original statement not certified.

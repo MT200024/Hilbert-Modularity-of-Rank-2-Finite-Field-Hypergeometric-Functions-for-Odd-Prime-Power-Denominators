@@ -1,0 +1,140 @@
+
+import Mathlib.Tactic
+
+/-! Algebraic coordinate calculations for the Euler curve and its quotient.
+These identities take place in a field; they do not assert the existence of
+an automorphism of a smooth projective model, a genus formula, or a Jacobian
+isogeny. The exponent is written as 2*k+1 in the W-coordinate identities.
+-/
+
+namespace PaperIIClean.Module5
+
+variable {K : Type*} [Field K]
+
+/-- Clearing the denominator of the Euler equation. Here t denotes U^N. -/
+theorem euler_quadratic_of_equation (xi x t : K) (hx : 1 - x ≠ 0)
+    (h : t = x * (1 - xi * x) / (1 - x)) :
+    xi * x^2 - (1 + t) * x + t = 0 := by
+  have h' := (eq_div_iff hx).mp h
+  linear_combination h'
+
+/-- The quadratic equation recovers the Euler equation on its open chart. -/
+theorem euler_equation_of_quadratic (xi x t : K) (hx : 1 - x ≠ 0)
+    (h : xi * x^2 - (1 + t) * x + t = 0) :
+    t = x * (1 - xi * x) / (1 - x) := by
+  apply (eq_div_iff hx).2
+  linear_combination h
+
+/-- Completing the square in the Euler quadratic. -/
+theorem euler_v_square (xi x t : K)
+    (h : xi * x^2 - (1 + t) * x + t = 0) :
+    (2 * xi * x - (1 + t))^2 = t^2 + 2 * (1 - 2 * xi) * t + 1 := by
+  linear_combination (4 * xi) * h
+
+/-- The x-coordinate substitution is an involution on the nonzero chart. -/
+theorem inversion_x_twice (xi x : K) (hxi : xi ≠ 0) (hx : x ≠ 0) :
+    1 / (xi * (1 / (xi * x))) = x := by
+  field_simp [hxi, hx]
+
+/-- The U-coordinate substitution is also an involution. -/
+theorem inversion_u_twice (u : K) : (u⁻¹)⁻¹ = u := by
+  exact inv_inv u
+
+/-- The quadratic equation is preserved under x ↦ 1/(xi*x), t ↦ 1/t. -/
+theorem inversion_preserves_quadratic (xi x t : K)
+    (hxi : xi ≠ 0) (hx : x ≠ 0) (ht : t ≠ 0)
+    (h : xi * x^2 - (1 + t) * x + t = 0) :
+    xi * (1 / (xi * x))^2 - (1 + t⁻¹) * (1 / (xi * x)) + t⁻¹ = 0 := by
+  calc
+    _ = (xi * x^2 - (1 + t) * x + t) / (xi * x^2 * t) := by
+      field_simp [hxi, hx, ht]
+      ring
+    _ = 0 := by rw [h, zero_div]
+
+/-- Preservation of the Euler quadratic when t is the N-th power of U. -/
+theorem inversion_preserves_euler (xi x u : K) (N : ℕ)
+    (hxi : xi ≠ 0) (hx : x ≠ 0) (hu : u ≠ 0)
+    (h : xi * x^2 - (1 + u^N) * x + u^N = 0) :
+    xi * (1 / (xi * x))^2 - (1 + (u⁻¹)^N) * (1 / (xi * x)) + (u⁻¹)^N = 0 := by
+  simpa only [inv_pow] using
+    inversion_preserves_quadratic xi x (u^N) hxi hx (pow_ne_zero N hu) h
+
+/-- Under the involution V transforms into -V/t. -/
+theorem inversion_v (xi x t : K)
+    (hxi : xi ≠ 0) (hx : x ≠ 0) (ht : t ≠ 0)
+    (h : xi * x^2 - (1 + t) * x + t = 0) :
+    2 * xi * (1 / (xi * x)) - (1 + t⁻¹) = -(2 * xi * x - (1 + t)) / t := by
+  calc
+    _ = -(2 * xi * x - (1 + t)) / t +
+          2 * (xi * x^2 - (1 + t) * x + t) / (x * t) := by
+      field_simp [hxi, hx, ht]
+      ring
+    _ = _ := by rw [h, mul_zero, zero_div, add_zero]
+
+/-- Z = U + U⁻¹ is invariant. -/
+theorem inversion_z (u : K) : u⁻¹ + (u⁻¹)⁻¹ = u + u⁻¹ := by
+  rw [inv_inv, add_comm]
+
+/-- U satisfies its quadratic equation over the Z-coordinate field. -/
+theorem u_quadratic_over_z (u : K) (hu : u ≠ 0) :
+    u^2 - (u + u⁻¹) * u + 1 = 0 := by
+  field_simp [hu]
+  ring
+
+/-- (U-1)^2/U = Z-2. -/
+theorem u_minus_one_square (u : K) (hu : u ≠ 0) :
+    (u - 1)^2 / u = u + u⁻¹ - 2 := by
+  field_simp [hu]
+  ring
+
+/-- W = V(U-1)/U^(k+1) is invariant when N = 2*k+1. -/
+theorem inversion_w (u v : K) (k : ℕ) (hu : u ≠ 0) :
+    (-(v / u^(2*k+1))) * (u⁻¹ - 1) / (u⁻¹)^(k+1) =
+      v * (u - 1) / u^(k+1) := by
+  have hb : u^k ≠ 0 := pow_ne_zero k hu
+  rw [show 2*k+1 = k+k+1 by omega]
+  simp only [inv_pow, pow_succ, pow_add]
+  field_simp [hu, hb]
+  ring
+
+/-- The quotient equation before rewriting the power sum as D_N(Z). -/
+theorem quotient_w_square (xi u v : K) (k : ℕ) (hu : u ≠ 0)
+    (hv : v^2 = (u^(2*k+1))^2 + 2 * (1 - 2*xi) * u^(2*k+1) + 1) :
+    (v * (u - 1) / u^(k+1))^2 =
+      (u + u⁻¹ - 2) * (u^(2*k+1) + (u^(2*k+1))⁻¹ + 2 - 4*xi) := by
+  rw [div_pow, mul_pow, hv]
+  have hb : u^k ≠ 0 := pow_ne_zero k hu
+  rw [show 2*k+1 = k+k+1 by omega]
+  simp only [pow_succ, pow_add]
+  field_simp [hu, hb]
+  ring
+
+/-- Recover V after adjoining U, on the chart U ≠ 0,1. -/
+theorem recover_v (u v : K) (k : ℕ) (hu : u ≠ 0) (hu1 : u - 1 ≠ 0) :
+    v * (u - 1) / u^(k+1) * u^(k+1) / (u - 1) = v := by
+  have hb : u^(k+1) ≠ 0 := pow_ne_zero _ hu
+  field_simp [hb, hu1]
+
+/-- Recover x from V and U^N when 2*xi is nonzero. -/
+theorem recover_x (xi x t : K) (h2 : (2 : K) ≠ 0) (hxi : xi ≠ 0) :
+    ((2 * xi * x - (1 + t)) + 1 + t) / (2 * xi) = x := by
+  apply (div_eq_iff (mul_ne_zero h2 hxi)).2
+  ring
+
+end PaperIIClean.Module5
+
+#print axioms PaperIIClean.Module5.euler_quadratic_of_equation
+#print axioms PaperIIClean.Module5.euler_equation_of_quadratic
+#print axioms PaperIIClean.Module5.euler_v_square
+#print axioms PaperIIClean.Module5.inversion_x_twice
+#print axioms PaperIIClean.Module5.inversion_u_twice
+#print axioms PaperIIClean.Module5.inversion_preserves_quadratic
+#print axioms PaperIIClean.Module5.inversion_preserves_euler
+#print axioms PaperIIClean.Module5.inversion_v
+#print axioms PaperIIClean.Module5.inversion_z
+#print axioms PaperIIClean.Module5.u_quadratic_over_z
+#print axioms PaperIIClean.Module5.u_minus_one_square
+#print axioms PaperIIClean.Module5.inversion_w
+#print axioms PaperIIClean.Module5.quotient_w_square
+#print axioms PaperIIClean.Module5.recover_v
+#print axioms PaperIIClean.Module5.recover_x

@@ -1,0 +1,5 @@
+label	line	status	new contribution
+lem:cyclotomic-local-facts	375	partial	global real field degree
+prop:direct-residual	1913	partial	finite sign character
+lem:ratio-field	2019	partial	global relative degree, sign and normal restriction
+prop:SWcheck	2936	partial	global algebraic ratio character ingredients
