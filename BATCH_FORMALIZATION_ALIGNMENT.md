@@ -1,0 +1,44 @@
+# Coordinated remaining formalization — batch 1
+
+Authoritative manuscript: the full LaTeX source uploaded November 24, 2026,
+`Pasted text.txt`, file ID `file_00000000c908822f96b7172b66e7e522`.
+All 56 labelled statements were re-inventoried across lines 1–4634.
+Baseline: main `d1f27e1`, workflow #5: 47 source modules, 1153 imported
+kernel declarations, 0 rejected, 8972 build tasks.
+
+## Candidate results in this batch (not yet compiled)
+- LocalCyclotomicCompletion: restrict the actual scale prime, extend the
+  global embedding to the two adic completions, prove commutativity,
+  finiteness and normalized valuation comparison on embedded global elements.
+  Uses pinned Mathlib RamificationInertia.Valuation and Completion.FinitePlace.
+  The identification of the rational completion with the specified Q_p and
+  the exact real-cyclotomic local degree still require verification.
+- ClosedDiscParity: actual finite closed valuation disc clusters, nesting,
+  disjoint maximal children, realization of a twin as a disc, closure of
+  large clusters/children under the pairing, and the two-odd-child bound.
+  The pairing is an explicit mathematical description of the separated
+  twin/singleton partition, not an assumed conclusion about children.
+- FullBranchPolynomial: full root exhaustion and count after adjoining the
+  fixed root 2, strict pair depths and both signs of the fixed-root formula.
+
+## Remaining obligations by manuscript section
+
+| Labels | Remaining mathematical dependencies |
+|---|---|
+| lem:cyclotomic-local-facts | completion maps, rational p-adic identification, real-subfield local degree, unramified reduction; existing cyclotomic arithmetic retained |
+| lem:GPRV-applicability, prop:normalization, lem:GPRV-frob-convention, thm:input-gprv | actual hypergeometric motives and finite-field trace normalization; parameter algebra available |
+| prop:euler, prop:Dickson-quotient, def:B, prop:RM-algebraic, lem:labelled-graph | function fields and normalized curves, Jacobians, cohomological quotient, endomorphisms, descent, primitive factor and dimension |
+| lem:B-irreducible, lem:Euler-trace-direct, lem:odd-N-correction, prop:B-GPRV | geometric irreducibility, comparison with GPRV realization, actual Lefschetz trace, Jacobi motive, index-two descent |
+| lem:B-det, prop:direct-residual, lem:ratio-field, thm:intro-residual | polarization/Rosati, actual Galois systems and semisimplification, determinant and cyclotomic character comparison |
+| def:input-clusters, lem:center-bounds, lem:quadratic-coeff, prop:twin-splitting-zero, lem:pair-cluster-parity, lem:ternary-centers, prop:ternary-twins, prop:terminal-strict-audit | root-family arithmetic largely developed; batch attempts local extension, full root-set and disc combinatorics; still instantiate full partition in algebraic closure and audit exact manuscript statements |
+| thm:input-ddmm, thm:deep-toric, thm:ternary-toric, lem:toric-factor, cor:B-toric | actual hyperelliptic Jacobian, DDMM toric criterion, Poincare reducibility and Neron-model reduction |
+| def:DO, thm:input-raynaud, lem:Raynaud-descent, lem:Y-rankone, lem:Y-HT0, prop:DO, cor:deep-DO | actual Raynaud sequence, descent, finite quotient, rank, de Rham weights; supporting algebra exists |
+| thm:SWquoted, lem:local-weightzero, lem:pro-p-removal, lem:lattice-ordinary-ordering, prop:SWcheck, cor:V-auto | Skinner–Wiles theorem, local class field theory, rank-one de Rham classification, actual stable lattices and representations |
+| thm:input-hilbert-galois, thm:input-cft, lem:promotion, prop:full-auto, thm:intro-finitefield | Hilbert automorphic compatible systems, global class field theory, Chebotarev/Brauer–Nesbitt, exact trace and normalization |
+| thm:input-hensel, thm:input-newton, thm:input-CBN, lem:input-index-two, thm:input-poincare-toric, thm:input-rankone-derham, thm:input-rankone-global | imported mathematical inputs need exact Lean correspondences and independent proofs or verified upstream declarations; specialized Hensel and representation algebra do not certify full quoted statements |
+
+The existing cumulative alignment TSV remains the statement-by-statement
+historical record. No statement is promoted to fully verified solely by
+a kernel-axiom pass. All mathematical source files added here are candidates
+until GitHub Actions succeeds. External geometric/automorphic results
+are not declared as Lean axioms. This batch does not certify the main theorem.

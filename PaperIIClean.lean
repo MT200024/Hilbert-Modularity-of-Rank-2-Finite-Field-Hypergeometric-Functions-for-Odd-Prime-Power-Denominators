@@ -1,3 +1,4 @@
+import PaperIIClean.ClosedDiscParity
 import PaperIIClean.CuspDepth
 import PaperIIClean.CuspHenselLifting
 import PaperIIClean.CuspRescaling
@@ -19,6 +20,7 @@ import PaperIIClean.EulerReciprocity
 import PaperIIClean.EulerResidualTrace
 import PaperIIClean.Examples
 import PaperIIClean.FrobeniusPower
+import PaperIIClean.FullBranchPolynomial
 import PaperIIClean.GPRVApplicability
 import PaperIIClean.GPRVDatumArithmetic
 import PaperIIClean.GPRVEisensteinAtZero
@@ -32,6 +34,7 @@ import PaperIIClean.GPRVParameters
 import PaperIIClean.IndexedCyclotomicCentres
 import PaperIIClean.IntegralCuspRescaling
 import PaperIIClean.LabelledGraphTransfer
+import PaperIIClean.LocalCyclotomicCompletion
 import PaperIIClean.LocalOrdinaryAlgebra
 import PaperIIClean.OrdinaryPrincipalUnits
 import PaperIIClean.Parameters
