@@ -45,3 +45,6 @@ are not declared as Lean axioms. This batch does not certify the main theorem.
 
 ## Run #6 and follow-up
 Run #6 failed with nine diagnostic messages concentrated in three source issues: the rational cast of a discrete logarithm, the scale-place notation and dependent instances, and parsing of the positive-cusp conjunction. ClosedDiscParity compiled. The follow-up corrects these source issues and adds full branch degree, splitting, root multiplicity, exhaustion in arbitrary extension fields, and the signed polynomial identity. These additions remain candidates until the new strict build succeeds.
+
+### Full branch clustering
+CuspBranchClusters.lean adds the explicit fixed-point/twin involution on all indexed roots, including the fixed branch root. Its discrete threshold uses the ceiling of the rational depth times the negative logarithm of the rational prime. The candidate supplies the separated partition to the closed-disc parity theorem, with no extra child-decomposition assumption. This is the arithmetic part of lem:pair-cluster-parity, thm:deep-toric and thm:ternary-toric. The geometric DDMM criterion and valuation-preserving base change to the algebraic closure are still outstanding.
