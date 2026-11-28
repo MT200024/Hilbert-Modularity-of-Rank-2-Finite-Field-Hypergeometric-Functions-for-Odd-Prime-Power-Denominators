@@ -85,6 +85,8 @@ theorem full_branch_degree (hN : 0 < p^a) :
     natDegree_X_sub_C,hd]
   omega
 
+local instance : DecidableEq K := Classical.decEq K
+
 /-- Equality of the distinct root set with the deduplicated polynomial roots. -/
 theorem full_branch_roots_toFinset (hN : 0 < p^a) :
     (fullBranchPolynomial p a s d).roots.toFinset = branchRoots w p a s z d F := by
@@ -110,8 +112,11 @@ theorem full_branch_splits_and_nodup (ho : Odd (p^a)) (h2 : ∀ l, F.roots l ≠
   have hu := P.card_roots'
   have he : P.roots.card = P.natDegree := by omega
   refine ⟨splits_iff_card_roots.mpr he,?_⟩
+  change P.roots.Nodup
   apply Multiset.toFinset_card_eq_card_iff_nodup.mp
-  omega
+  calc
+    P.roots.toFinset.card = p^a+1 := hc
+    _ = P.roots.card := hd.symm.trans he.symm
 
 /-- All roots in every extension field come from the already constructed
 finite set. This includes the algebraic closure used for clusters. -/
@@ -140,11 +145,15 @@ theorem signed_branch_identity (xi : K) :
     fullBranchPolynomial p a s (if s then -(4*(1-xi)) else 4*xi) =
       (X-C 2)*(Module26.D K (p^a)+C 2-C (4*xi)) := by
   cases s
-  · rfl
+  · simp [fullBranchPolynomial,Module31.cuspPolynomial,Module31.cuspBase,Module31.endpoint]
   · change (X-C 2)*(Module26.D K (p^a)-C 2-C (-(4*(1-xi)))) = _
-    simp only [map_neg,map_mul,map_sub,map_one]
     have hc : C (2 : K) + C 2 = C (4 : K) := by rw [← map_add]; norm_num
-    linear_combination (X-C (2 : K)) * (-hc)
+    have hd : C (-(4*(1-xi))) = C (4*xi) - C (4 : K) := by
+      rw [← map_sub]
+      congr 1
+      ring
+    rw [hd,← hc]
+    ring
 
 
 end
