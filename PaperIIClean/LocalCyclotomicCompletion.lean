@@ -39,7 +39,7 @@ local notation "f" => (algebraMap (WithVal (v.valuation K)) (WithVal (w.valuatio
 def completionMap : Kv →+* Lw :=
   ((HeightOneSpectrum.adicCompletion.equiv L w).symm.toRingHom.comp
     (UniformSpace.Completion.mapRingHom f
-      (HeightOneSpectrum.uniformContinuous_algebraMap_liesOver L v w K).continuous)).comp
+      (HeightOneSpectrum.uniformContinuous_algebraMap_liesOver (K := K) (L := L) (v := v) (w := w)).continuous)).comp
     (HeightOneSpectrum.adicCompletion.equiv K v).toRingHom
 
 theorem continuous_completionMap : Continuous (completionMap v w) := by
@@ -53,7 +53,7 @@ theorem completionMap_algebraMap (x : K) :
       algebraMap L Lw (algebraMap K L x) := by
   apply HeightOneSpectrum.adicCompletion.ext
   change UniformSpace.Completion.mapRingHom f
-      (HeightOneSpectrum.uniformContinuous_algebraMap_liesOver L v w K).continuous
+      (HeightOneSpectrum.uniformContinuous_algebraMap_liesOver (K := K) (L := L) (v := v) (w := w)).continuous
       (↑(WithVal.toVal (v.valuation K) x)) =
     ↑(WithVal.toVal (w.valuation L) (algebraMap K L x))
   rw [UniformSpace.Completion.mapRingHom_coe]
