@@ -959,3 +959,151 @@ end PaperIIClean.Module51
 #print axioms PaperIIClean.Module51.chartProjection_finite
 #print axioms PaperIIClean.Module51.chartProjection_proper
 #print axioms PaperIIClean.Module51.chartProjection_preimage
+
+
+/-! Module 51 continued: the common base localization and reciprocal
+coordinate automorphism. The chart projections commute with the
+transition on the base; the subsequent gluing step uses these exact
+ring maps. No global finiteness is asserted here. -/
+namespace PaperIIClean.Module51
+open Polynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+
+abbrev BaseOverlap (K : Type u) [Field K] :=
+  Localization.Away (X : K[X])
+
+def baseZ : BaseOverlap K :=
+  algebraMap K[X] (BaseOverlap K) X
+
+def baseInvZ : BaseOverlap K :=
+  IsLocalization.Away.invSelf (S := BaseOverlap K) (X : K[X])
+
+theorem base_mul_inv : baseZ (K := K) * baseInvZ (K := K) = 1 :=
+  IsLocalization.Away.mul_invSelf (S := BaseOverlap K) (X : K[X])
+
+def baseConstants : K →+* BaseOverlap K :=
+  (algebraMap K[X] (BaseOverlap K)).comp (C : K →+* K[X])
+
+def baseReciprocalPoly : K[X] →+* BaseOverlap K :=
+  eval₂RingHom (baseConstants (K := K)) (baseInvZ (K := K))
+
+theorem baseReciprocalPoly_X :
+    baseReciprocalPoly (K := K) X = baseInvZ (K := K) := by
+  simp [baseReciprocalPoly]
+
+def baseReciprocal : BaseOverlap K →+* BaseOverlap K :=
+  Localization.awayLift (baseReciprocalPoly (K := K)) X (by
+    rw [baseReciprocalPoly_X]
+    exact isUnit_iff_exists_inv.mpr ⟨baseZ (K := K), by
+      rw [mul_comm]
+      exact base_mul_inv (K := K)⟩)
+
+theorem baseReciprocal_Z :
+    baseReciprocal (K := K) (baseZ (K := K)) = baseInvZ (K := K) := by
+  unfold baseReciprocal baseZ
+  rw [IsLocalization.Away.lift_eq, baseReciprocalPoly_X]
+
+theorem baseReciprocal_constants (k : K) :
+    baseReciprocal (K := K) (baseConstants k) = baseConstants k := by
+  change baseReciprocal (K := K) (algebraMap K[X] (BaseOverlap K) (C k)) = _
+  unfold baseReciprocal
+  rw [IsLocalization.Away.lift_eq]
+  simp [baseReciprocalPoly]
+
+theorem baseReciprocal_inv :
+    baseReciprocal (K := K) (baseInvZ (K := K)) = baseZ (K := K) := by
+  let f := baseReciprocal (K := K)
+  have h : baseInvZ (K := K) * f (baseInvZ (K := K)) = 1 := by
+    change baseInvZ (K := K) * baseReciprocal (K := K) (baseInvZ (K := K)) = 1
+    rw [← baseReciprocal_Z, ← map_mul, base_mul_inv, map_one]
+  change f (baseInvZ (K := K)) = baseZ (K := K)
+  calc
+    _ = 1 * f (baseInvZ (K := K)) := (one_mul _).symm
+    _ = (baseZ (K := K) * baseInvZ (K := K)) * f (baseInvZ (K := K)) := by
+      rw [base_mul_inv]
+    _ = baseZ (K := K) * (baseInvZ (K := K) * f (baseInvZ (K := K))) := by ring
+    _ = baseZ (K := K) := by rw [h,mul_one]
+
+theorem baseReciprocal_square :
+    (baseReciprocal (K := K)).comp (baseReciprocal (K := K)) =
+      RingHom.id (BaseOverlap K) := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (X : K[X]))
+  apply Polynomial.ringHom_ext
+  · intro k
+    change baseReciprocal (K := K) (baseReciprocal (K := K) (baseConstants k)) =
+      baseConstants k
+    rw [baseReciprocal_constants,baseReciprocal_constants]
+  · change baseReciprocal (K := K) (baseReciprocal (K := K) (baseZ (K := K))) =
+      baseZ (K := K)
+    rw [baseReciprocal_Z,baseReciprocal_inv]
+
+def baseReciprocalEquiv : BaseOverlap K ≃+* BaseOverlap K :=
+  RingEquiv.ofRingHom (baseReciprocal (K := K)) (baseReciprocal (K := K))
+    (baseReciprocal_square (K := K)) (baseReciprocal_square (K := K))
+
+variable (P : K[X])
+
+def baseChartRingMap : K[X] →+* Module49.ChartOverlap P :=
+  (algebraMap (Module48.ChartRing P) (Module49.ChartOverlap P)).comp
+    (AdjoinRoot.of (Module48.chartEquation P))
+
+/-- The base projection on the actual common principal open. -/
+def baseOverlapRingMap : BaseOverlap K →+* Module49.ChartOverlap P :=
+  Localization.awayLift (baseChartRingMap P) X
+    (isUnit_iff_exists_inv.mpr ⟨Module49.overlapInvZ P, Module49.overlapZ_mul_inv P⟩)
+
+theorem baseOverlapRingMap_Z :
+    baseOverlapRingMap P (baseZ (K := K)) = Module49.overlapZ P := by
+  unfold baseOverlapRingMap baseZ
+  rw [IsLocalization.Away.lift_eq]
+  rfl
+
+theorem baseOverlapRingMap_constants (k : K) :
+    baseOverlapRingMap P (baseConstants k) = Module49.overlapConstants P k := by
+  change baseOverlapRingMap P (algebraMap K[X] (BaseOverlap K) (C k)) = _
+  unfold baseOverlapRingMap
+  rw [IsLocalization.Away.lift_eq]
+  rfl
+
+theorem baseOverlapRingMap_inv :
+    baseOverlapRingMap P (baseInvZ (K := K)) = Module49.overlapInvZ P := by
+  let f := baseOverlapRingMap P
+  have h : Module49.overlapZ P * f (baseInvZ (K := K)) = 1 := by
+    change Module49.overlapZ P * baseOverlapRingMap P (baseInvZ (K := K)) = 1
+    rw [← baseOverlapRingMap_Z,← map_mul,base_mul_inv,map_one]
+  change f (baseInvZ (K := K)) = Module49.overlapInvZ P
+  calc
+    _ = 1 * f (baseInvZ (K := K)) := (one_mul _).symm
+    _ = (Module49.overlapZ P * Module49.overlapInvZ P) * f (baseInvZ (K := K)) := by
+      rw [Module49.overlapZ_mul_inv]
+    _ = Module49.overlapInvZ P * (Module49.overlapZ P * f (baseInvZ (K := K))) := by ring
+    _ = Module49.overlapInvZ P := by rw [h,mul_one]
+
+/-- The actual localized chart projections respect base inversion.
+This is the commutative square needed to glue the projection. -/
+theorem overlap_projection_compatibility (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    (Module49.infinityOverlapToFinite P g hd).comp (baseOverlapRingMap P.reverse) =
+      (baseOverlapRingMap P).comp (baseReciprocal (K := K)) := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (X : K[X]))
+  apply Polynomial.ringHom_ext
+  · intro k
+    change Module49.infinityOverlapToFinite P g hd
+      (baseOverlapRingMap P.reverse (baseConstants k)) =
+        baseOverlapRingMap P (baseReciprocal (K := K) (baseConstants k))
+    rw [baseOverlapRingMap_constants,Module49.forward_overlap_constants,
+      baseReciprocal_constants,baseOverlapRingMap_constants]
+  · change Module49.infinityOverlapToFinite P g hd
+      (baseOverlapRingMap P.reverse (baseZ (K := K))) =
+        baseOverlapRingMap P (baseReciprocal (K := K) (baseZ (K := K)))
+    rw [baseOverlapRingMap_Z,Module49.forward_overlap_Z,baseReciprocal_Z,
+      baseOverlapRingMap_inv]
+
+end
+end PaperIIClean.Module51
+
+#print axioms PaperIIClean.Module51.baseReciprocal_square
+#print axioms PaperIIClean.Module51.baseReciprocalEquiv
+#print axioms PaperIIClean.Module51.baseOverlapRingMap
+#print axioms PaperIIClean.Module51.overlap_projection_compatibility
