@@ -32,7 +32,10 @@ theorem inversion_order_two (hN : 2 < N) :
         z = c z := by rw [h]; rfl
         _ = z⁻¹ := hc
     have hz2 : z ^ 2 = 1 := by
-      rw [pow_two, he, inv_mul_cancel₀ (hz.ne_zero (NeZero.ne N))]
+      calc
+        z ^ 2 = z * z := pow_two z
+        _ = z⁻¹ * z := congrArg (fun t : F => t * z) he
+        _ = 1 := inv_mul_cancel₀ (hz.ne_zero (NeZero.ne N))
     have hd := (hz.pow_eq_one_iff_dvd 2).mp hz2
     have hle := Nat.le_of_dvd (by decide : 0 < (2 : ℕ)) hd
     omega
@@ -52,8 +55,6 @@ theorem real_index_two (hN : 2 < N) :
     IntermediateField.finrank_fixedField_eq_card]
   classical
   letI : Fintype (F ≃ₐ[ℚ] F) := Fintype.ofFinite _
-  letI : Fintype (Subgroup.zpowers (Step11.cyclotomicInversion N F)) :=
-    Fintype.ofFinite _
   rw [Nat.card_eq_fintype_card, Fintype.card_zpowers]
   exact inversion_order_two N F hN
 
