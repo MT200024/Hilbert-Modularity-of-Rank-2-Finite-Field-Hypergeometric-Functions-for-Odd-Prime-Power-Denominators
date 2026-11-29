@@ -8,16 +8,24 @@ namespace PaperIIClean.Module42
 open Polynomial WithZero NumberField IsDedekindDomain
 noncomputable section
 
+private def signedPerturbation {K : Type*} [Field K] (s : Bool) (x : ℚ) : K :=
+  if s then -(4 * (x : K)) else 4 * (x : K)
+
 variable {K : Type*} [Field K] [NumberField K]
 variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
-local notation "d" => (if s then -(4 * (x : K)) else 4 * (x : K))
+local notation "d" => (signedPerturbation (K := K) s x)
 local notation "L" => (Module32.ScaleField (p^a) s z d)
 local notation "q" => (Module32.primeAbove L p)
 local notation "E" => (Module32.ScaleCompletion (p^a) s z d p)
 local notation "f" => (Module32.scaleEmbedding (p^a) s z d p)
 local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
 local notation "g" => (algebraMap E (AlgebraicClosure E))
-local instance : CharZero E := Module32.completionCharZero q
+local instance : CharZero E := by
+  constructor
+  intro m n h
+  apply (Nat.cast_injective (R := K))
+  apply (f).injective
+  simpa only [map_natCast] using h
 local instance : DecidableEq (AlgebraicClosure E) := Classical.decEq _
 
 /-- The full polynomial in the manuscript, with xi=x at zero and xi=1-x
@@ -30,25 +38,34 @@ theorem completed_signed_identity :
     Module35.fullBranchPolynomial p a s (f d) =
       completedBranchPolynomial p a s z x := by
   have hd : f d = (if s then -(4 * (x : E)) else 4 * (x : E)) := by
-    have hfour : f (4 : K) = (4 : E) := map_natCast f 4
-    have hx : f (x : K) = (x : E) := map_ratCast f x
-    have hmul : f (4 * (x : K)) = 4 * (x : E) :=
-      ((f).map_mul _ _).trans (congrArg₂ (· * ·) hfour hx)
-    cases s
-    · exact hmul
-    · exact ((f).map_neg _).trans (congrArg Neg.neg hmul)
+    have hmap (t : Bool) :
+        f (signedPerturbation (K := K) t x) =
+          (if t then -(4 * (x : E)) else 4 * (x : E)) := by
+      have hfour : f (4 : K) = (4 : E) := map_natCast f 4
+      have hxg : f (x : K) = (x : E) := map_ratCast f x
+      have hmul : f (4 * (x : K)) = 4 * (x : E) :=
+        ((f).map_mul _ _).trans (congrArg₂ (· * ·) hfour hxg)
+      cases t
+      · exact hmul
+      · exact ((f).map_neg _).trans (congrArg Neg.neg hmul)
+    exact hmap s
   rw [hd]
   unfold completedBranchPolynomial
   have h := Module35.signed_branch_identity (K := E) p a s
     (if s then 1 - (x : E) else (x : E))
-  cases s <;> simpa using h
+  have harg : (if s then -(4 * (1 - (if s then 1 - (x : E) else (x : E))))
+      else 4 * (if s then 1 - (x : E) else (x : E))) =
+      (if s then -(4 * (x : E)) else 4 * (x : E)) := by
+    split <;> simp_all
+  rw [harg] at h
+  exact h
 
 /-- Complete root-set and combinatorial cluster condition for the actual
 branch polynomial, not yet the DDMM reduction theorem. -/
 def CompletedClusterBound : Prop :=
   ∃ A : ValuationSubring (AlgebraicClosure E),
     ∃ R : Finset (AlgebraicClosure E),
-      w.IsEquiv (A.valuation.comap g) ∧
+      (w).IsEquiv (A.valuation.comap g) ∧
       (∀ y : AlgebraicClosure E,
         ((completedBranchPolynomial p a s z x).map g).eval y = 0 ↔ y ∈ R) ∧
       R.card = p^a+1 ∧
