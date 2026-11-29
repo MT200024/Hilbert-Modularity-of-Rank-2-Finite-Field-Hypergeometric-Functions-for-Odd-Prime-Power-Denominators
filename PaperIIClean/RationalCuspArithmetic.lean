@@ -1898,3 +1898,108 @@ end PaperIIClean.Module52
 
 #print axioms PaperIIClean.Module52.reverse_separable_of_perfect
 #print axioms PaperIIClean.Module52.curveStructure_smooth
+
+
+/-! Module 53: the base line and the factorization of the curve's
+structure morphism. Properness over K will follow after establishing
+properness of the glued base itself. -/
+namespace PaperIIClean.Module53
+open Polynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+
+def baseAffineStructure : Module51.affineLine (K := K) ⟶ Spec (CommRingCat.of K) :=
+  Spec.algebraMap K K[X]
+
+def baseOpenStructure : Module51.baseOpenScheme (K := K) ⟶ Spec (CommRingCat.of K) :=
+  Spec.algebraMap K (Module51.BaseOverlap K)
+
+theorem base_open_structure_comm :
+    Module51.baseOpenInclusion (K := K) ≫ baseAffineStructure =
+      baseOpenStructure (K := K) := by
+  unfold Module51.baseOpenInclusion baseAffineStructure baseOpenStructure
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  congr 1
+  apply RingHom.ext
+  intro a
+  exact (IsScalarTower.algebraMap_apply K K[X] (Module51.BaseOverlap K) a).symm
+
+theorem base_transition_structure_comm :
+    Module51.baseTransition (K := K) ≫ baseOpenStructure =
+      baseOpenStructure (K := K) := by
+  unfold Module51.baseTransition baseOpenStructure
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  congr 1
+  apply RingHom.ext
+  intro a
+  change Module51.baseReciprocal (K := K) (Module51.baseConstants a) =
+    Module51.baseConstants a
+  exact Module51.baseReciprocal_constants a
+
+theorem base_structure_compatible (b : Bool) :
+    Module51.baseMaps (K := K) b ≫ baseAffineStructure =
+      baseOpenStructure (K := K) := by
+  cases b
+  · exact base_open_structure_comm (K := K)
+  · change (Module51.baseTransition (K := K) ≫ Module51.baseOpenInclusion) ≫
+      baseAffineStructure = baseOpenStructure (K := K)
+    rw [Category.assoc,base_open_structure_comm,base_transition_structure_comm]
+
+def baseStructure : Module51.gluedBaseLine (K := K) ⟶ Spec (CommRingCat.of K) :=
+  colimit.desc (Module51.baseDiagram (K := K))
+    (WidePushoutShape.mkCocone (F := Module51.baseDiagram (K := K))
+      (baseOpenStructure (K := K)) (fun _ => baseAffineStructure)
+      (base_structure_compatible (K := K)))
+
+theorem baseStructure_on_chart (b : Bool) :
+    Module51.baseChartImmersion (K := K) b ≫ baseStructure =
+      baseAffineStructure (K := K) :=
+  colimit.ι_desc (WidePushoutShape.mkCocone (F := Module51.baseDiagram (K := K))
+    (baseOpenStructure (K := K)) (fun _ => baseAffineStructure)
+    (base_structure_compatible (K := K))) (some b)
+
+variable (P : K[X])
+
+theorem affine_projection_structure :
+    Module51.chartProjection P ≫ baseAffineStructure = Module52.chartStructure P := by
+  unfold Module51.chartProjection baseAffineStructure Module52.chartStructure
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  congr 1
+  apply RingHom.ext
+  intro a
+  exact (IsScalarTower.algebraMap_apply K K[X] (Module48.ChartRing P) a).symm
+
+set_option backward.isDefEq.respectTransparency false in
+theorem curveStructure_factorization (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    Module51.globalProjection P g hd ≫ baseStructure =
+      Module52.curveStructure P g hd := by
+  apply (Module52.twoCurveOpenCover P g hd).hom_ext
+  intro b
+  change Bool at b
+  change Module50.chartImmersion P g hd b ≫
+    (Module51.globalProjection P g hd ≫ baseStructure) =
+      Module50.chartImmersion P g hd b ≫ Module52.curveStructure P g hd
+  rw [← Category.assoc,Module51.projectionOnChart_comm,Category.assoc,
+    baseStructure_on_chart,Module52.curveStructure_on_chart]
+  cases b
+  · exact affine_projection_structure P
+  · exact affine_projection_structure P.reverse
+
+/-- The remaining geometric properness obligation is on the base
+line alone; the cover is already finite and hence proper. -/
+theorem curveStructure_proper_of_base (g : ℕ) (hd : P.natDegree = 2*(g+1))
+    (hb : IsProper (baseStructure (K := K))) :
+    IsProper (Module52.curveStructure P g hd) := by
+  rw [← curveStructure_factorization P g hd]
+  letI : IsProper (baseStructure (K := K)) := hb
+  letI : IsProper (Module51.globalProjection P g hd) :=
+    Module51.globalProjection_proper P g hd
+  infer_instance
+
+end
+end PaperIIClean.Module53
+
+#print axioms PaperIIClean.Module53.baseStructure
+#print axioms PaperIIClean.Module53.curveStructure_factorization
+#print axioms PaperIIClean.Module53.curveStructure_proper_of_base
