@@ -225,7 +225,7 @@ theorem descendedOperator_mul (rho : G → V →ₗ[K] V)
     descendedOperator rho H chi hmul hnormal (g*h) x =
       descendedOperator rho H chi hmul hnormal g
         (descendedOperator rho H chi hmul hnormal h x) := by
-  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective x
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
   rw [descendedOperator_mk,descendedOperator_mk,descendedOperator_mk,hmul]
 
 theorem descendedOperator_one (rho : G → V →ₗ[K] V)
@@ -235,7 +235,7 @@ theorem descendedOperator_one (rho : G → V →ₗ[K] V)
     (hone : ∀ v, rho 1 v = v)
     (x : V ⧸ Module13.characterSubspace rho (H : Set G) chi) :
     descendedOperator rho H chi hmul hnormal 1 x = x := by
-  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective x
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
   rw [descendedOperator_mk,hone]
 
 /-- Commuting RM endomorphisms act on the quotient. -/
@@ -258,7 +258,7 @@ theorem descended_commute (rho : G → V →ₗ[K] V)
       (descendedEndomorphism rho H chi f (fun h _ => hc h) x) =
     descendedEndomorphism rho H chi f (fun h _ => hc h)
       (descendedOperator rho H chi hmul hnormal g x) := by
-  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective x
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
   change Submodule.Quotient.mk (rho g (f v)) = Submodule.Quotient.mk (f (rho g v))
   rw [hc]
 
@@ -271,7 +271,7 @@ theorem descended_trivial_on_H (rho : G → V →ₗ[K] V)
     (h : G) (hh : h ∈ H)
     (x : V ⧸ Module13.characterSubspace rho (H : Set G) chi) :
     descendedOperator rho H chi hmul hnormal h x = x := by
-  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective x
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
   rw [descendedOperator_mk]
   exact (Submodule.Quotient.eq _).mpr (hdiff h hh v)
 
