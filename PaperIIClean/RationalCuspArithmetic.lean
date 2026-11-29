@@ -2591,9 +2591,9 @@ theorem middle_kernel_iff (g : ℕ) (f : ℤ →₀ K) :
           rw [hi] at hzero
           simp [hn,hl,hzero]
     · intro n hn
-      simp [Finsupp.filter_apply,not_le.mpr hn]
+      rw [Finsupp.filter_apply, if_neg (show ¬ 0 ≤ n from by omega)]
     · intro n hn
-      simp [Finsupp.filter_apply,not_le.mpr hn]
+      rw [Finsupp.filter_apply, if_neg (show ¬ n ≤ -(g : ℤ)-1 from by omega)]
   · rintro ⟨a,b,rfl,ha,hb⟩
     apply LinearMap.mem_ker.mpr
     ext i
