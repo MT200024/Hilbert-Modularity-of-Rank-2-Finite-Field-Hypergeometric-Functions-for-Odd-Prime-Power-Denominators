@@ -333,6 +333,79 @@ theorem real_padic_completion_degree
 
 end RealPadicDegree
 
+section FullCyclotomicDegree
+variable {L : Type*} [Field L] [NumberField L]
+
+/-- For any number-field place above p, the relative ramification over
+the restricted rational place is its absolute ramification over Z. -/
+theorem relative_ramification_over_rat (p : ℕ) [Fact (Nat.Prime p)]
+    (w : HeightOneSpectrum (𝓞 L))
+    [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))] :
+    (Module33.restrictedPrime (K := ℚ) w).asIdeal.ramificationIdx' w.asIdeal =
+      w.asIdeal.ramificationIdx ℤ := by
+  classical
+  let P : Ideal ℤ := Ideal.span ({(p : ℤ)} : Set ℤ)
+  have hp : Prime (p : ℤ) :=
+    Int.prime_iff_natAbs_prime.mpr (by simpa using (Fact.out : Nat.Prime p))
+  letI : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
+  letI : (Module33.restrictedPrime (K := ℚ) w).asIdeal.IsPrime := (Module33.restrictedPrime (K := ℚ) w).isPrime
+  letI : w.asIdeal.IsPrime := w.isPrime
+  letI : (Module33.restrictedPrime (K := ℚ) w).asIdeal.LiesOver P := Module33.restrictedPrime_above (K := ℚ) (L := L) p w
+  letI : Fintype (Ideal.primesOver P (𝓞 ℚ)) := Fintype.ofFinite _
+  let q : Ideal.primesOver P (𝓞 ℚ) :=
+    ⟨(Module33.restrictedPrime (K := ℚ) w).asIdeal, ⟨inferInstance, inferInstance⟩⟩
+  have hsum := Ideal.sum_ramification_inertia_eq_finrank P (𝓞 ℚ)
+  have hle : q.1.ramificationIdx ℤ * q.1.inertiaDeg ℤ ≤
+      ∑ x : Ideal.primesOver P (𝓞 ℚ),
+        x.1.ramificationIdx ℤ * x.1.inertiaDeg ℤ :=
+    Finset.single_le_sum
+      (f := fun x : Ideal.primesOver P (𝓞 ℚ) =>
+        x.1.ramificationIdx ℤ * x.1.inertiaDeg ℤ)
+      (fun _ _ => Nat.zero_le _) (Finset.mem_univ q)
+  rw [hsum, NumberField.RingOfIntegers.rank] at hle
+  have hle' : (Module33.restrictedPrime (K := ℚ) w).asIdeal.ramificationIdx ℤ * (Module33.restrictedPrime (K := ℚ) w).asIdeal.inertiaDeg ℤ ≤ 1 := by
+    simpa [q] using hle
+  have hf : 0 < (Module33.restrictedPrime (K := ℚ) w).asIdeal.inertiaDeg ℤ := Ideal.inertiaDeg_pos _ _
+  have he : 0 < (Module33.restrictedPrime (K := ℚ) w).asIdeal.ramificationIdx ℤ := Ideal.ramificationIdx_pos _ _
+  have hmul := Nat.mul_le_mul_left ((Module33.restrictedPrime (K := ℚ) w).asIdeal.ramificationIdx ℤ) (Nat.one_le_of_lt hf)
+  rw [mul_one] at hmul
+  have hone : (Module33.restrictedPrime (K := ℚ) w).asIdeal.ramificationIdx ℤ = 1 := by omega
+  have ht := Ideal.ramificationIdx_tower (R := ℤ) (Module33.restrictedPrime (K := ℚ) w).asIdeal w.asIdeal
+  rw [hone, one_mul] at ht
+  rw [Ideal.ramificationIdx'_eq_ramificationIdx (Module33.restrictedPrime (K := ℚ) w).asIdeal w.asIdeal (Module33.restrictedPrime (K := ℚ) w).ne_bot, ← ht]
+  rfl
+
+end FullCyclotomicDegree
+
+section FullPadicDegree
+local instance (p : Nat.Primes) : Fact p.1.Prime := ⟨p.2⟩
+variable (p : Nat.Primes) (a : ℕ)
+variable (F : Type*) [Field F] [NumberField F]
+variable [IsCyclotomicExtension {p.1^(a+1)} ℚ F]
+local instance : NeZero (p.1^(a+1)) := ⟨pow_ne_zero _ p.2.ne_zero⟩
+
+/-- The full cyclotomic field has local degree equal to its totient.
+This is the second degree needed in the manuscript's ratio-field lemma. -/
+theorem full_padic_completion_degree
+    (w : HeightOneSpectrum (𝓞 F))
+    [w.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ))] :
+    letI := (Module38.padicEmbedding w p).toAlgebra
+    Module.finrank ℚ_[p.1] (w.adicCompletion F) = (p.1^(a+1)).totient := by
+  letI := (Module38.padicEmbedding w p).toAlgebra
+  letI := Module33.completionAlgebra (Module33.restrictedPrime (K := ℚ) w) w
+  let v := Module33.restrictedPrime (K := ℚ) w
+  letI : w.asIdeal.IsPrime := w.isPrime
+  have hr : v.asIdeal.ramificationIdx' w.asIdeal = (p.1^(a+1)).totient := by
+    rw [relative_ramification_over_rat p.1 w]
+    exact Module40.cyclotomic_ramification_totient p.1 a F w.asIdeal
+  have hu := completion_finrank_le_global v w
+  have hl := completion_ramification_le_finrank v w
+  rw [IsCyclotomicExtension.Rat.finrank (p.1^(a+1)) F] at hu
+  rw [hr] at hl
+  exact (padic_finrank_eq_completion w p).trans (le_antisymm hu hl)
+
+end FullPadicDegree
+
 end
 end PaperIIClean.Module46
 
@@ -347,3 +420,6 @@ end PaperIIClean.Module46
 
 #print axioms PaperIIClean.Module46.padic_finrank_eq_completion
 #print axioms PaperIIClean.Module46.real_padic_completion_degree
+
+#print axioms PaperIIClean.Module46.relative_ramification_over_rat
+#print axioms PaperIIClean.Module46.full_padic_completion_degree
