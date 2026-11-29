@@ -90,6 +90,49 @@ theorem completed_cusp_cluster_bound (hz : IsPrimitiveRoot z (p^a))
   rw [← completed_signed_identity p a s z x]
   exact hroots y
 
+/-- The arithmetic cluster bound for any prescribed extending valuation
+on the algebraic closure of the actual scale completion. Only equivalence
+on the completed base is required: all branch roots already lie there.
+This does not assume uniqueness of the extension or the DDMM criterion. -/
+theorem completed_cusp_cluster_bound_any_extension
+    {Γ : Type*} [LinearOrderedCommGroupWithZero Γ]
+    (u : Valuation (AlgebraicClosure E) Γ)
+    (hu : (w).IsEquiv (u.comap g))
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
+    (hk : 2*(2/((p : ℚ)-1)) ≤ (padicValRat p x : ℚ)-2*(a : ℚ)) :
+    ∃ R : Finset (AlgebraicClosure E),
+      (∀ y : AlgebraicClosure E,
+        ((completedBranchPolynomial p a s z x).map g).eval y = 0 ↔ y ∈ R) ∧
+      R.card = p^a+1 ∧
+      ∀ P : Finset (AlgebraicClosure E), Module34.IsCluster u R P →
+        ((Module41.allChildren u R P).filter (fun C => C.card % 2 = 1)).card ≤ 2 := by
+  classical
+  have hF : Nonempty (Module31.CuspRootFamily w p a s (f z) (f d)) :=
+    Module32.completed_cusp_family p a s z x hz ho hx hk
+  obtain ⟨F⟩ := hF
+  have hz' : IsPrimitiveRoot (f z) (p^a) := hz.map_of_injective (f).injective
+  have hpv := Module32.scale_completion_prime_log (p^a) s z d p
+  have hs : Function.Surjective w := Module39.completion_valuation_surjective q
+  have h2 := (Module35.fixed_root_data w p a s (f z) (f d) F hz' ho hpv).1
+  have hp := Module36.full_branch_pairing w p a s (f z) (f d) F hz' ho hpv
+  let R₀ := Module35.branchRoots w p a s (f z) (f d) F
+  let e := Module39.valueTransport w g u hs
+  have he : StrictMono e := Module39.valueTransport_strictMono w g u hs hu
+  have hval : ∀ y : E, u (g y) = e (w y) := fun y =>
+    (Module39.valueTransport_spec w g u hs hu y).symm
+  refine ⟨Finset.image g R₀, ?_, ?_, ?_⟩
+  · intro y
+    rw [← completed_signed_identity p a s z x]
+    rw [Module35.full_branch_extension_exhaustion w p a s (f z) (f d) F g ho.pow h2,
+      Finset.mem_image]
+  · rw [Finset.card_image_of_injective _ (g).injective]
+    exact Module35.full_branch_card w p a s (f z) (f d) F ho.pow h2
+  · intro P hP
+    exact Module37.image_odd_children g w u R₀
+      (Module36.branchPartner w p a s (f z) (f d) F) e he hval
+      (Module36.thresholdRadius w p (2/((p : ℚ)-1))) hp.1 hp.2 hP _
+      (fun C hC => (Module41.mem_allChildren u).mp hC)
+
 /-- Arithmetic part of the deep cusp theorem for p >= 5. -/
 theorem completed_deep_cluster_bound (hz : IsPrimitiveRoot z (p^a))
     (ho : Odd p) (hp : 5 ≤ p) (hx : x ≠ 0)
@@ -115,3 +158,5 @@ theorem completed_ternary_cluster_bound (a : ℕ) (s : Bool) (z : K) (x : ℚ)
 
 end Ternary
 end PaperIIClean.Module42
+
+#print axioms PaperIIClean.Module42.completed_cusp_cluster_bound_any_extension
