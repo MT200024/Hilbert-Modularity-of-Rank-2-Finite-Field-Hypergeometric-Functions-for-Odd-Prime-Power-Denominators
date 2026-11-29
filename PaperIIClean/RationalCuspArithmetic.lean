@@ -1750,8 +1750,7 @@ theorem overlap_structure_comm :
   change Spec.map (CommRingCat.ofHom (algebraMap (Module48.ChartRing P) (Module49.ChartOverlap P))) ≫
     Spec.map (CommRingCat.ofHom (algebraMap K (Module48.ChartRing P))) =
       Spec.map (CommRingCat.ofHom (algebraMap K (Module49.ChartOverlap P)))
-  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  rfl
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp] <;> rfl
 
 theorem overlap_transition_structure_comm (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     Module50.overlapTransition P g hd ≫ overlapStructure P.reverse = overlapStructure P := by
@@ -1924,8 +1923,7 @@ theorem base_open_structure_comm :
   change Spec.map (CommRingCat.ofHom (algebraMap K[X] (Module51.BaseOverlap K))) ≫
     Spec.map (CommRingCat.ofHom (algebraMap K K[X])) =
       Spec.map (CommRingCat.ofHom (algebraMap K (Module51.BaseOverlap K)))
-  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  rfl
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp] <;> rfl
 
 theorem base_transition_structure_comm :
     Module51.baseTransition (K := K) ≫ baseOpenStructure =
@@ -1971,8 +1969,7 @@ theorem affine_projection_structure :
   change Spec.map (CommRingCat.ofHom (AdjoinRoot.of (Module48.chartEquation P))) ≫
     Spec.map (CommRingCat.ofHom (algebraMap K K[X])) =
       Spec.map (CommRingCat.ofHom (algebraMap K (Module48.ChartRing P)))
-  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  rfl
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp] <;> rfl
 
 set_option backward.isDefEq.respectTransparency false in
 theorem curveStructure_factorization (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
@@ -2240,3 +2237,109 @@ end PaperIIClean.Module53
 
 #print axioms PaperIIClean.Module53.localSpectrum_chart_point
 #print axioms PaperIIClean.Module53.base_valuative_existence
+
+
+/-! Module 53 continued: the finiteness conditions required by the
+valuative criterion. The base has two affine opens and their actual
+intersection is the common affine localization. -/
+namespace PaperIIClean.Module53
+open Polynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem base_compactSpace : CompactSpace (Module51.gluedBaseLine (K := K)) := by
+  constructor
+  have h : (Set.univ : Set (Module51.gluedBaseLine (K := K))) =
+      ⋃ b : Bool, Set.range (Module51.baseChartImmersion (K := K) b) := by
+    ext x
+    simp only [Set.mem_univ,Set.mem_iUnion,Set.mem_range,true_iff]
+    exact Module51.base_charts_cover x
+  rw [h]
+  exact isCompact_iUnion fun b => isCompact_range
+    (Module51.baseChartImmersion (K := K) b).continuous
+
+set_option backward.isDefEq.respectTransparency false in
+theorem base_quasiCompact : QuasiCompact (baseStructure (K := K)) := by
+  letI : CompactSpace (Module51.gluedBaseLine (K := K)) := base_compactSpace
+  infer_instance
+
+set_option backward.isDefEq.respectTransparency false in
+theorem base_locallyOfFiniteType : LocallyOfFiniteType (baseStructure (K := K)) := by
+  rw [IsZariskiLocalAtSource.iff_of_openCover (P := @LocallyOfFiniteType)
+    (Module51.twoBaseOpenCover (K := K))]
+  intro b
+  change Bool at b
+  change LocallyOfFiniteType (Module51.baseChartImmersion (K := K) b ≫ baseStructure)
+  rw [baseStructure_on_chart]
+  change LocallyOfFiniteType (Spec.map (CommRingCat.ofHom (algebraMap K K[X])))
+  rw [HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)]
+  change (algebraMap K K[X]).FiniteType
+  exact RingHom.finiteType_algebraMap.mpr inferInstance
+
+set_option backward.isDefEq.respectTransparency false in
+theorem base_chart_intersection (b c : Bool) (hbc : b ≠ c) :
+    Set.range (Module51.baseChartImmersion (K := K) b) ∩
+      Set.range (Module51.baseChartImmersion (K := K) c) =
+    Set.range (Module51.baseMaps (K := K) b ≫ Module51.baseChartImmersion b) := by
+  have hcomm : Module51.baseMaps (K := K) b ≫ Module51.baseChartImmersion b =
+      Module51.baseMaps (K := K) c ≫ Module51.baseChartImmersion c := by
+    cases b <;> cases c
+    · exact (hbc rfl).elim
+    · exact Module51.base_gluing_condition
+    · exact Module51.base_gluing_condition.symm
+    · exact (hbc rfl).elim
+  ext x
+  constructor
+  · rintro ⟨⟨y,hy⟩,⟨z,hz⟩⟩
+    obtain ⟨w,hw,_⟩ := Module51.base_cross_overlap hbc (hy.trans hz.symm)
+    exact ⟨w,by rw [Scheme.Hom.comp_apply,hw,hy]⟩
+  · rintro ⟨w,rfl⟩
+    constructor
+    · exact ⟨Module51.baseMaps (K := K) b w,rfl⟩
+    · refine ⟨Module51.baseMaps (K := K) c w,?_⟩
+      exact congrArg (fun j : Module51.baseOpenScheme (K := K) ⟶
+        Module51.gluedBaseLine => j w) hcomm.symm
+
+set_option backward.isDefEq.respectTransparency false in
+theorem base_quasiSeparated : QuasiSeparated (baseStructure (K := K)) := by
+  let U (b : Bool) := (Module51.baseChartImmersion (K := K) b).opensRange
+  have hcover : IsOpenCover U :=
+    (Module51.twoBaseOpenCover (K := K)).isOpenCover_opensRange
+  have ha (b : Bool) : IsAffineOpen (U b) := by
+    letI : IsAffine (Module51.baseCharts (K := K) b) := by
+      change IsAffine (Spec (CommRingCat.of K[X]))
+      infer_instance
+    exact isAffineOpen_opensRange _
+  have hqs : QuasiSeparatedSpace (Module51.gluedBaseLine (K := K)) := by
+    apply Scheme.quasiSeparatedSpace_of_isOpenCover U hcover ha
+    intro b c
+    by_cases hbc : b = c
+    · subst c
+      simpa using (ha b).isCompact
+    · change IsCompact (Set.range (Module51.baseChartImmersion (K := K) b) ∩
+        Set.range (Module51.baseChartImmersion (K := K) c))
+      rw [base_chart_intersection b c hbc]
+      exact isCompact_range
+        (Module51.baseMaps (K := K) b ≫ Module51.baseChartImmersion b).continuous
+  letI := hqs
+  infer_instance
+
+/-- The only remaining valuative condition is uniqueness. -/
+theorem base_proper_of_valuative_uniqueness
+    (hu : ValuativeCriterion.Uniqueness (baseStructure (K := K))) :
+    IsProper (baseStructure (K := K)) := by
+  letI : QuasiCompact (baseStructure (K := K)) := base_quasiCompact
+  letI : QuasiSeparated (baseStructure (K := K)) := base_quasiSeparated
+  letI : LocallyOfFiniteType (baseStructure (K := K)) := base_locallyOfFiniteType
+  exact IsProper.of_valuativeCriterion _ (ValuativeCriterion.iff.mpr
+    ⟨base_valuative_existence,hu⟩)
+
+end
+end PaperIIClean.Module53
+
+#print axioms PaperIIClean.Module53.base_quasiCompact
+#print axioms PaperIIClean.Module53.base_locallyOfFiniteType
+#print axioms PaperIIClean.Module53.base_quasiSeparated
+#print axioms PaperIIClean.Module53.base_proper_of_valuative_uniqueness
