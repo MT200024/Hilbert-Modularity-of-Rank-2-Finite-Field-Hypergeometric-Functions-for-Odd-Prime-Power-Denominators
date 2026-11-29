@@ -9,6 +9,7 @@ import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.AlgebraicGeometry.Gluing
 import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import Mathlib.AlgebraicGeometry.ValuativeCriterion
 import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 
 /-! A combined arithmetic certificate for the rational parameter in the
@@ -2013,3 +2014,92 @@ end PaperIIClean.Module53
 #print axioms PaperIIClean.Module53.baseStructure
 #print axioms PaperIIClean.Module53.curveStructure_factorization
 #print axioms PaperIIClean.Module53.curveStructure_proper_of_base
+
+
+/-! Module 53 continued: valuative existence on the glued base.
+The two affine coordinates are reciprocal, so over any valuation ring
+one of the two chart coordinates can be extended integrally. -/
+namespace PaperIIClean.Module53
+open Polynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+
+/-- A fraction-field point has an integral coordinate in at least one
+of the two projective-line charts. -/
+theorem integral_or_reciprocal {R L : Type u} [CommRing R] [IsDomain R]
+    [ValuationRing R] [Field L] [Algebra R L] [IsFractionRing R L] (x : L) :
+    (∃ a : R, algebraMap R L a = x) ∨
+      (x ≠ 0 ∧ ∃ a : R, algebraMap R L a = x⁻¹) := by
+  let v := ValuationRing.valuation R L
+  by_cases h : v x ≤ 1
+  · left
+    apply (ValuationRing.mem_integer_iff R L x).mp
+    exact (Valuation.mem_integer_iff _ _).mpr h
+  · right
+    have hx : x ≠ 0 := by
+      intro he
+      apply h
+      simp [he]
+    refine ⟨hx,(ValuationRing.mem_integer_iff R L x⁻¹).mp ?_⟩
+    apply (Valuation.mem_integer_iff _ _).mpr
+    exact (v.one_le_val_iff hx).mp (le_of_lt (lt_of_not_ge h))
+
+def basePoint {R : Type u} [CommRing R] (k : K →+* R) (x : R) (b : Bool) :
+    Spec (CommRingCat.of R) ⟶ Module51.gluedBaseLine (K := K) :=
+  Spec.map (CommRingCat.ofHom (eval₂RingHom k x)) ≫ Module51.baseChartImmersion b
+
+/-- Points on the two charts with nonzero reciprocal coordinates
+are identified in the actual gluing. -/
+theorem basePoint_switch {L : Type u} [Field L] (k : K →+* L) (x : L) (hx : x ≠ 0) :
+    basePoint k x false = basePoint k x⁻¹ true := by
+  let f := eval₂RingHom k x
+  let j := algebraMap K[X] (Module51.BaseOverlap K)
+  let ψ : Module51.BaseOverlap K →+* L :=
+    Localization.awayLift f X (by simpa [f] using isUnit_iff_ne_zero.mpr hx)
+  have hψ : ψ.comp j = f := by
+    ext a
+    exact IsLocalization.Away.lift_eq _ _ a
+  have hconst (a : K) : ψ (Module51.baseConstants a) = k a := by
+    have h := DFunLike.congr_fun hψ (C a)
+    simpa [Module51.baseConstants,j,f] using h
+  have hZ : ψ (Module51.baseZ (K := K)) = x := by
+    have h := DFunLike.congr_fun hψ (X : K[X])
+    simpa [Module51.baseZ,j,f] using h
+  have hI : ψ (Module51.baseInvZ (K := K)) = x⁻¹ := by
+    have h := congrArg ψ (Module51.base_mul_inv (K := K))
+    rw [map_mul,map_one,hZ] at h
+    exact (eq_inv_iff_mul_eq_one₀ hx).mpr (by rw [mul_comm]; exact h)
+  have hψ' : (ψ.comp (Module51.baseReciprocal (K := K))).comp j =
+      eval₂RingHom k x⁻¹ := by
+    apply Polynomial.ringHom_ext
+    · intro a
+      change ψ (Module51.baseReciprocal (K := K) (Module51.baseConstants a)) = k a
+      rw [Module51.baseReciprocal_constants,hconst]
+    · change ψ (Module51.baseReciprocal (K := K) (Module51.baseZ (K := K))) = x⁻¹
+      rw [Module51.baseReciprocal_Z,hI]
+  let l := Spec.map (CommRingCat.ofHom ψ)
+  have hfalse : l ≫ Module51.baseOpenInclusion (K := K) =
+      Spec.map (CommRingCat.ofHom f) := by
+    change Spec.map (CommRingCat.ofHom ψ) ≫ Spec.map (CommRingCat.ofHom j) = _
+    rw [← Spec.map_comp,← CommRingCat.ofHom_comp,hψ]
+  have htrue : (l ≫ Module51.baseTransition (K := K)) ≫
+      Module51.baseOpenInclusion (K := K) =
+        Spec.map (CommRingCat.ofHom (eval₂RingHom k x⁻¹)) := by
+    change (Spec.map (CommRingCat.ofHom ψ) ≫
+      Spec.map (CommRingCat.ofHom (Module51.baseReciprocal (K := K)))) ≫
+      Spec.map (CommRingCat.ofHom j) = _
+    rw [← Spec.map_comp,← CommRingCat.ofHom_comp,
+      ← Spec.map_comp,← CommRingCat.ofHom_comp,hψ']
+  unfold basePoint
+  change Spec.map (CommRingCat.ofHom f) ≫ Module51.baseChartImmersion false =
+    Spec.map (CommRingCat.ofHom (eval₂RingHom k x⁻¹)) ≫ Module51.baseChartImmersion true
+  rw [← hfalse,← htrue,Category.assoc,Category.assoc,Category.assoc]
+  exact congrArg (fun t : Module51.baseOpenScheme (K := K) ⟶
+    Module51.gluedBaseLine => l ≫ t) (Module51.base_gluing_condition (K := K))
+
+end
+end PaperIIClean.Module53
+
+#print axioms PaperIIClean.Module53.integral_or_reciprocal
+#print axioms PaperIIClean.Module53.basePoint_switch
