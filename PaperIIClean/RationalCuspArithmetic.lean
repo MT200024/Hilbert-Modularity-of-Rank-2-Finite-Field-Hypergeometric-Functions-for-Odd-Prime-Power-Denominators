@@ -1382,3 +1382,139 @@ end PaperIIClean.Module51
 #print axioms PaperIIClean.Module51.base_cross_overlap
 #print axioms PaperIIClean.Module51.finite_projection_overlap_preimage
 #print axioms PaperIIClean.Module51.infinity_projection_overlap_preimage
+
+
+/-! Module 51 continued: exact Cartesian chart squares and the
+global finite morphism. The proof uses the two chart covering and
+the verified preimages of the gluing opens. -/
+namespace PaperIIClean.Module51
+open Polynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+noncomputable section
+universe u
+variable {K : Type u} [Field K] (P : K[X])
+
+def projectionOnChart (b : Bool) : Module50.charts P b ⟶ affineLine (K := K) :=
+  match b with
+  | false => chartProjection P
+  | true => chartProjection P.reverse
+
+theorem projectionOnChart_finite (b : Bool) : IsFinite (projectionOnChart P b) := by
+  cases b
+  · exact chartProjection_finite P
+  · exact chartProjection_finite P.reverse
+
+theorem projectionOnChart_comm (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
+    Module50.chartImmersion P g hd b ≫ globalProjection P g hd =
+      projectionOnChart P b ≫ baseChartImmersion (K := K) b := by
+  cases b
+  · exact globalProjection_on_chart P g hd false
+  · exact globalProjection_on_chart P g hd true
+
+theorem projectionOnChart_apply (g : ℕ) (hd : P.natDegree = 2*(g+1))
+    (b : Bool) (x : Module50.charts P b) :
+    globalProjection P g hd (Module50.chartImmersion P g hd b x) =
+      baseChartImmersion (K := K) b (projectionOnChart P b x) :=
+  congrArg (fun k : Module50.charts P b ⟶ gluedBaseLine (K := K) => k x)
+    (projectionOnChart_comm P g hd b)
+
+theorem projectionOnChart_overlap_preimage (g : ℕ) (hd : P.natDegree = 2*(g+1))
+    (b : Bool) :
+    (projectionOnChart P b) ⁻¹ᵁ (baseMaps (K := K) b).opensRange =
+      (Module50.overlapMaps P g hd b).opensRange := by
+  cases b
+  · exact finite_projection_overlap_preimage P
+  · exact infinity_projection_overlap_preimage P g hd
+
+theorem curve_overlap_point (g : ℕ) (hd : P.natDegree = 2*(g+1))
+    (b c : Bool) (z : Module50.overlapScheme P) :
+    Module50.chartImmersion P g hd b (Module50.overlapMaps P g hd b z) =
+      Module50.chartImmersion P g hd c (Module50.overlapMaps P g hd c z) := by
+  have hb : Module50.overlapMaps P g hd b ≫ Module50.chartImmersion P g hd b =
+      colimit.ι (Module50.chartDiagram P g hd) none :=
+    colimit.w (Module50.chartDiagram P g hd) (WidePushoutShape.Hom.init b)
+  have hc : Module50.overlapMaps P g hd c ≫ Module50.chartImmersion P g hd c =
+      colimit.ι (Module50.chartDiagram P g hd) none :=
+    colimit.w (Module50.chartDiagram P g hd) (WidePushoutShape.Hom.init c)
+  exact congrArg (fun k : Module50.overlapScheme P ⟶
+    Module50.hyperellipticScheme P g hd => k z) (hb.trans hc.symm)
+
+/-- The full inverse image of each base chart equals the corresponding
+curve chart. In the other chart, a point must lie in the overlap. -/
+set_option backward.isDefEq.respectTransparency false in
+theorem globalProjection_chart_preimage (g : ℕ) (hd : P.natDegree = 2*(g+1))
+    (b : Bool) :
+    (globalProjection P g hd) ⁻¹ᵁ (baseChartImmersion (K := K) b).opensRange =
+      (Module50.chartImmersion P g hd b).opensRange := by
+  apply TopologicalSpace.Opens.ext
+  ext x
+  change (∃ a : affineLine (K := K), baseChartImmersion (K := K) b a =
+      globalProjection P g hd x) ↔
+    (∃ y : Module50.charts P b, Module50.chartImmersion P g hd b y = x)
+  constructor
+  · rintro ⟨a, ha⟩
+    obtain ⟨c,y,hy⟩ := Module50.charts_cover P g hd x
+    by_cases hbc : b = c
+    · subst c
+      exact ⟨y,hy⟩
+    · have he : baseChartImmersion (K := K) b a =
+          baseChartImmersion (K := K) c (projectionOnChart P c y) :=
+        ha.trans ((congrArg (fun t : Module50.hyperellipticScheme P g hd =>
+          globalProjection P g hd t) hy).symm.trans
+          (projectionOnChart_apply P g hd c y))
+      obtain ⟨z,_,hz⟩ := base_cross_overlap (K := K) hbc he
+      have hm : projectionOnChart P c y ∈ (baseMaps (K := K) c).opensRange :=
+        ⟨z,hz⟩
+      change y ∈ (projectionOnChart P c) ⁻¹ᵁ (baseMaps (K := K) c).opensRange at hm
+      rw [projectionOnChart_overlap_preimage P g hd c] at hm
+      obtain ⟨w,hw⟩ := Scheme.Hom.mem_opensRange.mp hm
+      refine ⟨Module50.overlapMaps P g hd b w,?_⟩
+      exact (curve_overlap_point P g hd b c w).trans
+        ((congrArg (fun t : Module50.charts P c =>
+          Module50.chartImmersion P g hd c t) hw).trans hy)
+  · rintro ⟨y,hy⟩
+    exact ⟨projectionOnChart P b y,
+      (projectionOnChart_apply P g hd b y).symm.trans
+        (congrArg (fun t : Module50.hyperellipticScheme P g hd =>
+          globalProjection P g hd t) hy)⟩
+
+theorem globalProjection_cartesian (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
+    IsPullback (projectionOnChart P b) (Module50.chartImmersion P g hd b)
+      (baseChartImmersion (K := K) b) (globalProjection P g hd) :=
+  IsOpenImmersion.isPullback _ _ _ _ (projectionOnChart_comm P g hd b)
+    (globalProjection_chart_preimage P g hd b)
+
+def twoBaseOpenCover : (gluedBaseLine (K := K)).OpenCover where
+  I₀ := Bool
+  X := baseCharts (K := K)
+  f := baseChartImmersion (K := K)
+  mem₀ := by
+    rw [Scheme.presieve₀_mem_precoverage_iff]
+    exact ⟨fun x => by
+      obtain ⟨b,y,hy⟩ := base_charts_cover (K := K) x
+      exact ⟨b,y,hy⟩, fun b => baseChartImmersion_open (K := K) b⟩
+
+/-- Finiteness of the actual global morphism is local on the base;
+the two pullbacks are the finite quadratic affine morphisms. -/
+set_option backward.isDefEq.respectTransparency false in
+theorem globalProjection_finite (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    IsFinite (globalProjection P g hd) := by
+  rw [IsZariskiLocalAtTarget.iff_of_openCover (P := @IsFinite)
+    (twoBaseOpenCover (K := K))]
+  intro b
+  rw [Scheme.Cover.pullbackHom,
+    ← (globalProjection_cartesian P g hd b).flip.isoPullback_inv_snd,
+    MorphismProperty.cancel_left_of_respectsIso]
+  exact projectionOnChart_finite P b
+
+theorem globalProjection_proper (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    IsProper (globalProjection P g hd) := by
+  letI : IsFinite (globalProjection P g hd) := globalProjection_finite P g hd
+  infer_instance
+
+end
+end PaperIIClean.Module51
+
+#print axioms PaperIIClean.Module51.globalProjection_chart_preimage
+#print axioms PaperIIClean.Module51.globalProjection_cartesian
+#print axioms PaperIIClean.Module51.globalProjection_finite
+#print axioms PaperIIClean.Module51.globalProjection_proper
