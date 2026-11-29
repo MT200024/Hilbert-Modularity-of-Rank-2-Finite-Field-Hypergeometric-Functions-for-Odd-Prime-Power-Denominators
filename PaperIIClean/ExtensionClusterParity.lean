@@ -32,8 +32,8 @@ theorem imagePartner_apply {x : K} (hx : x ∈ R) :
 variable (e : Γ → Δ) (he : StrictMono e)
 variable (hval : ∀ x : K, u (f x) = e (w x)) (δ : Γ)
 
-/-- Separation and involutivity survive a compatible extension of valuations. -/
 include he hval in
+/-- Separation and involutivity survive a compatible extension of valuations. -/
 theorem image_pairing (h : Module34.Pairing w R mate δ) :
     Module34.Pairing u (R.image f) (imagePartner f R mate) (e δ) := by
   classical
@@ -72,9 +72,9 @@ theorem image_fixed_card :
     exact Finset.mem_image.mpr ⟨x,Finset.mem_filter.mpr ⟨hx,f.injective hyfix⟩,rfl⟩
   exact (Finset.card_le_card hs).trans Finset.card_image_le
 
+include he hval in
 /-- The cluster assertion holds for all actual closed discs in the extension,
 not merely for discs whose centres lie in the original field. -/
-include he hval in
 theorem image_odd_children (h : Module34.Pairing w R mate δ)
     (hfixed : (R.filter (fun x => mate x = x)).card ≤ 2)
     {P : Finset E} (hP : Module34.IsCluster u (R.image f) P)
