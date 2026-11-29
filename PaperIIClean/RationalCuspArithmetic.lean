@@ -493,7 +493,9 @@ def infinityToOverlap (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
 
 theorem infinityToOverlap_Z (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     infinityToOverlap P g hd (Module48.chartZ P.reverse) = overlapInvZ P := by
-  simp [infinityToOverlap,Module48.chartZ]
+  unfold infinityToOverlap Module48.chartZ
+  rw [AdjoinRoot.lift_of]
+  simp
 
 theorem infinityToOverlap_W (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     infinityToOverlap P g hd (Module48.chartW P.reverse) =
@@ -571,7 +573,9 @@ def finiteToInfinityOverlap (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
 
 theorem finiteToInfinityOverlap_Z (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     finiteToInfinityOverlap P g hd (Module48.chartZ P) = overlapInvZ P.reverse := by
-  simp [finiteToInfinityOverlap,Module48.chartZ]
+  unfold finiteToInfinityOverlap Module48.chartZ
+  rw [AdjoinRoot.lift_of]
+  simp
 
 theorem finiteToInfinityOverlap_W (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     finiteToInfinityOverlap P g hd (Module48.chartW P) =
