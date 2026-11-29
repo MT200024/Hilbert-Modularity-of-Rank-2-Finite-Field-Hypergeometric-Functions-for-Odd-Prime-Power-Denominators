@@ -1270,3 +1270,115 @@ end PaperIIClean.Module51
 #print axioms PaperIIClean.Module51.transition_projection_square
 #print axioms PaperIIClean.Module51.globalProjection
 #print axioms PaperIIClean.Module51.globalProjection_on_chart
+
+
+/-! Module 51 continued: the precise chart intersections and the
+inverse images of the punctured affine lines. These are prerequisites
+for proving that the global projection has Cartesian chart squares. -/
+namespace PaperIIClean.Module51
+open Polynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+noncomputable section
+universe u
+
+private theorem wideSpan_some_hom_eq {b c : Bool}
+    (f : WidePushoutShape.Hom (some b) (some c)) : b = c := by
+  cases f
+  rfl
+
+/-- Distinct outer charts of a wide-span gluing intersect only along
+the central scheme. This uses the actual colimit of open immersions. -/
+theorem wideSpan_cross_overlap (F : WidePushoutShape Bool ⥤ Scheme.{u})
+    [∀ {i j : WidePushoutShape Bool} (f : i ⟶ j), IsOpenImmersion (F.map f)]
+    {b c : Bool} (hbc : b ≠ c) {x : F.obj (some b)} {y : F.obj (some c)}
+    (h : colimit.ι F (some b) x = colimit.ι F (some c) y) :
+    ∃ z : F.obj none, F.map (WidePushoutShape.Hom.init b) z = x ∧
+      F.map (WidePushoutShape.Hom.init c) z = y := by
+  obtain ⟨k,fi,fj,z,hx,hy⟩ := (Scheme.IsLocallyDirected.ι_eq_ι_iff F).mp h
+  cases k with
+  | none =>
+    have hi : fi = WidePushoutShape.Hom.init b := Subsingleton.elim _ _
+    have hj : fj = WidePushoutShape.Hom.init c := Subsingleton.elim _ _
+    exact ⟨z,hi ▸ hx,hj ▸ hy⟩
+  | some d =>
+    have hb : d = b := wideSpan_some_hom_eq fi
+    have hc : d = c := wideSpan_some_hom_eq fj
+    exact (hbc (hb.symm.trans hc)).elim
+
+variable {K : Type u} [Field K]
+
+instance baseChartImmersion_open (b : Bool) :
+    IsOpenImmersion (baseChartImmersion (K := K) b) := by
+  let U := Scheme.IsLocallyDirected.openCover (baseDiagram (K := K))
+  exact U.map_prop (some b)
+
+theorem base_charts_cover (x : gluedBaseLine (K := K)) :
+    ∃ b : Bool, ∃ y : affineLine (K := K), baseChartImmersion (K := K) b y = x := by
+  obtain ⟨i,y,hy⟩ := Scheme.IsLocallyDirected.ι_jointly_surjective (baseDiagram (K := K)) x
+  cases i with
+  | none =>
+    refine ⟨false,baseOpenInclusion (K := K) y,?_⟩
+    have h := colimit.w (baseDiagram (K := K)) (WidePushoutShape.Hom.init false)
+    change baseOpenInclusion (K := K) ≫ baseChartImmersion (K := K) false =
+      colimit.ι (baseDiagram (K := K)) none at h
+    have he := congrArg (fun k : baseOpenScheme (K := K) ⟶ gluedBaseLine (K := K) => k y) h
+    exact he.trans hy
+  | some b => exact ⟨b,y,hy⟩
+
+theorem base_cross_overlap {b c : Bool} (hbc : b ≠ c)
+    {x y : affineLine (K := K)}
+    (h : baseChartImmersion (K := K) b x = baseChartImmersion (K := K) c y) :
+    ∃ z : baseOpenScheme (K := K),
+      baseMaps (K := K) b z = x ∧ baseMaps (K := K) c z = y := by
+  exact wideSpan_cross_overlap (baseDiagram (K := K)) hbc h
+
+theorem baseOpenInclusion_range :
+    (baseOpenInclusion (K := K)).opensRange = PrimeSpectrum.basicOpen (X : K[X]) := by
+  exact Scheme.Hom.opensRange_localizationAway (R := CommRingCat.of K[X]) (X : K[X])
+
+theorem baseMaps_range (b : Bool) :
+    (baseMaps (K := K) b).opensRange = PrimeSpectrum.basicOpen (X : K[X]) := by
+  cases b
+  · exact baseOpenInclusion_range (K := K)
+  · change (baseTransition (K := K) ≫ baseOpenInclusion (K := K)).opensRange = _
+    rw [Scheme.Hom.opensRange_comp_of_isIso]
+    exact baseOpenInclusion_range (K := K)
+
+variable (P : K[X])
+
+theorem overlapInclusion_range :
+    (Module50.overlapInclusion P).opensRange =
+      PrimeSpectrum.basicOpen (Module48.chartZ P) := by
+  exact Scheme.Hom.opensRange_localizationAway
+    (R := CommRingCat.of (Module48.ChartRing P)) (Module48.chartZ P)
+
+theorem infinityInclusion_range (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    (Module50.infinityInclusion P g hd).opensRange =
+      PrimeSpectrum.basicOpen (Module48.chartZ P.reverse) := by
+  change (Module50.overlapTransition P g hd ≫
+    Module50.overlapInclusion P.reverse).opensRange = _
+  rw [Scheme.Hom.opensRange_comp_of_isIso]
+  exact overlapInclusion_range P.reverse
+
+/-- The finite chart projection takes the inverse image of the
+punctured base line to exactly the gluing open, not merely a subset. -/
+theorem finite_projection_overlap_preimage :
+    (chartProjection P) ⁻¹ᵁ (baseMaps (K := K) false).opensRange =
+      (Module50.overlapInclusion P).opensRange := by
+  rw [baseMaps_range, chartProjection_preimage, overlapInclusion_range]
+
+/-- The corresponding exact inverse-image statement on the infinity
+chart; inversion is an isomorphism of the common open. -/
+theorem infinity_projection_overlap_preimage (g : ℕ)
+    (hd : P.natDegree = 2*(g+1)) :
+    (chartProjection P.reverse) ⁻¹ᵁ (baseMaps (K := K) true).opensRange =
+      (Module50.infinityInclusion P g hd).opensRange := by
+  rw [baseMaps_range, chartProjection_preimage, infinityInclusion_range]
+
+end
+end PaperIIClean.Module51
+
+#print axioms PaperIIClean.Module51.wideSpan_cross_overlap
+#print axioms PaperIIClean.Module51.base_charts_cover
+#print axioms PaperIIClean.Module51.base_cross_overlap
+#print axioms PaperIIClean.Module51.finite_projection_overlap_preimage
+#print axioms PaperIIClean.Module51.infinity_projection_overlap_preimage
