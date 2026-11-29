@@ -2040,19 +2040,19 @@ def basePoint {R : Type u} [CommRing R] (k : K →+* R) (x : R) (b : Bool) :
     Spec (CommRingCat.of R) ⟶ Module51.gluedBaseLine (K := K) :=
   Spec.map (CommRingCat.ofHom (eval₂RingHom k x)) ≫ Module51.baseChartImmersion b
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Points on the two charts with nonzero reciprocal coordinates
 are identified in the actual gluing. -/
-set_option backward.isDefEq.respectTransparency false in
 theorem basePoint_switch {L : Type u} [Field L] (k : K →+* L) (x : L) (hx : x ≠ 0) :
     basePoint k x false = basePoint k x⁻¹ true := by
   let f := eval₂RingHom k x
   let j := algebraMap K[X] (Module51.BaseOverlap K)
-  let ψ : Module51.BaseOverlap K →+* L :=
-    Localization.awayLift f X (by simpa [f] using isUnit_iff_ne_zero.mpr hx)
+  have hu : IsUnit (f X) := by simpa [f] using isUnit_iff_ne_zero.mpr hx
+  let ψ : Module51.BaseOverlap K →+* L := Localization.awayLift f X hu
   have hψ : ψ.comp j = f := by
     apply RingHom.ext
     intro a
-    exact IsLocalization.Away.lift_eq (S := Module51.BaseOverlap K) X (g := f) _ a
+    exact IsLocalization.Away.lift_eq (S := Module51.BaseOverlap K) X (g := f) hu a
   have hconst (a : K) : ψ (Module51.baseConstants a) = k a := by
     have h := DFunLike.congr_fun hψ (C a)
     simpa [Module51.baseConstants,j,f] using h
@@ -2070,10 +2070,10 @@ theorem basePoint_switch {L : Type u} [Field L] (k : K →+* L) (x : L) (hx : x 
       eval₂RingHom k x⁻¹ := by
     apply Polynomial.ringHom_ext
     · intro a
-      rw [eval₂RingHom_apply,eval₂_C]
+      simp only [RingHom.comp_apply, Polynomial.eval₂RingHom_C]
       change ψ (Module51.baseReciprocal (K := K) (Module51.baseConstants a)) = k a
       rw [Module51.baseReciprocal_constants,hconst]
-    · rw [eval₂RingHom_apply,eval₂_X]
+    · simp only [RingHom.comp_apply, Polynomial.eval₂RingHom_X]
       change ψ (Module51.baseReciprocal (K := K) (Module51.baseZ (K := K))) = x⁻¹
       rw [Module51.baseReciprocal_Z,hI]
   let l := Spec.map (CommRingCat.ofHom ψ)
@@ -2210,7 +2210,14 @@ theorem localSpectrum_chart_point {R : Type u} [CommRing R] [IsLocalRing R]
   have hmap : Spec.map (CommRingCat.ofHom j) = l := by
     change Spec.map (CommRingCat.ofHom (Spec.preimage l).hom) = l
     rw [CommRingCat.ofHom_hom,Spec.map_preimage]
-  rw [← hmap,hj]
+  calc
+    l ≫ Module51.baseChartImmersion (K := K) b =
+        Spec.map (CommRingCat.ofHom j) ≫ Module51.baseChartImmersion b :=
+      congrArg (fun m => m ≫ Module51.baseChartImmersion (K := K) b) hmap.symm
+    _ = Spec.map (CommRingCat.ofHom (eval₂RingHom k (j X))) ≫
+        Module51.baseChartImmersion b :=
+      congrArg (fun m : K[X] →+* R =>
+        Spec.map (CommRingCat.ofHom m) ≫ Module51.baseChartImmersion (K := K) b) hj
 
 set_option backward.isDefEq.respectTransparency false in
 theorem base_valuative_existence :
@@ -2224,13 +2231,17 @@ theorem base_valuative_existence :
   have hk : k = (algebraMap R L).comp k₀ := by
     have he : Spec.map (CommRingCat.ofHom k) =
         Spec.map (CommRingCat.ofHom ((algebraMap R L).comp k₀)) := by
-      rw [← basePoint_structure k x b,← hx,← CommRingCat.ofHom_comp,
-        Spec.map_comp,hi₂]
-      exact w.w
+      calc
+        Spec.map (CommRingCat.ofHom k) = i₁ ≫ baseStructure := by
+          rw [← basePoint_structure k x b,← hx]
+        _ = Spec.map (CommRingCat.ofHom (algebraMap R L)) ≫ i₂ := w.w
+        _ = Spec.map (CommRingCat.ofHom ((algebraMap R L).comp k₀)) := by
+          rw [← hi₂,← Spec.map_comp,← CommRingCat.ofHom_comp]
     exact congrArg CommRingCat.Hom.hom (Spec.map_injective he)
   obtain ⟨l,hl₁,hl₂⟩ := basePoint_valuative_lift k₀ x b
   refine ⟨⟨l,?_,?_⟩⟩
-  · rw [hl₁, hx, hk]
+  · change Spec.map (CommRingCat.ofHom (algebraMap R L)) ≫ l = i₁
+    exact hl₁.trans (by rw [← hk,← hx])
   · exact hl₂.trans hi₂
 
 end
@@ -2258,8 +2269,12 @@ theorem base_compactSpace : CompactSpace (Module51.gluedBaseLine (K := K)) := by
     simp only [Set.mem_univ,Set.mem_iUnion,Set.mem_range,true_iff]
     exact Module51.base_charts_cover x
   rw [h]
-  exact isCompact_iUnion fun b => isCompact_range
-    (Module51.baseChartImmersion (K := K) b).continuous
+  apply isCompact_iUnion
+  intro b
+  letI : CompactSpace ↥(Module51.baseCharts (K := K) b) := by
+    change CompactSpace (PrimeSpectrum K[X])
+    infer_instance
+  exact isCompact_range (Module51.baseChartImmersion (K := K) b).continuous
 
 set_option backward.isDefEq.respectTransparency false in
 theorem base_quasiCompact : QuasiCompact (baseStructure (K := K)) := by
@@ -2306,7 +2321,7 @@ theorem base_chart_intersection (b c : Bool) (hbc : b ≠ c) :
 set_option backward.isDefEq.respectTransparency false in
 theorem base_quasiSeparated : QuasiSeparated (baseStructure (K := K)) := by
   let U (b : Bool) := (Module51.baseChartImmersion (K := K) b).opensRange
-  have hcover : IsOpenCover U :=
+  have hcover : TopologicalSpace.IsOpenCover U :=
     (Module51.twoBaseOpenCover (K := K)).isOpenCover_opensRange
   have ha (b : Bool) : IsAffineOpen (U b) := by
     letI : IsAffine (Module51.baseCharts (K := K) b) := by
@@ -2322,6 +2337,9 @@ theorem base_quasiSeparated : QuasiSeparated (baseStructure (K := K)) := by
     · change IsCompact (Set.range (Module51.baseChartImmersion (K := K) b) ∩
         Set.range (Module51.baseChartImmersion (K := K) c))
       rw [base_chart_intersection b c hbc]
+      letI : CompactSpace ↥(Module51.baseOpenScheme (K := K)) := by
+        change CompactSpace (PrimeSpectrum (Module51.BaseOverlap K))
+        infer_instance
       exact isCompact_range
         (Module51.baseMaps (K := K) b ≫ Module51.baseChartImmersion b).continuous
   letI := hqs
@@ -2361,12 +2379,13 @@ theorem basePoint_switch_unit {L : Type u} [CommRing L] (k : K →+* L) (x y : L
     basePoint k x false = basePoint k y true := by
   let f := eval₂RingHom k x
   let j := algebraMap K[X] (Module51.BaseOverlap K)
-  let ψ : Module51.BaseOverlap K →+* L :=
-    Localization.awayLift f X (by simpa [f] using isUnit_iff_exists_inv.mpr ⟨y,hxy⟩)
+  have hu : IsUnit (f X) := by
+    simpa [f] using isUnit_iff_exists_inv.mpr ⟨y,hxy⟩
+  let ψ : Module51.BaseOverlap K →+* L := Localization.awayLift f X hu
   have hψ : ψ.comp j = f := by
     apply RingHom.ext
     intro a
-    exact IsLocalization.Away.lift_eq (S := Module51.BaseOverlap K) X (g := f) _ a
+    exact IsLocalization.Away.lift_eq (S := Module51.BaseOverlap K) X (g := f) hu a
   have hconst (a : K) : ψ (Module51.baseConstants a) = k a := by
     have h := DFunLike.congr_fun hψ (C a)
     simpa [Module51.baseConstants,j,f] using h
@@ -2384,10 +2403,10 @@ theorem basePoint_switch_unit {L : Type u} [CommRing L] (k : K →+* L) (x y : L
       eval₂RingHom k y := by
     apply Polynomial.ringHom_ext
     · intro a
-      rw [eval₂RingHom_apply,eval₂_C]
+      simp only [RingHom.comp_apply, Polynomial.eval₂RingHom_C]
       change ψ (Module51.baseReciprocal (K := K) (Module51.baseConstants a)) = k a
       rw [Module51.baseReciprocal_constants,hconst]
-    · rw [eval₂RingHom_apply,eval₂_X]
+    · simp only [RingHom.comp_apply, Polynomial.eval₂RingHom_X]
       change ψ (Module51.baseReciprocal (K := K) (Module51.baseZ (K := K))) = y
       rw [Module51.baseReciprocal_Z,hI]
   let l := Spec.map (CommRingCat.ofHom ψ)
@@ -2491,6 +2510,7 @@ theorem base_valuative_uniqueness :
       rw [← basePoint_structure k x b,← basePoint_structure k' y c,← hx,← hy,h₁',h₂']
     exact congrArg CommRingCat.Hom.hom (Spec.map_injective he)
   subst k'
+  change l₁ = l₂
   rw [hx,hy]
   apply basePoint_fraction_injective (L := S.K)
   rw [← hx,← hy,h₁,h₂]
@@ -2571,9 +2591,9 @@ theorem middle_kernel_iff (g : ℕ) (f : ℤ →₀ K) :
           rw [hi] at hzero
           simp [hn,hl,hzero]
     · intro n hn
-      exact Finsupp.filter_apply_neg _ (not_le.mpr hn)
+      simp [Finsupp.filter_apply,not_le.mpr hn]
     · intro n hn
-      exact Finsupp.filter_apply_neg _ (not_le.mpr hn)
+      simp [Finsupp.filter_apply,not_le.mpr hn]
   · rintro ⟨a,b,rfl,ha,hb⟩
     apply LinearMap.mem_ker.mpr
     ext i
