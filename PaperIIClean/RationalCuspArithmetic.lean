@@ -2044,6 +2044,7 @@ def basePoint {R : Type u} [CommRing R] (k : K →+* R) (x : R) (b : Bool) :
 
 /-- Points on the two charts with nonzero reciprocal coordinates
 are identified in the actual gluing. -/
+set_option backward.isDefEq.respectTransparency false in
 theorem basePoint_switch {L : Type u} [Field L] (k : K →+* L) (x : L) (hx : x ≠ 0) :
     basePoint k x false = basePoint k x⁻¹ true := by
   let f := eval₂RingHom k x
@@ -2051,8 +2052,9 @@ theorem basePoint_switch {L : Type u} [Field L] (k : K →+* L) (x : L) (hx : x 
   let ψ : Module51.BaseOverlap K →+* L :=
     Localization.awayLift f X (by simpa [f] using isUnit_iff_ne_zero.mpr hx)
   have hψ : ψ.comp j = f := by
-    ext a
-    exact IsLocalization.Away.lift_eq _ _ a
+    apply RingHom.ext
+    intro a
+    exact IsLocalization.Away.lift_eq (S := Module51.BaseOverlap K) X (g := f) _ a
   have hconst (a : K) : ψ (Module51.baseConstants a) = k a := by
     have h := DFunLike.congr_fun hψ (C a)
     simpa [Module51.baseConstants,j,f] using h
@@ -2062,14 +2064,19 @@ theorem basePoint_switch {L : Type u} [Field L] (k : K →+* L) (x : L) (hx : x 
   have hI : ψ (Module51.baseInvZ (K := K)) = x⁻¹ := by
     have h := congrArg ψ (Module51.base_mul_inv (K := K))
     rw [map_mul,map_one,hZ] at h
-    exact (eq_inv_iff_mul_eq_one₀ hx).mpr (by rw [mul_comm]; exact h)
+    calc
+      ψ (Module51.baseInvZ (K := K)) = x⁻¹ * (x * ψ (Module51.baseInvZ (K := K))) := by
+        rw [← mul_assoc,inv_mul_cancel₀ hx,one_mul]
+      _ = x⁻¹ := by rw [h,mul_one]
   have hψ' : (ψ.comp (Module51.baseReciprocal (K := K))).comp j =
       eval₂RingHom k x⁻¹ := by
     apply Polynomial.ringHom_ext
     · intro a
+      rw [eval₂RingHom_apply,eval₂_C]
       change ψ (Module51.baseReciprocal (K := K) (Module51.baseConstants a)) = k a
       rw [Module51.baseReciprocal_constants,hconst]
-    · change ψ (Module51.baseReciprocal (K := K) (Module51.baseZ (K := K))) = x⁻¹
+    · rw [eval₂RingHom_apply,eval₂_X]
+      change ψ (Module51.baseReciprocal (K := K) (Module51.baseZ (K := K))) = x⁻¹
       rw [Module51.baseReciprocal_Z,hI]
   let l := Spec.map (CommRingCat.ofHom ψ)
   have hfalse : l ≫ Module51.baseOpenInclusion (K := K) =
@@ -2087,7 +2094,8 @@ theorem basePoint_switch {L : Type u} [Field L] (k : K →+* L) (x : L) (hx : x 
   unfold basePoint
   change Spec.map (CommRingCat.ofHom f) ≫ Module51.baseChartImmersion false =
     Spec.map (CommRingCat.ofHom (eval₂RingHom k x⁻¹)) ≫ Module51.baseChartImmersion true
-  rw [← hfalse,← htrue,Category.assoc,Category.assoc,Category.assoc]
+  rw [← hfalse,← htrue]
+  simp only [Category.assoc]
   exact congrArg (fun t : Module51.baseOpenScheme (K := K) ⟶
     Module51.gluedBaseLine => l ≫ t) (Module51.base_gluing_condition (K := K))
 
