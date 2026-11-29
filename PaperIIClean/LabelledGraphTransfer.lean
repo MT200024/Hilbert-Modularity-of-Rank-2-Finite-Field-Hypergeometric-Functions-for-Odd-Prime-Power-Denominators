@@ -249,3 +249,65 @@ end PaperIIClean.Module6B
 #print axioms PaperIIClean.Module6B.transfer_range_iff_fixed
 #print axioms PaperIIClean.Module6B.transferEquiv
 #print axioms PaperIIClean.Module6B.transfer_equivariant
+
+/-! Module 55: construct the primitive projector by a Bezout identity
+in the actual polynomial endomorphism algebra (prop:RM-algebraic,
+lem:B-det). The primitive and old annihilating polynomials and the
+geometric realization on a Jacobian are separate inputs. -/
+namespace PaperIIClean.Module55
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- Coprime old and new polynomials with vanishing product give a
+polynomial projector whose range is the kernel of the new polynomial.
+This is the CRT step on the actual endomorphism algebra. -/
+theorem primitive_projector (T : Module.End K V) (P Q : Polynomial K)
+    (hc : IsCoprime P Q) (hz : Polynomial.aeval T (P*Q) = 0) :
+    ∃ e : Module.End K V, (∃ f : Polynomial K, e = Polynomial.aeval T f) ∧
+      e*e = e ∧ e.range = (Polynomial.aeval T P).ker := by
+  obtain ⟨a,b,hab⟩ := hc
+  let ev := Polynomial.aeval T
+  let e := ev (b*Q)
+  have hsum : ev (a*P) + e = 1 := by
+    change ev (a*P) + ev (b*Q) = 1
+    rw [← map_add,hab,map_one]
+  have hz' : ev (P*Q) = 0 := hz
+  have hzero : ev (a*P)*e = 0 := by
+    change ev (a*P)*ev (b*Q) = 0
+    rw [← map_mul,show (a*P)*(b*Q) = (a*b)*(P*Q) by ring,map_mul,hz',mul_zero]
+  have hPe : ev P*e = 0 := by
+    change ev P*ev (b*Q) = 0
+    rw [← map_mul,show P*(b*Q) = b*(P*Q) by ring,map_mul,hz',mul_zero]
+  have he : e*e = e := by
+    have h := congrArg (fun z : Module.End K V => z*e) hsum
+    rw [add_mul,hzero,zero_add,one_mul] at h
+    exact h
+  refine ⟨e,⟨b*Q,rfl⟩,he,?_⟩
+  change e.range = (ev P).ker
+  ext v
+  constructor
+  · rintro ⟨w,rfl⟩
+    change ev P (e w) = 0
+    have h := congrArg (fun z : Module.End K V => z w) hPe
+    exact h
+  · intro hv
+    change ev P v = 0 at hv
+    refine ⟨v,?_⟩
+    have h := congrArg (fun z : Module.End K V => z v) hsum
+    change ev (a*P) v + e v = v at h
+    rw [map_mul] at h
+    change ev a (ev P v) + e v = v at h
+    rw [hv,map_zero,zero_add] at h
+    exact h
+
+/-- A polynomial projector commutes with every linear endomorphism
+commuting with its generator, stated as an explicit preservation
+result for the image. -/
+theorem projector_range_stable (e f : Module.End K V)
+    (h : ∀ x, f (e x) = e (f x)) :
+    ∀ v ∈ e.range, f v ∈ e.range := by
+  rintro v ⟨w,rfl⟩
+  exact ⟨f w,(h w).symm⟩
+
+end PaperIIClean.Module55
+#print axioms PaperIIClean.Module55.primitive_projector
+#print axioms PaperIIClean.Module55.projector_range_stable
