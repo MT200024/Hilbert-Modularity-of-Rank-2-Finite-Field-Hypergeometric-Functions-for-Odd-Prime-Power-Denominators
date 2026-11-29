@@ -3,6 +3,7 @@ import PaperIIClean.PadicBaseCompletion
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.RingTheory.Localization.Away.Basic
 
 /-! A combined arithmetic certificate for the rational parameter in the
 manuscript's two cusp ranges. The completed scale field is a finite
@@ -401,3 +402,120 @@ end PaperIIClean.Module48
 #print axioms PaperIIClean.Module48.chart_base_injective
 #print axioms PaperIIClean.Module48.chartPoint_Z
 #print axioms PaperIIClean.Module48.chartPoint_W
+
+
+/-! Module 49: the actual localized coordinate algebra on the overlap
+of the hyperelliptic charts. The forward transition is constructed
+as a ring homomorphism, not just a field-valued point identity.
+Its inverse and scheme gluing are subsequent obligations. -/
+namespace PaperIIClean.Module49
+open Polynomial
+noncomputable section
+
+section InvertibleChart
+variable {K S : Type*} [Field K] [CommRing S]
+variable (i : K →+* S) (P : K[X])
+
+/-- The overlap relation holds over arbitrary commutative rings,
+including the localization of the affine coordinate ring. -/
+theorem overlap_relation_of_invertible (g : ℕ)
+    (hd : P.natDegree = 2*(g+1)) (x y : S) [Invertible x]
+    (hy : y^2 = P.eval₂ i x) :
+    (y*(⅟x)^(g+1))^2 = P.reverse.eval₂ i (⅟x) := by
+  have h := Polynomial.eval₂_reverse_mul_pow i x P
+  rw [hd] at h
+  calc
+    (y*(⅟x)^(g+1))^2 = y^2*(⅟x)^(2*(g+1)) := by
+      rw [mul_pow, ← pow_mul, show (g+1)*2 = 2*(g+1) by omega]
+    _ = P.reverse.eval₂ i (⅟x) := by
+      rw [hy, ← h, mul_assoc, ← mul_pow, mul_invOf_self, one_pow, mul_one]
+
+end InvertibleChart
+
+section LocalizedChart
+variable {K : Type*} [Field K] (P : K[X])
+
+/-- The coordinate ring of the basic open Z ≠ 0 in the finite chart. -/
+abbrev ChartOverlap := Localization.Away (Module48.chartZ P)
+
+def overlapZ : ChartOverlap P :=
+  algebraMap (Module48.ChartRing P) (ChartOverlap P) (Module48.chartZ P)
+
+def overlapW : ChartOverlap P :=
+  algebraMap (Module48.ChartRing P) (ChartOverlap P) (Module48.chartW P)
+
+def overlapInvZ : ChartOverlap P :=
+  IsLocalization.Away.invSelf (S := ChartOverlap P) (Module48.chartZ P)
+
+theorem overlapZ_mul_inv : overlapZ P * overlapInvZ P = 1 :=
+  IsLocalization.Away.mul_invSelf (S := ChartOverlap P) (Module48.chartZ P)
+
+def overlapConstants : K →+* ChartOverlap P :=
+  (algebraMap (Module48.ChartRing P) (ChartOverlap P)).comp
+    ((AdjoinRoot.of (Module48.chartEquation P)).comp (C : K →+* K[X]))
+
+/-- The original equation still holds in the actual localization. -/
+theorem overlap_relation :
+    (overlapW P)^2 = P.eval₂ (overlapConstants P) (overlapZ P) := by
+  let m := algebraMap (Module48.ChartRing P) (ChartOverlap P)
+  have he : eval₂RingHom (overlapConstants P) (overlapZ P) =
+      m.comp (AdjoinRoot.of (Module48.chartEquation P)) := by
+    apply Polynomial.ringHom_ext
+    · intro a
+      simp [overlapConstants,m]
+    · simp [overlapZ,Module48.chartZ,m]
+  change (m (Module48.chartW P))^2 = _
+  rw [← map_pow, Module48.chart_relation]
+  change (m.comp (AdjoinRoot.of (Module48.chartEquation P))) P =
+    eval₂RingHom (overlapConstants P) (overlapZ P) P
+  rw [he]
+
+/-- Substitution T=1/Z, V=W/Z^(g+1) into the localized finite chart. -/
+theorem overlap_reverse_relation (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    (overlapW P * (overlapInvZ P)^(g+1))^2 =
+      P.reverse.eval₂ (overlapConstants P) (overlapInvZ P) := by
+  letI : Invertible (overlapZ P) :=
+    ⟨overlapInvZ P, by rw [mul_comm]; exact overlapZ_mul_inv P,
+      overlapZ_mul_inv P⟩
+  exact overlap_relation_of_invertible (overlapConstants P) P g hd
+    (overlapZ P) (overlapW P) (overlap_relation P)
+
+/-- A genuine map from the infinity coordinate ring to the finite
+overlap ring, induced by the quadratic defining equation. -/
+def infinityToOverlap (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    Module48.ChartRing P.reverse →+* ChartOverlap P :=
+  AdjoinRoot.lift (eval₂RingHom (overlapConstants P) (overlapInvZ P))
+    (overlapW P * (overlapInvZ P)^(g+1)) (by
+      simpa only [Module48.chartEquation,eval₂_sub,eval₂_pow,eval₂_X,eval₂_C,
+        coe_eval₂RingHom,sub_eq_zero] using overlap_reverse_relation P g hd)
+
+theorem infinityToOverlap_Z (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    infinityToOverlap P g hd (Module48.chartZ P.reverse) = overlapInvZ P := by
+  simp [infinityToOverlap,Module48.chartZ]
+
+theorem infinityToOverlap_W (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    infinityToOverlap P g hd (Module48.chartW P.reverse) =
+      overlapW P * (overlapInvZ P)^(g+1) := by
+  simp [infinityToOverlap,Module48.chartW]
+
+/-- The transition inverts the infinity coordinate, so the map extends
+to the actual intersection of the two basic opens. -/
+def infinityOverlapToFinite (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    ChartOverlap P.reverse →+* ChartOverlap P :=
+  Localization.awayLift (infinityToOverlap P g hd) (Module48.chartZ P.reverse)
+    (by
+      rw [infinityToOverlap_Z]
+      exact isUnit_iff_exists_inv.mpr ⟨overlapZ P, by
+        rw [mul_comm]; exact overlapZ_mul_inv P⟩)
+
+end LocalizedChart
+end
+end PaperIIClean.Module49
+
+#print axioms PaperIIClean.Module49.overlap_relation_of_invertible
+#print axioms PaperIIClean.Module49.overlapZ_mul_inv
+#print axioms PaperIIClean.Module49.overlap_relation
+#print axioms PaperIIClean.Module49.overlap_reverse_relation
+#print axioms PaperIIClean.Module49.infinityToOverlap_Z
+#print axioms PaperIIClean.Module49.infinityToOverlap_W
+#print axioms PaperIIClean.Module49.infinityOverlapToFinite
