@@ -5,6 +5,7 @@ import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.AlgebraicGeometry.Gluing
+import Mathlib.AlgebraicGeometry.Morphisms.Proper
 
 /-! A combined arithmetic certificate for the rational parameter in the
 manuscript's two cusp ranges. The completed scale field is a finite
@@ -896,3 +897,63 @@ end PaperIIClean.Module50
 #print axioms PaperIIClean.Module50.chartImmersion_open
 #print axioms PaperIIClean.Module50.chart_gluing_condition
 #print axioms PaperIIClean.Module50.charts_cover
+
+
+/-! Module 51: finite free quadratic chart morphisms, and the
+compatibility of their base principal opens. These local results
+do not yet assert global finiteness or properness of the curve. -/
+namespace PaperIIClean.Module51
+open Polynomial CategoryTheory AlgebraicGeometry
+noncomputable section
+universe u
+variable {K : Type u} [Field K] (P : K[X])
+
+/-- A basis of the genuine quadratic algebra indexed by Fin 2. -/
+def quadraticBasis : Basis (Fin 2) K[X] (Module48.ChartRing P) :=
+  (Module48.chartPowerBasis P).basis.reindex
+    (finCongr (Module48.chartPowerBasis_dim P))
+
+theorem chart_finite : Module.Finite K[X] (Module48.ChartRing P) :=
+  (Module48.chartPowerBasis P).finite
+
+theorem chart_free : Module.Free K[X] (Module48.ChartRing P) :=
+  Module.Free.of_basis (quadraticBasis P)
+
+theorem chart_finite_ringHom :
+    (AdjoinRoot.of (Module48.chartEquation P)).Finite := by
+  change (algebraMap K[X] (Module48.ChartRing P)).Finite
+  exact RingHom.finite_algebraMap.mpr (chart_finite P)
+
+/-- The genuine affine line over K. -/
+def affineLine : Scheme.{u} := Spec (CommRingCat.of K[X])
+
+/-- Projection on the base coordinate; the construction also applies
+to P.reverse on the infinity chart. -/
+def chartProjection : Module50.affineChart P ⟶ affineLine (K := K) :=
+  Spec.map (CommRingCat.ofHom (AdjoinRoot.of (Module48.chartEquation P)))
+
+theorem chartProjection_finite : IsFinite (chartProjection P) := by
+  unfold chartProjection
+  exact IsFinite.SpecMap_iff.mpr (chart_finite_ringHom P)
+
+theorem chartProjection_proper : IsProper (chartProjection P) := by
+  letI : IsFinite (chartProjection P) := chartProjection_finite P
+  infer_instance
+
+/-- The preimage of the punctured base line is exactly the principal
+open used to glue the quadratic charts. -/
+theorem chartProjection_preimage :
+    (chartProjection P) ⁻¹ᵁ
+      (PrimeSpectrum.basicOpen (X : K[X])) =
+        PrimeSpectrum.basicOpen (Module48.chartZ P) := by
+  unfold chartProjection
+  exact SpecMap_preimage_basicOpen _ _
+
+end
+end PaperIIClean.Module51
+
+#print axioms PaperIIClean.Module51.quadraticBasis
+#print axioms PaperIIClean.Module51.chart_finite_ringHom
+#print axioms PaperIIClean.Module51.chartProjection_finite
+#print axioms PaperIIClean.Module51.chartProjection_proper
+#print axioms PaperIIClean.Module51.chartProjection_preimage
