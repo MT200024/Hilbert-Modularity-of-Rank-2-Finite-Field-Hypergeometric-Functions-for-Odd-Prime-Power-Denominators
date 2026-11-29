@@ -8,7 +8,7 @@ from the dense, surjective tensor-product map used in Mathlib's
 finite-place finiteness proof. No equality of local and global degrees
 is assumed. -/
 namespace PaperIIClean.Module46
-open NumberField IsDedekindDomain
+open NumberField IsDedekindDomain WithZero
 open scoped TensorProduct Valued
 noncomputable section
 
@@ -50,9 +50,11 @@ theorem completion_finrank_le_global :
   rw [Module.finrank_baseChange] at hd
   exact hd
 
+section ValuationContinuity
+open WithZeroTopology
+
 /-- Extend the ramification power identity from global elements to all
 elements of the completed base, using density and continuity. -/
-open WithZeroTopology in
 theorem completion_value_all (x : Kv) :
     (Valued.v : Valuation Lw ℤᵐ⁰) (Module33.completionMap v w x) =
       ((Valued.v : Valuation Kv ℤᵐ⁰) x) ^ v.asIdeal.ramificationIdx' w.asIdeal := by
@@ -63,6 +65,8 @@ theorem completion_value_all (x : Kv) :
   apply (v.denseRange_algebraMap K).induction_on x
   · exact isClosed_eq (hw.comp (Module33.continuous_completionMap v w)) (hv.pow _)
   · exact Module33.completion_value_global v w
+
+end ValuationContinuity
 
 /-- The ramification index is a lower bound on the dimension of the
 actual completion. Powers of a uniformizer have distinct value classes
@@ -79,7 +83,7 @@ theorem completion_ramification_le_finrank :
   have hπ : V π = WithZero.exp (-1 : ℤ) := by
     change (Valued.v : Valuation Lw ℤᵐ⁰) (t : Lw) = _
     rw [HeightOneSpectrum.adicCompletion.valued_coe, ht]
-  have hπ0 : V π ≠ 0 := by rw [hπ]; exact WithZero.exp_ne_zero _
+  have hπ0 : V π ≠ 0 := by rw [hπ]; exact WithZero.coe_ne_zero
   have hπne : π ≠ 0 := V.ne_zero_iff.mp hπ0
   have he : e ≠ 0 :=
     Ideal.IsDedekindDomain.ramificationIdx'_ne_zero_of_liesOver w.asIdeal v.ne_bot
@@ -98,11 +102,10 @@ theorem completion_ramification_le_finrank :
       have hmap : V (algebraMap Kv Lw (g k)) = U (g k) ^ e :=
         completion_value_all v w (g k)
       change WithZero.log (V (algebraMap Kv Lw (g k) * π ^ k.val)) = _
-      rw [map_mul, WithZero.log_mul
-        (by rw [hmap]; exact pow_ne_zero _ hu)
-        (by rw [map_pow]; exact pow_ne_zero _ hπ0),
-        hmap, map_pow, hπ, WithZero.log_pow, WithZero.log_pow,
-        WithZero.log_exp, nsmul_eq_mul, nsmul_eq_mul]
+      have hpow : V (π ^ k.val) = V π ^ k.val := map_pow V _ _
+      rw [map_mul, hmap, hpow, WithZero.log_mul (pow_ne_zero _ hu) (pow_ne_zero _ hπ0),
+        hπ, WithZero.log_pow, WithZero.log_pow, WithZero.log_exp]
+      simp only [nsmul_eq_mul]
       ring
     have hfne (k : Fin e) (hk : g k ≠ 0) : V (f k) ≠ 0 := by
       apply V.ne_zero_iff.mpr
@@ -122,8 +125,8 @@ theorem completion_ramification_le_finrank :
       have hkg : g k ≠ 0 := by
         intro hz
         have hz' : V (f k) = 0 := by simp [f, hz]
-        exact (ne_of_gt hjpos) (hval.symm.trans (by simp [f, hz]))
-      have hlog := congrArg WithZero.log hval
+        exact (ne_of_gt hjpos) (hval.symm.trans hz')
+      have hlog := congrArg (WithZero.log : ℤᵐ⁰ → ℤ) hval
       rw [hterm k hkg, hterm j hjg] at hlog
       let A : ℤ := WithZero.log (U (g k))
       let B : ℤ := WithZero.log (U (g j))
@@ -161,70 +164,70 @@ local instance : NeZero (p^(a+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).n
 local notation "Kreal" => (Module44.realCyclotomicField (p^(a+1)) F)
 variable (w : HeightOneSpectrum (𝓞 Kreal))
 variable [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
-local notation "v" => (Module33.restrictedPrime (K := ℚ) w)
+local notation "vreal" => (Module33.restrictedPrime (K := ℚ) (L := Kreal) w)
 
 /-- The actual real-cyclotomic completion over the restricted rational
 completion has dimension at most half the totient. Module38 identifies
 that rational completion with Q_p. The reverse inequality is separate. -/
 theorem real_completion_upper_bound (hN : 2 < p^(a+1)) :
-    letI := Module33.completionAlgebra v w
-    Module.finrank ((v).adicCompletion ℚ) (w.adicCompletion Kreal) ≤
+    letI := Module33.completionAlgebra (K := ℚ) (L := Kreal) vreal w
+    Module.finrank ((vreal).adicCompletion ℚ) (w.adicCompletion Kreal) ≤
       (p^(a+1)).totient / 2 := by
-  letI := Module33.completionAlgebra v w
+  letI := Module33.completionAlgebra (K := ℚ) (L := Kreal) vreal w
   rw [← Module44.real_global_degree (p^(a+1)) F hN]
-  exact completion_finrank_le_global v w
+  exact completion_finrank_le_global (K := ℚ) (L := Kreal) vreal w
 
 /-- Compare the relative ramification index with the absolute
 ramification index over the rational prime. The intervening integer
 ring of Q has rank one over Z, hence its ramification index is one. -/
 theorem real_relative_ramification (hN : 2 < p^(a+1)) :
-    (v).asIdeal.ramificationIdx' w.asIdeal = (p^(a+1)).totient / 2 := by
+    (vreal).asIdeal.ramificationIdx' w.asIdeal = (p^(a+1)).totient / 2 := by
   classical
   let P : Ideal ℤ := Ideal.span ({(p : ℤ)} : Set ℤ)
   have hp : Prime (p : ℤ) :=
     Int.prime_iff_natAbs_prime.mpr (by simpa using (Fact.out : Nat.Prime p))
   letI : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-  letI : (v).asIdeal.IsPrime := (v).isPrime
+  letI : (vreal).asIdeal.IsPrime := (vreal).isPrime
   letI : w.asIdeal.IsPrime := w.isPrime
-  letI : (v).asIdeal.LiesOver P := Module33.restrictedPrime_above p w
+  letI : (vreal).asIdeal.LiesOver P := Module33.restrictedPrime_above (K := ℚ) (L := Kreal) p w
   letI : Fintype (Ideal.primesOver P (𝓞 ℚ)) := Fintype.ofFinite _
   let q : Ideal.primesOver P (𝓞 ℚ) :=
-    ⟨(v).asIdeal, ⟨inferInstance, inferInstance⟩⟩
+    ⟨(vreal).asIdeal, ⟨inferInstance, inferInstance⟩⟩
   have hsum := Ideal.sum_ramification_inertia_eq_finrank P (𝓞 ℚ)
   have hle : q.1.ramificationIdx ℤ * q.1.inertiaDeg ℤ ≤
       ∑ x : Ideal.primesOver P (𝓞 ℚ),
         x.1.ramificationIdx ℤ * x.1.inertiaDeg ℤ :=
     Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ q)
   rw [hsum, NumberField.RingOfIntegers.rank] at hle
-  have hle' : (v).asIdeal.ramificationIdx ℤ * (v).asIdeal.inertiaDeg ℤ ≤ 1 := by
+  have hle' : (vreal).asIdeal.ramificationIdx ℤ * (vreal).asIdeal.inertiaDeg ℤ ≤ 1 := by
     simpa [q] using hle
-  have hf : 0 < (v).asIdeal.inertiaDeg ℤ := Ideal.inertiaDeg_pos _ _
-  have he : 0 < (v).asIdeal.ramificationIdx ℤ := Ideal.ramificationIdx_pos _ _
-  have hmul := Nat.mul_le_mul_left ((v).asIdeal.ramificationIdx ℤ) (Nat.one_le_of_lt hf)
+  have hf : 0 < (vreal).asIdeal.inertiaDeg ℤ := Ideal.inertiaDeg_pos _ _
+  have he : 0 < (vreal).asIdeal.ramificationIdx ℤ := Ideal.ramificationIdx_pos _ _
+  have hmul := Nat.mul_le_mul_left ((vreal).asIdeal.ramificationIdx ℤ) (Nat.one_le_of_lt hf)
   rw [mul_one] at hmul
-  have hone : (v).asIdeal.ramificationIdx ℤ = 1 := by omega
-  have ht := Ideal.ramificationIdx_tower (R := ℤ) (v).asIdeal w.asIdeal
+  have hone : (vreal).asIdeal.ramificationIdx ℤ = 1 := by omega
+  have ht := Ideal.ramificationIdx_tower (R := ℤ) (vreal).asIdeal w.asIdeal
   rw [hone, one_mul] at ht
-  rw [Ideal.ramificationIdx'_eq_ramificationIdx (v).asIdeal w.asIdeal (v).ne_bot, ← ht]
+  rw [Ideal.ramificationIdx'_eq_ramificationIdx (vreal).asIdeal w.asIdeal (vreal).ne_bot, ← ht]
   exact Module45.real_ramification_exact p a F w.asIdeal hN
 
 /-- Reverse inequality on the degree of the actual real cyclotomic
 completion, with the identical base algebra as the upper bound. -/
 theorem real_completion_lower_bound (hN : 2 < p^(a+1)) :
-    letI := Module33.completionAlgebra v w
+    letI := Module33.completionAlgebra (K := ℚ) (L := Kreal) vreal w
     (p^(a+1)).totient / 2 ≤
-      Module.finrank ((v).adicCompletion ℚ) (w.adicCompletion Kreal) := by
-  letI := Module33.completionAlgebra v w
+      Module.finrank ((vreal).adicCompletion ℚ) (w.adicCompletion Kreal) := by
+  letI := Module33.completionAlgebra (K := ℚ) (L := Kreal) vreal w
   rw [← real_relative_ramification p a F w hN]
-  exact completion_ramification_le_finrank v w
+  exact completion_ramification_le_finrank (K := ℚ) (L := Kreal) vreal w
 
 /-- Exact degree over the restricted rational completion (canonically
 identified with Q_p by Module38). -/
 theorem real_completion_degree (hN : 2 < p^(a+1)) :
-    letI := Module33.completionAlgebra v w
-    Module.finrank ((v).adicCompletion ℚ) (w.adicCompletion Kreal) =
+    letI := Module33.completionAlgebra (K := ℚ) (L := Kreal) vreal w
+    Module.finrank ((vreal).adicCompletion ℚ) (w.adicCompletion Kreal) =
       (p^(a+1)).totient / 2 := by
-  letI := Module33.completionAlgebra v w
+  letI := Module33.completionAlgebra (K := ℚ) (L := Kreal) vreal w
   exact le_antisymm (real_completion_upper_bound p a F w hN)
     (real_completion_lower_bound p a F w hN)
 
