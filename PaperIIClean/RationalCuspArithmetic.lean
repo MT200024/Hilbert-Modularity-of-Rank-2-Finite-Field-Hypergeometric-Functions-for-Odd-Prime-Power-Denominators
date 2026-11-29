@@ -83,6 +83,7 @@ end Certificate
 section Canonical
 variable (p a : ℕ) [Fact (Nat.Prime p)]
 local instance : NeZero (p^a) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
+local instance : NeZero ((p^a : ℕ) : ℚ) := ⟨Nat.cast_ne_zero.mpr (pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero)⟩
 local notation "F" => (CyclotomicField (p^a) ℚ)
 local instance : NumberField F :=
   IsCyclotomicExtension.numberField {p^a} ℚ F
@@ -119,6 +120,7 @@ section Ternary
 local instance : Fact (Nat.Prime 3) := ⟨by decide⟩
 variable (a : ℕ)
 local instance : NeZero (3^a) := ⟨by positivity⟩
+local instance : NeZero ((3^a : ℕ) : ℚ) := ⟨by positivity⟩
 local notation "F" => (CyclotomicField (3^a) ℚ)
 local instance : NumberField F :=
   IsCyclotomicExtension.numberField {3^a} ℚ F
