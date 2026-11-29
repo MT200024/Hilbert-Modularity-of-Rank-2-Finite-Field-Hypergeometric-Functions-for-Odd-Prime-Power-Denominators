@@ -342,7 +342,7 @@ theorem chartEquation_monic (P : K[X]) : (chartEquation P).Monic :=
 
 theorem chartEquation_degree (P : K[X]) : (chartEquation P).natDegree = 2 := by
   unfold chartEquation
-  exact natDegree_X_pow_sub_C P
+  exact natDegree_X_pow_sub_C
 
 /-- The actual affine coordinate ring K[Z,W]/(W^2-f(Z)).
 For the chart above infinity take P.reverse. -/
@@ -356,7 +356,9 @@ def chartW (P : K[X]) : ChartRing P := AdjoinRoot.root (chartEquation P)
 theorem chart_relation (P : K[X]) :
     (chartW P)^2 = AdjoinRoot.of (chartEquation P) P := by
   have h := AdjoinRoot.eval₂_root (chartEquation P)
-  simp only [chartEquation, eval₂_sub, eval₂_pow, eval₂_X, eval₂_C] at h
+  change (X^2 - C P : Polynomial K[X]).eval₂
+    (AdjoinRoot.of (chartEquation P)) (chartW P) = 0 at h
+  rw [eval₂_sub, eval₂_pow, eval₂_X, eval₂_C] at h
   exact sub_eq_zero.mp h
 
 /-- The double cover of each affine line is finite free of rank two:
