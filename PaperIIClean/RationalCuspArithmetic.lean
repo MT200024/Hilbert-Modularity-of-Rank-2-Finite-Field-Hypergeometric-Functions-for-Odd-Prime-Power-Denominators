@@ -494,8 +494,9 @@ def infinityToOverlap (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
 theorem infinityToOverlap_Z (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     infinityToOverlap P g hd (Module48.chartZ P.reverse) = overlapInvZ P := by
   unfold infinityToOverlap Module48.chartZ
-  rw [AdjoinRoot.lift_of]
-  simp
+  with_unfolding_all
+    rw [AdjoinRoot.lift_of]
+    simp
 
 theorem infinityToOverlap_W (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     infinityToOverlap P g hd (Module48.chartW P.reverse) =
@@ -574,8 +575,9 @@ def finiteToInfinityOverlap (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
 theorem finiteToInfinityOverlap_Z (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     finiteToInfinityOverlap P g hd (Module48.chartZ P) = overlapInvZ P.reverse := by
   unfold finiteToInfinityOverlap Module48.chartZ
-  rw [AdjoinRoot.lift_of]
-  simp
+  with_unfolding_all
+    rw [AdjoinRoot.lift_of]
+    simp
 
 theorem finiteToInfinityOverlap_W (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     finiteToInfinityOverlap P g hd (Module48.chartW P) =
@@ -644,6 +646,7 @@ theorem forward_overlap_W (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
       overlapW P * (overlapInvZ P)^(g+1) := by
   unfold infinityOverlapToFinite overlapW
   rw [IsLocalization.Away.lift_eq, infinityToOverlap_W]
+  rfl
 
 theorem reverse_overlap_Z (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     finiteOverlapToInfinity P g hd (overlapZ P) = overlapInvZ P.reverse := by
@@ -655,6 +658,7 @@ theorem reverse_overlap_W (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
       overlapW P.reverse * (overlapInvZ P.reverse)^(g+1) := by
   unfold finiteOverlapToInfinity overlapW
   rw [IsLocalization.Away.lift_eq, finiteToInfinityOverlap_W]
+  rfl
 
 theorem forward_overlap_constants (g : ℕ) (hd : P.natDegree = 2*(g+1)) (k : K) :
     infinityOverlapToFinite P g hd (overlapConstants P.reverse k) =
