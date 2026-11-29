@@ -792,9 +792,10 @@ def overlapScheme : Scheme.{u} := Spec (CommRingCat.of (Module49.ChartOverlap P)
 def overlapInclusion : overlapScheme P ⟶ affineChart P :=
   Spec.map (CommRingCat.ofHom (algebraMap (Module48.ChartRing P) (Module49.ChartOverlap P)))
 
+set_option maxHeartbeats 2000000 in
 instance overlapInclusion_open : IsOpenImmersion (overlapInclusion P) := by
-  unfold overlapInclusion
-  exact AlgebraicGeometry.Scheme.isOpenImmersion_SpecMap_localizationAway (Module48.chartZ P)
+  exact AlgebraicGeometry.Scheme.isOpenImmersion_SpecMap_localizationAway
+    (R := CommRingCat.of (Module48.ChartRing P)) (Module48.chartZ P)
 
 /-- The common open is identified with the open of the infinity chart
 by the actual contravariant spectrum of the ring isomorphism. -/
@@ -816,8 +817,10 @@ def infinityInclusion (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
 
 instance infinityInclusion_open (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     IsOpenImmersion (infinityInclusion P g hd) := by
-  unfold infinityInclusion
-  infer_instance
+  letI : IsOpenImmersion (overlapInclusion P.reverse) := overlapInclusion_open P.reverse
+  letI : IsIso (overlapTransition P g hd) := overlapTransition_iso P g hd
+  letI : IsOpenImmersion (overlapTransition P g hd) := inferInstance
+  exact IsOpenImmersion.comp (overlapTransition P g hd) (overlapInclusion P.reverse)
 
 /-- The two charts of the desired double cover of the projective line. -/
 def charts : Bool → Scheme.{u}
@@ -846,8 +849,7 @@ instance chartDiagram_open (g : ℕ) (hd : P.natDegree = 2*(g+1))
   change WidePushoutShape.Hom i j at f
   cases f with
   | id i =>
-    change IsOpenImmersion ((chartDiagram P g hd).map (𝟙 i))
-    rw [Functor.map_id]
+    change IsOpenImmersion (𝟙 ((chartDiagram P g hd).obj i))
     infer_instance
   | init b =>
     exact overlapMaps_open P g hd b
@@ -863,8 +865,8 @@ def chartImmersion (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
 
 instance chartImmersion_open (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
     IsOpenImmersion (chartImmersion P g hd b) := by
-  exact (inferInstance : IsOpenImmersion
-    ((Scheme.IsLocallyDirected.openCover (chartDiagram P g hd)).f (some b)))
+  let U := Scheme.IsLocallyDirected.openCover (chartDiagram P g hd)
+  exact U.map_prop (some b)
 
 theorem chart_gluing_condition (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     overlapInclusion P ≫ chartImmersion P g hd false =
