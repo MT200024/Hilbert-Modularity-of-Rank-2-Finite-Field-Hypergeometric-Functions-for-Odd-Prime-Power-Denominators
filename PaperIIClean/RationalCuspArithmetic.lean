@@ -610,3 +610,145 @@ end PaperIIClean.Module49
 #print axioms PaperIIClean.Module49.finiteToInfinityOverlap_W
 #print axioms PaperIIClean.Module49.finiteOverlapToInfinity
 #print axioms PaperIIClean.Module49.overlap_second_coordinate_twice
+
+
+/-! The two genuine localized ring homomorphisms are inverse.
+This constructs their ring equivalence, not yet the glued scheme. -/
+namespace PaperIIClean.Module49
+open Polynomial
+noncomputable section
+variable {K : Type*} [Field K] (P : K[X])
+
+/-- The localized coordinate ring is generated, in the sense of
+ring-homomorphism extensionality, by constants and the two coordinates. -/
+theorem overlap_hom_ext {S : Type*} [CommRing S]
+    {a b : ChartOverlap P →+* S}
+    (hc : ∀ k : K, a (overlapConstants P k) = b (overlapConstants P k))
+    (hz : a (overlapZ P) = b (overlapZ P))
+    (hw : a (overlapW P) = b (overlapW P)) : a = b := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (Module48.chartZ P))
+  apply AdjoinRoot.ringHom_ext
+  · apply Polynomial.ringHom_ext
+    · intro k
+      exact hc k
+    · exact hz
+  · exact hw
+
+theorem forward_overlap_Z (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    infinityOverlapToFinite P g hd (overlapZ P.reverse) = overlapInvZ P := by
+  unfold infinityOverlapToFinite overlapZ
+  rw [IsLocalization.Away.lift_eq, infinityToOverlap_Z]
+
+theorem forward_overlap_W (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    infinityOverlapToFinite P g hd (overlapW P.reverse) =
+      overlapW P * (overlapInvZ P)^(g+1) := by
+  unfold infinityOverlapToFinite overlapW
+  rw [IsLocalization.Away.lift_eq, infinityToOverlap_W]
+
+theorem reverse_overlap_Z (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    finiteOverlapToInfinity P g hd (overlapZ P) = overlapInvZ P.reverse := by
+  unfold finiteOverlapToInfinity overlapZ
+  rw [IsLocalization.Away.lift_eq, finiteToInfinityOverlap_Z]
+
+theorem reverse_overlap_W (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    finiteOverlapToInfinity P g hd (overlapW P) =
+      overlapW P.reverse * (overlapInvZ P.reverse)^(g+1) := by
+  unfold finiteOverlapToInfinity overlapW
+  rw [IsLocalization.Away.lift_eq, finiteToInfinityOverlap_W]
+
+theorem forward_overlap_constants (g : ℕ) (hd : P.natDegree = 2*(g+1)) (k : K) :
+    infinityOverlapToFinite P g hd (overlapConstants P.reverse k) =
+      overlapConstants P k := by
+  change infinityOverlapToFinite P g hd
+    (algebraMap (Module48.ChartRing P.reverse) (ChartOverlap P.reverse)
+      (AdjoinRoot.of (Module48.chartEquation P.reverse) (C k))) = _
+  unfold infinityOverlapToFinite
+  rw [IsLocalization.Away.lift_eq]
+  unfold infinityToOverlap
+  rw [AdjoinRoot.lift_of]
+  simp
+
+theorem reverse_overlap_constants (g : ℕ) (hd : P.natDegree = 2*(g+1)) (k : K) :
+    finiteOverlapToInfinity P g hd (overlapConstants P k) =
+      overlapConstants P.reverse k := by
+  change finiteOverlapToInfinity P g hd
+    (algebraMap (Module48.ChartRing P) (ChartOverlap P)
+      (AdjoinRoot.of (Module48.chartEquation P) (C k))) = _
+  unfold finiteOverlapToInfinity
+  rw [IsLocalization.Away.lift_eq]
+  unfold finiteToInfinityOverlap
+  rw [AdjoinRoot.lift_of]
+  simp
+
+private theorem map_inverse_eq {A B : Type*} [CommRing A] [CommRing B]
+    (f : A →+* B) {a a' : A} {b b' : B}
+    (ha : a*a' = 1) (hb : b*b' = 1) (h : f a = b) : f a' = b' := by
+  have h' : b * f a' = 1 := by
+    rw [← h, ← map_mul, ha, map_one]
+  calc
+    f a' = 1 * f a' := (one_mul _).symm
+    _ = (b*b')*f a' := by rw [hb]
+    _ = b'*(b*f a') := by ring
+    _ = b' := by rw [h',mul_one]
+
+theorem forward_overlap_inv (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    infinityOverlapToFinite P g hd (overlapInvZ P.reverse) = overlapZ P := by
+  apply map_inverse_eq _ (overlapZ_mul_inv P.reverse)
+  · rw [mul_comm]
+    exact overlapZ_mul_inv P
+  · exact forward_overlap_Z P g hd
+
+theorem reverse_overlap_inv (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    finiteOverlapToInfinity P g hd (overlapInvZ P) = overlapZ P.reverse := by
+  apply map_inverse_eq _ (overlapZ_mul_inv P)
+  · rw [mul_comm]
+    exact overlapZ_mul_inv P.reverse
+  · exact reverse_overlap_Z P g hd
+
+theorem forward_comp_reverse (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    (infinityOverlapToFinite P g hd).comp (finiteOverlapToInfinity P g hd) =
+      RingHom.id (ChartOverlap P) := by
+  apply overlap_hom_ext P
+  · intro k
+    change infinityOverlapToFinite P g hd
+      (finiteOverlapToInfinity P g hd (overlapConstants P k)) = overlapConstants P k
+    rw [reverse_overlap_constants,forward_overlap_constants]
+  · change infinityOverlapToFinite P g hd
+      (finiteOverlapToInfinity P g hd (overlapZ P)) = overlapZ P
+    rw [reverse_overlap_Z,forward_overlap_inv]
+  · change infinityOverlapToFinite P g hd
+      (finiteOverlapToInfinity P g hd (overlapW P)) = overlapW P
+    rw [reverse_overlap_W,map_mul,map_pow,forward_overlap_W,forward_overlap_inv]
+    exact overlap_second_coordinate_twice (overlapZ P) (overlapInvZ P)
+      (overlapW P) (overlapZ_mul_inv P) g
+
+theorem reverse_comp_forward (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    (finiteOverlapToInfinity P g hd).comp (infinityOverlapToFinite P g hd) =
+      RingHom.id (ChartOverlap P.reverse) := by
+  apply overlap_hom_ext P.reverse
+  · intro k
+    change finiteOverlapToInfinity P g hd
+      (infinityOverlapToFinite P g hd (overlapConstants P.reverse k)) = overlapConstants P.reverse k
+    rw [forward_overlap_constants,reverse_overlap_constants]
+  · change finiteOverlapToInfinity P g hd
+      (infinityOverlapToFinite P g hd (overlapZ P.reverse)) = overlapZ P.reverse
+    rw [forward_overlap_Z,reverse_overlap_inv]
+  · change finiteOverlapToInfinity P g hd
+      (infinityOverlapToFinite P g hd (overlapW P.reverse)) = overlapW P.reverse
+    rw [forward_overlap_W,map_mul,map_pow,reverse_overlap_W,reverse_overlap_inv]
+    exact overlap_second_coordinate_twice (overlapZ P.reverse) (overlapInvZ P.reverse)
+      (overlapW P.reverse) (overlapZ_mul_inv P.reverse) g
+
+/-- The actual coordinate-ring isomorphism on the common basic open. -/
+def chartOverlapEquiv (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    ChartOverlap P ≃+* ChartOverlap P.reverse :=
+  RingEquiv.ofRingHom (finiteOverlapToInfinity P g hd) (infinityOverlapToFinite P g hd)
+    (reverse_comp_forward P g hd) (forward_comp_reverse P g hd)
+
+end
+end PaperIIClean.Module49
+
+#print axioms PaperIIClean.Module49.overlap_hom_ext
+#print axioms PaperIIClean.Module49.forward_comp_reverse
+#print axioms PaperIIClean.Module49.reverse_comp_forward
+#print axioms PaperIIClean.Module49.chartOverlapEquiv
