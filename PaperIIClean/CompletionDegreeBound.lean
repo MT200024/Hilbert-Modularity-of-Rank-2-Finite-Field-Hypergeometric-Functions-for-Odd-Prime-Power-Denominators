@@ -174,6 +174,68 @@ theorem real_completion_upper_bound (hN : 2 < p^(a+1)) :
   rw [← Module44.real_global_degree (p^(a+1)) F hN]
   exact completion_finrank_le_global v w
 
+/-- Compare the relative ramification index with the absolute
+ramification index over the rational prime. The intervening integer
+ring of Q has rank one over Z, hence its ramification index is one. -/
+theorem real_relative_ramification (hN : 2 < p^(a+1)) :
+    (v).asIdeal.ramificationIdx' w.asIdeal = (p^(a+1)).totient / 2 := by
+  classical
+  let P : Ideal ℤ := Ideal.span ({(p : ℤ)} : Set ℤ)
+  have hp : Prime (p : ℤ) :=
+    Int.prime_iff_natAbs_prime.mpr (by simpa using (Fact.out : Nat.Prime p))
+  letI : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
+  letI : (v).asIdeal.IsPrime := (v).isPrime
+  letI : w.asIdeal.IsPrime := w.isPrime
+  letI : (v).asIdeal.LiesOver P := Module33.restrictedPrime_above p w
+  letI : Fintype (Ideal.primesOver P (𝓞 ℚ)) := Fintype.ofFinite _
+  let q : Ideal.primesOver P (𝓞 ℚ) :=
+    ⟨(v).asIdeal, ⟨inferInstance, inferInstance⟩⟩
+  have hsum := Ideal.sum_ramification_inertia_eq_finrank P (𝓞 ℚ)
+  have hle : q.1.ramificationIdx ℤ * q.1.inertiaDeg ℤ ≤
+      ∑ x : Ideal.primesOver P (𝓞 ℚ),
+        x.1.ramificationIdx ℤ * x.1.inertiaDeg ℤ :=
+    Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ q)
+  rw [hsum, NumberField.RingOfIntegers.rank] at hle
+  have hle' : (v).asIdeal.ramificationIdx ℤ * (v).asIdeal.inertiaDeg ℤ ≤ 1 := by
+    simpa [q] using hle
+  have hf : 0 < (v).asIdeal.inertiaDeg ℤ := Ideal.inertiaDeg_pos _ _
+  have he : 0 < (v).asIdeal.ramificationIdx ℤ := Ideal.ramificationIdx_pos _ _
+  have hmul := Nat.mul_le_mul_left ((v).asIdeal.ramificationIdx ℤ) (Nat.one_le_of_lt hf)
+  rw [mul_one] at hmul
+  have hone : (v).asIdeal.ramificationIdx ℤ = 1 := by omega
+  have ht := Ideal.ramificationIdx_tower (R := ℤ) (v).asIdeal w.asIdeal
+  rw [hone, one_mul] at ht
+  rw [Ideal.ramificationIdx'_eq_ramificationIdx (v).asIdeal w.asIdeal (v).ne_bot, ← ht]
+  exact Module45.real_ramification_exact p a F w.asIdeal hN
+
+/-- Reverse inequality on the degree of the actual real cyclotomic
+completion, with the identical base algebra as the upper bound. -/
+theorem real_completion_lower_bound (hN : 2 < p^(a+1)) :
+    letI := Module33.completionAlgebra v w
+    (p^(a+1)).totient / 2 ≤
+      Module.finrank ((v).adicCompletion ℚ) (w.adicCompletion Kreal) := by
+  letI := Module33.completionAlgebra v w
+  rw [← real_relative_ramification p a F w hN]
+  exact completion_ramification_le_finrank v w
+
+/-- Exact degree over the restricted rational completion (canonically
+identified with Q_p by Module38). -/
+theorem real_completion_degree (hN : 2 < p^(a+1)) :
+    letI := Module33.completionAlgebra v w
+    Module.finrank ((v).adicCompletion ℚ) (w.adicCompletion Kreal) =
+      (p^(a+1)).totient / 2 := by
+  letI := Module33.completionAlgebra v w
+  exact le_antisymm (real_completion_upper_bound p a F w hN)
+    (real_completion_lower_bound p a F w hN)
+
 end Real
 end
 end PaperIIClean.Module46
+
+#print axioms PaperIIClean.Module46.completion_finrank_le_global
+#print axioms PaperIIClean.Module46.completion_value_all
+#print axioms PaperIIClean.Module46.completion_ramification_le_finrank
+#print axioms PaperIIClean.Module46.real_completion_upper_bound
+#print axioms PaperIIClean.Module46.real_relative_ramification
+#print axioms PaperIIClean.Module46.real_completion_lower_bound
+#print axioms PaperIIClean.Module46.real_completion_degree
