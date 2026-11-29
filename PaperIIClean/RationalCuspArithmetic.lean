@@ -4,6 +4,7 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
+import Mathlib.AlgebraicGeometry.Gluing
 
 /-! A combined arithmetic certificate for the rational parameter in the
 manuscript's two cusp ranges. The completed scale field is a finite
@@ -769,3 +770,126 @@ end PaperIIClean.Module49
 #print axioms PaperIIClean.Module49.forward_comp_reverse
 #print axioms PaperIIClean.Module49.reverse_comp_forward
 #print axioms PaperIIClean.Module49.chartOverlapEquiv
+
+
+/-! Module 50: glue the actual affine spectra using the overlap
+ring equivalence. Mathlib's locally directed colimit of open
+immersions constructs a scheme, with a covering by open charts.
+Properness, smoothness, genus and geometric reduction remain open. -/
+namespace PaperIIClean.Module50
+open Polynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+noncomputable section
+universe u
+variable {K : Type u} [Field K] (P : K[X])
+
+/-- The affine scheme of the quadratic chart. -/
+def affineChart : Scheme.{u} := Spec (CommRingCat.of (Module48.ChartRing P))
+
+/-- Its principal open with the base coordinate inverted. -/
+def overlapScheme : Scheme.{u} := Spec (CommRingCat.of (Module49.ChartOverlap P))
+
+def overlapInclusion : overlapScheme P ⟶ affineChart P :=
+  Spec.map (CommRingCat.ofHom (algebraMap (Module48.ChartRing P) (Module49.ChartOverlap P)))
+
+instance overlapInclusion_open : IsOpenImmersion (overlapInclusion P) := by
+  unfold overlapInclusion
+  exact AlgebraicGeometry.isOpenImmersion_SpecMap_localizationAway (Module48.chartZ P)
+
+/-- The common open is identified with the open of the infinity chart
+by the actual contravariant spectrum of the ring isomorphism. -/
+def overlapTransition (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    overlapScheme P ⟶ overlapScheme P.reverse :=
+  Spec.map (CommRingCat.ofHom (Module49.chartOverlapEquiv P g hd).symm.toRingHom)
+
+instance overlapTransition_iso (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    IsIso (overlapTransition P g hd) := by
+  let e := (Module49.chartOverlapEquiv P g hd).symm
+  letI : IsIso (CommRingCat.ofHom e.toRingHom) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr e.bijective
+  change IsIso (Spec.map (CommRingCat.ofHom e.toRingHom))
+  infer_instance
+
+def infinityInclusion (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    overlapScheme P ⟶ affineChart P.reverse :=
+  overlapTransition P g hd ≫ overlapInclusion P.reverse
+
+instance infinityInclusion_open (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    IsOpenImmersion (infinityInclusion P g hd) := by
+  unfold infinityInclusion
+  infer_instance
+
+/-- The two charts of the desired double cover of the projective line. -/
+def charts : Bool → Scheme.{u}
+  | false => affineChart P
+  | true => affineChart P.reverse
+
+def overlapMaps (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    ∀ b : Bool, overlapScheme P ⟶ charts P b
+  | false => overlapInclusion P
+  | true => infinityInclusion P g hd
+
+instance overlapMaps_open (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
+    IsOpenImmersion (overlapMaps P g hd b) := by
+  cases b <;> change IsOpenImmersion _ <;> infer_instance
+
+/-- The span consisting of the actual common open and the two charts. -/
+def chartDiagram (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    WidePushoutShape Bool ⥤ Scheme.{u} :=
+  WidePushoutShape.wideSpan (overlapScheme P) (charts P) (overlapMaps P g hd)
+
+instance chartDiagram_open (g : ℕ) (hd : P.natDegree = 2*(g+1))
+    {i j : WidePushoutShape Bool} (f : i ⟶ j) :
+    IsOpenImmersion ((chartDiagram P g hd).map f) := by
+  cases f with
+  | id i =>
+    rw [WidePushoutShape.hom_id, Functor.map_id]
+    infer_instance
+  | init b =>
+    change IsOpenImmersion (overlapMaps P g hd b)
+    infer_instance
+
+/-- The actual glued hyperelliptic scheme, not just a predicate on
+a formal curve. Existence is supplied by Mathlib's gluing theorem. -/
+def hyperellipticScheme (g : ℕ) (hd : P.natDegree = 2*(g+1)) : Scheme.{u} :=
+  colimit (chartDiagram P g hd)
+
+def chartImmersion (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
+    charts P b ⟶ hyperellipticScheme P g hd :=
+  colimit.ι (chartDiagram P g hd) (some b)
+
+instance chartImmersion_open (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
+    IsOpenImmersion (chartImmersion P g hd b) := by
+  unfold chartImmersion
+  infer_instance
+
+theorem chart_gluing_condition (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    overlapInclusion P ≫ chartImmersion P g hd false =
+      infinityInclusion P g hd ≫ chartImmersion P g hd true := by
+  have h0 := colimit.w (chartDiagram P g hd) (WidePushoutShape.Hom.init false)
+  have h1 := colimit.w (chartDiagram P g hd) (WidePushoutShape.Hom.init true)
+  exact h0.trans h1.symm
+
+/-- Every point belongs to one of the actual two affine charts. -/
+theorem charts_cover (g : ℕ) (hd : P.natDegree = 2*(g+1))
+    (x : hyperellipticScheme P g hd) :
+    ∃ b : Bool, ∃ y : charts P b, chartImmersion P g hd b y = x := by
+  obtain ⟨i,y,hy⟩ := Scheme.IsLocallyDirected.ι_jointly_surjective (chartDiagram P g hd) x
+  cases i with
+  | none =>
+    refine ⟨false,overlapInclusion P y,?_⟩
+    have h := colimit.w (chartDiagram P g hd) (WidePushoutShape.Hom.init false)
+    change overlapInclusion P ≫ chartImmersion P g hd false =
+      colimit.ι (chartDiagram P g hd) none at h
+    rw [← Scheme.Hom.comp_apply, h]
+    exact hy
+  | some b =>
+    exact ⟨b,y,hy⟩
+
+end
+end PaperIIClean.Module50
+
+#print axioms PaperIIClean.Module50.hyperellipticScheme
+#print axioms PaperIIClean.Module50.overlapTransition_iso
+#print axioms PaperIIClean.Module50.chartImmersion_open
+#print axioms PaperIIClean.Module50.chart_gluing_condition
+#print axioms PaperIIClean.Module50.charts_cover
