@@ -1147,7 +1147,7 @@ instance baseTransition_iso : IsIso (baseTransition (K := K)) := by
   change IsIso (Spec.map (CommRingCat.ofHom e.toRingHom))
   infer_instance
 
-def baseCharts (_ : Bool) : Scheme.{u} := affineLine (K := K)
+abbrev baseCharts (_ : Bool) : Scheme.{u} := affineLine (K := K)
 
 def baseMaps : ∀ b : Bool, baseOpenScheme (K := K) ⟶ baseCharts (K := K) b
   | false => baseOpenInclusion (K := K)
@@ -1254,12 +1254,14 @@ theorem chartToBase_compatible (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool)
 projections, with the base realized by reciprocal-coordinate gluing. -/
 def globalProjection (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     Module50.hyperellipticScheme P g hd ⟶ gluedBaseLine (K := K) :=
-  WidePushout.desc (overlapToBase P) (chartToBase P) (chartToBase_compatible P g hd)
+  colimit.desc (Module50.chartDiagram P g hd)
+    (WidePushoutShape.mkCocone (F := Module50.chartDiagram P g hd)
+      (overlapToBase P) (chartToBase P) (chartToBase_compatible P g hd))
 
 theorem globalProjection_on_chart (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
     Module50.chartImmersion P g hd b ≫ globalProjection P g hd = chartToBase P b :=
-  WidePushout.ι_desc (Module50.overlapMaps P g hd) (overlapToBase P)
-    (chartToBase P) (chartToBase_compatible P g hd) b
+  colimit.ι_desc (WidePushoutShape.mkCocone (F := Module50.chartDiagram P g hd)
+    (overlapToBase P) (chartToBase P) (chartToBase_compatible P g hd)) (some b)
 
 end
 end PaperIIClean.Module51
