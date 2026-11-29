@@ -356,3 +356,46 @@ end PaperIIClean.Module69
 #print axioms PaperIIClean.Module69.quadratic_twist_trace
 #print axioms PaperIIClean.Module69.quadratic_twist_square_trace
 #print axioms PaperIIClean.Module69.inert_trace
+
+/-! Module 70: the split/inert trace conclusion for an actual
+multiplicative rank-two matrix action. The GPRV trace comparison and
+Hilbert compatible-system identification are explicit inputs, not
+theorems about motives proved here. This is only the trace part of
+thm:intro-finitefield. -/
+namespace PaperIIClean.Module70
+variable {R G I : Type*} [CommRing R] [Monoid G]
+
+/-- The residue-degree-one and residue-degree-two Frobenius
+relations give the two different trace formulae. -/
+theorem split_inert_trace
+    (rho : G →* Matrix (Fin 2) (Fin 2) R)
+    (fr fr' : I → G) (degree : I → ℕ)
+    (H a norm : I → R) (good : Set I)
+    (hdegree : ∀ i ∈ good, degree i = 1 ∨ degree i = 2)
+    (hfr : ∀ i ∈ good, fr' i = (fr i)^(degree i))
+    (hH : ∀ i ∈ good, H i = Matrix.trace (rho (fr' i)))
+    (ha : ∀ i ∈ good, Matrix.trace (rho (fr i)) = a i)
+    (hd : ∀ i ∈ good, (rho (fr i)).det = norm i) :
+    ∀ i ∈ good, (degree i = 1 → H i = a i) ∧
+      (degree i = 2 → H i = (a i)^2 - 2*norm i) := by
+  intro i hi
+  constructor
+  · intro h
+    rw [hH i hi,hfr i hi,h,pow_one,ha i hi]
+  · intro h
+    rw [hH i hi,hfr i hi,h,map_pow,pow_two]
+    exact Module69.inert_trace (rho (fr i)) (a i) (norm i) (ha i hi) (hd i hi)
+
+/-- The two possible quadratic descent twists have opposite traces on
+the nontrivial coset and equal traces after squaring Frobenius. -/
+theorem inert_descent_ambiguity
+    (A : Matrix (Fin 2) (Fin 2) R) :
+    Matrix.trace ((-1 : R) • A) = -Matrix.trace A ∧
+    Matrix.trace (((-1 : R) • A) * ((-1 : R) • A)) = Matrix.trace (A*A) := by
+  constructor
+  · rw [Module69.quadratic_twist_trace,neg_one_mul]
+  · exact Module69.quadratic_twist_square_trace A (-1) (by ring)
+
+end PaperIIClean.Module70
+#print axioms PaperIIClean.Module70.split_inert_trace
+#print axioms PaperIIClean.Module70.inert_descent_ambiguity
