@@ -64,10 +64,12 @@ theorem irreducible_of_restriction (rho : Representation k G V) (i : H →* G)
     rcases h.eq_bot_or_eq_top (R S) with hs | hs
     · left
       apply Subrepresentation.toSubmodule_injective
-      exact congrArg Subrepresentation.toSubmodule hs
+      change S.toSubmodule = (⊥ : Submodule k V)
+      exact congrArg (fun A : Subrepresentation (rho.comp i) => A.toSubmodule) hs
     · right
       apply Subrepresentation.toSubmodule_injective
-      exact congrArg Subrepresentation.toSubmodule hs
+      change S.toSubmodule = (⊤ : Submodule k V)
+      exact congrArg (fun A : Subrepresentation (rho.comp i) => A.toSubmodule) hs
 
 /-- Multiplication by a scalar character does not change irreducibility.
 The twist is supplied as an actual representation with the given action. -/
@@ -94,10 +96,12 @@ theorem irreducible_of_scalar_twist (rho tau : Representation k G V)
     rcases h.eq_bot_or_eq_top (R S) with hs | hs
     · left
       apply Subrepresentation.toSubmodule_injective
-      exact congrArg Subrepresentation.toSubmodule hs
+      change S.toSubmodule = (⊥ : Submodule k V)
+      exact congrArg (fun A : Subrepresentation rho => A.toSubmodule) hs
     · right
       apply Subrepresentation.toSubmodule_injective
-      exact congrArg Subrepresentation.toSubmodule hs
+      change S.toSubmodule = (⊤ : Submodule k V)
+      exact congrArg (fun A : Subrepresentation rho => A.toSubmodule) hs
 
 end PaperIIClean.Module63
 #print axioms PaperIIClean.Module63.irreducible_of_restriction
