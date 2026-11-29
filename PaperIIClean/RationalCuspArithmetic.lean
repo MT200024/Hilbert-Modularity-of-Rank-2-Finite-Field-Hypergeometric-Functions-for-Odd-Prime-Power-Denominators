@@ -8,6 +8,7 @@ import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.AlgebraicGeometry.Gluing
 import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 
 /-! A combined arithmetic certificate for the rational parameter in the
 manuscript's two cusp ranges. The completed scale field is a finite
@@ -1716,3 +1717,106 @@ end PaperIIClean.Module52
 
 #print axioms PaperIIClean.Module52.chart_formallySmooth
 #print axioms PaperIIClean.Module52.chart_smooth
+
+
+/-! Module 52 continued: pass from the genuine smooth algebra to the
+affine scheme over K. Then construct the structure morphism of the
+glued hyperelliptic scheme over K and verify its chart restrictions.
+The smoothness theorem below explicitly requires separability on
+both charts; the reversed-polynomial condition is discharged separately. -/
+namespace PaperIIClean.Module52
+open Polynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+noncomputable section
+universe u
+variable {K : Type u} [Field K] (P : K[X])
+
+def chartStructure : Module50.affineChart P ⟶ Spec (CommRingCat.of K) :=
+  Spec.algebraMap K (Module48.ChartRing P)
+
+theorem chartStructure_smooth (hs : P.Separable) (h2 : (2 : K) ≠ 0) :
+    Smooth (chartStructure P) := by
+  unfold chartStructure
+  rw [HasRingHomProperty.Spec_iff (P := @Smooth)]
+  change (algebraMap K (Module48.ChartRing P)).Smooth
+  exact RingHom.smooth_algebraMap.mpr (chart_smooth P hs h2)
+
+def overlapStructure : Module50.overlapScheme P ⟶ Spec (CommRingCat.of K) :=
+  Spec.algebraMap K (Module49.ChartOverlap P)
+
+theorem overlap_structure_comm :
+    Module50.overlapInclusion P ≫ chartStructure P = overlapStructure P := by
+  unfold Module50.overlapInclusion chartStructure overlapStructure
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  congr 1
+  apply RingHom.ext
+  intro a
+  exact (IsScalarTower.algebraMap_apply K (Module48.ChartRing P)
+    (Module49.ChartOverlap P) a).symm
+
+theorem overlap_transition_structure_comm (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    Module50.overlapTransition P g hd ≫ overlapStructure P.reverse = overlapStructure P := by
+  unfold Module50.overlapTransition overlapStructure
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  congr 1
+  apply RingHom.ext
+  intro a
+  change Module49.infinityOverlapToFinite P g hd
+    (algebraMap K (Module49.ChartOverlap P.reverse) a) =
+      algebraMap K (Module49.ChartOverlap P) a
+  exact Module49.forward_overlap_constants P g hd a
+
+def structureOnChart (b : Bool) : Module50.charts P b ⟶ Spec (CommRingCat.of K) :=
+  match b with
+  | false => chartStructure P
+  | true => chartStructure P.reverse
+
+theorem structureOnChart_compatible (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
+    Module50.overlapMaps P g hd b ≫ structureOnChart P b = overlapStructure P := by
+  cases b
+  · exact overlap_structure_comm P
+  · change (Module50.overlapTransition P g hd ≫ Module50.overlapInclusion P.reverse) ≫
+      chartStructure P.reverse = overlapStructure P
+    rw [Category.assoc, overlap_structure_comm, overlap_transition_structure_comm]
+
+def curveStructure (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    Module50.hyperellipticScheme P g hd ⟶ Spec (CommRingCat.of K) :=
+  colimit.desc (Module50.chartDiagram P g hd)
+    (WidePushoutShape.mkCocone (F := Module50.chartDiagram P g hd)
+      (overlapStructure P) (structureOnChart P) (structureOnChart_compatible P g hd))
+
+theorem curveStructure_on_chart (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
+    Module50.chartImmersion P g hd b ≫ curveStructure P g hd = structureOnChart P b :=
+  colimit.ι_desc (WidePushoutShape.mkCocone (F := Module50.chartDiagram P g hd)
+    (overlapStructure P) (structureOnChart P) (structureOnChart_compatible P g hd)) (some b)
+
+def twoCurveOpenCover (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    (Module50.hyperellipticScheme P g hd).OpenCover where
+  I₀ := Bool
+  X := Module50.charts P
+  f := Module50.chartImmersion P g hd
+  mem₀ := by
+    rw [Scheme.presieve₀_mem_precoverage_iff]
+    exact ⟨fun x => by
+      obtain ⟨b,y,hy⟩ := Module50.charts_cover P g hd x
+      exact ⟨b,y,hy⟩, fun b => Module50.chartImmersion_open P g hd b⟩
+
+set_option backward.isDefEq.respectTransparency false in
+theorem curveStructure_smooth_of_two_separable (g : ℕ) (hd : P.natDegree = 2*(g+1))
+    (hs : P.Separable) (hs' : P.reverse.Separable) (h2 : (2 : K) ≠ 0) :
+    Smooth (curveStructure P g hd) := by
+  rw [IsZariskiLocalAtSource.iff_of_openCover (P := @Smooth) (twoCurveOpenCover P g hd)]
+  intro b
+  change Bool at b
+  change Smooth (Module50.chartImmersion P g hd b ≫ curveStructure P g hd)
+  rw [curveStructure_on_chart]
+  cases b
+  · exact chartStructure_smooth P hs h2
+  · exact chartStructure_smooth P.reverse hs' h2
+
+end
+end PaperIIClean.Module52
+
+#print axioms PaperIIClean.Module52.chartStructure_smooth
+#print axioms PaperIIClean.Module52.curveStructure
+#print axioms PaperIIClean.Module52.curveStructure_on_chart
+#print axioms PaperIIClean.Module52.curveStructure_smooth_of_two_separable
