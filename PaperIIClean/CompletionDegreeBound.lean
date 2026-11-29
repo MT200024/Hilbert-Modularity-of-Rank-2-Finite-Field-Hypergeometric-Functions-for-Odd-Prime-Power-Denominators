@@ -282,7 +282,7 @@ variable (w : HeightOneSpectrum (𝓞 L)) (p : Nat.Primes)
 variable [w.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ))]
 
 local notation "vr" => (Module33.restrictedPrime (K := ℚ) w)
-local notation "Qr" => ((vr).adicCompletion ℚ)
+local notation "Qr" => (HeightOneSpectrum.adicCompletion ℚ (Module33.restrictedPrime (K := ℚ) w))
 local notation "Lw" => (w.adicCompletion L)
 local instance : (vr).asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ)) :=
   Module33.restrictedPrime_above p.1 w
@@ -302,7 +302,8 @@ theorem padic_finrank_eq_completion :
     intro x
     rfl
   have h₁ : Module.finrank ℚ_[p.1] Qr = 1 :=
-    Module.finrank_of_bijective_algebraMap e.bijective
+    Module.finrank_of_bijective_algebraMap (R := ℚ_[p.1]) (S := Qr)
+      (show Function.Bijective (algebraMap ℚ_[p.1] Qr) from e.bijective)
   have h := Module.finrank_mul_finrank ℚ_[p.1] Qr Lw
   rw [h₁, one_mul] at h
   exact h.symm
@@ -373,7 +374,7 @@ theorem relative_ramification_over_rat (p : ℕ) [Fact (Nat.Prime p)]
   have ht := Ideal.ramificationIdx_tower (R := ℤ) (Module33.restrictedPrime (K := ℚ) w).asIdeal w.asIdeal
   rw [hone, one_mul] at ht
   rw [Ideal.ramificationIdx'_eq_ramificationIdx (Module33.restrictedPrime (K := ℚ) w).asIdeal w.asIdeal (Module33.restrictedPrime (K := ℚ) w).ne_bot, ← ht]
-  rfl
+  -- The preceding rewrite closes the equality.
 
 end FullCyclotomicDegree
 
