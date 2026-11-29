@@ -504,3 +504,67 @@ end PaperIIClean.Module15
 #print axioms PaperIIClean.Module15.euler_residual_polynomial
 #print axioms PaperIIClean.Module15.terminal_strict_audit
 #print axioms PaperIIClean.Module15.terminal_strict_audit_ternary
+
+/-! Modules 61--62: residual ordering and the ratio as actual unit
+characters. These statements isolate the order-independent sign and
+its restriction to decomposition groups in prop:SWcheck.
+The construction of the residual representation and the arithmetic
+identification of the sign with cyclotomic restriction are separate. -/
+namespace PaperIIClean.Module62
+variable {G k : Type*} [Group G] [Field k]
+
+def ratio (chi1 chi2 : G →* kˣ) : G →* kˣ where
+  toFun g := chi1 g * (chi2 g)⁻¹
+  map_one' := by simp
+  map_mul' g h := by
+    simp only [map_mul,mul_inv_rev]
+    ac_rfl
+
+/-- Both possible residual orders have the same ratio when the
+characters are the trivial character and a quadratic character. -/
+theorem ratio_either_order (chi1 chi2 delta : G →* kˣ)
+    (hs : ∀ g, delta g * delta g = 1)
+    (h : (chi1 = 1 ∧ chi2 = delta) ∨ (chi1 = delta ∧ chi2 = 1)) :
+    ratio chi1 chi2 = delta ∧ ratio chi2 chi1 = delta := by
+  have hi : ∀ g, (delta g)⁻¹ = delta g := by
+    intro g
+    calc
+      (delta g)⁻¹ = (delta g)⁻¹ * (delta g * delta g) := by rw [hs,mul_one]
+      _ = delta g := by group
+  rcases h with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+  all_goals
+    constructor <;> ext g <;> simp [ratio,hi]
+
+theorem ratio_kernel_of_either_order (chi1 chi2 delta : G →* kˣ)
+    (hs : ∀ g, delta g * delta g = 1)
+    (h : (chi1 = 1 ∧ chi2 = delta) ∨ (chi1 = delta ∧ chi2 = 1)) :
+    (ratio chi1 chi2).ker = delta.ker ∧ (ratio chi2 chi1).ker = delta.ker := by
+  obtain ⟨h1,h2⟩ := ratio_either_order chi1 chi2 delta hs h
+  rw [h1,h2]
+  exact ⟨rfl,rfl⟩
+
+/-- The same residual order satisfies the oddness and decomposition
+group nontriviality checks, once the cyclotomic sign has those values.
+This does not establish the field cut out by that sign. -/
+theorem ratio_local_and_odd (chi1 chi2 delta : G →* kˣ)
+    (hs : ∀ g, delta g * delta g = 1)
+    (h : (chi1 = 1 ∧ chi2 = delta) ∨ (chi1 = delta ∧ chi2 = 1))
+    (c : G) (hc : delta c = -1)
+    (D : Subgroup G) (d : D) (hd : delta d ≠ 1) :
+    ratio chi1 chi2 c = -1 ∧ ratio chi2 chi1 c = -1 ∧
+      (ratio chi1 chi2).comp D.subtype ≠ 1 ∧
+      (ratio chi2 chi1).comp D.subtype ≠ 1 := by
+  obtain ⟨h1,h2⟩ := ratio_either_order chi1 chi2 delta hs h
+  rw [h1,h2]
+  have hn : delta.comp D.subtype ≠ 1 := by
+    intro he
+    apply hd
+    have hv := congrArg (fun f : D →* kˣ => f d) he
+    simpa using hv
+  exact ⟨hc,hc,hn,hn⟩
+
+end PaperIIClean.Module62
+#print axioms PaperIIClean.Module62.ratio
+#print axioms PaperIIClean.Module62.ratio_either_order
+#print axioms PaperIIClean.Module62.ratio_kernel_of_either_order
+#print axioms PaperIIClean.Module62.ratio_local_and_odd
