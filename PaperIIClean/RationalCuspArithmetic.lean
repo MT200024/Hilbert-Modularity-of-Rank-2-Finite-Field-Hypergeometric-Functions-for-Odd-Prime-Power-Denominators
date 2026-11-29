@@ -2,6 +2,7 @@ import PaperIIClean.CompletedCuspParity
 import PaperIIClean.PadicBaseCompletion
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Algebra.Polynomial.Reverse
+import Mathlib.FieldTheory.Perfect
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.AdjoinRoot
@@ -1820,3 +1821,80 @@ end PaperIIClean.Module52
 #print axioms PaperIIClean.Module52.curveStructure
 #print axioms PaperIIClean.Module52.curveStructure_on_chart
 #print axioms PaperIIClean.Module52.curveStructure_smooth_of_two_separable
+
+
+/-! Module 52 continued: squarefreeness survives reversal. A square
+factor of the reverse has nonzero constant coefficient; reflection
+with the original degree therefore transfers that square factor back
+to the original polynomial, even if its trailing degree is positive. -/
+namespace PaperIIClean.Module52
+open Polynomial CategoryTheory AlgebraicGeometry
+noncomputable section
+universe u
+variable {K : Type u} [Field K] (P : K[X])
+
+theorem reverse_separable_of_perfect [PerfectField K]
+    (hm : P.Monic) (hs : P.Separable) : P.reverse.Separable := by
+  apply PerfectField.separable_iff_squarefree.mpr
+  intro q hq
+  obtain ⟨r,hr⟩ := hq
+  have hp : P.reverse ≠ 0 := Polynomial.reverse_eq_zero.not.mpr hm.ne_zero
+  have hqne : q ≠ 0 := by
+    intro h
+    apply hp
+    simp [hr,h]
+  have hrne : r ≠ 0 := by
+    intro h
+    apply hp
+    simp [hr,h]
+  have hq0 : q.coeff 0 ≠ 0 := by
+    intro h
+    have hc := congrArg (fun f : K[X] => f.eval 0) hr
+    simp only [eval_mul, eval_zero, coeff_zero_reverse, hm.leadingCoeff, h,
+      zero_mul] at hc
+    exact one_ne_zero hc
+  have hqt : q.natTrailingDegree = 0 :=
+    natTrailingDegree_eq_zero_of_constantCoeff_ne_zero hq0
+  have hd : P.reverse.natDegree = (q.natDegree + q.natDegree) + r.natDegree := by
+    rw [hr, natDegree_mul (mul_ne_zero hqne hqne) hrne, natDegree_mul hqne hqne]
+  have hle : q.natDegree + q.natDegree + r.natDegree ≤ P.natDegree :=
+    hd ▸ P.reverse_natDegree_le
+  let n := P.natDegree - (q.natDegree + q.natDegree)
+  have hnr : r.natDegree ≤ n := by dsimp [n]; omega
+  have hsum : q.natDegree + q.natDegree + n = P.natDegree := by
+    dsimp [n]; omega
+  have hfac : P = q.reverse * q.reverse * r.reflect n := by
+    calc
+      P = P.reverse.reflect P.natDegree := by
+        rw [Polynomial.reverse, reflect_reflect]
+      _ = (q*q*r).reflect (q.natDegree + q.natDegree + n) := by
+        rw [hsum,hr]
+      _ = (q*q).reflect (q.natDegree + q.natDegree) * r.reflect n :=
+        reflect_mul (q*q) r (by rw [natDegree_mul hqne hqne]) hnr
+      _ = q.reverse * q.reverse * r.reflect n := by
+        rw [reflect_mul q q le_rfl le_rfl]
+        rfl
+  have hu : IsUnit q.reverse :=
+    isUnit_of_self_mul_dvd_separable hs ⟨r.reflect n,hfac⟩
+  have hrev : q.reverse.natDegree = q.natDegree := by
+    rw [reverse_natDegree,hqt,Nat.sub_zero]
+  have hz : q.natDegree = 0 := by
+    rw [← hrev]
+    exact natDegree_eq_of_degree_eq_some (isUnit_iff_degree_eq_zero.mp hu)
+  apply isUnit_iff_degree_eq_zero.mpr
+  rw [degree_eq_natDegree hqne,hz]
+  rfl
+
+/-- Smoothness over the original perfect field, with no separate
+separability hypothesis on the infinity chart. -/
+theorem curveStructure_smooth (g : ℕ) (hd : P.natDegree = 2*(g+1))
+    [PerfectField K] (hm : P.Monic) (hs : P.Separable) (h2 : (2 : K) ≠ 0) :
+    Smooth (curveStructure P g hd) :=
+  curveStructure_smooth_of_two_separable P g hd hs
+    (reverse_separable_of_perfect P hm hs) h2
+
+end
+end PaperIIClean.Module52
+
+#print axioms PaperIIClean.Module52.reverse_separable_of_perfect
+#print axioms PaperIIClean.Module52.curveStructure_smooth
