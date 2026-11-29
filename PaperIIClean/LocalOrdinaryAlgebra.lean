@@ -374,3 +374,76 @@ end PaperIIClean.Module14
 #print axioms PaperIIClean.Module14.finite_twist_weight_arithmetic
 #print axioms PaperIIClean.Module14.hilbert_weight_two
 #print axioms PaperIIClean.Module14.parallel_weight_two
+
+/-! Module 64: reduction of an actual linear quotient of a lattice
+modulo an ideal. The lattice's finite generation, freeness and
+identification with a Galois-stable integral lattice are separate.
+Manuscript lem:lattice-ordinary-ordering. -/
+namespace PaperIIClean.Module64
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N]
+
+/-- Reduction modulo I of a linear map: the two congruence
+submodules are the ideal multiples of the entire modules. -/
+theorem ideal_multiple_preserved (I : Ideal R) (q : M →ₗ[R] N) :
+    I • (⊤ : Submodule R M) ≤ (I • (⊤ : Submodule R N)).comap q := by
+  rw [← Submodule.map_le_iff_le_comap, Submodule.map_smul]
+  exact smul_le_smul_left (le_top : (⊤ : Submodule R M).map q ≤ ⊤)
+
+def reducedMap (I : Ideal R) (q : M →ₗ[R] N) :
+    (M ⧸ (I • (⊤ : Submodule R M))) →ₗ[R]
+      (N ⧸ (I • (⊤ : Submodule R N))) :=
+  Submodule.mapQ _ _ q (ideal_multiple_preserved I q)
+
+theorem reducedMap_mk (I : Ideal R) (q : M →ₗ[R] N) (x : M) :
+    reducedMap I q (Submodule.Quotient.mk x) = Submodule.Quotient.mk (q x) := rfl
+
+theorem reducedMap_surjective (I : Ideal R) (q : M →ₗ[R] N)
+    (hq : Function.Surjective q) : Function.Surjective (reducedMap I q) := by
+  intro y
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective y
+  obtain ⟨x,rfl⟩ := hq v
+  exact ⟨Submodule.Quotient.mk x,rfl⟩
+
+theorem reducedMap_comp (I : Ideal R) (q : M →ₗ[R] N)
+    (f : M →ₗ[R] M) (g : N →ₗ[R] N) (h : ∀ x, q (f x) = g (q x))
+    (x : M ⧸ (I • (⊤ : Submodule R M))) :
+    reducedMap I q (reducedMap I f x) = reducedMap I g (reducedMap I q x) := by
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective x
+  simp only [reducedMap_mk,h]
+
+/-- A section of the integral quotient remains a section after reduction. -/
+theorem reducedMap_section (I : Ideal R) (q : M →ₗ[R] N) (s : N →ₗ[R] M)
+    (h : ∀ y, q (s y) = y) (y : N ⧸ (I • (⊤ : Submodule R N))) :
+    reducedMap I q (reducedMap I s y) = y := by
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective y
+  simp only [reducedMap_mk,h]
+
+/-- Exactness of the reduced split sequence, expressed on the actual
+quotient modules. -/
+theorem reducedMap_exact_of_section (I : Ideal R) (q : M →ₗ[R] N)
+    (s : N →ₗ[R] M) (h : ∀ y, q (s y) = y)
+    (x : M ⧸ (I • (⊤ : Submodule R M))) :
+    reducedMap I q x = 0 ↔
+      ∃ u : M, q u = 0 ∧ Submodule.Quotient.mk u = x := by
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective x
+  constructor
+  · intro hv
+    rw [reducedMap_mk] at hv
+    have hm := (Submodule.Quotient.mk_eq_zero _).mp hv
+    refine ⟨v-s (q v),by rw [map_sub,h,sub_self],?_⟩
+    have hs := ideal_multiple_preserved I s hm
+    apply (Submodule.Quotient.eq _).mpr
+    change v - s (q v) - v ∈ I • (⊤ : Submodule R M)
+    have he : v - s (q v) - v = -(s (q v)) := by abel
+    rw [he]
+    exact Submodule.neg_mem _ hs
+  · rintro ⟨u,hu,he⟩
+    rw [← he,reducedMap_mk,hu,Submodule.Quotient.mk_zero]
+
+end PaperIIClean.Module64
+#print axioms PaperIIClean.Module64.reducedMap
+#print axioms PaperIIClean.Module64.reducedMap_surjective
+#print axioms PaperIIClean.Module64.reducedMap_comp
+#print axioms PaperIIClean.Module64.reducedMap_section
+#print axioms PaperIIClean.Module64.reducedMap_exact_of_section
