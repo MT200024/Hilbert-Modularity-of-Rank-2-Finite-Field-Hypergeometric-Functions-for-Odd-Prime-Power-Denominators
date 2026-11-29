@@ -268,3 +268,91 @@ end PaperIIClean.Module19
 #print axioms PaperIIClean.Module19.trace_on_dense_kernel
 #print axioms PaperIIClean.Module19.residual_equivalence_from_dense_frobenius
 #print axioms PaperIIClean.Module19.matrix_polynomial_promotion
+
+/-! Modules 68--69: transport through common coefficient polynomials
+and actual rank-two Frobenius matrices. These prove the linear-algebra
+parts of lem:promotion and thm:intro-finitefield; they do not construct
+automorphic compatible systems or prove the arithmetic comparison. -/
+namespace PaperIIClean.Module68
+variable {E F F' I G : Type*} [Field E] [Field F] [Field F']
+    [Group G] [TopologicalSpace G] [TopologicalSpace F']
+    [IsTopologicalRing F'] [T2Space F']
+
+/-- Comparison of one coefficient place extends to every element of the
+target Galois group once common coefficient polynomials and density of
+the good Frobenius conjugacy classes are established. -/
+theorem promoted_charpoly_on_group
+    (good : Set I) (P Q : I → Polynomial E) (f : E →+* F) (g : E →+* F')
+    (A B : I → Matrix (Fin 2) (Fin 2) F)
+    (rho tau : G → (F' × F') →ₗ[F'] (F' × F')) (fr : I → G)
+    (ha : ∀ i ∈ good, (A i).charpoly = (P i).map f)
+    (hb : ∀ i ∈ good, (B i).charpoly = (Q i).map f)
+    (hr : ∀ i ∈ good, (Module19.coordinateMatrix (rho (fr i))).charpoly = (P i).map g)
+    (ht : ∀ i ∈ good, (Module19.coordinateMatrix (tau (fr i))).charpoly = (Q i).map g)
+    (he : ∀ i ∈ good, (A i).charpoly = (B i).charpoly)
+    (hcontR : ∀ x : F' × F', Continuous (fun a : G => rho a x))
+    (hcontT : ∀ x : F' × F', Continuous (fun a : G => tau a x))
+    (hconjR : ∀ a b : G, (Module19.coordinateMatrix (rho (a*b*a⁻¹))).charpoly =
+      (Module19.coordinateMatrix (rho b)).charpoly)
+    (hconjT : ∀ a b : G, (Module19.coordinateMatrix (tau (a*b*a⁻¹))).charpoly =
+      (Module19.coordinateMatrix (tau b)).charpoly)
+    (hD : Dense (Module19.conjugacySaturation (fr '' good))) :
+    ∀ a : G, (Module19.coordinateMatrix (rho a)).charpoly =
+      (Module19.coordinateMatrix (tau a)).charpoly := by
+  have hfrob := Module19.matrix_polynomial_promotion good P Q f g A B
+    (fun i => Module19.coordinateMatrix (rho (fr i)))
+    (fun i => Module19.coordinateMatrix (tau (fr i))) ha hb hr ht he
+  apply Module19.charpoly_eq_on_dense rho tau hcontR hcontT _ hD
+  intro a ha'
+  obtain ⟨b,⟨i,hi,rfl⟩,c,rfl⟩ := ha'
+  rw [hconjR,hconjT,hfrob i hi]
+
+end PaperIIClean.Module68
+
+namespace PaperIIClean.Module69
+variable {R : Type*} [CommRing R]
+
+/-- The trace of the square of an actual rank-two matrix. -/
+theorem matrix_trace_square (A : Matrix (Fin 2) (Fin 2) R) :
+    Matrix.trace (A * A) = (Matrix.trace A)^2 - 2 * A.det := by
+  simp only [Matrix.trace,Matrix.diag,Fin.sum_univ_two,Matrix.mul_apply,Matrix.det_fin_two]
+  ring
+
+/-- Quadratic scalar twisting preserves the determinant of rank two. -/
+theorem quadratic_twist_det (A : Matrix (Fin 2) (Fin 2) R) (d : R)
+    (hd : d*d = 1) : (d • A).det = A.det := by
+  simp only [Matrix.det_fin_two,Matrix.smul_apply,smul_eq_mul]
+  calc
+    d * A 0 0 * (d * A 1 1) - d * A 0 1 * (d * A 1 0) =
+      (d*d) * (A 0 0 * A 1 1 - A 0 1 * A 1 0) := by ring
+    _ = _ := by rw [hd,one_mul]
+
+theorem quadratic_twist_trace (A : Matrix (Fin 2) (Fin 2) R) (d : R) :
+    Matrix.trace (d • A) = d * Matrix.trace A := by
+  simp only [Matrix.trace,Matrix.diag,Fin.sum_univ_two,Matrix.smul_apply,smul_eq_mul]
+  ring
+
+theorem quadratic_twist_square_trace (A : Matrix (Fin 2) (Fin 2) R) (d : R)
+    (hd : d*d = 1) :
+    Matrix.trace ((d • A) * (d • A)) = Matrix.trace (A*A) := by
+  rw [matrix_trace_square,matrix_trace_square,quadratic_twist_trace,quadratic_twist_det A d hd]
+  have h : (d * Matrix.trace A)^2 = (Matrix.trace A)^2 := by
+    calc
+      (d * Matrix.trace A)^2 = (d*d) * (Matrix.trace A)^2 := by ring
+      _ = _ := by rw [hd,one_mul]
+  rw [h]
+
+/-- Inert-place formula from the actual Frobenius matrix and its
+determinant normalization. -/
+theorem inert_trace (A : Matrix (Fin 2) (Fin 2) R) (a norm : R)
+    (ha : Matrix.trace A = a) (hd : A.det = norm) :
+    Matrix.trace (A*A) = a^2 - 2*norm := by
+  rw [matrix_trace_square,ha,hd]
+
+end PaperIIClean.Module69
+#print axioms PaperIIClean.Module68.promoted_charpoly_on_group
+#print axioms PaperIIClean.Module69.matrix_trace_square
+#print axioms PaperIIClean.Module69.quadratic_twist_det
+#print axioms PaperIIClean.Module69.quadratic_twist_trace
+#print axioms PaperIIClean.Module69.quadratic_twist_square_trace
+#print axioms PaperIIClean.Module69.inert_trace
