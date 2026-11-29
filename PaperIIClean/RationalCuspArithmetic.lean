@@ -1697,7 +1697,8 @@ theorem chart_formallySmooth (hs : P.Separable) (h2 : (2 : K) ≠ 0) :
     change m (l (Module48.chartZ P)) = f (Module48.chartZ P)
     have hl : l (Module48.chartZ P) = z' := by
       unfold l Module48.chartZ
-      rw [AdjoinRoot.liftAlgHom_of, aeval_X]
+      exact (AdjoinRoot.liftAlgHom_of (Module48.chartEquation P)
+        (aeval z') w' hr (X : K[X])).trans (aeval_X z')
     rw [hl,hzz,hz]
   · change m (l (Module48.chartW P)) = f (Module48.chartW P)
     have hl : l (Module48.chartW P) = w' := by
