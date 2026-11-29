@@ -145,3 +145,104 @@ theorem canonical_ternary_cusp (xi : ℚ) (h0 : xi ≠ 0) (h1 : xi ≠ 1)
 end Ternary
 end
 end PaperIIClean.Module43
+
+
+/-! Module 48: arithmetic inputs to the application of DDMM,
+Theorem 1.9(8), in thm:deep-toric and thm:ternary-toric.
+No geometric Jacobian, genus theorem, or Néron-model result is encoded
+by a substitute proposition. This is an arithmetic input certificate,
+not a formal proof of the imported geometric theorem. -/
+namespace PaperIIClean.Module48
+open Polynomial NumberField IsDedekindDomain WithZero
+noncomputable section
+
+/-- The even degree in the DDMM application is 2g+2, with g >= 2.
+This is the numerical genus formula, not a proof about a curve's genus. -/
+theorem branch_degree_range (N : ℕ) (ho : Odd N) (hN : 5 ≤ N) :
+    N+1 = 2*((N-1)/2)+2 ∧ 2 ≤ (N-1)/2 := by
+  obtain ⟨k,hk⟩ := ho
+  omega
+
+theorem deep_degree_range (p a : ℕ) (hp : 5 ≤ p) (ha : 1 ≤ a) :
+    5 ≤ p^a := by
+  cases a with
+  | zero => omega
+  | succ a =>
+    rw [pow_succ]
+    have h : 1 ≤ p^a := Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by omega : p ≠ 0))
+    calc
+      5 ≤ p := hp
+      _ = 1*p := by simp
+      _ ≤ p^a*p := Nat.mul_le_mul_right p h
+
+theorem ternary_degree_range (a : ℕ) (ha : 2 ≤ a) :
+    9 ≤ 3^a := by
+  obtain ⟨b,hb⟩ : ∃ b : ℕ, a = 2+b := ⟨a-2,by omega⟩
+  rw [hb,pow_add]
+  have h : 1 ≤ 3^b := Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by decide : (3 : ℕ) ≠ 0))
+  calc
+    9 = 3^2*1 := by decide
+    _ ≤ 3^2*3^b := Nat.mul_le_mul_left _ h
+
+section Inputs
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
+private def inputPerturbation {K : Type*} [Field K] (s : Bool) (x : ℚ) : K :=
+  if s then -(4 * (x : K)) else 4 * (x : K)
+local notation "d" => (inputPerturbation (K := K) s x)
+local notation "L" => (Module32.ScaleField (p^a) s z d)
+local notation "q" => (Module32.primeAbove L p)
+local notation "E" => (Module32.ScaleCompletion (p^a) s z d p)
+local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
+local notation "g" => (algebraMap E (AlgebraicClosure E))
+local instance : DecidableEq (AlgebraicClosure E) := Classical.decEq _
+
+/-- Two is a unit in the valuation ring, expressed by its actual value.
+This supplies the odd-residue-characteristic check in the application. -/
+theorem completed_two_unit (ho : Odd p) : (w) (2 : E) = 1 := by
+  have hn : ¬ p ∣ 2 := by
+    intro h
+    rcases (Nat.dvd_prime (by decide : Nat.Prime 2)).mp h with h | h
+    · exact (Fact.out : Nat.Prime p).ne_one h
+    · obtain ⟨k,hk⟩ := ho
+      omega
+  letI := Module32.primeAbove_liesOver L p
+  exact Module32.completion_coprime_nat L p q 2 hn
+
+/-- All arithmetic inputs on the same completed field, for any compatible
+valuation on its algebraic closure. The degree is given in the exact
+even-degree form of the manuscript. Actual hyperelliptic genus and
+DDMM's geometric implication remain external proof obligations. -/
+theorem ddmm_arithmetic_inputs {Γ : Type*} [LinearOrderedCommGroupWithZero Γ]
+    (u : Valuation (AlgebraicClosure E) Γ) (hu : (w).IsEquiv (u.comap g))
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hN : 5 ≤ p^a) (hx : x ≠ 0)
+    (hk : 2*(2/((p : ℚ)-1)) ≤ (padicValRat p x : ℚ)-2*(a : ℚ)) :
+    (∃ i : ℚ_[p] →+* E, i.Finite) ∧
+      (w) (2 : E) = 1 ∧
+      (Module42.completedBranchPolynomial p a s z x).Monic ∧
+      (Module42.completedBranchPolynomial p a s z x).natDegree = 2*((p^a-1)/2)+2 ∧
+      2 ≤ (p^a-1)/2 ∧
+      (Module42.completedBranchPolynomial p a s z x).Separable ∧
+      ∃ R : Finset (AlgebraicClosure E),
+        (∀ y : AlgebraicClosure E,
+          ((Module42.completedBranchPolynomial p a s z x).map g).eval y = 0 ↔ y ∈ R) ∧
+        R.card = 2*((p^a-1)/2)+2 ∧
+        ∀ P : Finset (AlgebraicClosure E), Module34.IsCluster u R P →
+          ((Module41.allChildren u R P).filter (fun C => C.card % 2 = 1)).card ≤ 2 := by
+  obtain ⟨hm,hd,hs,hsep⟩ := Module43.completed_branch_regular p a s z x hz ho hx hk
+  obtain ⟨hdeg,hgen⟩ := branch_degree_range (p^a) ho.pow hN
+  obtain ⟨R,hroots,hcard,hbound⟩ :=
+    Module42.completed_cusp_cluster_bound_any_extension p a s z x u hu hz ho hx hk
+  exact ⟨Module43.completed_padic_finite p a s z x,
+    completed_two_unit p a s z x ho,hm,hd.trans hdeg,hgen,hsep,
+    R,hroots,hcard.trans hdeg,hbound⟩
+
+end Inputs
+end
+end PaperIIClean.Module48
+
+#print axioms PaperIIClean.Module48.branch_degree_range
+#print axioms PaperIIClean.Module48.deep_degree_range
+#print axioms PaperIIClean.Module48.ternary_degree_range
+#print axioms PaperIIClean.Module48.completed_two_unit
+#print axioms PaperIIClean.Module48.ddmm_arithmetic_inputs
