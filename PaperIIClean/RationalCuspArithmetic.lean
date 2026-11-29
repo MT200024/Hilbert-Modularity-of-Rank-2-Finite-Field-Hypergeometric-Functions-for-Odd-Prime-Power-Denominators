@@ -2678,6 +2678,8 @@ theorem localizedEquation_monic : (localizedEquation P).Monic :=
   monic_X_pow_sub_C _ (by decide : (2 : ℕ) ≠ 0)
 
 theorem localizedEquation_degree : (localizedEquation P).natDegree = 2 := by
+  letI : Nontrivial (Module51.BaseOverlap K) :=
+    (baseLaurentEquiv (K := K)).injective.nontrivial
   unfold localizedEquation
   exact natDegree_X_pow_sub_C
 
@@ -2857,9 +2859,9 @@ private theorem quadratic_decompose {R S : Type*} [CommRing R] [CommRing S] [Alg
   have h := B.sum_repr z
   rw [Fin.sum_univ_two] at h
   refine ⟨B.repr z 0,B.repr z 1,?_⟩
-  rw [← h]
-  change _ • twoBasis pb hd 0 + _ • twoBasis pb hd 1 = _
-  rw [twoBasis_zero,twoBasis_one,Algebra.smul_def,Algebra.smul_def,mul_one]
+  have h0 : B 0 = 1 := twoBasis_zero pb hd
+  have h1 : B 1 = pb.gen := twoBasis_one pb hd
+  simpa only [h0,h1,Algebra.smul_def,mul_one] using h.symm
 
 private theorem quadratic_decompose_unique {R S : Type*} [CommRing R] [CommRing S]
     [Algebra R S] (pb : PowerBasis R S) (hd : pb.dim = 2)
