@@ -1438,9 +1438,9 @@ theorem curve_overlap_point (g : ℕ) (hd : P.natDegree = 2*(g+1))
   exact congrArg (fun k : Module50.overlapScheme P ⟶
     Module50.hyperellipticScheme P g hd => k z) (hb.trans hc.symm)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The full inverse image of each base chart equals the corresponding
 curve chart. In the other chart, a point must lie in the overlap. -/
-set_option backward.isDefEq.respectTransparency false in
 theorem globalProjection_chart_preimage (g : ℕ) (hd : P.natDegree = 2*(g+1))
     (b : Bool) :
     (globalProjection P g hd) ⁻¹ᵁ (baseChartImmersion (K := K) b).opensRange =
@@ -1493,16 +1493,18 @@ def twoBaseOpenCover : (gluedBaseLine (K := K)).OpenCover where
       obtain ⟨b,y,hy⟩ := base_charts_cover (K := K) x
       exact ⟨b,y,hy⟩, fun b => baseChartImmersion_open (K := K) b⟩
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Finiteness of the actual global morphism is local on the base;
 the two pullbacks are the finite quadratic affine morphisms. -/
-set_option backward.isDefEq.respectTransparency false in
 theorem globalProjection_finite (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     IsFinite (globalProjection P g hd) := by
   rw [IsZariskiLocalAtTarget.iff_of_openCover (P := @IsFinite)
     (twoBaseOpenCover (K := K))]
   intro b
-  rw [Scheme.Cover.pullbackHom,
-    ← (globalProjection_cartesian P g hd b).flip.isoPullback_inv_snd,
+  rw [Scheme.Cover.pullbackHom]
+  change Bool at b
+  change IsFinite (pullback.snd (globalProjection P g hd) (baseChartImmersion (K := K) b))
+  rw [← (globalProjection_cartesian P g hd b).flip.isoPullback_inv_snd,
     MorphismProperty.cancel_left_of_respectsIso]
   exact projectionOnChart_finite P b
 
