@@ -62,7 +62,11 @@ theorem completion_value_all (x : Kv) :
     (HeightOneSpectrum.valuedAdicCompletion_surjective K v)
   have hw := Valued.continuous_valuation_of_surjective
     (HeightOneSpectrum.valuedAdicCompletion_surjective L w)
-  apply (v.denseRange_algebraMap K).induction_on x
+  refine (v.denseRange_algebraMap K).induction_on
+    (p := fun y : Kv =>
+      (Valued.v : Valuation Lw ℤᵐ⁰) (Module33.completionMap v w y) =
+        ((Valued.v : Valuation Kv ℤᵐ⁰) y) ^ v.asIdeal.ramificationIdx' w.asIdeal)
+    x ?_ ?_
   · exact isClosed_eq (hw.comp (Module33.continuous_completionMap v w)) (hv.pow _)
   · exact Module33.completion_value_global v w
 
@@ -110,13 +114,18 @@ theorem completion_ramification_le_finrank :
     have hfne (k : Fin e) (hk : g k ≠ 0) : V (f k) ≠ 0 := by
       apply V.ne_zero_iff.mpr
       change algebraMap Kv Lw (g k) * π ^ k.val ≠ 0
-      exact mul_ne_zero ((algebraMap Kv Lw).injective.ne hk) (pow_ne_zero _ hπne)
+      have hmapne : algebraMap Kv Lw (g k) ≠ 0 := by
+        intro h
+        apply hk
+        apply (algebraMap Kv Lw).injective
+        simpa only [map_zero] using h
+      exact mul_ne_zero hmapne (pow_ne_zero _ hπne)
     have hjpos : 0 < V (f j) :=
       (pos_iff_ne_zero.mpr (hfne i hi)).trans_le (hmax i (Finset.mem_univ i))
     have hjg : g j ≠ 0 := by
       intro hz
       simpa [f, hz] using hjpos
-    have hstrict : ∀ k ∈ (Finset.univ : Finset (Fin e)) \\ {j},
+    have hstrict : ∀ k ∈ (Finset.univ : Finset (Fin e)) \ {j},
         V (f k) < V (f j) := by
       intro k hk
       have hkj : k ≠ j := by simpa using (Finset.mem_sdiff.mp hk).2
@@ -159,11 +168,12 @@ end General
 section Real
 variable (p a : ℕ) [Fact (Nat.Prime p)]
 variable (F : Type*) [Field F] [NumberField F]
-variable [IsCyclotomicExtension {p^(a+1)} ℚ F]
+variable [hC : IsCyclotomicExtension {p^(a+1)} ℚ F]
 local instance : NeZero (p^(a+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
 local notation "Kreal" => (Module44.realCyclotomicField (p^(a+1)) F)
 variable (w : HeightOneSpectrum (𝓞 Kreal))
-variable [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+variable [hOver : w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+include F w hC hOver
 local notation "vreal" => (Module33.restrictedPrime (K := ℚ) (L := Kreal) w)
 
 /-- The actual real-cyclotomic completion over the restricted rational
