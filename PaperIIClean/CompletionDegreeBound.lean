@@ -46,10 +46,110 @@ theorem completion_finrank_le_global :
   have hsurj : Function.Surjective Φ := by
     rw [← Set.range_eq_univ, ← Φ.coe_range, ← Φ.range.closed_of_finiteDimensional.closure_eq]
     exact h_dense.closure_range
-  have hr := LinearMap.range_eq_top.mpr hsurj
-  have hd := Φ.finrank_range_add_finrank_ker
-  rw [hr, Submodule.finrank_top, Module.finrank_baseChange] at hd
-  omega
+  have hd := LinearMap.finrank_le_finrank_of_surjective hsurj
+  rw [Module.finrank_baseChange] at hd
+  exact hd
+
+/-- Extend the ramification power identity from global elements to all
+elements of the completed base, using density and continuity. -/
+open WithZeroTopology in
+theorem completion_value_all (x : Kv) :
+    (Valued.v : Valuation Lw ℤᵐ⁰) (Module33.completionMap v w x) =
+      ((Valued.v : Valuation Kv ℤᵐ⁰) x) ^ v.asIdeal.ramificationIdx' w.asIdeal := by
+  have hv := Valued.continuous_valuation_of_surjective
+    (HeightOneSpectrum.valuedAdicCompletion_surjective K v)
+  have hw := Valued.continuous_valuation_of_surjective
+    (HeightOneSpectrum.valuedAdicCompletion_surjective L w)
+  apply (v.denseRange_algebraMap K).induction_on x
+  · exact isClosed_eq (hw.comp (Module33.continuous_completionMap v w)) (hv.pow _)
+  · exact Module33.completion_value_global v w
+
+/-- The ramification index is a lower bound on the dimension of the
+actual completion. Powers of a uniformizer have distinct value classes
+modulo the ramification index, so a nonzero relation has a unique term
+of largest multiplicative valuation. -/
+theorem completion_ramification_le_finrank :
+    v.asIdeal.ramificationIdx' w.asIdeal ≤ Module.finrank Kv Lw := by
+  classical
+  let e := v.asIdeal.ramificationIdx' w.asIdeal
+  let V : Valuation Lw ℤᵐ⁰ := Valued.v
+  let U : Valuation Kv ℤᵐ⁰ := Valued.v
+  obtain ⟨t, ht⟩ := w.valuation_exists_uniformizer L
+  let π : Lw := algebraMap L Lw t
+  have hπ : V π = WithZero.exp (-1 : ℤ) := by
+    change (Valued.v : Valuation Lw ℤᵐ⁰) (t : Lw) = _
+    rw [HeightOneSpectrum.adicCompletion.valued_coe, ht]
+  have hπ0 : V π ≠ 0 := by rw [hπ]; exact WithZero.exp_ne_zero _
+  have hπne : π ≠ 0 := V.ne_zero_iff.mp hπ0
+  have he : e ≠ 0 :=
+    Ideal.IsDedekindDomain.ramificationIdx'_ne_zero_of_liesOver w.asIdeal v.ne_bot
+  let b : Fin e → Lw := fun i => π ^ i.val
+  have hli : LinearIndependent Kv b := by
+    rw [Fintype.linearIndependent_iff]
+    intro g hg i
+    by_contra hi
+    let f : Fin e → Lw := fun j => g j • b j
+    have hsum : ∑ j, f j = 0 := hg
+    obtain ⟨j, hj, hmax⟩ := Finset.exists_max_image Finset.univ
+      (fun k => V (f k)) ⟨i, Finset.mem_univ i⟩
+    have hterm (k : Fin e) (hk : g k ≠ 0) :
+        WithZero.log (V (f k)) = (e : ℤ) * WithZero.log (U (g k)) - (k.val : ℤ) := by
+      have hu : U (g k) ≠ 0 := U.ne_zero_iff.mpr hk
+      have hmap : V (algebraMap Kv Lw (g k)) = U (g k) ^ e :=
+        completion_value_all v w (g k)
+      change WithZero.log (V (algebraMap Kv Lw (g k) * π ^ k.val)) = _
+      rw [map_mul, WithZero.log_mul
+        (by rw [hmap]; exact pow_ne_zero _ hu)
+        (by rw [map_pow]; exact pow_ne_zero _ hπ0),
+        hmap, map_pow, hπ, WithZero.log_pow, WithZero.log_pow,
+        WithZero.log_exp, nsmul_eq_mul, nsmul_eq_mul]
+      ring
+    have hfne (k : Fin e) (hk : g k ≠ 0) : V (f k) ≠ 0 := by
+      apply V.ne_zero_iff.mpr
+      change algebraMap Kv Lw (g k) * π ^ k.val ≠ 0
+      exact mul_ne_zero ((algebraMap Kv Lw).injective.ne hk) (pow_ne_zero _ hπne)
+    have hjpos : 0 < V (f j) :=
+      (pos_iff_ne_zero.mpr (hfne i hi)).trans_le (hmax i (Finset.mem_univ i))
+    have hjg : g j ≠ 0 := by
+      intro hz
+      simpa [f, hz] using hjpos
+    have hstrict : ∀ k ∈ (Finset.univ : Finset (Fin e)) \\ {j},
+        V (f k) < V (f j) := by
+      intro k hk
+      have hkj : k ≠ j := by simpa using (Finset.mem_sdiff.mp hk).2
+      apply lt_of_le_of_ne (hmax k (Finset.mem_univ k))
+      intro hval
+      have hkg : g k ≠ 0 := by
+        intro hz
+        have hz' : V (f k) = 0 := by simp [f, hz]
+        exact (ne_of_gt hjpos) (hval.symm.trans (by simp [f, hz]))
+      have hlog := congrArg WithZero.log hval
+      rw [hterm k hkg, hterm j hjg] at hlog
+      let A : ℤ := WithZero.log (U (g k))
+      let B : ℤ := WithZero.log (U (g j))
+      change (e : ℤ) * A - (k.val : ℤ) =
+        (e : ℤ) * B - (j.val : ℤ) at hlog
+      have hklt : (k.val : ℤ) < (e : ℤ) := by exact_mod_cast k.isLt
+      have hjlt : (j.val : ℤ) < (e : ℤ) := by exact_mod_cast j.isLt
+      have hk0 : 0 ≤ (k.val : ℤ) := by positivity
+      have hj0 : 0 ≤ (j.val : ℤ) := by positivity
+      have he0 : 0 ≤ (e : ℤ) := by positivity
+      have hab : A = B := by
+        by_contra hne
+        rcases lt_or_gt_of_ne hne with h | h
+        · have hh : 0 ≤ B - A - 1 := by omega
+          nlinarith [mul_nonneg he0 hh]
+        · have hh : 0 ≤ A - B - 1 := by omega
+          nlinarith [mul_nonneg he0 hh]
+      rw [hab] at hlog
+      apply hkj
+      apply Fin.ext
+      omega
+    have h := V.map_sum_eq_of_lt hj hstrict
+    rw [hsum, map_zero] at h
+    exact (ne_of_gt hjpos) h.symm
+  letI := Module33.completion_finite v w
+  simpa only [Fintype.card_fin] using hli.fintype_card_le_finrank
 
 end General
 
@@ -58,8 +158,8 @@ variable (p a : ℕ) [Fact (Nat.Prime p)]
 variable (F : Type*) [Field F] [NumberField F]
 variable [IsCyclotomicExtension {p^(a+1)} ℚ F]
 local instance : NeZero (p^(a+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
-local notation "K" => (Module44.realCyclotomicField (p^(a+1)) F)
-variable (w : HeightOneSpectrum (𝓞 K))
+local notation "Kreal" => (Module44.realCyclotomicField (p^(a+1)) F)
+variable (w : HeightOneSpectrum (𝓞 Kreal))
 variable [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
 local notation "v" => (Module33.restrictedPrime (K := ℚ) w)
 
@@ -68,7 +168,7 @@ completion has dimension at most half the totient. Module38 identifies
 that rational completion with Q_p. The reverse inequality is separate. -/
 theorem real_completion_upper_bound (hN : 2 < p^(a+1)) :
     letI := Module33.completionAlgebra v w
-    Module.finrank ((v).adicCompletion ℚ) (w.adicCompletion K) ≤
+    Module.finrank ((v).adicCompletion ℚ) (w.adicCompletion Kreal) ≤
       (p^(a+1)).totient / 2 := by
   letI := Module33.completionAlgebra v w
   rw [← Module44.real_global_degree (p^(a+1)) F hN]
