@@ -3,6 +3,7 @@ import PaperIIClean.PadicBaseCompletion
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Algebra.Polynomial.Taylor
+import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.AlgebraicGeometry.Gluing
@@ -1618,3 +1619,99 @@ end
 end PaperIIClean.Module52
 
 #print axioms PaperIIClean.Module52.quadratic_square_zero_correction
+
+
+/-! Module 52 continued: formal smoothness of the genuine chart
+algebra over the field via the square-zero lifting criterion. -/
+namespace PaperIIClean.Module52
+open Polynomial
+noncomputable section
+universe u
+variable {K : Type u} [Field K] (P : K[X])
+
+private theorem chart_aeval_Z (p : K[X]) :
+    aeval (Module48.chartZ P) p = AdjoinRoot.of (Module48.chartEquation P) p := by
+  have h : aeval (Module48.chartZ P) =
+      AdjoinRoot.ofAlgHom K (Module48.chartEquation P) :=
+    Polynomial.algHom_ext (by simp [Module48.chartZ])
+  exact AlgHom.congr_fun h p
+
+set_option maxHeartbeats 2000000 in
+theorem chart_formallySmooth (hs : P.Separable) (h2 : (2 : K) ≠ 0) :
+    Algebra.FormallySmooth K (Module48.ChartRing P) := by
+  apply (Algebra.FormallySmooth.iff_comp_surjective).mpr
+  intro B _ _ I hI f
+  let m : B →ₐ[K] B ⧸ I := Ideal.Quotient.mkₐ K I
+  obtain ⟨z,hz⟩ := Ideal.Quotient.mk_surjective (f (Module48.chartZ P))
+  obtain ⟨w,hw⟩ := Ideal.Quotient.mk_surjective (f (Module48.chartW P))
+  obtain ⟨a0,b0,hab⟩ := chart_partials_coprime P hs h2
+  obtain ⟨a,ha⟩ := Ideal.Quotient.mk_surjective (f a0)
+  obtain ⟨b,hb⟩ := Ideal.Quotient.mk_surjective (f b0)
+  change m z = f (Module48.chartZ P) at hz
+  change m w = f (Module48.chartW P) at hw
+  change m a = f a0 at ha
+  change m b = f b0 at hb
+  let Q := P.map (algebraMap K B)
+  have hval (p : K[X]) :
+      m ((p.map (algebraMap K B)).eval z) =
+        f (AdjoinRoot.of (Module48.chartEquation P) p) := by
+    rw [eval_map_algebraMap, ← Polynomial.aeval_algHom_apply, hz,
+      Polynomial.aeval_algHom_apply, chart_aeval_Z]
+  have he : w^2 - Q.eval z ∈ I := by
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    change m (w^2 - Q.eval z) = 0
+    rw [map_sub,map_pow,hw,hval P, ← map_pow, Module48.chart_relation, sub_self]
+  have hbez : 1 - (a * (2*w) + b * Q.derivative.eval z) ∈ I := by
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    change m (1 - (a * (2*w) + b * Q.derivative.eval z)) = 0
+    have h := congrArg f hab
+    rw [map_add,map_mul,map_mul,map_one] at h
+    unfold chartDerivativeW chartDerivativeZ at h
+    rw [map_mul, f.commutes, map_ofNat] at h
+    rw [map_sub,map_one,map_add,map_mul,map_mul,map_mul,map_ofNat,ha,hb,hw,
+      show Q.derivative = P.derivative.map (algebraMap K B) from
+        by simp [Q],hval P.derivative]
+    exact sub_eq_zero.mpr h.symm
+  obtain ⟨z',w',hz',hw',he'⟩ :=
+    quadratic_square_zero_correction Q I hI z w a b he hbez
+  have hzz : m z' = m z := by
+    have h := Ideal.Quotient.eq_zero_iff_mem.mpr hz'
+    change m (z' - z) = 0 at h
+    rw [map_sub] at h
+    exact sub_eq_zero.mp h
+  have hww : m w' = m w := by
+    have h := Ideal.Quotient.eq_zero_iff_mem.mpr hw'
+    change m (w' - w) = 0 at h
+    rw [map_sub] at h
+    exact sub_eq_zero.mp h
+  have hr : (Module48.chartEquation P).eval₂ (aeval z').toRingHom w' = 0 := by
+    simp only [Module48.chartEquation,eval₂_sub,eval₂_pow,eval₂_X,eval₂_C,
+      AlgHom.coe_toRingHom]
+    rw [he']
+    exact sub_eq_zero.mpr (by simp [Q, eval_map_algebraMap])
+  let l : Module48.ChartRing P →ₐ[K] B :=
+    AdjoinRoot.liftAlgHom (Module48.chartEquation P) (aeval z') w' hr
+  refine ⟨l,?_⟩
+  apply AdjoinRoot.algHom_ext'
+  · apply Polynomial.algHom_ext
+    change m (l (Module48.chartZ P)) = f (Module48.chartZ P)
+    have hl : l (Module48.chartZ P) = z' := by
+      unfold l Module48.chartZ
+      rw [AdjoinRoot.liftAlgHom_of, aeval_X]
+    rw [hl,hzz,hz]
+  · change m (l (Module48.chartW P)) = f (Module48.chartW P)
+    have hl : l (Module48.chartW P) = w' := by
+      unfold l Module48.chartW
+      exact AdjoinRoot.liftAlgHom_root _ _ _ _
+    rw [hl,hww,hw]
+
+theorem chart_smooth (hs : P.Separable) (h2 : (2 : K) ≠ 0) :
+    Algebra.Smooth K (Module48.ChartRing P) where
+  formallySmooth := chart_formallySmooth P hs h2
+  finitePresentation := inferInstance
+
+end
+end PaperIIClean.Module52
+
+#print axioms PaperIIClean.Module52.chart_formallySmooth
+#print axioms PaperIIClean.Module52.chart_smooth
