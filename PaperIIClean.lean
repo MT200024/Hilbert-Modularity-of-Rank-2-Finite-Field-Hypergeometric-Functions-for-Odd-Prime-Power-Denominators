@@ -49,6 +49,7 @@ import PaperIIClean.PrincipalUnitTopology
 import PaperIIClean.RationalCuspArithmetic
 import PaperIIClean.RaynaudDescent
 import PaperIIClean.RaynaudTorsionAlgebra
+import PaperIIClean.RealCyclotomicDegree
 import PaperIIClean.ResidualDescentAndPairing
 import PaperIIClean.ResidualFrobeniusDensity
 import PaperIIClean.ResidualInvolution

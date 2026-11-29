@@ -75,3 +75,6 @@ Run #22 succeeded at eb13c82: 57 modules, 8982 jobs, 1407 imported audited decla
 
 ## Run #23
 Compilation reached Module43 and reported eight cyclotomic instance synthesis failures in its canonical sections. Pinned Mathlib CyclotomicField.isCyclotomicExtension requires NeZero of the cast in the base field. Supply explicit local rational nonzero instances for both prime-power cases, proved from primality or positivity. No theorem statement or existing verified module changed. Candidate correction pending CI.
+
+## Run #24 and real cyclotomic degree
+Run #24 reproduced all eight cyclotomic-instance diagnostics from #23. Pinned Mathlib's CyclotomicField.isCyclotomicExtension is an explicit proved instance. Register it locally for each canonical prime-power field, with transparency relaxation limited to that instance proof; no new hypothesis or existing theorem statement is introduced. Module44 attempts the actual inversion order, the index two of the symmetric-sum subfield and its global totient/2 degree using the previously proved fixed-field identity. This is a further component of lem:cyclotomic-local-facts, not a proof of the exact completion degree. All new declarations remain candidates pending CI. The DDMM geometric criterion and the normalized valuation comparison remain outstanding. No LaTeX or main changes.
