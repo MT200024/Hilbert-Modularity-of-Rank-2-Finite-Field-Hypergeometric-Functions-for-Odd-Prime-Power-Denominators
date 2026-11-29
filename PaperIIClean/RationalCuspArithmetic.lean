@@ -1751,11 +1751,7 @@ theorem overlap_structure_comm :
     Spec.map (CommRingCat.ofHom (algebraMap K (Module48.ChartRing P))) =
       Spec.map (CommRingCat.ofHom (algebraMap K (Module49.ChartOverlap P)))
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  congr 1
-  apply RingHom.ext
-  intro a
-  exact (IsScalarTower.algebraMap_apply K (Module48.ChartRing P)
-    (Module49.ChartOverlap P) a).symm
+  rfl
 
 theorem overlap_transition_structure_comm (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     Module50.overlapTransition P g hd ≫ overlapStructure P.reverse = overlapStructure P := by
@@ -1764,6 +1760,7 @@ theorem overlap_transition_structure_comm (g : ℕ) (hd : P.natDegree = 2*(g+1))
       Spec.map (CommRingCat.ofHom (algebraMap K (Module49.ChartOverlap P)))
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
   congr 1
+  apply CommRingCat.hom_ext
   apply RingHom.ext
   intro a
   change Module49.infinityOverlapToFinite P g hd
@@ -1928,10 +1925,7 @@ theorem base_open_structure_comm :
     Spec.map (CommRingCat.ofHom (algebraMap K K[X])) =
       Spec.map (CommRingCat.ofHom (algebraMap K (Module51.BaseOverlap K)))
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  congr 1
-  apply RingHom.ext
-  intro a
-  exact (IsScalarTower.algebraMap_apply K K[X] (Module51.BaseOverlap K) a).symm
+  rfl
 
 theorem base_transition_structure_comm :
     Module51.baseTransition (K := K) ≫ baseOpenStructure =
@@ -1941,6 +1935,7 @@ theorem base_transition_structure_comm :
       Spec.map (CommRingCat.ofHom (algebraMap K (Module51.BaseOverlap K)))
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
   congr 1
+  apply CommRingCat.hom_ext
   apply RingHom.ext
   intro a
   change Module51.baseReciprocal (K := K) (Module51.baseConstants a) =
@@ -1977,10 +1972,7 @@ theorem affine_projection_structure :
     Spec.map (CommRingCat.ofHom (algebraMap K K[X])) =
       Spec.map (CommRingCat.ofHom (algebraMap K (Module48.ChartRing P)))
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  congr 1
-  apply RingHom.ext
-  intro a
-  exact (IsScalarTower.algebraMap_apply K K[X] (Module48.ChartRing P) a).symm
+  rfl
 
 set_option backward.isDefEq.respectTransparency false in
 theorem curveStructure_factorization (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
