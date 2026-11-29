@@ -2096,3 +2096,70 @@ end PaperIIClean.Module53
 
 #print axioms PaperIIClean.Module53.integral_or_reciprocal
 #print axioms PaperIIClean.Module53.basePoint_switch
+
+
+/-! Module 53 continued: explicit integral lifts of chart points,
+with the required commutativity over the ground field. -/
+namespace PaperIIClean.Module53
+open Polynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem basePoint_structure {R : Type u} [CommRing R]
+    (k : K →+* R) (x : R) (b : Bool) :
+    basePoint k x b ≫ baseStructure = Spec.map (CommRingCat.ofHom k) := by
+  unfold basePoint
+  rw [Category.assoc,baseStructure_on_chart]
+  change Spec.map (CommRingCat.ofHom (eval₂RingHom k x)) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap K K[X])) = _
+  rw [← Spec.map_comp,← CommRingCat.ofHom_comp]
+  congr 1
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro a
+  change eval₂ k x (C a) = k a
+  exact eval₂_C
+
+set_option backward.isDefEq.respectTransparency false in
+theorem basePoint_changeRing {R S : Type u} [CommRing R] [CommRing S]
+    (k : K →+* R) (j : R →+* S) (x : R) (b : Bool) :
+    Spec.map (CommRingCat.ofHom j) ≫ basePoint k x b =
+      basePoint (j.comp k) (j x) b := by
+  unfold basePoint
+  rw [← Category.assoc,← Spec.map_comp,← CommRingCat.ofHom_comp]
+  have h : j.comp (eval₂RingHom k x) = eval₂RingHom (j.comp k) (j x) := by
+    apply Polynomial.ringHom_ext
+    · intro a
+      simp
+    · simp
+  rw [h]
+
+/-- The generic point given in either affine chart extends over a
+valuation ring, by changing to the reciprocal chart when necessary. -/
+theorem basePoint_valuative_lift {R L : Type u} [CommRing R] [IsDomain R]
+    [ValuationRing R] [Field L] [Algebra R L] [IsFractionRing R L]
+    (k : K →+* R) (x : L) (b : Bool) :
+    ∃ l : Spec (CommRingCat.of R) ⟶ Module51.gluedBaseLine (K := K),
+      Spec.map (CommRingCat.ofHom (algebraMap R L)) ≫ l =
+        basePoint ((algebraMap R L).comp k) x b ∧
+      l ≫ baseStructure = Spec.map (CommRingCat.ofHom k) := by
+  obtain ⟨a,ha⟩ | ⟨hx,a,ha⟩ := integral_or_reciprocal (R := R) x
+  · refine ⟨basePoint k a b,?_,basePoint_structure k a b⟩
+    rw [basePoint_changeRing,ha]
+  · cases b
+    · refine ⟨basePoint k a true,?_,basePoint_structure k a true⟩
+      rw [basePoint_changeRing,ha]
+      exact (basePoint_switch ((algebraMap R L).comp k) x hx).symm
+    · refine ⟨basePoint k a false,?_,basePoint_structure k a false⟩
+      rw [basePoint_changeRing,ha]
+      simpa only [inv_inv] using
+        basePoint_switch ((algebraMap R L).comp k) x⁻¹ (inv_ne_zero hx)
+
+end
+end PaperIIClean.Module53
+
+#print axioms PaperIIClean.Module53.basePoint_structure
+#print axioms PaperIIClean.Module53.basePoint_changeRing
+#print axioms PaperIIClean.Module53.basePoint_valuative_lift
