@@ -2,6 +2,7 @@ import PaperIIClean.CompletedCuspParity
 import PaperIIClean.PadicBaseCompletion
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Algebra.Polynomial.Reverse
+import Mathlib.Algebra.Polynomial.Laurent
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.FieldTheory.Perfect
 import Mathlib.Algebra.Polynomial.Taylor
@@ -2621,3 +2622,202 @@ end PaperIIClean.Module53.GenusCoefficients
 
 #print axioms PaperIIClean.Module53.GenusCoefficients.middle_kernel_iff
 #print axioms PaperIIClean.Module53.GenusCoefficients.middleQuotient_finrank
+
+
+/-! Module 53 continued: identification of the actual common open
+with a quadratic algebra over Laurent polynomials. This is the
+coordinate-ring comparison needed before computing its Cech complex. -/
+namespace PaperIIClean.Module53.GenusOverlap
+open Polynomial
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+
+def baseLaurentEquiv : Module51.BaseOverlap K ≃ₐ[K[X]] LaurentPolynomial K :=
+  IsLocalization.algEquiv (Submonoid.powers (X : K[X])) _ _
+
+theorem baseLaurent_Z :
+    baseLaurentEquiv (K := K) (Module51.baseZ (K := K)) =
+      LaurentPolynomial.T 1 := by
+  unfold Module51.baseZ
+  rw [AlgEquiv.commutes, LaurentPolynomial.algebraMap_eq_toLaurent,
+    Polynomial.toLaurent_X]
+
+theorem baseLaurent_constants (k : K) :
+    baseLaurentEquiv (K := K) (Module51.baseConstants k) =
+      LaurentPolynomial.C k := by
+  change baseLaurentEquiv (K := K) (algebraMap K[X] (Module51.BaseOverlap K) (C k)) = _
+  rw [AlgEquiv.commutes, LaurentPolynomial.algebraMap_eq_toLaurent,
+    Polynomial.toLaurent_C]
+
+theorem baseLaurent_inv :
+    baseLaurentEquiv (K := K) (Module51.baseInvZ (K := K)) =
+      LaurentPolynomial.T (-1) := by
+  let e := baseLaurentEquiv (K := K)
+  have h : LaurentPolynomial.T 1 * e (Module51.baseInvZ (K := K)) = 1 := by
+    rw [← baseLaurent_Z, ← map_mul, Module51.base_mul_inv, map_one]
+  have ht : (LaurentPolynomial.T (-1) : LaurentPolynomial K) *
+      LaurentPolynomial.T 1 = 1 := by
+    rw [← LaurentPolynomial.T_add]
+    norm_num [LaurentPolynomial.T_zero]
+  calc
+    e (Module51.baseInvZ (K := K)) =
+        LaurentPolynomial.T (-1) *
+          (LaurentPolynomial.T 1 * e (Module51.baseInvZ (K := K))) := by
+      rw [← mul_assoc,ht,one_mul]
+    _ = _ := by rw [h,mul_one]
+
+variable (P : K[X])
+
+def localizedEquation : (Module51.BaseOverlap K)[X] :=
+  X^2 - C (algebraMap K[X] (Module51.BaseOverlap K) P)
+
+abbrev LocalizedQuadratic := AdjoinRoot (localizedEquation P)
+
+theorem localizedEquation_monic : (localizedEquation P).Monic :=
+  monic_X_pow_sub_C _ (by decide : (2 : ℕ) ≠ 0)
+
+theorem localizedEquation_degree : (localizedEquation P).natDegree = 2 := by
+  unfold localizedEquation
+  exact natDegree_X_pow_sub_C
+
+def localizedW : LocalizedQuadratic P := AdjoinRoot.root (localizedEquation P)
+
+theorem localized_relation :
+    (localizedW P)^2 =
+      AdjoinRoot.of (localizedEquation P) (algebraMap K[X] (Module51.BaseOverlap K) P) := by
+  have h := AdjoinRoot.eval₂_root (localizedEquation P)
+  change (X^2 - C (algebraMap K[X] (Module51.BaseOverlap K) P) :
+    (Module51.BaseOverlap K)[X]).eval₂
+      (AdjoinRoot.of (localizedEquation P)) (localizedW P) = 0 at h
+  rw [eval₂_sub,eval₂_pow,eval₂_X,eval₂_C,sub_eq_zero] at h
+  exact h
+
+def localizedPowerBasis : PowerBasis (Module51.BaseOverlap K) (LocalizedQuadratic P) :=
+  AdjoinRoot.powerBasis' (localizedEquation_monic P)
+
+theorem localizedPowerBasis_dim : (localizedPowerBasis P).dim = 2 :=
+  localizedEquation_degree P
+
+def chartToLocalized : Module48.ChartRing P →+* LocalizedQuadratic P :=
+  AdjoinRoot.lift ((AdjoinRoot.of (localizedEquation P)).comp
+    (algebraMap K[X] (Module51.BaseOverlap K))) (localizedW P) (by
+      simpa only [Module48.chartEquation,eval₂_sub,eval₂_pow,eval₂_X,eval₂_C,
+        RingHom.comp_apply,sub_eq_zero] using localized_relation P)
+
+theorem chartToLocalized_of (a : K[X]) :
+    chartToLocalized P (AdjoinRoot.of (Module48.chartEquation P) a) =
+      AdjoinRoot.of (localizedEquation P) (algebraMap K[X] (Module51.BaseOverlap K) a) := by
+  simp [chartToLocalized]
+
+theorem chartToLocalized_W :
+    chartToLocalized P (Module48.chartW P) = localizedW P := by
+  simp [chartToLocalized,Module48.chartW]
+
+theorem chartToLocalized_Z :
+    chartToLocalized P (Module48.chartZ P) =
+      AdjoinRoot.of (localizedEquation P) (Module51.baseZ (K := K)) := by
+  exact chartToLocalized_of P X
+
+def overlapToLocalized : Module49.ChartOverlap P →+* LocalizedQuadratic P :=
+  Localization.awayLift (chartToLocalized P) (Module48.chartZ P) (by
+    rw [chartToLocalized_Z]
+    exact isUnit_iff_exists_inv.mpr
+      ⟨AdjoinRoot.of (localizedEquation P) (Module51.baseInvZ (K := K)), by
+        rw [← map_mul,Module51.base_mul_inv,map_one]⟩)
+
+theorem overlapToLocalized_W :
+    overlapToLocalized P (Module49.overlapW P) = localizedW P := by
+  unfold overlapToLocalized Module49.overlapW
+  rw [IsLocalization.Away.lift_eq,chartToLocalized_W]
+
+theorem overlapToLocalized_base :
+    (overlapToLocalized P).comp (Module51.baseOverlapRingMap P) =
+      AdjoinRoot.of (localizedEquation P) := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (X : K[X]))
+  apply RingHom.ext
+  intro a
+  change overlapToLocalized P
+    (Module51.baseOverlapRingMap P (algebraMap K[X] (Module51.BaseOverlap K) a)) =
+      AdjoinRoot.of (localizedEquation P) (algebraMap K[X] (Module51.BaseOverlap K) a)
+  have h : Module51.baseOverlapRingMap P (algebraMap K[X] (Module51.BaseOverlap K) a) =
+      Module51.baseChartRingMap P a := by
+    unfold Module51.baseOverlapRingMap
+    rw [IsLocalization.Away.lift_eq]
+  rw [h]
+  change overlapToLocalized P (algebraMap (Module48.ChartRing P) (Module49.ChartOverlap P)
+    (AdjoinRoot.of (Module48.chartEquation P) a)) = _
+  unfold overlapToLocalized
+  rw [IsLocalization.Away.lift_eq,chartToLocalized_of]
+
+theorem localizedToOverlap_relation :
+    (Module49.overlapW P)^2 =
+      Module51.baseOverlapRingMap P (algebraMap K[X] (Module51.BaseOverlap K) P) := by
+  have h : Module51.baseOverlapRingMap P (algebraMap K[X] (Module51.BaseOverlap K) P) =
+      Module51.baseChartRingMap P P := by
+    unfold Module51.baseOverlapRingMap
+    rw [IsLocalization.Away.lift_eq]
+  rw [h]
+  change (algebraMap (Module48.ChartRing P) (Module49.ChartOverlap P)
+    (Module48.chartW P))^2 = algebraMap (Module48.ChartRing P) (Module49.ChartOverlap P)
+      (AdjoinRoot.of (Module48.chartEquation P) P)
+  rw [← map_pow,Module48.chart_relation]
+
+def localizedToOverlap : LocalizedQuadratic P →+* Module49.ChartOverlap P :=
+  AdjoinRoot.lift (Module51.baseOverlapRingMap P) (Module49.overlapW P) (by
+    simpa only [localizedEquation,eval₂_sub,eval₂_pow,eval₂_X,eval₂_C,sub_eq_zero]
+      using localizedToOverlap_relation P)
+
+theorem localizedToOverlap_of (a : Module51.BaseOverlap K) :
+    localizedToOverlap P (AdjoinRoot.of (localizedEquation P) a) =
+      Module51.baseOverlapRingMap P a := by
+  simp [localizedToOverlap]
+
+theorem localizedToOverlap_W :
+    localizedToOverlap P (localizedW P) = Module49.overlapW P := by
+  simp [localizedToOverlap,localizedW]
+
+theorem localizedToOverlap_comp :
+    (localizedToOverlap P).comp (overlapToLocalized P) =
+      RingHom.id (Module49.ChartOverlap P) := by
+  apply Module49.overlap_hom_ext P
+  · intro a
+    change localizedToOverlap P (overlapToLocalized P (Module49.overlapConstants P a)) = _
+    rw [← Module51.baseOverlapRingMap_constants]
+    have h := DFunLike.congr_fun (overlapToLocalized_base P) (Module51.baseConstants a)
+    change overlapToLocalized P (Module51.baseOverlapRingMap P (Module51.baseConstants a)) = _ at h
+    rw [h,localizedToOverlap_of]
+    rfl
+  · change localizedToOverlap P (overlapToLocalized P (Module49.overlapZ P)) = _
+    rw [← Module51.baseOverlapRingMap_Z]
+    have h := DFunLike.congr_fun (overlapToLocalized_base P) (Module51.baseZ (K := K))
+    change overlapToLocalized P (Module51.baseOverlapRingMap P (Module51.baseZ (K := K))) = _ at h
+    rw [h,localizedToOverlap_of]
+    rfl
+  · change localizedToOverlap P (overlapToLocalized P (Module49.overlapW P)) = _
+    rw [overlapToLocalized_W,localizedToOverlap_W]
+    rfl
+
+theorem overlapToLocalized_comp :
+    (overlapToLocalized P).comp (localizedToOverlap P) =
+      RingHom.id (LocalizedQuadratic P) := by
+  apply AdjoinRoot.ringHom_ext
+  · apply RingHom.ext
+    intro a
+    change overlapToLocalized P (localizedToOverlap P (AdjoinRoot.of (localizedEquation P) a)) = _
+    rw [localizedToOverlap_of]
+    exact DFunLike.congr_fun (overlapToLocalized_base P) a
+  · change overlapToLocalized P (localizedToOverlap P (localizedW P)) = localizedW P
+    rw [localizedToOverlap_W,overlapToLocalized_W]
+
+def overlapQuadraticEquiv : Module49.ChartOverlap P ≃+* LocalizedQuadratic P :=
+  RingEquiv.ofRingHom (overlapToLocalized P) (localizedToOverlap P)
+    (overlapToLocalized_comp P) (localizedToOverlap_comp P)
+
+end
+end PaperIIClean.Module53.GenusOverlap
+
+#print axioms PaperIIClean.Module53.GenusOverlap.baseLaurentEquiv
+#print axioms PaperIIClean.Module53.GenusOverlap.baseLaurent_inv
+#print axioms PaperIIClean.Module53.GenusOverlap.localizedPowerBasis_dim
+#print axioms PaperIIClean.Module53.GenusOverlap.overlapQuadraticEquiv
