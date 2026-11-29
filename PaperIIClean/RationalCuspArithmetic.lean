@@ -2125,7 +2125,7 @@ theorem basePoint_structure {R : Type u} [CommRing R]
   apply RingHom.ext
   intro a
   change eval₂ k x (C a) = k a
-  exact eval₂_C
+  simp
 
 set_option backward.isDefEq.respectTransparency false in
 theorem basePoint_changeRing {R S : Type u} [CommRing R] [CommRing S]
@@ -2343,3 +2343,168 @@ end PaperIIClean.Module53
 #print axioms PaperIIClean.Module53.base_locallyOfFiniteType
 #print axioms PaperIIClean.Module53.base_quasiSeparated
 #print axioms PaperIIClean.Module53.base_proper_of_valuative_uniqueness
+
+
+/-! Module 53 continued: uniqueness of valuative lifts. Coordinates
+agree in the same chart by monicity, and in opposite charts they
+are mutual inverses. The inverse relation descends through the
+injective fraction-field embedding. -/
+namespace PaperIIClean.Module53
+open Polynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem basePoint_switch_unit {L : Type u} [CommRing L] (k : K →+* L) (x y : L) (hxy : x*y = 1) :
+    basePoint k x false = basePoint k y true := by
+  let f := eval₂RingHom k x
+  let j := algebraMap K[X] (Module51.BaseOverlap K)
+  let ψ : Module51.BaseOverlap K →+* L :=
+    Localization.awayLift f X (by simpa [f] using isUnit_iff_exists_inv.mpr ⟨y,hxy⟩)
+  have hψ : ψ.comp j = f := by
+    apply RingHom.ext
+    intro a
+    exact IsLocalization.Away.lift_eq (S := Module51.BaseOverlap K) X (g := f) _ a
+  have hconst (a : K) : ψ (Module51.baseConstants a) = k a := by
+    have h := DFunLike.congr_fun hψ (C a)
+    simpa [Module51.baseConstants,j,f] using h
+  have hZ : ψ (Module51.baseZ (K := K)) = x := by
+    have h := DFunLike.congr_fun hψ (X : K[X])
+    simpa [Module51.baseZ,j,f] using h
+  have hI : ψ (Module51.baseInvZ (K := K)) = y := by
+    have h := congrArg ψ (Module51.base_mul_inv (K := K))
+    rw [map_mul,map_one,hZ] at h
+    calc
+      ψ (Module51.baseInvZ (K := K)) = y * (x * ψ (Module51.baseInvZ (K := K))) := by
+        rw [← mul_assoc, mul_comm y x,hxy,one_mul]
+      _ = y := by rw [h,mul_one]
+  have hψ' : (ψ.comp (Module51.baseReciprocal (K := K))).comp j =
+      eval₂RingHom k y := by
+    apply Polynomial.ringHom_ext
+    · intro a
+      rw [eval₂RingHom_apply,eval₂_C]
+      change ψ (Module51.baseReciprocal (K := K) (Module51.baseConstants a)) = k a
+      rw [Module51.baseReciprocal_constants,hconst]
+    · rw [eval₂RingHom_apply,eval₂_X]
+      change ψ (Module51.baseReciprocal (K := K) (Module51.baseZ (K := K))) = y
+      rw [Module51.baseReciprocal_Z,hI]
+  let l := Spec.map (CommRingCat.ofHom ψ)
+  have hfalse : l ≫ Module51.baseOpenInclusion (K := K) =
+      Spec.map (CommRingCat.ofHom f) := by
+    change Spec.map (CommRingCat.ofHom ψ) ≫ Spec.map (CommRingCat.ofHom j) = _
+    rw [← Spec.map_comp,← CommRingCat.ofHom_comp,hψ]
+  have htrue : (l ≫ Module51.baseTransition (K := K)) ≫
+      Module51.baseOpenInclusion (K := K) =
+        Spec.map (CommRingCat.ofHom (eval₂RingHom k y)) := by
+    change (Spec.map (CommRingCat.ofHom ψ) ≫
+      Spec.map (CommRingCat.ofHom (Module51.baseReciprocal (K := K)))) ≫
+      Spec.map (CommRingCat.ofHom j) = _
+    rw [← Spec.map_comp,← CommRingCat.ofHom_comp,
+      ← Spec.map_comp,← CommRingCat.ofHom_comp,hψ']
+  unfold basePoint
+  change Spec.map (CommRingCat.ofHom f) ≫ Module51.baseChartImmersion false =
+    Spec.map (CommRingCat.ofHom (eval₂RingHom k y)) ≫ Module51.baseChartImmersion true
+  rw [← hfalse,← htrue]
+  simp only [Category.assoc]
+  exact congrArg (fun t : Module51.baseOpenScheme (K := K) ⟶
+    Module51.gluedBaseLine => l ≫ t) (Module51.base_gluing_condition (K := K))
+
+
+set_option backward.isDefEq.respectTransparency false in
+theorem basePoint_same_chart {R : Type u} [CommRing R]
+    (k k' : K →+* R) (x y : R) (b : Bool)
+    (h : basePoint k x b = basePoint k' y b) : x = y := by
+  letI : IsOpenImmersion (Module51.baseChartImmersion (K := K) b) :=
+    Module51.baseChartImmersion_open b
+  unfold basePoint at h
+  have he : Spec.map (CommRingCat.ofHom (eval₂RingHom k x)) =
+      Spec.map (CommRingCat.ofHom (eval₂RingHom k' y)) :=
+    (cancel_mono (Module51.baseChartImmersion (K := K) b)).mp h
+  have hr := Spec.map_injective he
+  have hz := congrArg (fun j : CommRingCat.of K[X] ⟶ CommRingCat.of R => j.hom X) hr
+  simpa using hz
+
+set_option backward.isDefEq.respectTransparency false in
+theorem basePoint_cross_nonzero {L : Type u} [Field L]
+    (k : K →+* L) (x y : L)
+    (h : basePoint k x false = basePoint k y true) : x ≠ 0 := by
+  let p := IsLocalRing.closedPoint L
+  let a := Spec.map (CommRingCat.ofHom (eval₂RingHom k x)) p
+  let b := Spec.map (CommRingCat.ofHom (eval₂RingHom k y)) p
+  have he : Module51.baseChartImmersion (K := K) false a =
+      Module51.baseChartImmersion (K := K) true b :=
+    congrArg (fun j : Spec (CommRingCat.of L) ⟶ Module51.gluedBaseLine (K := K) => j p) h
+  obtain ⟨z,hz,_⟩ := Module51.base_cross_overlap (by decide : false ≠ true) he
+  have hm : a ∈ (Module51.baseMaps (K := K) false).opensRange := ⟨z,hz⟩
+  rw [Module51.baseMaps_range] at hm
+  intro hx
+  apply hm
+  change (eval₂RingHom k x) X ∈ p.asIdeal
+  simp [hx]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem basePoint_cross_product {L : Type u} [Field L]
+    (k : K →+* L) (x y : L)
+    (h : basePoint k x false = basePoint k y true) : x*y = 1 := by
+  have hx := basePoint_cross_nonzero k x y h
+  have he := basePoint_same_chart k k x⁻¹ y true
+    ((basePoint_switch k x hx).symm.trans h)
+  rw [← he,mul_inv_cancel₀ hx]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem basePoint_fraction_injective {R L : Type u} [CommRing R] [IsDomain R]
+    [Field L] [Algebra R L] [IsFractionRing R L]
+    (k : K →+* R) (x y : R) (b c : Bool)
+    (h : Spec.map (CommRingCat.ofHom (algebraMap R L)) ≫ basePoint k x b =
+      Spec.map (CommRingCat.ofHom (algebraMap R L)) ≫ basePoint k y c) :
+    basePoint k x b = basePoint k y c := by
+  rw [basePoint_changeRing,basePoint_changeRing] at h
+  let j := algebraMap R L
+  have hj : Function.Injective j := IsFractionRing.injective R L
+  by_cases hbc : b = c
+  · subst c
+    have he := basePoint_same_chart (j.comp k) (j.comp k) (j x) (j y) b h
+    rw [hj he]
+  · cases b <;> cases c
+    · exact (hbc rfl).elim
+    · have hp := basePoint_cross_product (j.comp k) (j x) (j y) h
+      have hxy : x*y = 1 := hj (by simpa only [map_mul,map_one] using hp)
+      exact basePoint_switch_unit k x y hxy
+    · have hp := basePoint_cross_product (j.comp k) (j y) (j x) h.symm
+      have hyx : y*x = 1 := hj (by simpa only [map_mul,map_one] using hp)
+      exact (basePoint_switch_unit k y x hyx).symm
+    · exact (hbc rfl).elim
+
+set_option backward.isDefEq.respectTransparency false in
+theorem base_valuative_uniqueness :
+    ValuativeCriterion.Uniqueness (baseStructure (K := K)) := by
+  intro S
+  constructor
+  rintro ⟨l₁,h₁,h₁'⟩ ⟨l₂,h₂,h₂'⟩
+  ext : 1
+  obtain ⟨b,k,x,hx⟩ := localSpectrum_chart_point l₁
+  obtain ⟨c,k',y,hy⟩ := localSpectrum_chart_point l₂
+  have hk : k = k' := by
+    have he : Spec.map (CommRingCat.ofHom k) = Spec.map (CommRingCat.ofHom k') := by
+      rw [← basePoint_structure k x b,← basePoint_structure k' y c,← hx,← hy,h₁',h₂']
+    exact congrArg CommRingCat.Hom.hom (Spec.map_injective he)
+  subst k'
+  rw [hx,hy]
+  apply basePoint_fraction_injective (L := S.K)
+  rw [← hx,← hy,h₁,h₂]
+
+theorem base_proper : IsProper (baseStructure (K := K)) :=
+  base_proper_of_valuative_uniqueness base_valuative_uniqueness
+
+theorem curveStructure_proper (P : K[X]) (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    IsProper (Module52.curveStructure P g hd) :=
+  curveStructure_proper_of_base P g hd base_proper
+
+end
+end PaperIIClean.Module53
+
+#print axioms PaperIIClean.Module53.basePoint_fraction_injective
+#print axioms PaperIIClean.Module53.base_valuative_uniqueness
+#print axioms PaperIIClean.Module53.base_proper
+#print axioms PaperIIClean.Module53.curveStructure_proper
