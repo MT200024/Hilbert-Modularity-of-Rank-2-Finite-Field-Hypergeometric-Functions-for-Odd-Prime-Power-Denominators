@@ -25,6 +25,8 @@ jobs:
           auto-config: false
           build: true
           use-mathlib-cache: true
+          # Avoid restoring or archiving the full .lake directory on disk-limited runners.
+          use-github-cache: false
       - name: Run strict axiom audit and regression tests
         run: python3 scripts/verification_report.py
       - name: Upload verification reports
