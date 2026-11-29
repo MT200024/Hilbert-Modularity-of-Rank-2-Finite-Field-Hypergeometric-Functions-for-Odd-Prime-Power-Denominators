@@ -191,3 +191,111 @@ end PaperIIClean.Module13
 #print axioms PaperIIClean.Module13.same_quotient_same_action
 #print axioms PaperIIClean.Module13.factor_through_surjection
 #print axioms PaperIIClean.Module13.finite_image_of_finite_quotient
+
+/-! Modules 57--59: construct the descended action on the actual
+linear quotient of the Tate-space model. Geometric realization and
+de Rham comparison remain separate obligations (lem:Raynaud-descent,
+lem:Y-rankone, lem:Y-HT0). -/
+namespace PaperIIClean.Module57
+variable {K G V : Type*} [Field K] [Group G] [AddCommGroup V] [Module K V]
+
+/-- A normal cyclotomic eigenspace admits the actual quotient action. -/
+def descendedOperator (rho : G → V →ₗ[K] V)
+    (H : Subgroup G) (chi : G →* K)
+    (hmul : ∀ g h v, rho (g*h) v = rho g (rho h v))
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H) (g : G) :
+    (V ⧸ Module13.characterSubspace rho (H : Set G) chi) →ₗ[K]
+      (V ⧸ Module13.characterSubspace rho (H : Set G) chi) :=
+  Submodule.mapQ _ _ (rho g) (by
+    intro v hv
+    exact Module13.normal_characterSubspace_stable rho H chi hmul hnormal g v hv)
+
+theorem descendedOperator_mk (rho : G → V →ₗ[K] V)
+    (H : Subgroup G) (chi : G →* K)
+    (hmul : ∀ g h v, rho (g*h) v = rho g (rho h v))
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H) (g : G) (v : V) :
+    descendedOperator rho H chi hmul hnormal g
+      (Submodule.Quotient.mk v) = Submodule.Quotient.mk (rho g v) := rfl
+
+theorem descendedOperator_mul (rho : G → V →ₗ[K] V)
+    (H : Subgroup G) (chi : G →* K)
+    (hmul : ∀ g h v, rho (g*h) v = rho g (rho h v))
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H) (g h : G)
+    (x : V ⧸ Module13.characterSubspace rho (H : Set G) chi) :
+    descendedOperator rho H chi hmul hnormal (g*h) x =
+      descendedOperator rho H chi hmul hnormal g
+        (descendedOperator rho H chi hmul hnormal h x) := by
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective x
+  rw [descendedOperator_mk,descendedOperator_mk,descendedOperator_mk,hmul]
+
+theorem descendedOperator_one (rho : G → V →ₗ[K] V)
+    (H : Subgroup G) (chi : G →* K)
+    (hmul : ∀ g h v, rho (g*h) v = rho g (rho h v))
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H)
+    (hone : ∀ v, rho 1 v = v)
+    (x : V ⧸ Module13.characterSubspace rho (H : Set G) chi) :
+    descendedOperator rho H chi hmul hnormal 1 x = x := by
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective x
+  rw [descendedOperator_mk,hone]
+
+/-- Commuting RM endomorphisms act on the quotient. -/
+def descendedEndomorphism (rho : G → V →ₗ[K] V)
+    (H : Subgroup G) (chi : G →* K) (f : V →ₗ[K] V)
+    (hc : ∀ h ∈ H, ∀ v, rho h (f v) = f (rho h v)) :
+    (V ⧸ Module13.characterSubspace rho (H : Set G) chi) →ₗ[K]
+      (V ⧸ Module13.characterSubspace rho (H : Set G) chi) :=
+  Submodule.mapQ _ _ f (by
+    intro v hv
+    exact Module13.commuting_preserves_characterSubspace rho (H : Set G) chi f hc v hv)
+
+theorem descended_commute (rho : G → V →ₗ[K] V)
+    (H : Subgroup G) (chi : G →* K)
+    (hmul : ∀ g h v, rho (g*h) v = rho g (rho h v))
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H)
+    (f : V →ₗ[K] V) (hc : ∀ g v, rho g (f v) = f (rho g v))
+    (g : G) (x : V ⧸ Module13.characterSubspace rho (H : Set G) chi) :
+    descendedOperator rho H chi hmul hnormal g
+      (descendedEndomorphism rho H chi f (fun h _ => hc h) x) =
+    descendedEndomorphism rho H chi f (fun h _ => hc h)
+      (descendedOperator rho H chi hmul hnormal g x) := by
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective x
+  change Submodule.Quotient.mk (rho g (f v)) = Submodule.Quotient.mk (f (rho g v))
+  rw [hc]
+
+/-- Triviality on H descends from the difference lying in the toric space. -/
+theorem descended_trivial_on_H (rho : G → V →ₗ[K] V)
+    (H : Subgroup G) (chi : G →* K)
+    (hmul : ∀ g h v, rho (g*h) v = rho g (rho h v))
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H)
+    (hdiff : ∀ h ∈ H, ∀ v, rho h v - v ∈ Module13.characterSubspace rho (H : Set G) chi)
+    (h : G) (hh : h ∈ H)
+    (x : V ⧸ Module13.characterSubspace rho (H : Set G) chi) :
+    descendedOperator rho H chi hmul hnormal h x = x := by
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective x
+  rw [descendedOperator_mk]
+  exact (Submodule.Quotient.eq _).mpr (hdiff h hh v)
+
+end PaperIIClean.Module57
+
+namespace PaperIIClean.Module58
+variable {E Y : Type*} [Field E] [AddCommGroup Y] [Module E Y]
+
+/-- A genuine one-dimensional period space admits a linear identification
+with its coefficient field, without assuming a chosen generator. -/
+theorem period_line_equivalence (h : Module.finrank E Y = 1) :
+    Nonempty (E ≃ₗ[E] Y) :=
+  (nonempty_linearEquiv_iff_finrank_eq_one).mpr h
+
+/-- Every endomorphism of a one-dimensional period space is a unique scalar. -/
+theorem period_scalar_unique (h : Module.finrank E Y = 1) (f : Y →ₗ[E] Y) :
+    ∃! c : E, f = c • LinearMap.id :=
+  LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one h f
+
+end PaperIIClean.Module58
+#print axioms PaperIIClean.Module57.descendedOperator
+#print axioms PaperIIClean.Module57.descendedOperator_mul
+#print axioms PaperIIClean.Module57.descendedOperator_one
+#print axioms PaperIIClean.Module57.descended_commute
+#print axioms PaperIIClean.Module57.descended_trivial_on_H
+#print axioms PaperIIClean.Module58.period_line_equivalence
+#print axioms PaperIIClean.Module58.period_scalar_unique
