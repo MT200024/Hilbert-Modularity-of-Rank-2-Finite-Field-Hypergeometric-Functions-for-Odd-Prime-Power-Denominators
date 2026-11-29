@@ -491,12 +491,23 @@ def infinityToOverlap (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
       simpa only [Module48.chartEquation,eval₂_sub,eval₂_pow,eval₂_X,eval₂_C,
         coe_eval₂RingHom,sub_eq_zero] using overlap_reverse_relation P g hd)
 
+/-- Evaluate the first coordinate before specializing the target to a
+localization. Keeping the codomain abstract avoids unfolding dependent
+localization instances during rewriting. -/
+private theorem lift_chart_X {S : Type*} [CommRing S]
+    (Q : Polynomial K[X]) (i : K →+* S) (x y : S)
+    (h : Q.eval₂ (eval₂RingHom i x) y = 0) :
+    AdjoinRoot.lift (eval₂RingHom i x) y h (AdjoinRoot.of Q X) = x := by
+  simpa only [coe_eval₂RingHom, eval₂_X] using
+    (AdjoinRoot.lift_of (x := (X : K[X])) h)
+
 theorem infinityToOverlap_Z (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     infinityToOverlap P g hd (Module48.chartZ P.reverse) = overlapInvZ P := by
-  unfold infinityToOverlap Module48.chartZ
-  with_unfolding_all
-    rw [AdjoinRoot.lift_of]
-    simp
+  exact lift_chart_X (Module48.chartEquation P.reverse)
+    (overlapConstants P) (overlapInvZ P) (overlapW P * (overlapInvZ P)^(g+1))
+    (by
+      simpa only [Module48.chartEquation,eval₂_sub,eval₂_pow,eval₂_X,eval₂_C,
+        coe_eval₂RingHom,sub_eq_zero] using overlap_reverse_relation P g hd)
 
 theorem infinityToOverlap_W (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     infinityToOverlap P g hd (Module48.chartW P.reverse) =
@@ -574,10 +585,12 @@ def finiteToInfinityOverlap (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
 
 theorem finiteToInfinityOverlap_Z (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     finiteToInfinityOverlap P g hd (Module48.chartZ P) = overlapInvZ P.reverse := by
-  unfold finiteToInfinityOverlap Module48.chartZ
-  with_unfolding_all
-    rw [AdjoinRoot.lift_of]
-    simp
+  exact lift_chart_X (Module48.chartEquation P)
+    (overlapConstants P.reverse) (overlapInvZ P.reverse)
+    (overlapW P.reverse * (overlapInvZ P.reverse)^(g+1))
+    (by
+      simpa only [Module48.chartEquation,eval₂_sub,eval₂_pow,eval₂_X,eval₂_C,
+        coe_eval₂RingHom,sub_eq_zero] using inverse_overlap_relation P g hd)
 
 theorem finiteToInfinityOverlap_W (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     finiteToInfinityOverlap P g hd (Module48.chartW P) =
