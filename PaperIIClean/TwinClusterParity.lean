@@ -264,3 +264,62 @@ end PaperIIClean.Module11
 #print axioms PaperIIClean.Module11.odd_family_card_le_two
 #print axioms PaperIIClean.Module11.deep_odd_children_bound
 #print axioms PaperIIClean.Module11.shallow_odd_children_bound
+
+/-! Module 54: combinatorial comparison of the two DDMM criteria
+in the even-degree case. Here c records the number of odd children
+of each non-singleton cluster. The incidence identity is explicit:
+every odd internal node and every singleton is counted once, since
+the root has even cardinality. This is not the geometric theorem
+identifying toric rank of a Jacobian with a cluster count. -/
+namespace PaperIIClean.Module54
+open scoped BigOperators
+
+def evenActive (c : ℕ) : ℕ := if c % 2 = 0 ∧ c ≠ 0 then 1 else 0
+
+theorem oddChild_lower_bound (c : ℕ) : 2 * evenActive c + c % 2 ≤ c := by
+  unfold evenActive
+  split
+  · rename_i h
+    omega
+  · omega
+
+theorem oddChild_eq_baseline_iff (c : ℕ) :
+    2 * evenActive c + c % 2 = c ↔ c ≤ 2 := by
+  unfold evenActive
+  split
+  · rename_i h
+    omega
+  · rename_i h
+    omega
+
+/-- Counting odd children forces the predicted maximal toric rank
+precisely when no internal cluster has more than two odd children.
+The left hand side is one plus the even-degree combinatorial toric
+rank in DDMM; the incidence count is the rooted-tree input. -/
+theorem even_degree_rank_criterion {I : Type*} (s : Finset I)
+    (c : I → ℕ) (g : ℕ)
+    (hinc : (∑ i ∈ s, c i) = 2*g+2 + ∑ i ∈ s, c i % 2) :
+    (∑ i ∈ s, evenActive (c i)) = g+1 ↔ ∀ i ∈ s, c i ≤ 2 := by
+  have hbase :
+      (∑ i ∈ s, (2 * evenActive (c i) + c i % 2)) =
+        2 * (∑ i ∈ s, evenActive (c i)) + ∑ i ∈ s, c i % 2 := by
+    rw [Finset.sum_add_distrib, Finset.mul_sum]
+  constructor
+  · intro h
+    have he : (∑ i ∈ s, (2 * evenActive (c i) + c i % 2)) = ∑ i ∈ s, c i := by
+      rw [hbase,h,hinc]
+      omega
+    have hh := (Finset.sum_eq_sum_iff_of_le
+      (fun i (_ : i ∈ s) => oddChild_lower_bound (c i))).mp he
+    intro i hi
+    exact (oddChild_eq_baseline_iff (c i)).mp (hh i hi)
+  · intro h
+    have he : (∑ i ∈ s, (2 * evenActive (c i) + c i % 2)) = ∑ i ∈ s, c i := by
+      apply Finset.sum_congr rfl
+      intro i hi
+      exact (oddChild_eq_baseline_iff (c i)).mpr (h i hi)
+    rw [hbase,hinc] at he
+    omega
+
+end PaperIIClean.Module54
+#print axioms PaperIIClean.Module54.even_degree_rank_criterion
