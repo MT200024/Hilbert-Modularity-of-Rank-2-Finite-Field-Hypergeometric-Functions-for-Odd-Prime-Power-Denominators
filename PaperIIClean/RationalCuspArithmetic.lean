@@ -1505,7 +1505,7 @@ theorem globalProjection_finite (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
   change Bool at b
   change IsFinite (pullback.snd (globalProjection P g hd) (baseChartImmersion (K := K) b))
   rw [← (globalProjection_cartesian P g hd b).flip.isoPullback_inv_snd,
-    MorphismProperty.cancel_left_of_respectsIso]
+    MorphismProperty.cancel_left_of_respectsIso (P := @IsFinite)]
   exact projectionOnChart_finite P b
 
 theorem globalProjection_proper (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
