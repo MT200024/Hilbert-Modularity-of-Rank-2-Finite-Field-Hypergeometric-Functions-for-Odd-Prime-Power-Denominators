@@ -911,7 +911,7 @@ universe u
 variable {K : Type u} [Field K] (P : K[X])
 
 /-- A basis of the genuine quadratic algebra indexed by Fin 2. -/
-def quadraticBasis : Basis (Fin 2) K[X] (Module48.ChartRing P) :=
+def quadraticBasis : Module.Basis (Fin 2) K[X] (Module48.ChartRing P) :=
   (Module48.chartPowerBasis P).basis.reindex
     (finCongr (Module48.chartPowerBasis_dim P))
 
@@ -936,7 +936,8 @@ def chartProjection : Module50.affineChart P ⟶ affineLine (K := K) :=
 
 theorem chartProjection_finite : IsFinite (chartProjection P) := by
   unfold chartProjection
-  exact IsFinite.SpecMap_iff.mpr (chart_finite_ringHom P)
+  exact (IsFinite.SpecMap_iff (CommRingCat.ofHom
+    (AdjoinRoot.of (Module48.chartEquation P)))).mpr (chart_finite_ringHom P)
 
 theorem chartProjection_proper : IsProper (chartProjection P) := by
   letI : IsFinite (chartProjection P) := chartProjection_finite P
@@ -1017,7 +1018,14 @@ theorem baseReciprocal_inv :
   let f := baseReciprocal (K := K)
   have h : baseInvZ (K := K) * f (baseInvZ (K := K)) = 1 := by
     change baseInvZ (K := K) * baseReciprocal (K := K) (baseInvZ (K := K)) = 1
-    rw [← baseReciprocal_Z, ← map_mul, base_mul_inv, map_one]
+    calc
+      _ = baseReciprocal (K := K) (baseZ (K := K)) *
+          baseReciprocal (K := K) (baseInvZ (K := K)) :=
+        congrArg (fun z : BaseOverlap K => z * baseReciprocal (K := K) (baseInvZ (K := K)))
+          (baseReciprocal_Z (K := K)).symm
+      _ = baseReciprocal (K := K) (baseZ (K := K) * baseInvZ (K := K)) :=
+        (map_mul (baseReciprocal (K := K)) _ _).symm
+      _ = 1 := by rw [base_mul_inv, map_one]
   change f (baseInvZ (K := K)) = baseZ (K := K)
   calc
     _ = 1 * f (baseInvZ (K := K)) := (one_mul _).symm
