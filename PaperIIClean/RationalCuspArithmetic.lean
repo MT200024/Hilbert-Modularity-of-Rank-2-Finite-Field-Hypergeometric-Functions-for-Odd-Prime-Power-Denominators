@@ -1520,3 +1520,50 @@ end PaperIIClean.Module51
 #print axioms PaperIIClean.Module51.globalProjection_cartesian
 #print axioms PaperIIClean.Module51.globalProjection_finite
 #print axioms PaperIIClean.Module51.globalProjection_proper
+
+
+/-! Module 52: algebraic Jacobian criterion inputs. The derivatives
+generate the unit ideal in the genuine affine coordinate algebra.
+This is stronger than nonvanishing at K-rational points; the
+scheme-theoretic smoothness and genus statements remain separate. -/
+namespace PaperIIClean.Module52
+open Polynomial
+noncomputable section
+variable {K : Type*} [Field K] (P : K[X])
+
+def chartDerivativeZ : Module48.ChartRing P :=
+  AdjoinRoot.of (Module48.chartEquation P) P.derivative
+
+def chartDerivativeW : Module48.ChartRing P :=
+  algebraMap K (Module48.ChartRing P) 2 * Module48.chartW P
+
+/-- A Bezout identity in the actual quotient coordinate algebra:
+the two Jacobian partials generate the unit ideal. -/
+theorem chart_partials_coprime (hs : P.Separable) (h2 : (2 : K) ≠ 0) :
+    IsCoprime (chartDerivativeW P) (chartDerivativeZ P) := by
+  obtain ⟨a,b,hab⟩ := (Polynomial.separable_def P).mp hs
+  let i : K[X] →+* Module48.ChartRing P := AdjoinRoot.of (Module48.chartEquation P)
+  let w := Module48.chartW P
+  let q : Module48.ChartRing P := algebraMap K (Module48.ChartRing P) (2 : K)⁻¹
+  have hq : q * algebraMap K (Module48.ChartRing P) (2 : K) = 1 := by
+    dsimp [q]
+    rw [← map_mul, inv_mul_cancel₀ h2, map_one]
+  have he : i a * w^2 + i b * i P.derivative = 1 := by
+    have h := congrArg i hab
+    rw [map_add,map_mul,map_mul,map_one] at h
+    change i a * i P + i b * i P.derivative = 1 at h
+    have hr : w^2 = i P := Module48.chart_relation P
+    rw [hr]
+    exact h
+  refine ⟨i a * w * q, i b, ?_⟩
+  change (i a * w * q) * (algebraMap K (Module48.ChartRing P) (2 : K) * w) +
+    i b * i P.derivative = 1
+  calc
+    _ = i a * w^2 * (q * algebraMap K (Module48.ChartRing P) (2 : K)) +
+        i b * i P.derivative := by ring
+    _ = 1 := by rw [hq,mul_one,he]
+
+end
+end PaperIIClean.Module52
+
+#print axioms PaperIIClean.Module52.chart_partials_coprime
