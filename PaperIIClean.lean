@@ -24,6 +24,7 @@ import PaperIIClean.EulerResidualTrace
 import PaperIIClean.Examples
 import PaperIIClean.ExtensionClusterParity
 import PaperIIClean.FrobeniusPower
+import PaperIIClean.FullBranchClosureParity
 import PaperIIClean.FullBranchPolynomial
 import PaperIIClean.GPRVApplicability
 import PaperIIClean.GPRVDatumArithmetic
