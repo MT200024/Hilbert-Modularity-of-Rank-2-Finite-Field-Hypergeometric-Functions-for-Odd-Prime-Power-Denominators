@@ -265,7 +265,7 @@ theorem primitive_projector (T : Module.End K V) (P Q : Polynomial K)
     ∃ e : Module.End K V, (∃ f : Polynomial K, e = Polynomial.aeval T f) ∧
       e*e = e ∧ e.range = (Polynomial.aeval T P).ker := by
   obtain ⟨a,b,hab⟩ := hc
-  let ev := Polynomial.aeval T
+  let ev : Polynomial K →ₐ[K] Module.End K V := Polynomial.aeval T
   let e := ev (b*Q)
   have hsum : ev (a*P) + e = 1 := by
     change ev (a*P) + ev (b*Q) = 1
