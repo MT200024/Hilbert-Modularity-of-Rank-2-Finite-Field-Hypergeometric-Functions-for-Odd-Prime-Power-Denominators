@@ -2171,3 +2171,72 @@ end PaperIIClean.Module53
 #print axioms PaperIIClean.Module53.basePoint_structure
 #print axioms PaperIIClean.Module53.basePoint_changeRing
 #print axioms PaperIIClean.Module53.basePoint_valuative_lift
+
+
+/-! Module 53 continued: any morphism from a local spectrum is
+represented by a chart coordinate; this gives the full existence
+part of Mathlib's valuative criterion, not merely a pointwise
+statement. -/
+namespace PaperIIClean.Module53
+open Polynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem localSpectrum_chart_point {R : Type u} [CommRing R] [IsLocalRing R]
+    (f : Spec (CommRingCat.of R) ⟶ Module51.gluedBaseLine (K := K)) :
+    ∃ (b : Bool) (k : K →+* R) (x : R), f = basePoint k x b := by
+  obtain ⟨b,y,hy⟩ := Module51.base_charts_cover
+    (f (IsLocalRing.closedPoint R))
+  letI : IsOpenImmersion (Module51.baseChartImmersion (K := K) b) :=
+    Module51.baseChartImmersion_open b
+  have h : Set.range f ⊆ (Module51.baseChartImmersion (K := K) b).opensRange := by
+    rintro _ ⟨z,rfl⟩
+    exact ((IsLocalRing.specializes_closedPoint z).map f.continuous).mem_open
+      (Module51.baseChartImmersion (K := K) b).opensRange.is_open' ⟨y,hy⟩
+  let l : Spec (CommRingCat.of R) ⟶ Spec (CommRingCat.of K[X]) :=
+    IsOpenImmersion.lift (Module51.baseChartImmersion (K := K) b) f h
+  let j : K[X] →+* R := (Spec.preimage l).hom
+  let k : K →+* R := j.comp C
+  have hj : j = eval₂RingHom k (j X) := by
+    apply Polynomial.ringHom_ext
+    · intro a
+      simp [k]
+    · simp
+  refine ⟨b,k,j X,?_⟩
+  have hl : l ≫ Module51.baseChartImmersion (K := K) b = f :=
+    IsOpenImmersion.lift_fac _ _ h
+  rw [← hl]
+  unfold basePoint
+  have hmap : Spec.map (CommRingCat.ofHom j) = l := by
+    change Spec.map (CommRingCat.ofHom (Spec.preimage l).hom) = l
+    rw [CommRingCat.ofHom_hom,Spec.map_preimage]
+  rw [← hmap,hj]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem base_valuative_existence :
+    ValuativeCriterion.Existence (baseStructure (K := K)) := by
+  rintro ⟨R,L,i₁,i₂,w⟩
+  obtain ⟨b,k,x,hx⟩ := localSpectrum_chart_point i₁
+  let k₀ : K →+* R := (Spec.preimage i₂).hom
+  have hi₂ : Spec.map (CommRingCat.ofHom k₀) = i₂ := by
+    change Spec.map (CommRingCat.ofHom (Spec.preimage i₂).hom) = i₂
+    rw [CommRingCat.ofHom_hom,Spec.map_preimage]
+  have hk : k = (algebraMap R L).comp k₀ := by
+    have he : Spec.map (CommRingCat.ofHom k) =
+        Spec.map (CommRingCat.ofHom ((algebraMap R L).comp k₀)) := by
+      rw [← basePoint_structure k x b,← hx,← CommRingCat.ofHom_comp,
+        Spec.map_comp,hi₂]
+      exact w.w
+    exact congrArg CommRingCat.Hom.hom (Spec.map_injective he)
+  obtain ⟨l,hl₁,hl₂⟩ := basePoint_valuative_lift k₀ x b
+  refine ⟨⟨l,?_,?_⟩⟩
+  · rw [hl₁, hx, hk]
+  · exact hl₂.trans hi₂
+
+end
+end PaperIIClean.Module53
+
+#print axioms PaperIIClean.Module53.localSpectrum_chart_point
+#print axioms PaperIIClean.Module53.base_valuative_existence
