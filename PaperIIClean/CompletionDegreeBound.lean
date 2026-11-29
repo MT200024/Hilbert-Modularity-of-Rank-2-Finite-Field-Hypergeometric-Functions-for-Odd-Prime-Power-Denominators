@@ -72,6 +72,30 @@ theorem completion_value_all (x : Kv) :
 
 end ValuationContinuity
 
+
+/-- Normalizing by a base element of nonzero logarithmic valuation
+cancels the ramification factor on the entire completed field.
+This uses the actual completion map, not a separately chosen valuation. -/
+theorem normalized_order_completion (x y : Kv)
+    (hy : WithZero.log ((Valued.v : Valuation Kv ℤᵐ⁰) y) ≠ 0) :
+    Module23.normalizedOrder
+      ((Valued.v : Valuation Lw ℤᵐ⁰) (Module33.completionMap v w y))
+      ((Valued.v : Valuation Lw ℤᵐ⁰) (Module33.completionMap v w x)) =
+    Module23.normalizedOrder
+      ((Valued.v : Valuation Kv ℤᵐ⁰) y)
+      ((Valued.v : Valuation Kv ℤᵐ⁰) x) := by
+  rw [completion_value_all, completion_value_all]
+  have he : v.asIdeal.ramificationIdx' w.asIdeal ≠ 0 :=
+    Ideal.IsDedekindDomain.ramificationIdx'_ne_zero_of_liesOver w.asIdeal v.ne_bot
+  have he' : (v.asIdeal.ramificationIdx' w.asIdeal : ℚ) ≠ 0 := by
+    exact_mod_cast he
+  have hy' : ((WithZero.log ((Valued.v : Valuation Kv ℤᵐ⁰) y) : ℤ) : ℚ) ≠ 0 := by
+    exact_mod_cast hy
+  unfold Module23.normalizedOrder
+  simp only [WithZero.log_pow, nsmul_eq_mul, Int.cast_mul, Int.cast_natCast]
+  field_simp [he', hy']
+
+
 /-- The ramification index is a lower bound on the dimension of the
 actual completion. Powers of a uniformizer have distinct value classes
 modulo the ramification index, so a nonzero relation has a unique term
@@ -253,6 +277,7 @@ end PaperIIClean.Module46
 
 #print axioms PaperIIClean.Module46.completion_finrank_le_global
 #print axioms PaperIIClean.Module46.completion_value_all
+#print axioms PaperIIClean.Module46.normalized_order_completion
 #print axioms PaperIIClean.Module46.completion_ramification_le_finrank
 #print axioms PaperIIClean.Module46.real_completion_upper_bound
 #print axioms PaperIIClean.Module46.real_relative_ramification
