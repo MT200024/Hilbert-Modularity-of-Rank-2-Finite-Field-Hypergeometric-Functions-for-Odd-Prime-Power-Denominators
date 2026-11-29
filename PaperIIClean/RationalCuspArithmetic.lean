@@ -2,6 +2,7 @@ import PaperIIClean.CompletedCuspParity
 import PaperIIClean.PadicBaseCompletion
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Algebra.Polynomial.Reverse
+import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.AlgebraicGeometry.Gluing
@@ -1567,3 +1568,53 @@ end
 end PaperIIClean.Module52
 
 #print axioms PaperIIClean.Module52.chart_partials_coprime
+
+
+/-! Module 52 continued: the infinitesimal lifting calculation for
+the quadratic plane equation. It is performed over an arbitrary
+commutative ring with a square-zero ideal, not just over field-valued
+points. -/
+namespace PaperIIClean.Module52
+open Polynomial
+noncomputable section
+
+variable {B : Type*} [CommRing B]
+
+/-- Correct arbitrary lifts of both coordinates modulo a square-zero
+ideal. The lifted Bezout identity supplies a first-order correction
+which makes the equation hold exactly. -/
+theorem quadratic_square_zero_correction (Q : B[X]) (I : Ideal B)
+    (hI : I^2 = ⊥) (z w a b : B)
+    (he : w^2 - Q.eval z ∈ I)
+    (hbez : 1 - (a * (2*w) + b * Q.derivative.eval z) ∈ I) :
+    ∃ z' w' : B, z' - z ∈ I ∧ w' - w ∈ I ∧ w'^2 = Q.eval z' := by
+  let e := w^2 - Q.eval z
+  have he' : e ∈ I := he
+  have hz : e*b ∈ I := I.mul_mem_right b he'
+  have hw : -(e*a) ∈ I := I.neg_mem (I.mul_mem_right a he')
+  have hz2 : (e*b)^2 = 0 := by
+    have h := Ideal.pow_mem_pow hz 2
+    rw [hI] at h
+    exact Ideal.mem_bot.mp h
+  have hw2 : (-(e*a))^2 = 0 := by
+    have h := Ideal.pow_mem_pow hw 2
+    rw [hI] at h
+    exact Ideal.mem_bot.mp h
+  have hprod : e * (1 - (a * (2*w) + b * Q.derivative.eval z)) = 0 := by
+    have h := Ideal.mul_mem_mul he' hbez
+    rw [← pow_two, hI] at h
+    exact Ideal.mem_bot.mp h
+  refine ⟨z+e*b,w+(-(e*a)),?_,?_,?_⟩
+  · convert hz using 1 <;> ring
+  · convert hw using 1 <;> ring
+  · rw [Polynomial.eval_add_of_sq_eq_zero Q z (e*b) hz2]
+    have heq : w^2 - Q.eval z = e := rfl
+    have hh : (w + -(e*a))^2 - (Q.eval z + Q.derivative.eval z * (e*b)) =
+        e * (1 - (a * (2*w) + b * Q.derivative.eval z)) := by
+      linear_combination heq + hw2
+    exact sub_eq_zero.mp (hh.trans hprod)
+
+end
+end PaperIIClean.Module52
+
+#print axioms PaperIIClean.Module52.quadratic_square_zero_correction
