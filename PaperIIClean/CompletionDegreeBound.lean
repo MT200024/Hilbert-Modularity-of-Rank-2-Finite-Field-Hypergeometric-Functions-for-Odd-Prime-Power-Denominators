@@ -170,74 +170,77 @@ variable (p a : ℕ) [Fact (Nat.Prime p)]
 variable (F : Type*) [Field F] [NumberField F]
 variable [hC : IsCyclotomicExtension {p^(a+1)} ℚ F]
 local instance : NeZero (p^(a+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
-local notation "Kreal" => (Module44.realCyclotomicField (p^(a+1)) F)
-variable (w : HeightOneSpectrum (𝓞 Kreal))
-variable [hOver : w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
-include F w hC hOver
-local notation "vreal" => (Module33.restrictedPrime (K := ℚ) (L := Kreal) w)
 
 /-- The actual real-cyclotomic completion over the restricted rational
 completion has dimension at most half the totient. Module38 identifies
 that rational completion with Q_p. The reverse inequality is separate. -/
-theorem real_completion_upper_bound (hN : 2 < p^(a+1)) :
-    letI := Module33.completionAlgebra (K := ℚ) (L := Kreal) vreal w
-    Module.finrank ((vreal).adicCompletion ℚ) (w.adicCompletion Kreal) ≤
+theorem real_completion_upper_bound (w : HeightOneSpectrum (𝓞 (Module44.realCyclotomicField (p^(a+1)) F)))
+    [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+    (hN : 2 < p^(a+1)) :
+    letI := Module33.completionAlgebra (K := ℚ) (L := (Module44.realCyclotomicField (p^(a+1)) F)) (Module33.restrictedPrime (K := ℚ) w) w
+    Module.finrank ((Module33.restrictedPrime (K := ℚ) w).adicCompletion ℚ) (w.adicCompletion (Module44.realCyclotomicField (p^(a+1)) F)) ≤
       (p^(a+1)).totient / 2 := by
-  letI := Module33.completionAlgebra (K := ℚ) (L := Kreal) vreal w
+  letI := Module33.completionAlgebra (K := ℚ) (L := (Module44.realCyclotomicField (p^(a+1)) F)) (Module33.restrictedPrime (K := ℚ) w) w
   rw [← Module44.real_global_degree (p^(a+1)) F hN]
-  exact completion_finrank_le_global (K := ℚ) (L := Kreal) vreal w
+  exact completion_finrank_le_global (K := ℚ) (L := (Module44.realCyclotomicField (p^(a+1)) F)) (Module33.restrictedPrime (K := ℚ) w) w
 
 /-- Compare the relative ramification index with the absolute
 ramification index over the rational prime. The intervening integer
 ring of Q has rank one over Z, hence its ramification index is one. -/
-theorem real_relative_ramification (hN : 2 < p^(a+1)) :
-    (vreal).asIdeal.ramificationIdx' w.asIdeal = (p^(a+1)).totient / 2 := by
+theorem real_relative_ramification (w : HeightOneSpectrum (𝓞 (Module44.realCyclotomicField (p^(a+1)) F)))
+    [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+    (hN : 2 < p^(a+1)) :
+    (Module33.restrictedPrime (K := ℚ) w).asIdeal.ramificationIdx' w.asIdeal = (p^(a+1)).totient / 2 := by
   classical
   let P : Ideal ℤ := Ideal.span ({(p : ℤ)} : Set ℤ)
   have hp : Prime (p : ℤ) :=
     Int.prime_iff_natAbs_prime.mpr (by simpa using (Fact.out : Nat.Prime p))
   letI : P.IsPrime := Ideal.isPrime_span_singleton_of_prime hp
-  letI : (vreal).asIdeal.IsPrime := (vreal).isPrime
+  letI : (Module33.restrictedPrime (K := ℚ) w).asIdeal.IsPrime := (Module33.restrictedPrime (K := ℚ) w).isPrime
   letI : w.asIdeal.IsPrime := w.isPrime
-  letI : (vreal).asIdeal.LiesOver P := Module33.restrictedPrime_above (K := ℚ) (L := Kreal) p w
+  letI : (Module33.restrictedPrime (K := ℚ) w).asIdeal.LiesOver P := Module33.restrictedPrime_above (K := ℚ) (L := (Module44.realCyclotomicField (p^(a+1)) F)) p w
   letI : Fintype (Ideal.primesOver P (𝓞 ℚ)) := Fintype.ofFinite _
   let q : Ideal.primesOver P (𝓞 ℚ) :=
-    ⟨(vreal).asIdeal, ⟨inferInstance, inferInstance⟩⟩
+    ⟨(Module33.restrictedPrime (K := ℚ) w).asIdeal, ⟨inferInstance, inferInstance⟩⟩
   have hsum := Ideal.sum_ramification_inertia_eq_finrank P (𝓞 ℚ)
   have hle : q.1.ramificationIdx ℤ * q.1.inertiaDeg ℤ ≤
       ∑ x : Ideal.primesOver P (𝓞 ℚ),
         x.1.ramificationIdx ℤ * x.1.inertiaDeg ℤ :=
     Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ q)
   rw [hsum, NumberField.RingOfIntegers.rank] at hle
-  have hle' : (vreal).asIdeal.ramificationIdx ℤ * (vreal).asIdeal.inertiaDeg ℤ ≤ 1 := by
+  have hle' : (Module33.restrictedPrime (K := ℚ) w).asIdeal.ramificationIdx ℤ * (Module33.restrictedPrime (K := ℚ) w).asIdeal.inertiaDeg ℤ ≤ 1 := by
     simpa [q] using hle
-  have hf : 0 < (vreal).asIdeal.inertiaDeg ℤ := Ideal.inertiaDeg_pos _ _
-  have he : 0 < (vreal).asIdeal.ramificationIdx ℤ := Ideal.ramificationIdx_pos _ _
-  have hmul := Nat.mul_le_mul_left ((vreal).asIdeal.ramificationIdx ℤ) (Nat.one_le_of_lt hf)
+  have hf : 0 < (Module33.restrictedPrime (K := ℚ) w).asIdeal.inertiaDeg ℤ := Ideal.inertiaDeg_pos _ _
+  have he : 0 < (Module33.restrictedPrime (K := ℚ) w).asIdeal.ramificationIdx ℤ := Ideal.ramificationIdx_pos _ _
+  have hmul := Nat.mul_le_mul_left ((Module33.restrictedPrime (K := ℚ) w).asIdeal.ramificationIdx ℤ) (Nat.one_le_of_lt hf)
   rw [mul_one] at hmul
-  have hone : (vreal).asIdeal.ramificationIdx ℤ = 1 := by omega
-  have ht := Ideal.ramificationIdx_tower (R := ℤ) (vreal).asIdeal w.asIdeal
+  have hone : (Module33.restrictedPrime (K := ℚ) w).asIdeal.ramificationIdx ℤ = 1 := by omega
+  have ht := Ideal.ramificationIdx_tower (R := ℤ) (Module33.restrictedPrime (K := ℚ) w).asIdeal w.asIdeal
   rw [hone, one_mul] at ht
-  rw [Ideal.ramificationIdx'_eq_ramificationIdx (vreal).asIdeal w.asIdeal (vreal).ne_bot, ← ht]
+  rw [Ideal.ramificationIdx'_eq_ramificationIdx (Module33.restrictedPrime (K := ℚ) w).asIdeal w.asIdeal (Module33.restrictedPrime (K := ℚ) w).ne_bot, ← ht]
   exact Module45.real_ramification_exact p a F w.asIdeal hN
 
 /-- Reverse inequality on the degree of the actual real cyclotomic
 completion, with the identical base algebra as the upper bound. -/
-theorem real_completion_lower_bound (hN : 2 < p^(a+1)) :
-    letI := Module33.completionAlgebra (K := ℚ) (L := Kreal) vreal w
+theorem real_completion_lower_bound (w : HeightOneSpectrum (𝓞 (Module44.realCyclotomicField (p^(a+1)) F)))
+    [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+    (hN : 2 < p^(a+1)) :
+    letI := Module33.completionAlgebra (K := ℚ) (L := (Module44.realCyclotomicField (p^(a+1)) F)) (Module33.restrictedPrime (K := ℚ) w) w
     (p^(a+1)).totient / 2 ≤
-      Module.finrank ((vreal).adicCompletion ℚ) (w.adicCompletion Kreal) := by
-  letI := Module33.completionAlgebra (K := ℚ) (L := Kreal) vreal w
+      Module.finrank ((Module33.restrictedPrime (K := ℚ) w).adicCompletion ℚ) (w.adicCompletion (Module44.realCyclotomicField (p^(a+1)) F)) := by
+  letI := Module33.completionAlgebra (K := ℚ) (L := (Module44.realCyclotomicField (p^(a+1)) F)) (Module33.restrictedPrime (K := ℚ) w) w
   rw [← real_relative_ramification p a F w hN]
-  exact completion_ramification_le_finrank (K := ℚ) (L := Kreal) vreal w
+  exact completion_ramification_le_finrank (K := ℚ) (L := (Module44.realCyclotomicField (p^(a+1)) F)) (Module33.restrictedPrime (K := ℚ) w) w
 
 /-- Exact degree over the restricted rational completion (canonically
 identified with Q_p by Module38). -/
-theorem real_completion_degree (hN : 2 < p^(a+1)) :
-    letI := Module33.completionAlgebra (K := ℚ) (L := Kreal) vreal w
-    Module.finrank ((vreal).adicCompletion ℚ) (w.adicCompletion Kreal) =
+theorem real_completion_degree (w : HeightOneSpectrum (𝓞 (Module44.realCyclotomicField (p^(a+1)) F)))
+    [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+    (hN : 2 < p^(a+1)) :
+    letI := Module33.completionAlgebra (K := ℚ) (L := (Module44.realCyclotomicField (p^(a+1)) F)) (Module33.restrictedPrime (K := ℚ) w) w
+    Module.finrank ((Module33.restrictedPrime (K := ℚ) w).adicCompletion ℚ) (w.adicCompletion (Module44.realCyclotomicField (p^(a+1)) F)) =
       (p^(a+1)).totient / 2 := by
-  letI := Module33.completionAlgebra (K := ℚ) (L := Kreal) vreal w
+  letI := Module33.completionAlgebra (K := ℚ) (L := (Module44.realCyclotomicField (p^(a+1)) F)) (Module33.restrictedPrime (K := ℚ) w) w
   exact le_antisymm (real_completion_upper_bound p a F w hN)
     (real_completion_lower_bound p a F w hN)
 
