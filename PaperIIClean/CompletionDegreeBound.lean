@@ -206,7 +206,10 @@ theorem real_relative_ramification (w : HeightOneSpectrum (𝓞 (Module44.realCy
   have hle : q.1.ramificationIdx ℤ * q.1.inertiaDeg ℤ ≤
       ∑ x : Ideal.primesOver P (𝓞 ℚ),
         x.1.ramificationIdx ℤ * x.1.inertiaDeg ℤ :=
-    Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ q)
+    Finset.single_le_sum
+      (f := fun x : Ideal.primesOver P (𝓞 ℚ) =>
+        x.1.ramificationIdx ℤ * x.1.inertiaDeg ℤ)
+      (fun _ _ => Nat.zero_le _) (Finset.mem_univ q)
   rw [hsum, NumberField.RingOfIntegers.rank] at hle
   have hle' : (Module33.restrictedPrime (K := ℚ) w).asIdeal.ramificationIdx ℤ * (Module33.restrictedPrime (K := ℚ) w).asIdeal.inertiaDeg ℤ ≤ 1 := by
     simpa [q] using hle
