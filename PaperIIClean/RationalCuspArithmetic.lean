@@ -1854,9 +1854,10 @@ theorem reverse_separable_of_perfect [PerfectField K]
     simp [hr,h]
   have hq0 : q.coeff 0 ≠ 0 := by
     intro h
-    have hc := congrArg (fun f : K[X] => f.eval 0) hr
-    simp only [eval_mul, eval_zero, coeff_zero_reverse, hm.leadingCoeff, h,
-      zero_mul] at hc
+    have hc := congrArg (constantCoeff : K[X] →+* K) hr
+    rw [map_mul, map_mul] at hc
+    change P.reverse.coeff 0 = q.coeff 0 * q.coeff 0 * r.coeff 0 at hc
+    simp only [coeff_zero_reverse, hm.leadingCoeff, h, zero_mul] at hc
     exact one_ne_zero hc
   have hqt : q.natTrailingDegree = 0 :=
     natTrailingDegree_eq_zero_of_constantCoeff_ne_zero hq0
