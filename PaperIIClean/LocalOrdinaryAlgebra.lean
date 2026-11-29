@@ -387,8 +387,8 @@ variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 submodules are the ideal multiples of the entire modules. -/
 theorem ideal_multiple_preserved (I : Ideal R) (q : M →ₗ[R] N) :
     I • (⊤ : Submodule R M) ≤ (I • (⊤ : Submodule R N)).comap q := by
-  rw [← Submodule.map_le_iff_le_comap, Submodule.map_smul]
-  exact smul_le_smul_left (le_top : (⊤ : Submodule R M).map q ≤ ⊤)
+  rw [← Submodule.map_le_iff_le_comap, Submodule.map_smul'']
+  exact smul_mono_right I (le_top : (⊤ : Submodule R M).map q ≤ ⊤)
 
 def reducedMap (I : Ideal R) (q : M →ₗ[R] N) :
     (M ⧸ (I • (⊤ : Submodule R M))) →ₗ[R]
