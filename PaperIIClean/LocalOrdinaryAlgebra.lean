@@ -401,7 +401,7 @@ theorem reducedMap_mk (I : Ideal R) (q : M →ₗ[R] N) (x : M) :
 theorem reducedMap_surjective (I : Ideal R) (q : M →ₗ[R] N)
     (hq : Function.Surjective q) : Function.Surjective (reducedMap I q) := by
   intro y
-  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective y
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ y
   obtain ⟨x,rfl⟩ := hq v
   exact ⟨Submodule.Quotient.mk x,rfl⟩
 
@@ -409,14 +409,14 @@ theorem reducedMap_comp (I : Ideal R) (q : M →ₗ[R] N)
     (f : M →ₗ[R] M) (g : N →ₗ[R] N) (h : ∀ x, q (f x) = g (q x))
     (x : M ⧸ (I • (⊤ : Submodule R M))) :
     reducedMap I q (reducedMap I f x) = reducedMap I g (reducedMap I q x) := by
-  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective x
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
   simp only [reducedMap_mk,h]
 
 /-- A section of the integral quotient remains a section after reduction. -/
 theorem reducedMap_section (I : Ideal R) (q : M →ₗ[R] N) (s : N →ₗ[R] M)
     (h : ∀ y, q (s y) = y) (y : N ⧸ (I • (⊤ : Submodule R N))) :
     reducedMap I q (reducedMap I s y) = y := by
-  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective y
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ y
   simp only [reducedMap_mk,h]
 
 /-- Exactness of the reduced split sequence, expressed on the actual
@@ -426,7 +426,7 @@ theorem reducedMap_exact_of_section (I : Ideal R) (q : M →ₗ[R] N)
     (x : M ⧸ (I • (⊤ : Submodule R M))) :
     reducedMap I q x = 0 ↔
       ∃ u : M, q u = 0 ∧ Submodule.Quotient.mk u = x := by
-  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective x
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
   constructor
   · intro hv
     rw [reducedMap_mk] at hv
