@@ -33,7 +33,7 @@ variable (F : Module31.CuspRootFamily w p a s z d)
 local notation "E" => AlgebraicClosure K
 local notation "f" => algebraMap K E
 local notation "R" => Module35.branchRoots w p a s z d F
-local notation "S" => R.image f
+local notation "S" => (Finset.image f R)
 local instance : DecidableEq K := Classical.decEq K
 local instance : DecidableEq E := Classical.decEq E
 
@@ -47,7 +47,7 @@ theorem full_branch_closure_parity [Fact (Nat.Prime p)]
     ∃ A : ValuationSubring E,
       w.IsEquiv (A.valuation.comap f) ∧
       (∀ x : E, ((Module35.fullBranchPolynomial p a s d).map f).eval x = 0 ↔ x ∈ S) ∧
-      S.card = p^a+1 ∧
+      (S).card = p^a+1 ∧
       ∀ P : Finset E, Module34.IsCluster A.valuation S P →
         ((allChildren A.valuation S P).filter (fun C => C.card % 2 = 1)).card ≤ 2 := by
   classical
@@ -60,7 +60,7 @@ theorem full_branch_closure_parity [Fact (Nat.Prime p)]
   · intro x
     rw [Module35.full_branch_extension_exhaustion w p a s z d F f ho.pow h2,
       Finset.mem_image]
-  · rw [Finset.card_image_of_injective _ f.injective,
+  · rw [Finset.card_image_of_injective _ (f).injective,
       Module35.full_branch_card w p a s z d F ho.pow h2]
   · intro P hP
     exact hbound P hP _ (fun C hC => (mem_allChildren A.valuation).mp hC)
