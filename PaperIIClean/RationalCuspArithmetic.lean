@@ -2962,3 +2962,28 @@ end PaperIIClean.Module53.GenusOverlap
 #print axioms PaperIIClean.Module53.GenusOverlap.overlap_coefficient_unique
 #print axioms PaperIIClean.Module53.GenusOverlap.finite_restriction_coefficients
 #print axioms PaperIIClean.Module53.GenusOverlap.infinity_restriction_coefficients
+
+
+/-! The dimension calculation in manuscript Lemma Y-rankone.
+This proves the linear algebra consequence of the Raynaud dimension
+and coefficient-field action. It does not construct the Raynaud
+quotient or assume the truth of a modularity statement. -/
+namespace PaperIIClean.Module53.RaynaudDimension
+universe u v w
+variable (F : Type u) (E : Type v) (Y : Type w)
+  [Field F] [Field E] [Algebra F E] [AddCommGroup Y]
+  [Module F Y] [Module E Y] [IsScalarTower F E Y]
+
+theorem period_rank_one_of_dimensions
+    (hd : 0 < Module.finrank F E)
+    (hy : Module.finrank F Y = Module.finrank F E) :
+    Module.finrank E Y = 1 := by
+  have h := Module.finrank_mul_finrank F E Y
+  rw [hy] at h
+  have h' : Module.finrank F E * Module.finrank E Y =
+      Module.finrank F E * 1 := by simpa only [mul_one] using h
+  exact Nat.eq_of_mul_eq_mul_left hd h'
+
+end PaperIIClean.Module53.RaynaudDimension
+
+#print axioms PaperIIClean.Module53.RaynaudDimension.period_rank_one_of_dimensions
