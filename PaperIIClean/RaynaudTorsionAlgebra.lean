@@ -155,3 +155,152 @@ end PaperIIClean.Module12
 #print axioms PaperIIClean.Module12.torsion_lift_unique
 #print axioms PaperIIClean.Module12.period_transition
 #print axioms PaperIIClean.Module12.torsion_transition_surjective
+
+/-! Module 56: actual finite-level homomorphisms in the Raynaud
+sequence. The geometric quotient, divisibility and torsion-free
+period lattice remain inputs from manuscript eq:Raynaud. -/
+namespace PaperIIClean.Module56
+open scoped Classical
+
+variable {T B : Type*} [AddCommGroup T] [AddCommGroup B]
+
+def torsion (A : Type*) [AddCommGroup A] (n : ℕ) : AddSubgroup A where
+  carrier := {x | n • x = 0}
+  zero_mem' := by simp
+  add_mem' := by
+    intro a b ha hb
+    change n • a = 0 at ha
+    change n • b = 0 at hb
+    change n • (a+b) = 0
+    rw [nsmul_add,ha,hb,add_zero]
+  neg_mem' := by
+    intro a ha
+    change n • a = 0 at ha
+    change n • (-a) = 0
+    rw [nsmul_neg,ha,neg_zero]
+
+def multiples (A : Type*) [AddCommGroup A] (n : ℕ) : AddSubgroup A where
+  carrier := {x | ∃ y : A, n • y = x}
+  zero_mem' := ⟨0, by simp⟩
+  add_mem' := by
+    rintro a b ⟨x,hx⟩ ⟨y,hy⟩
+    exact ⟨x+y, by rw [nsmul_add,hx,hy]⟩
+  neg_mem' := by
+    rintro a ⟨x,hx⟩
+    exact ⟨-x, by rw [nsmul_neg,hx]⟩
+
+def torsionMap (q : T →+ B) (n : ℕ) : torsion T n →+ torsion B n where
+  toFun t := ⟨q t, by
+    change n • q (t : T) = 0
+    rw [← map_nsmul,show n • (t : T) = 0 from t.property,map_zero]⟩
+  map_zero' := by apply Subtype.ext; exact map_zero q
+  map_add' a b := by apply Subtype.ext; exact map_add q a b
+
+theorem torsionMap_injective (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (n : ℕ)
+    (hfree : ∀ y : T, y ∈ Y → n • y = 0 → y = 0) :
+    Function.Injective (torsionMap q n) := by
+  intro t s h
+  apply Subtype.ext
+  exact Module12.torsion_lift_unique q Y hker n hfree t s
+    (congrArg (fun b : torsion B n => (b : B)) h) t.property s.property
+
+/-- A period of a chosen lift, as an element of the period lattice. -/
+def period (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (n : ℕ)
+    (t : T) (ht : n • q t = 0) : Y :=
+  ⟨n • t, Module12.lift_period q Y hker n t (q t) rfl ht⟩
+
+theorem period_class_independent (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (n : ℕ)
+    (t s : T) (ht : n • q t = 0) (hs : n • q s = 0) (he : q t = q s) :
+    (period q Y hker n t ht : Y ⧸ multiples Y n) =
+      (period q Y hker n s hs : Y ⧸ multiples Y n) := by
+  apply QuotientAddGroup.eq.mpr
+  refine ⟨⟨s-t, Module12.lifts_differ_in_lattice q Y hker s t he.symm⟩, ?_⟩
+  apply Subtype.ext
+  change n • (s-t) = -(n • t) + n • s
+  rw [nsmul_sub]
+  abel
+
+noncomputable def boundary (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (hq : Function.Surjective q)
+    (n : ℕ) (b : torsion B n) : Y ⧸ multiples Y n :=
+  period q Y hker n (Classical.choose (hq b))
+    (by rw [Classical.choose_spec (hq b)]; exact b.property)
+
+theorem boundary_lift (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (hq : Function.Surjective q)
+    (n : ℕ) (b : torsion B n) (t : T) (ht : q t = b) :
+    boundary q Y hker hq n b =
+      (period q Y hker n t (by rw [ht]; exact b.property) : Y ⧸ multiples Y n) := by
+  unfold boundary
+  apply period_class_independent
+  exact (Classical.choose_spec (hq b)).trans ht.symm
+
+/-- The actual homomorphism to Y/nY, not just a witness of well-definedness. -/
+noncomputable def boundaryHom (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (hq : Function.Surjective q)
+    (n : ℕ) : torsion B n →+ Y ⧸ multiples Y n where
+  toFun := boundary q Y hker hq n
+  map_zero' := by
+    rw [boundary_lift q Y hker hq n 0 0 (map_zero q)]
+    have h : period q Y hker n 0 (by simp) = 0 := by
+      apply Subtype.ext
+      simp [period]
+    rw [h]
+    rfl
+  map_add' a b := by
+    obtain ⟨t,ht⟩ := hq (a : B)
+    obtain ⟨s,hs⟩ := hq (b : B)
+    have hab : q (t+s) = (↑(a+b) : B) := by
+      rw [map_add,ht,hs]
+      rfl
+    rw [boundary_lift q Y hker hq n (a+b) (t+s) hab,
+      boundary_lift q Y hker hq n a t ht,
+      boundary_lift q Y hker hq n b s hs]
+    have h : period q Y hker n (t+s) (by rw [hab]; exact (a+b).property) =
+        period q Y hker n t (by rw [ht]; exact a.property) +
+        period q Y hker n s (by rw [hs]; exact b.property) := by
+      apply Subtype.ext
+      exact nsmul_add t s n
+    rw [h]
+    rfl
+
+theorem boundaryHom_surjective (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (hq : Function.Surjective q)
+    (n : ℕ) (hdiv : ∀ y : T, y ∈ Y → ∃ t : T, n • t = y) :
+    Function.Surjective (boundaryHom q Y hker hq n) := by
+  intro c
+  obtain ⟨y,rfl⟩ := QuotientAddGroup.mk'_surjective (multiples Y n) c
+  obtain ⟨t,ht,hb⟩ := Module12.boundary_surjective q Y hker n hdiv y y.property
+  refine ⟨⟨q t,hb⟩,?_⟩
+  change boundary q Y hker hq n ⟨q t,hb⟩ = _
+  rw [boundary_lift q Y hker hq n ⟨q t,hb⟩ t rfl]
+  have h : period q Y hker n t hb = y := Subtype.ext ht
+  rw [h]
+  rfl
+
+theorem boundaryHom_exact (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (hq : Function.Surjective q)
+    (n : ℕ) (b : torsion B n) :
+    boundaryHom q Y hker hq n b = 0 ↔ ∃ t : torsion T n, torsionMap q n t = b := by
+  obtain ⟨s,hs⟩ := hq (b : B)
+  change boundary q Y hker hq n b = 0 ↔ _
+  rw [boundary_lift q Y hker hq n b s hs, QuotientAddGroup.eq_zero_iff]
+  constructor
+  · rintro ⟨y,hy⟩
+    have hy' : n • (y : T) = n • s := congrArg Subtype.val hy
+    obtain ⟨t,ht,hn⟩ := (Module12.boundary_zero_iff_torsion_lift q Y hker n s b hs).mp
+      ⟨y,y.property,hy'⟩
+    exact ⟨⟨t,hn⟩,Subtype.ext ht⟩
+  · rintro ⟨t,ht⟩
+    obtain ⟨y,hy,hny⟩ := (Module12.boundary_zero_iff_torsion_lift q Y hker n s b hs).mpr
+      ⟨t,congrArg Subtype.val ht,t.property⟩
+    exact ⟨⟨y,hy⟩,Subtype.ext hny⟩
+
+end PaperIIClean.Module56
+#print axioms PaperIIClean.Module56.torsionMap_injective
+#print axioms PaperIIClean.Module56.boundaryHom
+#print axioms PaperIIClean.Module56.boundaryHom_surjective
+#print axioms PaperIIClean.Module56.boundaryHom_exact
