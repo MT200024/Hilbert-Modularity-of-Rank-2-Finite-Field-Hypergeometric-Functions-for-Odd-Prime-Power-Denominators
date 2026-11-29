@@ -1,6 +1,7 @@
 import PaperIIClean.RealCyclotomicPrimes
 import PaperIIClean.PadicBaseCompletion
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-! The upper bound on the degree of the actual adic completion follows
@@ -272,6 +273,66 @@ theorem real_completion_degree (w : HeightOneSpectrum (𝓞 (Module44.realCyclot
     (real_completion_lower_bound p a F w hN)
 
 end Real
+
+section PadicDegree
+local instance (p : Nat.Primes) : Fact p.1.Prime := ⟨p.2⟩
+
+variable {L : Type*} [Field L] [NumberField L]
+variable (w : HeightOneSpectrum (𝓞 L)) (p : Nat.Primes)
+variable [w.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ))]
+
+local notation "vr" => (Module33.restrictedPrime (K := ℚ) w)
+local notation "Qr" => ((vr).adicCompletion ℚ)
+local notation "Lw" => (w.adicCompletion L)
+local instance : (vr).asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ)) :=
+  Module33.restrictedPrime_above p.1 w
+
+/-- Transport the actual local degree to the ordinary p-adic field,
+using the specific embedding constructed in Module38. -/
+theorem padic_finrank_eq_completion :
+    letI := (Module38.padicEmbedding w p).toAlgebra
+    letI := Module33.completionAlgebra vr w
+    Module.finrank ℚ_[p.1] Lw = Module.finrank Qr Lw := by
+  let e := Module38.rationalCompletionEquiv vr p
+  letI : Algebra ℚ_[p.1] Qr := e.toAlgEquiv.toRingHom.toAlgebra
+  letI : Algebra Qr Lw := Module33.completionAlgebra vr w
+  letI : Algebra ℚ_[p.1] Lw := (Module38.padicEmbedding w p).toAlgebra
+  letI : IsScalarTower ℚ_[p.1] Qr Lw := by
+    apply IsScalarTower.of_algebraMap_eq
+    intro x
+    rfl
+  have h₁ : Module.finrank ℚ_[p.1] Qr = 1 :=
+    Module.finrank_of_bijective_algebraMap e.bijective
+  have h := Module.finrank_mul_finrank ℚ_[p.1] Qr Lw
+  rw [h₁, one_mul] at h
+  exact h.symm
+
+end PadicDegree
+
+section RealPadicDegree
+local instance (p : Nat.Primes) : Fact p.1.Prime := ⟨p.2⟩
+variable (p : Nat.Primes) (a : ℕ)
+variable (F : Type*) [Field F] [NumberField F]
+variable [IsCyclotomicExtension {p.1^(a+1)} ℚ F]
+local instance : NeZero (p.1^(a+1)) := ⟨pow_ne_zero _ p.2.ne_zero⟩
+
+/-- Exact degree over the standard p-adic field, with the actual
+Module38 embedding and no assumed equality of local and global degrees. -/
+theorem real_padic_completion_degree
+    (w : HeightOneSpectrum (𝓞 (Module44.realCyclotomicField (p.1^(a+1)) F)))
+    [w.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ))]
+    (hN : 2 < p.1^(a+1)) :
+    letI := (Module38.padicEmbedding w p).toAlgebra
+    Module.finrank ℚ_[p.1]
+      (w.adicCompletion (Module44.realCyclotomicField (p.1^(a+1)) F)) =
+        (p.1^(a+1)).totient / 2 := by
+  letI := (Module38.padicEmbedding w p).toAlgebra
+  letI := Module33.completionAlgebra (Module33.restrictedPrime (K := ℚ) w) w
+  exact (padic_finrank_eq_completion w p).trans
+    (real_completion_degree p.1 a F w hN)
+
+end RealPadicDegree
+
 end
 end PaperIIClean.Module46
 
@@ -283,3 +344,6 @@ end PaperIIClean.Module46
 #print axioms PaperIIClean.Module46.real_relative_ramification
 #print axioms PaperIIClean.Module46.real_completion_lower_bound
 #print axioms PaperIIClean.Module46.real_completion_degree
+
+#print axioms PaperIIClean.Module46.padic_finrank_eq_completion
+#print axioms PaperIIClean.Module46.real_padic_completion_degree
