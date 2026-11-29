@@ -2070,10 +2070,10 @@ theorem basePoint_switch {L : Type u} [Field L] (k : K →+* L) (x : L) (hx : x 
       eval₂RingHom k x⁻¹ := by
     apply Polynomial.ringHom_ext
     · intro a
-      simp only [RingHom.comp_apply, Polynomial.eval₂RingHom_C]
+      simp only [RingHom.comp_apply, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C]
       change ψ (Module51.baseReciprocal (K := K) (Module51.baseConstants a)) = k a
       rw [Module51.baseReciprocal_constants,hconst]
-    · simp only [RingHom.comp_apply, Polynomial.eval₂RingHom_X]
+    · simp only [RingHom.comp_apply, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X]
       change ψ (Module51.baseReciprocal (K := K) (Module51.baseZ (K := K))) = x⁻¹
       rw [Module51.baseReciprocal_Z,hI]
   let l := Spec.map (CommRingCat.ofHom ψ)
@@ -2403,10 +2403,10 @@ theorem basePoint_switch_unit {L : Type u} [CommRing L] (k : K →+* L) (x y : L
       eval₂RingHom k y := by
     apply Polynomial.ringHom_ext
     · intro a
-      simp only [RingHom.comp_apply, Polynomial.eval₂RingHom_C]
+      simp only [RingHom.comp_apply, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C]
       change ψ (Module51.baseReciprocal (K := K) (Module51.baseConstants a)) = k a
       rw [Module51.baseReciprocal_constants,hconst]
-    · simp only [RingHom.comp_apply, Polynomial.eval₂RingHom_X]
+    · simp only [RingHom.comp_apply, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X]
       change ψ (Module51.baseReciprocal (K := K) (Module51.baseZ (K := K))) = y
       rw [Module51.baseReciprocal_Z,hI]
   let l := Spec.map (CommRingCat.ofHom ψ)
