@@ -1736,7 +1736,7 @@ def chartStructure : Module50.affineChart P ⟶ Spec (CommRingCat.of K) :=
 
 theorem chartStructure_smooth (hs : P.Separable) (h2 : (2 : K) ≠ 0) :
     Smooth (chartStructure P) := by
-  unfold chartStructure
+  change Smooth (Spec.map (CommRingCat.ofHom (algebraMap K (Module48.ChartRing P))))
   rw [HasRingHomProperty.Spec_iff (P := @Smooth)]
   change (algebraMap K (Module48.ChartRing P)).Smooth
   exact RingHom.smooth_algebraMap.mpr (chart_smooth P hs h2)
@@ -1746,7 +1746,9 @@ def overlapStructure : Module50.overlapScheme P ⟶ Spec (CommRingCat.of K) :=
 
 theorem overlap_structure_comm :
     Module50.overlapInclusion P ≫ chartStructure P = overlapStructure P := by
-  unfold Module50.overlapInclusion chartStructure overlapStructure
+  change Spec.map (CommRingCat.ofHom (algebraMap (Module48.ChartRing P) (Module49.ChartOverlap P))) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap K (Module48.ChartRing P))) =
+      Spec.map (CommRingCat.ofHom (algebraMap K (Module49.ChartOverlap P)))
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
   congr 1
   apply RingHom.ext
@@ -1756,7 +1758,9 @@ theorem overlap_structure_comm :
 
 theorem overlap_transition_structure_comm (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     Module50.overlapTransition P g hd ≫ overlapStructure P.reverse = overlapStructure P := by
-  unfold Module50.overlapTransition overlapStructure
+  change Spec.map (CommRingCat.ofHom (Module49.infinityOverlapToFinite P g hd)) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap K (Module49.ChartOverlap P.reverse))) =
+      Spec.map (CommRingCat.ofHom (algebraMap K (Module49.ChartOverlap P)))
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
   congr 1
   apply RingHom.ext
@@ -1918,7 +1922,9 @@ def baseOpenStructure : Module51.baseOpenScheme (K := K) ⟶ Spec (CommRingCat.o
 theorem base_open_structure_comm :
     Module51.baseOpenInclusion (K := K) ≫ baseAffineStructure =
       baseOpenStructure (K := K) := by
-  unfold Module51.baseOpenInclusion baseAffineStructure baseOpenStructure
+  change Spec.map (CommRingCat.ofHom (algebraMap K[X] (Module51.BaseOverlap K))) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap K K[X])) =
+      Spec.map (CommRingCat.ofHom (algebraMap K (Module51.BaseOverlap K)))
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
   congr 1
   apply RingHom.ext
@@ -1928,7 +1934,9 @@ theorem base_open_structure_comm :
 theorem base_transition_structure_comm :
     Module51.baseTransition (K := K) ≫ baseOpenStructure =
       baseOpenStructure (K := K) := by
-  unfold Module51.baseTransition baseOpenStructure
+  change Spec.map (CommRingCat.ofHom (Module51.baseReciprocal (K := K))) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap K (Module51.BaseOverlap K))) =
+      Spec.map (CommRingCat.ofHom (algebraMap K (Module51.BaseOverlap K)))
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
   congr 1
   apply RingHom.ext
@@ -1963,7 +1971,9 @@ variable (P : K[X])
 
 theorem affine_projection_structure :
     Module51.chartProjection P ≫ baseAffineStructure = Module52.chartStructure P := by
-  unfold Module51.chartProjection baseAffineStructure Module52.chartStructure
+  change Spec.map (CommRingCat.ofHom (AdjoinRoot.of (Module48.chartEquation P))) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap K K[X])) =
+      Spec.map (CommRingCat.ofHom (algebraMap K (Module48.ChartRing P)))
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
   congr 1
   apply RingHom.ext
