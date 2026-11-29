@@ -1115,3 +1115,156 @@ end PaperIIClean.Module51
 #print axioms PaperIIClean.Module51.baseReciprocalEquiv
 #print axioms PaperIIClean.Module51.baseOverlapRingMap
 #print axioms PaperIIClean.Module51.overlap_projection_compatibility
+
+
+/-! Module 51 continued: glue the two affine base lines by inversion,
+and descend the compatible quadratic chart projections. The
+identification with projective space and the global finite property
+are separate obligations. -/
+namespace PaperIIClean.Module51
+open Polynomial CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+
+def baseOpenScheme : Scheme.{u} := Spec (CommRingCat.of (BaseOverlap K))
+
+def baseOpenInclusion : baseOpenScheme (K := K) ⟶ affineLine (K := K) :=
+  Spec.map (CommRingCat.ofHom (algebraMap K[X] (BaseOverlap K)))
+
+set_option maxHeartbeats 2000000 in
+instance baseOpenInclusion_open : IsOpenImmersion (baseOpenInclusion (K := K)) := by
+  exact AlgebraicGeometry.Scheme.isOpenImmersion_SpecMap_localizationAway
+    (R := CommRingCat.of K[X]) (X : K[X])
+
+def baseTransition : baseOpenScheme (K := K) ⟶ baseOpenScheme (K := K) :=
+  Spec.map (CommRingCat.ofHom (baseReciprocal (K := K)))
+
+instance baseTransition_iso : IsIso (baseTransition (K := K)) := by
+  let e := baseReciprocalEquiv (K := K)
+  letI : IsIso (CommRingCat.ofHom e.toRingHom) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr e.bijective
+  change IsIso (Spec.map (CommRingCat.ofHom e.toRingHom))
+  infer_instance
+
+def baseCharts (_ : Bool) : Scheme.{u} := affineLine (K := K)
+
+def baseMaps : ∀ b : Bool, baseOpenScheme (K := K) ⟶ baseCharts (K := K) b
+  | false => baseOpenInclusion (K := K)
+  | true => baseTransition (K := K) ≫ baseOpenInclusion (K := K)
+
+instance baseMaps_open (b : Bool) : IsOpenImmersion (baseMaps (K := K) b) := by
+  cases b
+  · exact baseOpenInclusion_open (K := K)
+  · letI : IsOpenImmersion (baseTransition (K := K)) := inferInstance
+    exact IsOpenImmersion.comp (baseTransition (K := K)) (baseOpenInclusion (K := K))
+
+def baseDiagram : WidePushoutShape Bool ⥤ Scheme.{u} :=
+  WidePushoutShape.wideSpan (baseOpenScheme (K := K)) (baseCharts (K := K))
+    (baseMaps (K := K))
+
+instance baseDiagram_open {i j : WidePushoutShape Bool} (f : i ⟶ j) :
+    IsOpenImmersion ((baseDiagram (K := K)).map f) := by
+  change WidePushoutShape.Hom i j at f
+  cases f with
+  | id i =>
+    change IsOpenImmersion (𝟙 ((baseDiagram (K := K)).obj i))
+    infer_instance
+  | init b => exact baseMaps_open (K := K) b
+
+/-- The two standard affine lines glued by the reciprocal coordinate.
+This construction will subsequently be compared with Mathlib's projective space. -/
+def gluedBaseLine : Scheme.{u} := colimit (baseDiagram (K := K))
+
+def baseChartImmersion (b : Bool) : baseCharts (K := K) b ⟶ gluedBaseLine (K := K) :=
+  colimit.ι (baseDiagram (K := K)) (some b)
+
+theorem base_gluing_condition :
+    baseOpenInclusion (K := K) ≫ baseChartImmersion (K := K) false =
+      baseMaps (K := K) true ≫ baseChartImmersion (K := K) true := by
+  exact (colimit.w (baseDiagram (K := K)) (WidePushoutShape.Hom.init false)).trans
+    (colimit.w (baseDiagram (K := K)) (WidePushoutShape.Hom.init true)).symm
+
+variable (P : K[X])
+
+def overlapProjection : Module50.overlapScheme P ⟶ baseOpenScheme (K := K) :=
+  Spec.map (CommRingCat.ofHom (baseOverlapRingMap P))
+
+/-- Contravariant Spec sends equality of the two ring composites to
+equality of the corresponding scheme composites. -/
+private theorem spec_square {A B C D : Type u}
+    [CommRing A] [CommRing B] [CommRing C] [CommRing D]
+    (f : A →+* B) (g : B →+* D) (h : A →+* C) (k : C →+* D)
+    (e : g.comp f = k.comp h) :
+    Spec.map (CommRingCat.ofHom g) ≫ Spec.map (CommRingCat.ofHom f) =
+      Spec.map (CommRingCat.ofHom k) ≫ Spec.map (CommRingCat.ofHom h) := by
+  rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+    ← CommRingCat.ofHom_comp, e]
+
+theorem finite_projection_square :
+    Module50.overlapInclusion P ≫ chartProjection P =
+      overlapProjection P ≫ baseOpenInclusion (K := K) := by
+  apply spec_square
+  change baseChartRingMap P =
+    (baseOverlapRingMap P).comp (algebraMap K[X] (BaseOverlap K))
+  symm
+  apply RingHom.ext
+  intro a
+  change baseOverlapRingMap P (algebraMap K[X] (BaseOverlap K) a) =
+    baseChartRingMap P a
+  unfold baseOverlapRingMap
+  rw [IsLocalization.Away.lift_eq]
+
+theorem transition_projection_square (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    Module50.overlapTransition P g hd ≫ overlapProjection P.reverse =
+      overlapProjection P ≫ baseTransition (K := K) := by
+  exact spec_square (baseOverlapRingMap P.reverse)
+    (Module49.infinityOverlapToFinite P g hd) (baseReciprocal (K := K))
+    (baseOverlapRingMap P) (overlap_projection_compatibility P g hd)
+
+theorem infinity_projection_square (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    Module50.infinityInclusion P g hd ≫ chartProjection P.reverse =
+      overlapProjection P ≫ baseMaps (K := K) true := by
+  change (Module50.overlapTransition P g hd ≫ Module50.overlapInclusion P.reverse) ≫
+    chartProjection P.reverse = overlapProjection P ≫
+      (baseTransition (K := K) ≫ baseOpenInclusion (K := K))
+  rw [Category.assoc, finite_projection_square, ← Category.assoc,
+    transition_projection_square, Category.assoc]
+
+def chartToBase (b : Bool) : Module50.charts P b ⟶ gluedBaseLine (K := K) :=
+  match b with
+  | false => chartProjection P ≫ baseChartImmersion (K := K) false
+  | true => chartProjection P.reverse ≫ baseChartImmersion (K := K) true
+
+def overlapToBase : Module50.overlapScheme P ⟶ gluedBaseLine (K := K) :=
+  overlapProjection P ≫ baseOpenInclusion (K := K) ≫ baseChartImmersion (K := K) false
+
+theorem chartToBase_compatible (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
+    Module50.overlapMaps P g hd b ≫ chartToBase P b = overlapToBase P := by
+  cases b
+  · change Module50.overlapInclusion P ≫ (chartProjection P ≫ baseChartImmersion (K := K) false) =
+      overlapProjection P ≫ (baseOpenInclusion (K := K) ≫ baseChartImmersion (K := K) false)
+    rw [← Category.assoc, finite_projection_square, Category.assoc]
+  · change Module50.infinityInclusion P g hd ≫
+      (chartProjection P.reverse ≫ baseChartImmersion (K := K) true) =
+      overlapProjection P ≫ (baseOpenInclusion (K := K) ≫ baseChartImmersion (K := K) false)
+    rw [← Category.assoc, infinity_projection_square, Category.assoc, ← base_gluing_condition]
+
+/-- The actual global projection descended from the two affine
+projections, with the base realized by reciprocal-coordinate gluing. -/
+def globalProjection (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    Module50.hyperellipticScheme P g hd ⟶ gluedBaseLine (K := K) :=
+  WidePushout.desc (overlapToBase P) (chartToBase P) (chartToBase_compatible P g hd)
+
+theorem globalProjection_on_chart (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
+    Module50.chartImmersion P g hd b ≫ globalProjection P g hd = chartToBase P b :=
+  WidePushout.ι_desc (Module50.overlapMaps P g hd) (overlapToBase P)
+    (chartToBase P) (chartToBase_compatible P g hd) b
+
+end
+end PaperIIClean.Module51
+
+#print axioms PaperIIClean.Module51.gluedBaseLine
+#print axioms PaperIIClean.Module51.transition_projection_square
+#print axioms PaperIIClean.Module51.globalProjection
+#print axioms PaperIIClean.Module51.globalProjection_on_chart
