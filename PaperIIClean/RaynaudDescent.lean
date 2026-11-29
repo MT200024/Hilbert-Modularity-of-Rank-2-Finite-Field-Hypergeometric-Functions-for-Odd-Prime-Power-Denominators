@@ -284,7 +284,7 @@ variable {E Y : Type*} [Field E] [AddCommGroup Y] [Module E Y]
 with its coefficient field, without assuming a chosen generator. -/
 theorem period_line_equivalence (h : Module.finrank E Y = 1) :
     Nonempty (E ≃ₗ[E] Y) :=
-  (nonempty_linearEquiv_iff_finrank_eq_one).mpr h
+  (Module.nonempty_linearEquiv_iff_finrank_eq_one).mpr h
 
 /-- Every endomorphism of a one-dimensional period space is a unique scalar. -/
 theorem period_scalar_unique (h : Module.finrank E Y = 1) (f : Y →ₗ[E] Y) :
@@ -299,3 +299,77 @@ end PaperIIClean.Module58
 #print axioms PaperIIClean.Module57.descended_trivial_on_H
 #print axioms PaperIIClean.Module58.period_line_equivalence
 #print axioms PaperIIClean.Module58.period_scalar_unique
+
+/-! Modules 59--60: the rank-one quotient action is an actual
+multiplicative character with values in coefficient units.
+Finite image follows from a finite quotient; Hodge--Tate comparison
+and the geometric quotient itself are not supplied here. -/
+namespace PaperIIClean.Module60
+variable {E G Y : Type*} [Field E] [Group G] [AddCommGroup Y] [Module E Y]
+
+def scalar (e : E ≃ₗ[E] Y) (rho : G → Y →ₗ[E] Y) (g : G) : E :=
+  e.symm (rho g (e 1))
+
+theorem scalar_action (e : E ≃ₗ[E] Y) (rho : G → Y →ₗ[E] Y) (g : G) (x : E) :
+    rho g (e x) = e (scalar e rho g * x) := by
+  have hx : e x = x • e 1 := by rw [← map_smul,smul_eq_mul,mul_one]
+  calc
+    rho g (e x) = rho g (x • e 1) := congrArg (rho g) hx
+    _ = x • rho g (e 1) := map_smul (rho g) x (e 1)
+    _ = x • e (scalar e rho g) :=
+      congrArg (fun z : Y => x • z) (e.apply_symm_apply (rho g (e 1))).symm
+    _ = e (scalar e rho g * x) := by rw [← map_smul,smul_eq_mul,mul_comm]
+
+def rankOneCharacter (e : E ≃ₗ[E] Y) (rho : G → Y →ₗ[E] Y)
+    (hone : ∀ y, rho 1 y = y) (hmul : ∀ g h y, rho (g*h) y = rho g (rho h y)) :
+    G →* E where
+  toFun := scalar e rho
+  map_one' := by simp [scalar,hone]
+  map_mul' g h := by
+    apply e.injective
+    change e (scalar e rho (g*h)) = e (scalar e rho g * scalar e rho h)
+    calc
+      _ = rho (g*h) (e 1) := e.apply_symm_apply _
+      _ = rho g (rho h (e 1)) := hmul g h (e 1)
+      _ = rho g (e (scalar e rho h)) :=
+        congrArg (rho g) (e.apply_symm_apply (rho h (e 1))).symm
+      _ = _ := scalar_action e rho g _
+
+def rankOneUnitCharacter (e : E ≃ₗ[E] Y) (rho : G → Y →ₗ[E] Y)
+    (hone : ∀ y, rho 1 y = y) (hmul : ∀ g h y, rho (g*h) y = rho g (rho h y)) :
+    G →* Eˣ :=
+  (rankOneCharacter e rho hone hmul).toHomUnits
+
+/-- The unit-valued ordinary quotient character realizes the actual action. -/
+theorem unitCharacter_action (e : E ≃ₗ[E] Y) (rho : G → Y →ₗ[E] Y)
+    (hone : ∀ y, rho 1 y = y) (hmul : ∀ g h y, rho (g*h) y = rho g (rho h y))
+    (g : G) (y : Y) :
+    rho g y = (rankOneUnitCharacter e rho hone hmul g : E) • y := by
+  obtain ⟨x,rfl⟩ := e.surjective y
+  rw [scalar_action,← smul_eq_mul, map_smul]
+  rfl
+
+end PaperIIClean.Module60
+
+namespace PaperIIClean.Module59
+variable {E G Y Q : Type*} [Field E] [Group G] [Group Q] [Finite Q]
+    [AddCommGroup Y] [Module E Y]
+
+/-- The actual rank-one period character has finite image when the action
+is trivial on the kernel of the finite Galois quotient. -/
+theorem period_character_finite (e : E ≃ₗ[E] Y) (rho : G → Y →ₗ[E] Y)
+    (hone : ∀ y, rho 1 y = y) (hmul : ∀ g h y, rho (g*h) y = rho g (rho h y))
+    (pi : G →* Q) (hp : Function.Surjective pi)
+    (hk : ∀ g, pi g = 1 → ∀ y, rho g y = y) :
+    (Set.range (Module60.rankOneUnitCharacter e rho hone hmul)).Finite := by
+  apply Module13.finite_image_of_finite_quotient pi _ hp
+  intro g hg
+  apply Units.ext
+  change e.symm (rho g (e 1)) = 1
+  rw [hk g hg,e.symm_apply_apply]
+
+end PaperIIClean.Module59
+#print axioms PaperIIClean.Module60.rankOneCharacter
+#print axioms PaperIIClean.Module60.rankOneUnitCharacter
+#print axioms PaperIIClean.Module60.unitCharacter_action
+#print axioms PaperIIClean.Module59.period_character_finite
