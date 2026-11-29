@@ -2,6 +2,7 @@ import PaperIIClean.CompletedCuspParity
 import PaperIIClean.PadicBaseCompletion
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Algebra.Polynomial.Reverse
+import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.FieldTheory.Perfect
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.Smooth.Basic
@@ -2508,3 +2509,95 @@ end PaperIIClean.Module53
 #print axioms PaperIIClean.Module53.base_valuative_uniqueness
 #print axioms PaperIIClean.Module53.base_proper
 #print axioms PaperIIClean.Module53.curveStructure_proper
+
+
+/-! Module 53 continued: the Laurent-coefficient calculation for the
+odd summand in the two-chart Cech complex. This is a linear-algebra
+calculation, not yet an identification with scheme sheaf cohomology.
+The surviving exponents are -1,...,-g. -/
+namespace PaperIIClean.Module53.GenusCoefficients
+noncomputable section
+universe u
+variable (K : Type u) [Field K]
+
+def middleExponent (g : ℕ) : Fin g ↪ ℤ where
+  toFun i := -((i.val : ℤ) + 1)
+  inj' := by
+    intro i j h
+    apply Fin.ext
+    change -((i.val : ℤ) + 1) = -((j.val : ℤ) + 1) at h
+    omega
+
+def middleCoefficients (g : ℕ) : (ℤ →₀ K) →ₗ[K] (Fin g → K) where
+  toFun f i := f (middleExponent g i)
+  map_add' f h := by ext i; simp
+  map_smul' a f := by ext i; simp
+
+theorem middleCoefficients_surjective (g : ℕ) :
+    Function.Surjective (middleCoefficients K g) := by
+  intro f
+  refine ⟨Finsupp.embDomain (middleExponent g) (Finsupp.equivFunOnFinite.symm f),?_⟩
+  ext i
+  change Finsupp.embDomain (middleExponent g) (Finsupp.equivFunOnFinite.symm f)
+    (middleExponent g i) = f i
+  rw [Finsupp.embDomain_apply_self]
+  rfl
+
+/-- The exponents supplied by the finite chart and the reversed
+chart are exactly the complement of the middle interval. -/
+theorem middle_kernel_iff (g : ℕ) (f : ℤ →₀ K) :
+    f ∈ LinearMap.ker (middleCoefficients K g) ↔
+      ∃ a b : ℤ →₀ K, f = a+b ∧
+        (∀ n : ℤ, n < 0 → a n = 0) ∧
+        (∀ n : ℤ, -(g : ℤ)-1 < n → b n = 0) := by
+  classical
+  constructor
+  · intro h
+    have hz (i : Fin g) : f (middleExponent g i) = 0 :=
+      congrFun (LinearMap.mem_ker.mp h) i
+    refine ⟨f.filter (fun n => 0 ≤ n),f.filter (fun n => n ≤ -(g : ℤ)-1),?_,?_,?_⟩
+    · ext n
+      simp only [Finsupp.add_apply,Finsupp.filter_apply]
+      by_cases hn : 0 ≤ n
+      · have hnot : ¬ n ≤ -(g : ℤ)-1 := by omega
+        simp [hn,hnot]
+      · by_cases hl : n ≤ -(g : ℤ)-1
+        · simp [hn,hl]
+        · let i : Fin g := ⟨(-n-1).toNat,by omega⟩
+          have hi : middleExponent g i = n := by
+            change -(((-n-1).toNat : ℤ) + 1) = n
+            omega
+          have hzero := hz i
+          rw [hi] at hzero
+          simp [hn,hl,hzero]
+    · intro n hn
+      exact Finsupp.filter_apply_neg _ (not_le.mpr hn)
+    · intro n hn
+      exact Finsupp.filter_apply_neg _ (not_le.mpr hn)
+  · rintro ⟨a,b,rfl,ha,hb⟩
+    apply LinearMap.mem_ker.mpr
+    ext i
+    change a (middleExponent g i) + b (middleExponent g i) = 0
+    have hneg : middleExponent g i < 0 := by
+      change -((i.val : ℤ)+1) < 0
+      omega
+    have hbound : -(g : ℤ)-1 < middleExponent g i := by
+      change -(g : ℤ)-1 < -((i.val : ℤ)+1)
+      have hi := i.isLt
+      omega
+    rw [ha _ hneg,hb _ hbound,zero_add]
+
+def middleQuotientEquiv (g : ℕ) :
+    ((ℤ →₀ K) ⧸ LinearMap.ker (middleCoefficients K g)) ≃ₗ[K] (Fin g → K) :=
+  (middleCoefficients K g).quotKerEquivOfSurjective (middleCoefficients_surjective K g)
+
+theorem middleQuotient_finrank (g : ℕ) :
+    Module.finrank K ((ℤ →₀ K) ⧸ LinearMap.ker (middleCoefficients K g)) = g := by
+  rw [(middleQuotientEquiv K g).finrank_eq]
+  simp
+
+end
+end PaperIIClean.Module53.GenusCoefficients
+
+#print axioms PaperIIClean.Module53.GenusCoefficients.middle_kernel_iff
+#print axioms PaperIIClean.Module53.GenusCoefficients.middleQuotient_finrank
