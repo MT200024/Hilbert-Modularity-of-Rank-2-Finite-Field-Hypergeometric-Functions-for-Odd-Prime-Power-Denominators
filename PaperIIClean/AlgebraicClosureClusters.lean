@@ -8,6 +8,7 @@ embedding. The resulting valuation is equivalent on the original field;
 no assertion of a prescribed rational-valued normalization on the closure
 or of the geometric reduction theorem is made. -/
 namespace PaperIIClean.Module39
+open WithZero NumberField IsDedekindDomain
 noncomputable section
 
 section Extend
@@ -29,7 +30,7 @@ theorem exists_extension_ring :
     change A.valuation ((j t : A) : E) = 1 ↔
       w (algebraMap w.valuationSubring K t) = 1
     rw [← A.valuation_eq_one_iff,
-      ← w.valuationSubring.integers.isUnit_iff_valuation_eq_one]
+      ← (Valuation.valuationSubring.integers w).isUnit_iff_valuation_eq_one]
     exact ⟨fun h => IsUnit.of_map j h,fun h => h.map j⟩
   refine ⟨A,Valuation.isEquiv_iff_val_eq_one.mpr ?_⟩
   intro x
@@ -69,11 +70,11 @@ local instance : DecidableEq K := Classical.decEq K
 local instance : DecidableEq E := Classical.decEq E
 variable (R : Finset K) (mate : K → K) (δ : ℤᵐ⁰)
 
+include hs in
 /-- Construct an actual extending valuation on the algebraic closure,
 with the separated pairing and the odd-child bound for arbitrary discs
 in that closure. The hypotheses describe a finite pairing in the original
 field, not a geometric assertion about the closure. -/
-include hs in
 theorem algebraic_closure_cluster_bound
     (h : Module34.Pairing w R mate δ)
     (hfixed : (R.filter (fun x => mate x = x)).card ≤ 2) :
