@@ -521,3 +521,88 @@ end PaperIIClean.Module49
 #print axioms PaperIIClean.Module49.infinityToOverlap_Z
 #print axioms PaperIIClean.Module49.infinityToOverlap_W
 #print axioms PaperIIClean.Module49.infinityOverlapToFinite
+
+
+/-! Reverse chart transition, with the degree of the original
+polynomial used throughout. We do not assume that reversing a
+polynomial preserves its degree. -/
+namespace PaperIIClean.Module49
+open Polynomial
+noncomputable section
+
+section Inverse
+variable {K S : Type*} [Field K] [CommRing S]
+variable (i : K →+* S) (P : K[X])
+
+/-- The reverse substitution holds for every invertible coordinate,
+even when the reversed polynomial has smaller degree. -/
+theorem inverse_overlap_relation_of_invertible (g : ℕ)
+    (hd : P.natDegree = 2*(g+1)) (t v : S) [Invertible t]
+    (hv : v^2 = P.reverse.eval₂ i t) :
+    (v*(⅟t)^(g+1))^2 = P.eval₂ i (⅟t) := by
+  letI : Invertible (⅟t) := ⟨t, mul_invOf_self t, invOf_mul_self t⟩
+  have h := Polynomial.eval₂_reverse_mul_pow i (⅟t) P
+  change P.reverse.eval₂ i t * (⅟t)^P.natDegree = P.eval₂ i (⅟t) at h
+  rw [hd] at h
+  rw [mul_pow, ← pow_mul, show (g+1)*2 = 2*(g+1) by omega, hv]
+  exact h
+
+end Inverse
+
+section InverseLocalized
+variable {K : Type*} [Field K] (P : K[X])
+
+theorem inverse_overlap_relation (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    (overlapW P.reverse * (overlapInvZ P.reverse)^(g+1))^2 =
+      P.eval₂ (overlapConstants P.reverse) (overlapInvZ P.reverse) := by
+  letI : Invertible (overlapZ P.reverse) :=
+    ⟨overlapInvZ P.reverse, by rw [mul_comm]; exact overlapZ_mul_inv P.reverse,
+      overlapZ_mul_inv P.reverse⟩
+  exact inverse_overlap_relation_of_invertible (overlapConstants P.reverse) P g hd
+    (overlapZ P.reverse) (overlapW P.reverse) (overlap_relation P.reverse)
+
+/-- The reverse map on the actual affine coordinate rings. -/
+def finiteToInfinityOverlap (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    Module48.ChartRing P →+* ChartOverlap P.reverse :=
+  AdjoinRoot.lift (eval₂RingHom (overlapConstants P.reverse) (overlapInvZ P.reverse))
+    (overlapW P.reverse * (overlapInvZ P.reverse)^(g+1)) (by
+      simpa only [Module48.chartEquation,eval₂_sub,eval₂_pow,eval₂_X,eval₂_C,
+        coe_eval₂RingHom,sub_eq_zero] using inverse_overlap_relation P g hd)
+
+theorem finiteToInfinityOverlap_Z (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    finiteToInfinityOverlap P g hd (Module48.chartZ P) = overlapInvZ P.reverse := by
+  simp [finiteToInfinityOverlap,Module48.chartZ]
+
+theorem finiteToInfinityOverlap_W (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    finiteToInfinityOverlap P g hd (Module48.chartW P) =
+      overlapW P.reverse * (overlapInvZ P.reverse)^(g+1) := by
+  simp [finiteToInfinityOverlap,Module48.chartW]
+
+/-- The reverse homomorphism on the localized coordinate algebras. -/
+def finiteOverlapToInfinity (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
+    ChartOverlap P →+* ChartOverlap P.reverse :=
+  Localization.awayLift (finiteToInfinityOverlap P g hd) (Module48.chartZ P)
+    (by
+      rw [finiteToInfinityOverlap_Z]
+      exact isUnit_iff_exists_inv.mpr ⟨overlapZ P.reverse, by
+        rw [mul_comm]; exact overlapZ_mul_inv P.reverse⟩)
+
+/-- Applying the coordinate substitutions twice recovers the
+original second coordinate over any commutative ring. -/
+theorem overlap_second_coordinate_twice {S : Type*} [CommRing S]
+    (x xinv y : S) (h : x*xinv = 1) (g : ℕ) :
+    (y*xinv^(g+1))*x^(g+1) = y := by
+  calc
+    _ = y*(x*xinv)^(g+1) := by rw [mul_pow]; ring
+    _ = y := by rw [h,one_pow,mul_one]
+
+end InverseLocalized
+end
+end PaperIIClean.Module49
+
+#print axioms PaperIIClean.Module49.inverse_overlap_relation_of_invertible
+#print axioms PaperIIClean.Module49.inverse_overlap_relation
+#print axioms PaperIIClean.Module49.finiteToInfinityOverlap_Z
+#print axioms PaperIIClean.Module49.finiteToInfinityOverlap_W
+#print axioms PaperIIClean.Module49.finiteOverlapToInfinity
+#print axioms PaperIIClean.Module49.overlap_second_coordinate_twice
