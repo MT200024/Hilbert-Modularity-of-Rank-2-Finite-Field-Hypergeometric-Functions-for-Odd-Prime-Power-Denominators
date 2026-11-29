@@ -793,7 +793,7 @@ def overlapInclusion : overlapScheme P ⟶ affineChart P :=
 
 instance overlapInclusion_open : IsOpenImmersion (overlapInclusion P) := by
   unfold overlapInclusion
-  exact AlgebraicGeometry.isOpenImmersion_SpecMap_localizationAway (Module48.chartZ P)
+  exact AlgebraicGeometry.Scheme.isOpenImmersion_SpecMap_localizationAway (Module48.chartZ P)
 
 /-- The common open is identified with the open of the infinity chart
 by the actual contravariant spectrum of the ring isomorphism. -/
@@ -830,7 +830,9 @@ def overlapMaps (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
 
 instance overlapMaps_open (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
     IsOpenImmersion (overlapMaps P g hd b) := by
-  cases b <;> change IsOpenImmersion _ <;> infer_instance
+  cases b
+  · exact overlapInclusion_open P
+  · exact infinityInclusion_open P g hd
 
 /-- The span consisting of the actual common open and the two charts. -/
 def chartDiagram (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
@@ -840,13 +842,14 @@ def chartDiagram (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
 instance chartDiagram_open (g : ℕ) (hd : P.natDegree = 2*(g+1))
     {i j : WidePushoutShape Bool} (f : i ⟶ j) :
     IsOpenImmersion ((chartDiagram P g hd).map f) := by
+  change WidePushoutShape.Hom i j at f
   cases f with
   | id i =>
-    rw [WidePushoutShape.hom_id, Functor.map_id]
+    change IsOpenImmersion ((chartDiagram P g hd).map (𝟙 i))
+    rw [Functor.map_id]
     infer_instance
   | init b =>
-    change IsOpenImmersion (overlapMaps P g hd b)
-    infer_instance
+    exact overlapMaps_open P g hd b
 
 /-- The actual glued hyperelliptic scheme, not just a predicate on
 a formal curve. Existence is supplied by Mathlib's gluing theorem. -/
@@ -859,8 +862,8 @@ def chartImmersion (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
 
 instance chartImmersion_open (g : ℕ) (hd : P.natDegree = 2*(g+1)) (b : Bool) :
     IsOpenImmersion (chartImmersion P g hd b) := by
-  unfold chartImmersion
-  infer_instance
+  exact (inferInstance : IsOpenImmersion
+    ((Scheme.IsLocallyDirected.openCover (chartDiagram P g hd)).f (some b)))
 
 theorem chart_gluing_condition (g : ℕ) (hd : P.natDegree = 2*(g+1)) :
     overlapInclusion P ≫ chartImmersion P g hd false =
@@ -880,8 +883,8 @@ theorem charts_cover (g : ℕ) (hd : P.natDegree = 2*(g+1))
     have h := colimit.w (chartDiagram P g hd) (WidePushoutShape.Hom.init false)
     change overlapInclusion P ≫ chartImmersion P g hd false =
       colimit.ι (chartDiagram P g hd) none at h
-    rw [← Scheme.Hom.comp_apply, h]
-    exact hy
+    have he := congrArg (fun k : overlapScheme P ⟶ hyperellipticScheme P g hd => k y) h
+    exact he.trans hy
   | some b =>
     exact ⟨b,y,hy⟩
 
