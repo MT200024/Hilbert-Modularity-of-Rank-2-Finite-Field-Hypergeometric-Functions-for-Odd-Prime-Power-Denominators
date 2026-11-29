@@ -2,6 +2,7 @@ import PaperIIClean.CompletedCuspParity
 import PaperIIClean.PadicBaseCompletion
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Algebra.Polynomial.Reverse
+import Mathlib.RingTheory.AdjoinRoot
 
 /-! A combined arithmetic certificate for the rational parameter in the
 manuscript's two cusp ranges. The completed scale field is a finite
@@ -321,3 +322,82 @@ end PaperIIClean.Module48
 #print axioms PaperIIClean.Module48.infinity_points
 #print axioms PaperIIClean.Module48.infinity_partial_nonzero
 #print axioms PaperIIClean.Module48.infinity_chart_transition
+
+
+/-! Actual affine coordinate algebras of the double cover of the line.
+The two algebras are quotients by the quadratic equation, not abstract
+surrogates for a curve. Scheme gluing and properness are still open. -/
+namespace PaperIIClean.Module48
+open Polynomial
+noncomputable section
+section CoordinateAlgebra
+variable {K : Type*} [Field K]
+
+/-- W^2 - f(Z), regarded as a polynomial in W over K[Z]. -/
+def chartEquation (P : K[X]) : Polynomial K[X] := X^2 - C P
+
+theorem chartEquation_monic (P : K[X]) : (chartEquation P).Monic :=
+  monic_X_pow_sub_C P (by decide : (2 : ℕ) ≠ 0)
+
+theorem chartEquation_degree (P : K[X]) : (chartEquation P).natDegree = 2 := by
+  unfold chartEquation
+  exact natDegree_X_pow_sub_C P
+
+/-- The actual affine coordinate ring K[Z,W]/(W^2-f(Z)).
+For the chart above infinity take P.reverse. -/
+abbrev ChartRing (P : K[X]) := AdjoinRoot (chartEquation P)
+
+def chartZ (P : K[X]) : ChartRing P := AdjoinRoot.of (chartEquation P) X
+
+def chartW (P : K[X]) : ChartRing P := AdjoinRoot.root (chartEquation P)
+
+/-- The universal coordinates satisfy the defining relation. -/
+theorem chart_relation (P : K[X]) :
+    (chartW P)^2 = AdjoinRoot.of (chartEquation P) P := by
+  have h := AdjoinRoot.eval₂_root (chartEquation P)
+  simp only [chartEquation, eval₂_sub, eval₂_pow, eval₂_X, eval₂_C] at h
+  exact sub_eq_zero.mp h
+
+/-- The double cover of each affine line is finite free of rank two:
+the basis is indexed by Fin 2 and consists of powers of W. -/
+def chartPowerBasis (P : K[X]) : PowerBasis K[X] (ChartRing P) :=
+  AdjoinRoot.powerBasis' (chartEquation_monic P)
+
+theorem chartPowerBasis_dim (P : K[X]) : (chartPowerBasis P).dim = 2 :=
+  chartEquation_degree P
+
+theorem chartPowerBasis_gen (P : K[X]) : (chartPowerBasis P).gen = chartW P := rfl
+
+/-- The polynomial algebra of the base line embeds in the chart ring. -/
+theorem chart_base_injective (P : K[X]) :
+    Function.Injective (AdjoinRoot.of (chartEquation P)) := by
+  apply AdjoinRoot.of.injective_of_monic_of_degree_pos (chartEquation_monic P)
+  rw [degree_eq_natDegree (chartEquation_monic P).ne_zero, chartEquation_degree]
+  decide
+
+variable {S : Type*} [Field S] (i : K →+* S) (P : K[X]) (x y : S)
+
+/-- Every point satisfying the affine equation gives an actual evaluation
+homomorphism on its coordinate ring. -/
+def chartPoint (h : y^2 = P.eval₂ i x) : ChartRing P →+* S :=
+  AdjoinRoot.lift (eval₂RingHom i x) y (by
+    simpa only [chartEquation,eval₂_sub,eval₂_pow,eval₂_X,eval₂_C,
+      coe_eval₂RingHom,sub_eq_zero] using h)
+
+theorem chartPoint_Z (h : y^2 = P.eval₂ i x) :
+    chartPoint i P x y h (chartZ P) = x := by
+  simp [chartPoint,chartZ]
+
+theorem chartPoint_W (h : y^2 = P.eval₂ i x) :
+    chartPoint i P x y h (chartW P) = y := by
+  simp [chartPoint,chartW]
+
+end CoordinateAlgebra
+end
+end PaperIIClean.Module48
+
+#print axioms PaperIIClean.Module48.chart_relation
+#print axioms PaperIIClean.Module48.chartPowerBasis_dim
+#print axioms PaperIIClean.Module48.chart_base_injective
+#print axioms PaperIIClean.Module48.chartPoint_Z
+#print axioms PaperIIClean.Module48.chartPoint_W
