@@ -177,7 +177,7 @@ def torsion (A : Type*) [AddCommGroup A] (n : ℕ) : AddSubgroup A where
     intro a ha
     change n • a = 0 at ha
     change n • (-a) = 0
-    rw [nsmul_neg,ha,neg_zero]
+    rw [smul_neg,ha,neg_zero]
 
 def multiples (A : Type*) [AddCommGroup A] (n : ℕ) : AddSubgroup A where
   carrier := {x | ∃ y : A, n • y = x}
@@ -187,14 +187,14 @@ def multiples (A : Type*) [AddCommGroup A] (n : ℕ) : AddSubgroup A where
     exact ⟨x+y, by rw [nsmul_add,hx,hy]⟩
   neg_mem' := by
     rintro a ⟨x,hx⟩
-    exact ⟨-x, by rw [nsmul_neg,hx]⟩
+    exact ⟨-x, by rw [smul_neg,hx]⟩
 
 def torsionMap (q : T →+ B) (n : ℕ) : torsion T n →+ torsion B n where
   toFun t := ⟨q t, by
     change n • q (t : T) = 0
     rw [← map_nsmul,show n • (t : T) = 0 from t.property,map_zero]⟩
   map_zero' := by apply Subtype.ext; exact map_zero q
-  map_add' a b := by apply Subtype.ext; exact map_add q a b
+  map_add' a b := by apply Subtype.ext; exact map_add q (a : T) (b : T)
 
 theorem torsionMap_injective (q : T →+ B) (Y : AddSubgroup T)
     (hker : ∀ t, q t = 0 ↔ t ∈ Y) (n : ℕ)
