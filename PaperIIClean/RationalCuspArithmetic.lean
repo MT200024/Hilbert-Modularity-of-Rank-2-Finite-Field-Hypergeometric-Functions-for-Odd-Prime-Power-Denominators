@@ -2679,7 +2679,7 @@ theorem localizedEquation_monic : (localizedEquation P).Monic :=
 
 theorem localizedEquation_degree : (localizedEquation P).natDegree = 2 := by
   letI : Nontrivial (Module51.BaseOverlap K) :=
-    (baseLaurentEquiv (K := K)).injective.nontrivial
+    (baseLaurentEquiv (K := K)).symm.injective.nontrivial
   unfold localizedEquation
   exact natDegree_X_pow_sub_C
 
