@@ -63,7 +63,7 @@ theorem inertia_one_descends
   letI : W.LiesOver P := Ideal.LiesOver.trans W Q P
   have h := Ideal.inertiaDeg_tower (R := ℤ) Q W
   rw [hF W hW inferInstance] at h
-  exact Nat.eq_one_of_mul_eq_one_left h.symm
+  exact Nat.eq_one_of_mul_eq_one_right h.symm
 
 end Descent
 
@@ -86,16 +86,23 @@ theorem unique_prime_ramification
   obtain ⟨T,hT⟩ := Set.ncard_eq_one.mp hcard
   have hQ : Q ∈ Ideal.primesOver P (𝓞 K) := ⟨inferInstance,inferInstance⟩
   let q : Ideal.primesOver P (𝓞 K) := ⟨Q,hQ⟩
-  letI : Unique (Ideal.primesOver P (𝓞 K)) :=
-    ⟨q,fun x => Subtype.ext (by
-      have hx := x.property
-      rw [hT,Set.mem_singleton_iff] at hx
-      have hq := hQ
-      rw [hT,Set.mem_singleton_iff] at hq
-      exact hx.trans hq.symm)⟩
+  have heq (x : Ideal.primesOver P (𝓞 K)) : x = q := by
+    apply Subtype.ext
+    have hx : (x : Ideal (𝓞 K)) ∈ Ideal.primesOver P (𝓞 K) := x.property
+    have hx' : (x : Ideal (𝓞 K)) = T :=
+      Set.mem_singleton_iff.mp (hT ▸ hx)
+    have hq' : Q = T := Set.mem_singleton_iff.mp (hT ▸ hQ)
+    exact hx'.trans hq'.symm
   letI : Fintype (Ideal.primesOver P (𝓞 K)) := Fintype.ofFinite _
   have h := Ideal.sum_ramification_inertia_eq_finrank P (𝓞 K)
-  rw [Finset.sum_unique] at h
+  have hsum : (∑ x : Ideal.primesOver P (𝓞 K),
+      x.1.ramificationIdx ℤ * x.1.inertiaDeg ℤ) =
+      q.1.ramificationIdx ℤ * q.1.inertiaDeg ℤ := by
+    apply Finset.sum_eq_single q
+    · intro x _ hn
+      exact (hn (heq x)).elim
+    · simp
+  rw [hsum] at h
   change Q.ramificationIdx ℤ * Q.inertiaDeg ℤ = Module.finrank ℤ (𝓞 K) at h
   rw [hf,mul_one,NumberField.RingOfIntegers.rank] at h
   exact h
