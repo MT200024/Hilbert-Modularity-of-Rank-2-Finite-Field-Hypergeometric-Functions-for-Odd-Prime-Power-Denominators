@@ -1,6 +1,7 @@
 import PaperIIClean.CompletedCuspParity
 import PaperIIClean.PadicBaseCompletion
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import Mathlib.Algebra.Polynomial.Reverse
 
 /-! A combined arithmetic certificate for the rational parameter in the
 manuscript's two cusp ranges. The completed scale field is a finite
@@ -246,3 +247,77 @@ end PaperIIClean.Module48
 #print axioms PaperIIClean.Module48.ternary_degree_range
 #print axioms PaperIIClean.Module48.completed_two_unit
 #print axioms PaperIIClean.Module48.ddmm_arithmetic_inputs
+
+
+/-! Actual polynomial-chart calculations for the hyperelliptic equation.
+The Jacobian partial derivatives here are those of the plane equation,
+not a construction of the Jacobian abelian variety. The gluing of
+schemes, properness, genus and DDMM reduction remain separate. -/
+namespace PaperIIClean.Module48
+open Polynomial
+noncomputable section
+
+section Charts
+variable {R S : Type*} [Field R] [Field S]
+variable (i : R →+* S) (P : R[X])
+
+/-- At every geometric point of the finite chart, the two partial
+derivatives of Y^2-P(X) cannot vanish together. -/
+theorem finite_chart_partial_nonzero (hsep : P.Separable)
+    (h2 : (2 : S) ≠ 0) (x y : S) (hxy : y^2 = P.eval₂ i x) :
+    2*y ≠ 0 ∨ P.derivative.eval₂ i x ≠ 0 := by
+  by_cases hy : y = 0
+  · right
+    apply hsep.eval₂_derivative_ne_zero i
+    rw [← hxy,hy,zero_pow (by decide : (2 : ℕ) ≠ 0)]
+  · exact Or.inl (mul_ne_zero h2 hy)
+
+/-- The inverse coordinate chart uses the reversed polynomial. Its
+constant coefficient is one for the monic branch polynomial. -/
+theorem infinity_chart_value (hm : P.Monic) :
+    P.reverse.eval₂ i (0 : S) = 1 := by
+  rw [eval₂_at_zero, coeff_zero_reverse, hm.leadingCoeff, map_one]
+
+/-- The points above infinity are precisely (0,1) and (0,-1). -/
+theorem infinity_points (hm : P.Monic) (y : S) :
+    y^2 = P.reverse.eval₂ i (0 : S) ↔ y = 1 ∨ y = -1 := by
+  rw [infinity_chart_value i P hm]
+  constructor
+  · intro h
+    have hprod : (y-1)*(y+1) = 0 := by
+      linear_combination h
+    rcases mul_eq_zero.mp hprod with h | h
+    · exact Or.inl (sub_eq_zero.mp h)
+    · exact Or.inr (eq_neg_of_add_eq_zero_left h)
+  · rintro (rfl | rfl) <;> norm_num
+
+/-- At the points over infinity the partial derivative in the second
+coordinate is nonzero in characteristic different from two. -/
+theorem infinity_partial_nonzero (hm : P.Monic) (h2 : (2 : S) ≠ 0)
+    (y : S) (hy : y^2 = P.reverse.eval₂ i (0 : S)) : 2*y ≠ 0 := by
+  rcases (infinity_points i P hm y).mp hy with h | h
+  · simpa [h] using h2
+  · rw [h]
+    exact mul_ne_zero h2 (neg_ne_zero.mpr one_ne_zero)
+
+/-- On the overlap of the two charts the genuine coordinate substitution
+is X'=1/X, Y'=Y/X^(g+1) for degree 2g+2. -/
+theorem infinity_chart_transition (g : ℕ) (hd : P.natDegree = 2*(g+1))
+    (x y : S) (hx : x ≠ 0) (hy : y^2 = P.eval₂ i x) :
+    (y/x^(g+1))^2 = P.reverse.eval₂ i x⁻¹ := by
+  letI : Invertible x := invertibleOfNonzero hx
+  have h := Polynomial.eval₂_reverse_mul_pow i x P
+  rw [invOf_eq_inv, hd] at h
+  rw [div_pow, ← pow_mul]
+  rw [show (g+1)*2 = 2*(g+1) by omega, hy, ← h]
+  exact mul_div_cancel_right₀ _ (pow_ne_zero _ hx)
+
+end Charts
+end
+end PaperIIClean.Module48
+
+#print axioms PaperIIClean.Module48.finite_chart_partial_nonzero
+#print axioms PaperIIClean.Module48.infinity_chart_value
+#print axioms PaperIIClean.Module48.infinity_points
+#print axioms PaperIIClean.Module48.infinity_partial_nonzero
+#print axioms PaperIIClean.Module48.infinity_chart_transition
