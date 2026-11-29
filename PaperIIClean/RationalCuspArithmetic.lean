@@ -2821,3 +2821,144 @@ end PaperIIClean.Module53.GenusOverlap
 #print axioms PaperIIClean.Module53.GenusOverlap.baseLaurent_inv
 #print axioms PaperIIClean.Module53.GenusOverlap.localizedPowerBasis_dim
 #print axioms PaperIIClean.Module53.GenusOverlap.overlapQuadraticEquiv
+
+
+/-! Module 53: the actual even/odd coefficient decomposition on the
+two affine charts and on their common open. The transition formula
+is derived from the already constructed ring morphisms. -/
+namespace PaperIIClean.Module53.GenusOverlap
+open Polynomial Module
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+
+private def twoBasis {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (pb : PowerBasis R S) (hd : pb.dim = 2) : Basis (Fin 2) R S :=
+  pb.basis.reindex (finCongr hd)
+
+private theorem twoBasis_zero {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (pb : PowerBasis R S) (hd : pb.dim = 2) :
+    twoBasis pb hd 0 = 1 := by
+  rw [twoBasis,Basis.reindex_apply,pb.basis_eq_pow]
+  have h : ((finCongr hd).symm (0 : Fin 2)).val = 0 := rfl
+  rw [h,pow_zero]
+
+private theorem twoBasis_one {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (pb : PowerBasis R S) (hd : pb.dim = 2) :
+    twoBasis pb hd 1 = pb.gen := by
+  rw [twoBasis,Basis.reindex_apply,pb.basis_eq_pow]
+  have h : ((finCongr hd).symm (1 : Fin 2)).val = 1 := rfl
+  rw [h,pow_one]
+
+private theorem quadratic_decompose {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (pb : PowerBasis R S) (hd : pb.dim = 2) (z : S) :
+    ∃ a b : R, z = algebraMap R S a + algebraMap R S b * pb.gen := by
+  let B := twoBasis pb hd
+  have h := B.sum_repr z
+  rw [Fin.sum_univ_two] at h
+  refine ⟨B.repr z 0,B.repr z 1,?_⟩
+  rw [← h]
+  change _ • twoBasis pb hd 0 + _ • twoBasis pb hd 1 = _
+  rw [twoBasis_zero,twoBasis_one,Algebra.smul_def,Algebra.smul_def,mul_one]
+
+private theorem quadratic_decompose_unique {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] (pb : PowerBasis R S) (hd : pb.dim = 2)
+    (a b c d : R)
+    (h : algebraMap R S a + algebraMap R S b * pb.gen =
+      algebraMap R S c + algebraMap R S d * pb.gen) : a = c ∧ b = d := by
+  let B := twoBasis pb hd
+  have he : a • B 0 + b • B 1 = c • B 0 + d • B 1 := by
+    change a • twoBasis pb hd 0 + b • twoBasis pb hd 1 =
+      c • twoBasis pb hd 0 + d • twoBasis pb hd 1
+    simpa only [twoBasis_zero,twoBasis_one,Algebra.smul_def,mul_one] using h
+  have h0 := congrArg (fun z : S => B.repr z 0) he
+  have h1 := congrArg (fun z : S => B.repr z 1) he
+  constructor
+  · simpa using h0
+  · simpa using h1
+
+variable (P : K[X])
+
+theorem chart_coefficient_decomposition (z : Module48.ChartRing P) :
+    ∃ a b : K[X], z = AdjoinRoot.of (Module48.chartEquation P) a +
+      AdjoinRoot.of (Module48.chartEquation P) b * Module48.chartW P := by
+  exact quadratic_decompose (Module48.chartPowerBasis P)
+    (Module48.chartPowerBasis_dim P) z
+
+theorem chart_coefficient_unique (a b c d : K[X])
+    (h : AdjoinRoot.of (Module48.chartEquation P) a +
+      AdjoinRoot.of (Module48.chartEquation P) b * Module48.chartW P =
+      AdjoinRoot.of (Module48.chartEquation P) c +
+      AdjoinRoot.of (Module48.chartEquation P) d * Module48.chartW P) :
+    a = c ∧ b = d := by
+  exact quadratic_decompose_unique (Module48.chartPowerBasis P)
+    (Module48.chartPowerBasis_dim P) a b c d h
+
+theorem overlap_coefficient_decomposition (z : Module49.ChartOverlap P) :
+    ∃ a b : Module51.BaseOverlap K, z = Module51.baseOverlapRingMap P a +
+      Module51.baseOverlapRingMap P b * Module49.overlapW P := by
+  obtain ⟨a,b,h⟩ := quadratic_decompose (localizedPowerBasis P)
+    (localizedPowerBasis_dim P) (overlapToLocalized P z)
+  change overlapToLocalized P z =
+    AdjoinRoot.of (localizedEquation P) a +
+      AdjoinRoot.of (localizedEquation P) b * localizedW P at h
+  have he := DFunLike.congr_fun (localizedToOverlap_comp P) z
+  change localizedToOverlap P (overlapToLocalized P z) = z at he
+  refine ⟨a,b,?_⟩
+  rw [← he,h,map_add,map_mul,localizedToOverlap_of,localizedToOverlap_of,
+    localizedToOverlap_W]
+
+theorem overlap_coefficient_unique (a b c d : Module51.BaseOverlap K)
+    (h : Module51.baseOverlapRingMap P a +
+      Module51.baseOverlapRingMap P b * Module49.overlapW P =
+      Module51.baseOverlapRingMap P c +
+      Module51.baseOverlapRingMap P d * Module49.overlapW P) : a = c ∧ b = d := by
+  have he := congrArg (overlapToLocalized P) h
+  have hbase (t : Module51.BaseOverlap K) :
+      overlapToLocalized P (Module51.baseOverlapRingMap P t) =
+        AdjoinRoot.of (localizedEquation P) t :=
+    DFunLike.congr_fun (overlapToLocalized_base P) t
+  simp only [map_add,map_mul,hbase,overlapToLocalized_W] at he
+  exact quadratic_decompose_unique (localizedPowerBasis P)
+    (localizedPowerBasis_dim P) a b c d he
+
+theorem finite_restriction_coefficients (a b : K[X]) :
+    algebraMap (Module48.ChartRing P) (Module49.ChartOverlap P)
+      (AdjoinRoot.of (Module48.chartEquation P) a +
+       AdjoinRoot.of (Module48.chartEquation P) b * Module48.chartW P) =
+      Module51.baseOverlapRingMap P (algebraMap K[X] (Module51.BaseOverlap K) a) +
+      Module51.baseOverlapRingMap P (algebraMap K[X] (Module51.BaseOverlap K) b) *
+        Module49.overlapW P := by
+  have h (t : K[X]) : Module51.baseOverlapRingMap P
+      (algebraMap K[X] (Module51.BaseOverlap K) t) = Module51.baseChartRingMap P t := by
+    unfold Module51.baseOverlapRingMap
+    rw [IsLocalization.Away.lift_eq]
+  rw [h,h,map_add,map_mul]
+  rfl
+
+theorem infinity_restriction_coefficients (g : ℕ) (hd : P.natDegree = 2*(g+1))
+    (a b : K[X]) :
+    Module49.infinityOverlapToFinite P g hd
+      (algebraMap (Module48.ChartRing P.reverse) (Module49.ChartOverlap P.reverse)
+        (AdjoinRoot.of (Module48.chartEquation P.reverse) a +
+         AdjoinRoot.of (Module48.chartEquation P.reverse) b * Module48.chartW P.reverse)) =
+      Module51.baseOverlapRingMap P (Module51.baseReciprocal
+        (algebraMap K[X] (Module51.BaseOverlap K) a)) +
+      Module51.baseOverlapRingMap P (Module51.baseReciprocal
+        (algebraMap K[X] (Module51.BaseOverlap K) b) *
+        (Module51.baseInvZ (K := K))^(g+1)) * Module49.overlapW P := by
+  rw [finite_restriction_coefficients,map_add,map_mul,Module49.forward_overlap_W]
+  have h (t : Module51.BaseOverlap K) :
+      Module49.infinityOverlapToFinite P g hd (Module51.baseOverlapRingMap P.reverse t) =
+        Module51.baseOverlapRingMap P (Module51.baseReciprocal t) :=
+    DFunLike.congr_fun (Module51.overlap_projection_compatibility P g hd) t
+  rw [h,h,map_mul,map_pow,Module51.baseOverlapRingMap_inv]
+  ring
+
+end
+end PaperIIClean.Module53.GenusOverlap
+
+#print axioms PaperIIClean.Module53.GenusOverlap.chart_coefficient_decomposition
+#print axioms PaperIIClean.Module53.GenusOverlap.overlap_coefficient_unique
+#print axioms PaperIIClean.Module53.GenusOverlap.finite_restriction_coefficients
+#print axioms PaperIIClean.Module53.GenusOverlap.infinity_restriction_coefficients
