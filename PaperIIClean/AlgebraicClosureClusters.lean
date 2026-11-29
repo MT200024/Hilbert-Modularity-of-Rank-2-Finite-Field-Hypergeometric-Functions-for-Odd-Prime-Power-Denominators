@@ -31,7 +31,7 @@ theorem exists_extension_ring :
       w (algebraMap w.valuationSubring K t) = 1
     rw [← A.valuation_eq_one_iff,
       ← (Valuation.valuationSubring.integers w).isUnit_iff_valuation_eq_one]
-    exact ⟨fun h => IsUnit.of_map j h,fun h => h.map j⟩
+    exact ⟨fun h => IsUnit.of_map j t h,fun h => h.map j⟩
   refine ⟨A,Valuation.isEquiv_iff_val_eq_one.mpr ?_⟩
   intro x
   change w x = 1 ↔ A.valuation (f x) = 1
