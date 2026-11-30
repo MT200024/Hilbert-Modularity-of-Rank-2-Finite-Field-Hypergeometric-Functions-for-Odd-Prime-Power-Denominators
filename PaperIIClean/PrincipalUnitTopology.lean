@@ -368,3 +368,68 @@ theorem compact_character_profinite_quotient
 
 end PaperIIClean.Manuscript.ProPRemoval
 #print axioms PaperIIClean.Manuscript.ProPRemoval.compact_character_profinite_quotient
+
+
+/-! Manuscript #43: the adic topology itself provides clopen
+separation and continuity of reduction. No continuity of the residual
+character or disconnectedness of the coefficient ring is assumed. -/
+namespace PaperIIClean.Manuscript.ProPRemoval
+open Filter Topology IsLocalRing
+noncomputable section
+variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [T2Space R]
+
+theorem adic_totally_disconnected (I : Ideal R) (hI : IsAdic I) :
+    TotallyDisconnectedSpace R := by
+  have hsep : TotallySeparatedSpace R := by
+    apply totallySeparatedSpace_iff_exists_isClopen.mpr
+    intro x y hxy
+    have hz : y-x ≠ 0 := sub_ne_zero.mpr hxy.symm
+    have hU : ({y-x} : Set R)ᶜ ∈ 𝓝 (0 : R) :=
+      isClosed_singleton.isOpen_compl.mem_nhds (by simpa [eq_comm] using hz)
+    obtain ⟨n,hn⟩ := (isAdic_iff.mp hI).2 _ hU
+    have ho : IsOpen ((I^n : Ideal R) : Set R) := (isAdic_iff.mp hI).1 n
+    have hc : IsClosed ((I^n : Ideal R) : Set R) :=
+      AddSubgroup.isClosed_of_isOpen (I^n).toAddSubgroup ho
+    refine ⟨(fun t : R => t-x) ⁻¹' ((I^n : Ideal R) : Set R),
+      ⟨hc.preimage (continuous_id.sub continuous_const),
+       ho.preimage (continuous_id.sub continuous_const)⟩,?_,?_⟩
+    · change x-x ∈ I^n
+      rw [sub_self]
+      exact (I^n).zero_mem
+    · change y-x ∉ I^n
+      intro hy
+      exact (hn hy) rfl
+  letI := hsep
+  infer_instance
+
+variable [IsLocalRing R]
+local notation "κ" => (R ⧸ maximalIdeal R)
+local notation "𝔪" => maximalIdeal R
+
+theorem residue_units_continuous [TopologicalSpace κˣ] [DiscreteTopology κˣ]
+    (hI : IsAdic 𝔪) : Continuous (Module21.residueUnits R) := by
+  rw [continuous_def]
+  intro U hU
+  apply isOpen_iff_mem_nhds.mpr
+  intro x hx
+  have hm : IsOpen (𝔪 : Set R) := by
+    simpa using (isAdic_iff.mp hI).1 1
+  have hf : Continuous (fun y : Rˣ => (y : R)-(x : R)) :=
+    Units.continuous_val.sub continuous_const
+  have hn : {y : Rˣ | (y : R)-(x : R) ∈ 𝔪} ∈ 𝓝 x :=
+    (hm.preimage hf).mem_nhds (by simp)
+  filter_upwards [hn] with y hy
+  have he : Module21.residueUnits R y = Module21.residueUnits R x := by
+    apply Units.ext
+    change Ideal.Quotient.mk 𝔪 (y : R) = Ideal.Quotient.mk 𝔪 (x : R)
+    apply sub_eq_zero.mp
+    rw [← map_sub]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr hy
+  change Module21.residueUnits R y ∈ U
+  rw [he]
+  exact hx
+
+end
+end PaperIIClean.Manuscript.ProPRemoval
+#print axioms PaperIIClean.Manuscript.ProPRemoval.adic_totally_disconnected
+#print axioms PaperIIClean.Manuscript.ProPRemoval.residue_units_continuous
