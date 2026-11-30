@@ -1,5 +1,6 @@
 import PaperIIClean.FullBranchClosureParity
 import PaperIIClean.CuspValuedCompletion
+import PaperIIClean.PadicBaseCompletion
 
 /-! Arithmetic bridge from rational cusp depth to the full branch polynomial
 and all its closed-disc clusters in an algebraic closure of the constructed
@@ -377,3 +378,72 @@ theorem normalized_completed_cusp_family
 end
 end PaperIIClean.Module42
 #print axioms PaperIIClean.Module42.normalized_completed_cusp_family
+
+
+/-! Assemble the existing local completion, root exhaustion and
+cluster parity in the actual algebraic closure of Q_p. This removes
+the ambient-field existence obligation; the rational normalization
+and identification with a prescribed valuation still require proof. -/
+namespace PaperIIClean.Module42
+open Polynomial WithZero NumberField IsDedekindDomain
+noncomputable section
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
+local notation "d" => (signedPerturbation (K := K) s x)
+local notation "L" => (Module32.ScaleField (p^a) s z d)
+local notation "q" => (Module32.primeAbove L p)
+local notation "E" => (Module32.ScaleCompletion (p^a) s z d p)
+local notation "f" => (Module32.scaleEmbedding (p^a) s z d p)
+local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
+local notation "T" => (AlgebraicClosure ℚ_[p])
+local instance : CharZero E := by
+  constructor
+  intro m n h
+  apply (Nat.cast_injective (R := K))
+  apply (f).injective
+  simpa only [map_natCast] using h
+
+theorem padic_closure_branch_and_clusters
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
+    (hk : 2*(2/((p : ℚ)-1)) ≤ (padicValRat p x : ℚ)-2*(a : ℚ)) :
+    ∃ (g : E →+* T) (A : ValuationSubring T) (R : Finset T),
+      (w).IsEquiv (A.valuation.comap g) ∧
+      (∀ y : T, ((completedBranchPolynomial p a s z x).map g).eval y = 0 ↔ y ∈ R) ∧
+      R.card = p^a+1 ∧
+      ∀ P : Finset T, Module34.IsCluster A.valuation R P →
+        ((Module41.allChildren A.valuation R P).filter (fun C => C.card % 2 = 1)).card ≤ 2 := by
+  classical
+  let pp : Nat.Primes := ⟨p,Fact.out⟩
+  letI : (q).asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ)) :=
+    Module32.primeAbove_liesOver L p
+  obtain ⟨g,_,_⟩ := Module38.completion_ring_embedding_in_padic_closure q pp
+  obtain ⟨A,hA⟩ := Module39.exists_extension_ring w g
+  have hF : Nonempty (Module31.CuspRootFamily w p a s (f z) (f d)) :=
+    Module32.completed_cusp_family p a s z x hz ho hx hk
+  obtain ⟨F⟩ := hF
+  have hz' : IsPrimitiveRoot (f z) (p^a) := hz.map_of_injective (f).injective
+  have hpv := Module32.scale_completion_prime_log (p^a) s z d p
+  have hs : Function.Surjective w := Module39.completion_valuation_surjective q
+  have h2 := (Module35.fixed_root_data w p a s (f z) (f d) F hz' ho hpv).1
+  have hp := Module36.full_branch_pairing w p a s (f z) (f d) F hz' ho hpv
+  let R₀ := Module35.branchRoots w p a s (f z) (f d) F
+  let e := Module39.valueTransport w g A.valuation hs
+  have he : StrictMono e := Module39.valueTransport_strictMono w g A.valuation hs hA
+  have hval : ∀ y : E, A.valuation (g y) = e (w y) :=
+    fun y => (Module39.valueTransport_spec w g A.valuation hs hA y).symm
+  refine ⟨g,A,Finset.image g R₀,hA,?_,?_,?_⟩
+  · intro y
+    rw [← completed_signed_identity p a s z x]
+    rw [Module35.full_branch_extension_exhaustion w p a s (f z) (f d) F g ho.pow h2,
+      Finset.mem_image]
+  · rw [Finset.card_image_of_injective _ g.injective]
+    exact Module35.full_branch_card w p a s (f z) (f d) F ho.pow h2
+  · intro P hP
+    exact Module37.image_odd_children g w A.valuation R₀
+      (Module36.branchPartner w p a s (f z) (f d) F) e he hval
+      (Module36.thresholdRadius w p (2/((p : ℚ)-1))) hp.1 hp.2 hP _
+      (fun C hC => (Module41.mem_allChildren A.valuation).mp hC)
+
+end
+end PaperIIClean.Module42
+#print axioms PaperIIClean.Module42.padic_closure_branch_and_clusters
