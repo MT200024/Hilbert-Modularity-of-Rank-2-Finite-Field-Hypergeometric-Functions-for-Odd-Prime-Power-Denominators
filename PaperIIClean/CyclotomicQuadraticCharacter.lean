@@ -451,9 +451,12 @@ theorem absolute_modp_cyclotomic_ratio
     simp at hv2
   have hpow : v^(p-1) = v⁻¹ := by
     have hv0 : v ≠ 0 := hv.ne_zero (NeZero.ne p)
-    apply (eq_inv_iff_mul_eq₀ hv0).2
-    rw [← pow_succ, show p-1+1=p by omega]
-    exact hv.pow_eq_one
+    have hm : v^(p-1) * v = 1 := by
+      rw [← pow_succ, show p-1+1=p by omega]
+      exact hv.pow_eq_one
+    calc
+      v^(p-1) = (v^(p-1) * v) * v⁻¹ := by rw [mul_assoc, mul_inv_cancel₀ hv0, mul_one]
+      _ = v⁻¹ := by rw [hm, one_mul]
   have hvalneg : (-1 : ZMod p).val = p-1 := by
     obtain ⟨n,rfl⟩ : ∃ n, p = n+1 := ⟨p-1,by omega⟩
     exact ZMod.val_neg_one n
