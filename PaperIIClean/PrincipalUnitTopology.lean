@@ -2,6 +2,7 @@ import PaperIIClean.TeichmullerCharacter
 import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.Group.Quotient
+import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Tactic
 
 /-!
@@ -334,3 +335,30 @@ theorem global_removal_compact_image
 end
 end PaperIIClean.Manuscript.ProPRemoval
 #print axioms PaperIIClean.Manuscript.ProPRemoval.global_removal_compact_image
+
+
+/-! The compact image really is a topological quotient of D, and
+is profinite when the coefficient ring is totally disconnected. -/
+namespace PaperIIClean.Manuscript.ProPRemoval
+open Topology
+variable {R : Type*} [CommRing R] [TopologicalSpace R]
+  [T2Space R] [TotallyDisconnectedSpace R]
+variable {D : Type*} [Group D] [TopologicalSpace D] [CompactSpace D]
+
+theorem compact_character_profinite_quotient
+    (phi : D →* Rˣ) (hc : Continuous phi) :
+    CompactSpace phi.range ∧ TotallyDisconnectedSpace phi.range ∧
+      IsQuotientMap (fun d : D => (⟨phi d, ⟨d,rfl⟩⟩ : phi.range)) := by
+  letI : TotallyDisconnectedSpace Rˣ :=
+    (Units.isEmbedding_embedProduct (M := R)).isTotallyDisconnected_range.mp
+      (isTotallyDisconnected_of_totallyDisconnectedSpace _)
+  have hc' : Continuous (fun d : D => (⟨phi d,⟨d,rfl⟩⟩ : phi.range)) :=
+    hc.subtype_mk _
+  have hs : Function.Surjective (fun d : D => (⟨phi d,⟨d,rfl⟩⟩ : phi.range)) := by
+    rintro ⟨x,⟨d,rfl⟩⟩
+    exact ⟨d,rfl⟩
+  exact ⟨isCompact_iff_compactSpace.mp (Module22.character_range_compact phi hc),
+    inferInstance, IsQuotientMap.of_surjective_continuous hs hc'⟩
+
+end PaperIIClean.Manuscript.ProPRemoval
+#print axioms PaperIIClean.Manuscript.ProPRemoval.compact_character_profinite_quotient
