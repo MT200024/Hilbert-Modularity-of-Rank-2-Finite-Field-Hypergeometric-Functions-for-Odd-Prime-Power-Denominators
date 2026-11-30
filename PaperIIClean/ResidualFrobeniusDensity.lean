@@ -584,3 +584,86 @@ theorem residual_decomposition_from_euler
 
 end PaperIIClean.Manuscript.DirectResidual
 #print axioms PaperIIClean.Manuscript.DirectResidual.residual_decomposition_from_euler
+
+/-! thm:intro-finitefield, trace part. Identify the eigenvalue sum
+and product from an actual factorization of the Frobenius polynomial,
+and compare all three expressions in the split and inert cases.
+Automorphy and the arithmetic trace comparison remain explicit inputs. -/
+namespace PaperIIClean.Manuscript.IntroFiniteField
+variable {E G : Type*} [Field E] [Monoid G]
+
+theorem split_inert_eigenvalue_formula
+    (rho : G →* Matrix (Fin 2) (Fin 2) E)
+    (fr fr' : G) (f : ℕ) (hf : f = 1 ∨ f = 2)
+    (hfr : fr' = fr^f) (H a n alpha beta : E)
+    (hH : H = Matrix.trace (rho fr'))
+    (hpoly : (rho fr).charpoly =
+      (Polynomial.X : Polynomial E)^2-Polynomial.C a*Polynomial.X+Polynomial.C n)
+    (hfactor : (Polynomial.X : Polynomial E)^2-Polynomial.C a*Polynomial.X+Polynomial.C n =
+      (Polynomial.X-Polynomial.C alpha)*(Polynomial.X-Polynomial.C beta)) :
+    H = alpha^f+beta^f ∧
+      (f = 1 → H = a) ∧ (f = 2 → H = a^2-2*n) := by
+  have hAB : (Polynomial.X-Polynomial.C alpha)*(Polynomial.X-Polynomial.C beta) =
+      (Polynomial.X : Polynomial E)^2-Polynomial.C (alpha+beta)*Polynomial.X+
+      Polynomial.C (alpha*beta) := by
+    rw [map_add,map_mul]
+    ring
+  obtain ⟨ha,hn⟩ := (Module19.quadratic_coefficients_iff a n (alpha+beta) (alpha*beta)).mp
+    (hfactor.trans hAB)
+  have hM : (rho fr).charpoly =
+      (Polynomial.X : Polynomial E)^2-Polynomial.C (Matrix.trace (rho fr))*Polynomial.X+
+      Polynomial.C (rho fr).det := by
+    rw [Module19.matrix_charpoly_two]
+    simp [Matrix.trace,Matrix.diag,Fin.sum_univ_two,Matrix.det_fin_two]
+  obtain ⟨htr,hdet⟩ :=
+    (Module19.quadratic_coefficients_iff (Matrix.trace (rho fr)) (rho fr).det a n).mp
+      (hM.symm.trans hpoly)
+  have hs : f = 1 → H = a := by
+    intro h
+    rw [hH,hfr,h,pow_one,htr]
+  have hi : f = 2 → H = a^2-2*n := by
+    intro h
+    rw [hH,hfr,h,map_pow,pow_two]
+    exact Module69.inert_trace (rho fr) a n htr hdet
+  refine ⟨?_,hs,hi⟩
+  rcases hf with h | h
+  · rw [h,pow_one,pow_one,← ha]
+    exact hs h
+  · rw [h,hi h,ha,hn]
+    ring
+
+end PaperIIClean.Manuscript.IntroFiniteField
+#print axioms PaperIIClean.Manuscript.IntroFiniteField.split_inert_eigenvalue_formula
+
+/-! thm:intro-residual: a quadratic twist of a split trivial/sign
+residual representation is explicitly isomorphic to the original
+ordered direct sum by swapping the two character coordinates.
+The comparison of actual descents with such twists remains external. -/
+namespace PaperIIClean.Manuscript.IntroResidual
+variable {k G : Type*} [Field k] [Group G]
+
+theorem quadratic_twist_residual_equivalence
+    (rho tau : Representation k G (k × k))
+    (delta : G →* k) (hdelta : ∀ g, delta g = 1 ∨ delta g = -1)
+    (e : (k × k) ≃ₗ[k] (k × k))
+    (he : ∀ g x, rho g (e x) = e (x.1,delta g*x.2))
+    (ht : ∀ g x, tau g x = delta g • rho g x) :
+    ∃ e' : (k × k) ≃ₗ[k] (k × k),
+      ∀ g x, tau g (e' x) = e' (x.1,delta g*x.2) := by
+  let swap : (k × k) ≃ₗ[k] (k × k) :=
+    { toFun := fun x => (x.2,x.1)
+      invFun := fun x => (x.2,x.1)
+      left_inv := fun x => by cases x; rfl
+      right_inv := fun x => by cases x; rfl
+      map_add' := fun x y => rfl
+      map_smul' := fun c x => rfl }
+  refine ⟨swap.trans e,?_⟩
+  intro g x
+  change tau g (e (x.2,x.1)) = e (delta g*x.2,x.1)
+  rw [ht,he,← e.map_smul]
+  apply e.injective
+  change (delta g*x.2,delta g*(delta g*x.1)) = (delta g*x.2,x.1)
+  rw [← mul_assoc,Module15.sign_character_square delta hdelta g,one_mul]
+
+end PaperIIClean.Manuscript.IntroResidual
+#print axioms PaperIIClean.Manuscript.IntroResidual.quadratic_twist_residual_equivalence
