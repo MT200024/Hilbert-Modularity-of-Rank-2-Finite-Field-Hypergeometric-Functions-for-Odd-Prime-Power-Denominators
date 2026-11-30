@@ -1,3 +1,4 @@
+import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.RingTheory.AdjoinRoot
 import PaperIIClean.FullBranchClosureParity
 import PaperIIClean.CuspValuedCompletion
@@ -1301,3 +1302,63 @@ end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.affineDoubleCoverBasis
 #print axioms PaperIIClean.Manuscript.ToricGeometry.affine_branch_relation
+
+
+/-! The two affine charts of the hyperelliptic model: the branch
+polynomial is separable, so the affine Jacobian criterion has no
+singular point. The reversed polynomial gives the infinity chart,
+and monicity gives precisely its two distinct unramified points at
+infinity. The scheme gluing, geometric genus and Jacobian reduction
+are not asserted here. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial
+noncomputable section
+variable {L : Type*} [Field L] [CharZero L]
+
+theorem affine_gradient_nonzero (N : ℕ) (xi : ℚ)
+    (hsep : (Module42.manuscriptBranch L N xi).Separable)
+    (z w : L) (h : w^2 = (Module42.manuscriptBranch L N xi).eval z) :
+    (2 : L)*w ≠ 0 ∨ (derivative (Module42.manuscriptBranch L N xi)).eval z ≠ 0 := by
+  by_cases hw : w = 0
+  · right
+    have hz : (Module42.manuscriptBranch L N xi).eval z = 0 := by
+      simpa [hw] using h.symm
+    apply hsep.eval₂_derivative_ne_zero (RingHom.id L)
+    simpa using hz
+  · exact Or.inl (mul_ne_zero (by norm_num) hw)
+
+def infinityBranch (N : ℕ) (xi : ℚ) : Polynomial L :=
+  (Module42.manuscriptBranch L N xi).reverse
+
+theorem infinity_branch_at_zero (N : ℕ) (xi : ℚ)
+    (hm : (Module42.manuscriptBranch L N xi).Monic) :
+    (infinityBranch N xi).eval 0 = 1 := by
+  rw [infinityBranch,Polynomial.eval_zero,Polynomial.coeff_zero_reverse]
+  exact hm
+
+theorem infinity_points (N : ℕ) (xi : ℚ)
+    (hm : (Module42.manuscriptBranch L N xi).Monic) :
+    (∀ w : L, w^2 = (infinityBranch N xi).eval 0 ↔ w = 1 ∨ w = -1) ∧
+      (1 : L) ≠ -1 ∧
+      (∀ w : L, w^2 = (infinityBranch N xi).eval 0 → (2 : L)*w ≠ 0) := by
+  have he := infinity_branch_at_zero N xi hm
+  refine ⟨?_,by norm_num,?_⟩
+  · intro w
+    rw [he]
+    constructor
+    · intro hw
+      have hz : (w-1)*(w+1)=0 := by linear_combination hw
+      rcases mul_eq_zero.mp hz with h | h
+      · exact Or.inl (sub_eq_zero.mp h)
+      · exact Or.inr (eq_neg_of_add_eq_zero_left h)
+    · rintro (rfl | rfl) <;> norm_num
+  · intro w hw
+    apply mul_ne_zero (by norm_num)
+    intro h0
+    rw [h0,he] at hw
+    norm_num at hw
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_gradient_nonzero
+#print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_points
