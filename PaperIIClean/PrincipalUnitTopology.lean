@@ -433,3 +433,58 @@ end
 end PaperIIClean.Manuscript.ProPRemoval
 #print axioms PaperIIClean.Manuscript.ProPRemoval.adic_totally_disconnected
 #print axioms PaperIIClean.Manuscript.ProPRemoval.residue_units_continuous
+
+
+/-! Assemble the exact removal character with its actual compact
+pro-p image, using the finite open-normal-quotient characterization.
+The coefficient ring's standard finite local ring structures are
+explicit: complete adic local ring, finite residue field of char p,
+and Hausdorff adic topology. -/
+namespace PaperIIClean.Manuscript.ProPRemoval
+open Topology IsLocalRing
+noncomputable section
+variable {R : Type*} [CommRing R] [IsLocalRing R] [TopologicalSpace R]
+  [IsTopologicalRing R] [T2Space R]
+variable {D G : Type*} [Group D] [Group G] [TopologicalSpace D] [CompactSpace D]
+variable (p : ℕ) [Fact (Nat.Prime p)]
+local notation "κ" => (R ⧸ maximalIdeal R)
+local notation "𝔪" => maximalIdeal R
+variable [CharP κ p] [IsAdicComplete 𝔪 R] [Fintype κ]
+
+def IsProPQuotientImage (p : ℕ) (phi : D →* Rˣ) : Prop :=
+  CompactSpace phi.range ∧ TotallyDisconnectedSpace phi.range ∧
+  IsQuotientMap (fun d : D => (⟨phi d,⟨d,rfl⟩⟩ : phi.range)) ∧
+  imageOpenQuotients (R := R) p phi
+
+theorem canonical_global_removal_pro_p
+    [TopologicalSpace κˣ] [DiscreteTopology κˣ]
+    (hI : IsAdic 𝔪) (incl : D →* G) (chi : G →* κˣ) (psi : D →* Rˣ)
+    (hred : (Module21.residueUnits R).comp psi = chi.comp incl)
+    (hpsi : Continuous psi)
+    (J : Subgroup D) (hJ : (Set.range (psi.comp J.subtype)).Finite) :
+    let phi : D →* Rˣ := Module14.removeCharacter psi
+      ((Module21.teichCharacter (R := R) p chi).comp incl)
+    Continuous phi ∧
+      (∀ d, phi d * Module21.teichCharacter (R := R) p chi (incl d) = psi d) ∧
+      (∀ d, ((phi d : Rˣ) : R)-1 ∈ 𝔪) ∧
+      (Set.range (phi.comp J.subtype)).Finite ∧
+      IsClosed (phi.range : Set Rˣ) ∧ IsProPQuotientImage (R := R) p phi := by
+  have hp : (p : R) ∈ 𝔪 := by
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    rw [map_natCast]
+    exact CharP.cast_eq_zero κ p
+  have hchi : Continuous (chi.comp incl) := by
+    rw [← hred]
+    exact (residue_units_continuous (R := R) hI).comp hpsi
+  let phi : D →* Rˣ := Module14.removeCharacter psi
+    ((Module21.teichCharacter (R := R) p chi).comp incl)
+  obtain ⟨hc,hrecover,hprincipal,hfinite,_,hclosed,hquot⟩ :=
+    global_removal_compact_image p hI hp incl chi psi hred hpsi hchi J hJ
+  letI : TotallyDisconnectedSpace R := adic_totally_disconnected 𝔪 hI
+  obtain ⟨hcompact,hdisconnected,hmap⟩ :=
+    compact_character_profinite_quotient phi hc
+  exact ⟨hc,hrecover,hprincipal,hfinite,hclosed,hcompact,hdisconnected,hmap,hquot⟩
+
+end
+end PaperIIClean.Manuscript.ProPRemoval
+#print axioms PaperIIClean.Manuscript.ProPRemoval.canonical_global_removal_pro_p
