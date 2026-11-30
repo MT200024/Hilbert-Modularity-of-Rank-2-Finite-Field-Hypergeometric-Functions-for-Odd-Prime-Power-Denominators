@@ -355,6 +355,29 @@ theorem normalized_completed_cusp_family
       rcases h with he | he
       · rw [he]
       · rw [he]
+        let y₀ : T := targetEmbedding (F.roots (some (i,false))) -
+          Module31.centre s (targetEmbedding (f z)) i.val
+        let y₁ : T := targetEmbedding (F.roots (some (i,true))) -
+          Module31.centre s (targetEmbedding (f z)) i.val
+        change targetValuation y₀ ≤ targetValuation y₁
+        have hne (b : Bool) :
+            targetEmbedding (F.roots (some (i,b))) -
+              Module31.centre s (targetEmbedding (f z)) i.val ≠ 0 := by
+          apply sub_ne_zero.mpr
+          intro h
+          apply F.displacement_ne (some (i,b))
+          exact targetEmbedding.injective
+            (h.trans (Module31.centre_map targetEmbedding s (f z) i.val).symm)
+        have hlog : WithZero.log (targetValuation y₀) =
+            WithZero.log (targetValuation y₁) :=
+          neg_injective ((htwin i false).trans (htwin i true).symm)
+        have hval : targetValuation y₀ = targetValuation y₁ := calc
+          _ = WithZero.exp (WithZero.log (targetValuation y₀)) :=
+            (WithZero.exp_log (targetValuation.ne_zero_iff.mpr (hne false))).symm
+          _ = WithZero.exp (WithZero.log (targetValuation y₁)) :=
+            congrArg WithZero.exp hlog
+          _ = _ := WithZero.exp_log (targetValuation.ne_zero_iff.mpr (hne true))
+        exact le_of_eq hval
   have hcross (l l' : Module31.RootLabel (p^a/2)) (hl : Module31.rootBlock l ≠ Module31.rootBlock l') :
       ord targetValuation (targetEmbedding (F.roots l)-targetEmbedding (F.roots l')) ≤ B :=
     root_family_cross_depth w targetEmbedding targetValuation p a s (f z) (f d) F heq hs hpv hn l l' hl
