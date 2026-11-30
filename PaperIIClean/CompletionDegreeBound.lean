@@ -562,3 +562,63 @@ end
 end PaperIIClean.Manuscript.RatioField
 #print axioms PaperIIClean.Manuscript.RatioField.cyclotomic_relative_completion_degree_two
 #print axioms PaperIIClean.Manuscript.RatioField.cyclotomic_completion_has_involution
+
+
+/-! Compare the actual p-adic embedding with the canonical p-adic
+valuation, using the integral-ball identification of the rational
+completion and the ramification power identity on all elements. -/
+namespace PaperIIClean.Module38
+open NumberField IsDedekindDomain
+noncomputable section
+local instance (p : Nat.Primes) : Fact p.1.Prime := ⟨p.2⟩
+
+theorem rationalCompletionEquiv_unit_ball
+    (v : HeightOneSpectrum (𝓞 ℚ)) (p : Nat.Primes)
+    [v.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ))]
+    (x : ℚ_[p.1]) :
+    (Valued.v : Valuation (v.adicCompletion ℚ) ℤᵐ⁰)
+      (rationalCompletionEquiv v p x) ≤ 1 ↔ Padic.mulValuation x ≤ 1 := by
+  have hp := rational_prime_index v p
+  subst p
+  let e := Rat.HeightOneSpectrum.adicCompletion.padicEquiv v
+  change (Valued.v : Valuation (v.adicCompletion ℚ) ℤᵐ⁰) (e.symm x) ≤ 1 ↔ _
+  have hbij := Rat.HeightOneSpectrum.adicCompletion.padicEquiv_bijOn v
+  have hmem : e.symm x ∈ v.adicCompletionIntegers ℚ ↔
+      x ∈ PadicInt.subring (Rat.HeightOneSpectrum.primesEquiv v).1 := by
+    constructor
+    · intro h
+      have he := hbij.mapsTo h
+      simpa only [e,ContinuousAlgEquiv.apply_symm_apply] using he
+    · intro h
+      obtain ⟨y,hy,he⟩ := hbij.surjOn h
+      have h' : e.symm x = y := e.injective (by simpa [e] using he.symm)
+      rwa [h']
+  rw [← HeightOneSpectrum.mem_adicCompletionIntegers, hmem, PadicInt.mem_subring_iff]
+  have ht := Padic.norm_lt_norm_iff_mulValuation_lt
+    (x := (1 : ℚ_[(Rat.HeightOneSpectrum.primesEquiv v).1])) (y := x)
+  simpa only [norm_one,map_one,not_lt] using not_congr ht
+
+theorem padicEmbedding_preserves_valuation_equiv
+    {L : Type*} [Field L] [NumberField L]
+    (w : HeightOneSpectrum (𝓞 L)) (p : Nat.Primes)
+    [w.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ))] :
+    (Padic.mulValuation (p := p.1)).IsEquiv
+      ((Valued.v : Valuation (w.adicCompletion L) ℤᵐ⁰).comap (padicEmbedding w p)) := by
+  let v : HeightOneSpectrum (𝓞 ℚ) := Module33.restrictedPrime w
+  letI : v.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ)) :=
+    Module33.restrictedPrime_above p.1 w
+  letI : w.asIdeal.LiesOver v.asIdeal := Module33.restrictedPrime_liesOver w
+  apply Valuation.isEquiv_of_val_le_one
+  intro x
+  change Padic.mulValuation x ≤ 1 ↔
+    (Valued.v : Valuation (w.adicCompletion L) ℤᵐ⁰)
+      (Module33.completionMap v w (rationalCompletionEquiv v p x)) ≤ 1
+  rw [Module46.completion_value_all v w]
+  have he : v.asIdeal.ramificationIdx' w.asIdeal ≠ 0 :=
+    Ideal.IsDedekindDomain.ramificationIdx'_ne_zero_of_liesOver w.asIdeal v.ne_bot
+  rw [pow_le_one_iff_of_nonneg (zero_le _) he]
+  exact (rationalCompletionEquiv_unit_ball v p x).symm
+
+end
+end PaperIIClean.Module38
+#print axioms PaperIIClean.Module38.padicEmbedding_preserves_valuation_equiv
