@@ -290,3 +290,46 @@ end PaperIIClean.Manuscript.Batch9
 #print axioms PaperIIClean.Manuscript.Batch9.parallel_weight_two_unordered
 #print axioms PaperIIClean.Manuscript.Batch9.common_frobenius_polynomial
 #print axioms PaperIIClean.Manuscript.Batch9.common_polynomials_all_embeddings
+
+
+/-! Batch E: construct the actual quadratic twist of a matrix action.
+Automorphic existence and local-global compatibility remain separate. -/
+namespace PaperIIClean.Manuscript.AutomorphicTwist
+noncomputable section
+variable {E G : Type*} [Field E] [Group G]
+
+def twist (rho : G →* Matrix (Fin 2) (Fin 2) E) (chi : G →* Eˣ) :
+    G →* Matrix (Fin 2) (Fin 2) E where
+  toFun g := (chi g : E) • rho g
+  map_one' := by simp
+  map_mul' g h := by
+    change (chi (g*h) : E) • rho (g*h) =
+      ((chi g : E) • rho g) * ((chi h : E) • rho h)
+    rw [map_mul, map_mul, Units.val_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+
+theorem twist_trace_det (rho : G →* Matrix (Fin 2) (Fin 2) E)
+    (chi : G →* Eˣ) (hchi : ∀ g, (chi g : E)*(chi g : E) = 1) (g : G) :
+    Matrix.trace (twist rho chi g) = (chi g : E)*Matrix.trace (rho g) ∧
+    (twist rho chi g).det = (rho g).det := by
+  exact ⟨Module69.quadratic_twist_trace _ _, Module69.quadratic_twist_det _ _ (hchi g)⟩
+
+theorem twist_twice (rho : G →* Matrix (Fin 2) (Fin 2) E)
+    (chi : G →* Eˣ) (hchi : ∀ g, (chi g : E)*(chi g : E) = 1) :
+    twist (twist rho chi) chi = rho := by
+  ext g i j
+  change (chi g : E)*((chi g : E)*rho g i j) = rho g i j
+  rw [← mul_assoc,hchi g,one_mul]
+
+theorem twist_restrict_kernel (rho : G →* Matrix (Fin 2) (Fin 2) E)
+    (chi : G →* Eˣ) (g : chi.ker) :
+    twist rho chi (g : G) = rho g := by
+  have hg : chi (g : G) = 1 := g.property
+  change (chi (g : G) : E) • rho g = rho g
+  rw [hg,Units.val_one,one_smul]
+
+end
+end PaperIIClean.Manuscript.AutomorphicTwist
+#print axioms PaperIIClean.Manuscript.AutomorphicTwist.twist
+#print axioms PaperIIClean.Manuscript.AutomorphicTwist.twist_trace_det
+#print axioms PaperIIClean.Manuscript.AutomorphicTwist.twist_twice
+#print axioms PaperIIClean.Manuscript.AutomorphicTwist.twist_restrict_kernel
