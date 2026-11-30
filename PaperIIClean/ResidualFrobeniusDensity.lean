@@ -399,3 +399,41 @@ theorem inert_descent_ambiguity
 end PaperIIClean.Module70
 #print axioms PaperIIClean.Module70.split_inert_trace
 #print axioms PaperIIClean.Module70.inert_descent_ambiguity
+
+/-! Statement-level proof of the comparison step of lem:promotion
+(LaTeX 3065). The two external inputs are Chebotarev density for the
+good Frobenius classes and Brauer--Nesbitt for the target semisimple
+representations. They appear as explicit hypotheses, not declarations
+asserting the missing arithmetic theorems. -/
+namespace PaperIIClean.Manuscript.Promotion
+variable {E F F' I G : Type*} [Field E] [Field F] [Field F']
+    [Group G] [TopologicalSpace G] [TopologicalSpace F']
+    [IsTopologicalRing F'] [T2Space F']
+
+theorem promotion_from_external_inputs
+    (good : Set I) (P Q : I → Polynomial E) (f : E →+* F) (g : E →+* F')
+    (A B : I → Matrix (Fin 2) (Fin 2) F)
+    (rho tau : G → (F' × F') →ₗ[F'] (F' × F')) (fr : I → G)
+    (ha : ∀ i ∈ good, (A i).charpoly = (P i).map f)
+    (hb : ∀ i ∈ good, (B i).charpoly = (Q i).map f)
+    (hr : ∀ i ∈ good, (Module19.coordinateMatrix (rho (fr i))).charpoly = (P i).map g)
+    (ht : ∀ i ∈ good, (Module19.coordinateMatrix (tau (fr i))).charpoly = (Q i).map g)
+    (he : ∀ i ∈ good, (A i).charpoly = (B i).charpoly)
+    (hcontR : ∀ x : F' × F', Continuous (fun a : G => rho a x))
+    (hcontT : ∀ x : F' × F', Continuous (fun a : G => tau a x))
+    (hconjR : ∀ a b : G, (Module19.coordinateMatrix (rho (a*b*a⁻¹))).charpoly =
+      (Module19.coordinateMatrix (rho b)).charpoly)
+    (hconjT : ∀ a b : G, (Module19.coordinateMatrix (tau (a*b*a⁻¹))).charpoly =
+      (Module19.coordinateMatrix (tau b)).charpoly)
+    (hChebotarev : Dense (Module19.conjugacySaturation (fr '' good)))
+    (hBrauerNesbitt :
+      (∀ a : G, (Module19.coordinateMatrix (rho a)).charpoly =
+        (Module19.coordinateMatrix (tau a)).charpoly) →
+      ∃ e : (F' × F') ≃ₗ[F'] (F' × F'), ∀ a x, rho a (e x) = e (tau a x)) :
+    ∃ e : (F' × F') ≃ₗ[F'] (F' × F'), ∀ a x, rho a (e x) = e (tau a x) := by
+  apply hBrauerNesbitt
+  exact Module68.promoted_charpoly_on_group good P Q f g A B rho tau fr
+    ha hb hr ht he hcontR hcontT hconjR hconjT hChebotarev
+
+end PaperIIClean.Manuscript.Promotion
+#print axioms PaperIIClean.Manuscript.Promotion.promotion_from_external_inputs
