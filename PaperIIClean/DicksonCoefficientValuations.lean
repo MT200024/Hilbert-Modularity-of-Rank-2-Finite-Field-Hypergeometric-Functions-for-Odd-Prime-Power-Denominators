@@ -1164,6 +1164,44 @@ theorem vnorm_eq_additive (p : ℕ) (x : K)
   have hp : WithZero.log (w (p : K)) = -1 := by linarith
   simp [vnorm, normalizedOrder, hp]
 
+
+/-- The manuscript terminal depth estimates at either cusp, with the
+actual cyclotomic centre valuation rather than an assumed positive
+parameter. This is the numerical estimate; identification with the
+actual twin-root depths uses the separate cusp-splitting propositions. -/
+theorem terminal_depth_large (p a : ℕ) [Fact (Nat.Prime p)]
+    {z : K} (hz : IsPrimitiveRoot z (p^a))
+    (hpv : WithZero.log (w (p : K)) ≠ 0)
+    (hp : 5 ≤ p) (xi : ℚ) (cusp : Bool)
+    (hk : 2*(a : ℚ)+1 ≤ vnorm w p (if cusp then 1-(xi : K) else (xi : K))) :
+    ∀ j : ℕ, 0 < j → 2*j < p^a →
+      2/((p : ℚ)-1) <
+        (vnorm w p (if cusp then 1-(xi : K) else (xi : K)) -
+          2*(a : ℚ)+2*vnorm w p (1-z^j))/2 := by
+  intro j hj hh
+  have he := (center_bounds w p a hz hpv).1 j hj hh
+  have hpos : 0 < 2*vnorm w p (1-z^j) := he.2.2.1
+  have hp' : (5 : ℚ) ≤ (p : ℚ) := by exact_mod_cast hp
+  have hd : 0 < (p : ℚ)-1 := by linarith
+  have hb : 2/((p : ℚ)-1) ≤ (1/2 : ℚ) := by
+    apply (div_le_iff₀ hd).2
+    linarith
+  linarith
+
+theorem terminal_depth_ternary (a : ℕ) {z : K}
+    (hz : IsPrimitiveRoot z (3^a))
+    (hpv : WithZero.log (w (3 : K)) ≠ 0)
+    (xi : ℚ) (cusp : Bool)
+    (hk : 2*(a : ℚ)+2 ≤ vnorm w 3 (if cusp then 1-(xi : K) else (xi : K))) :
+    ∀ j : ℕ, 0 < j → 2*j < 3^a →
+      1 < (vnorm w 3 (if cusp then 1-(xi : K) else (xi : K)) -
+        2*(a : ℚ)+2*vnorm w 3 (1-z^j))/2 := by
+  letI : Fact (Nat.Prime 3) := ⟨by decide⟩
+  intro j hj hh
+  have he := (center_bounds w 3 a hz hpv).1 j hj hh
+  have hpos : 0 < 2*vnorm w 3 (1-z^j) := he.2.2.1
+  linarith
+
 end
 end PaperIIClean.Manuscript.CyclotomicCentres.RationalValuation
 
@@ -1171,3 +1209,6 @@ end PaperIIClean.Manuscript.CyclotomicCentres.RationalValuation
 #print axioms PaperIIClean.Manuscript.CyclotomicCentres.RationalValuation.quadratic_coeff
 #print axioms PaperIIClean.Manuscript.CyclotomicCentres.RationalValuation.ternary_centers_assembled
 #print axioms PaperIIClean.Manuscript.CyclotomicCentres.RationalValuation.vnorm_eq_additive
+
+#print axioms PaperIIClean.Manuscript.CyclotomicCentres.RationalValuation.terminal_depth_large
+#print axioms PaperIIClean.Manuscript.CyclotomicCentres.RationalValuation.terminal_depth_ternary
