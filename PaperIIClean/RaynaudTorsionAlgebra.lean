@@ -1,5 +1,6 @@
 
 import Mathlib.Tactic
+import Mathlib.Topology.Algebra.Group.Quotient
 
 /-!
 Paper II, authoritative manuscript uploaded 2026-11-24.
@@ -713,3 +714,56 @@ end
 end PaperIIClean.Manuscript.RaynaudNaturality
 #print axioms PaperIIClean.Manuscript.RaynaudNaturality.periodMap_natural_at_level
 #print axioms PaperIIClean.Manuscript.RaynaudNaturality.period_kernel_preserved
+
+
+/-! The character-lattice part of torus splitting. A compact residue
+Galois group acting continuously on a finite-rank discrete integral
+lattice has open kernel and finite quotient. This does not construct
+the character functor or a Neron model. -/
+namespace PaperIIClean.Manuscript.ToricFactor
+noncomputable section
+variable {G X I : Type*} [Group G] [TopologicalSpace G]
+  [IsTopologicalGroup G] [CompactSpace G]
+  [AddCommGroup X] [Module ℤ X] [TopologicalSpace X] [DiscreteTopology X]
+  [Finite I]
+
+theorem character_lattice_open_kernel
+    (b : Module.Basis I ℤ X) (rho : G →* (X ≃ₗ[ℤ] X))
+    (hc : ∀ i : I, Continuous (fun g : G => rho g (b i))) :
+    IsOpen (rho.ker : Set G) := by
+  let e : G → I → X := fun g i => rho g (b i)
+  have he : Continuous e := continuous_pi hc
+  have hset : (rho.ker : Set G) = e ⁻¹' ({(fun i : I => b i)} : Set (I → X)) := by
+    ext g
+    change rho g = 1 ↔ e g ∈ ({(fun i : I => b i)} : Set (I → X))
+    rw [Set.mem_singleton_iff]
+    constructor
+    · intro h
+      funext i
+      change rho g (b i) = b i
+      rw [h]
+      rfl
+    · intro h
+      apply LinearEquiv.toLinearMap_injective
+      apply b.ext
+      intro i
+      exact congrFun h i
+  rw [hset]
+  exact (isOpen_discrete _).preimage he
+
+theorem character_lattice_finite_splitting_quotient
+    (b : Module.Basis I ℤ X) (rho : G →* (X ≃ₗ[ℤ] X))
+    (hc : ∀ i : I, Continuous (fun g : G => rho g (b i))) :
+    IsOpen (rho.ker : Set G) ∧ Finite (G ⧸ rho.ker) ∧
+      ∀ g ∈ rho.ker, ∀ x : X, rho g x = x := by
+  have hopen := character_lattice_open_kernel b rho hc
+  letI : DiscreteTopology (G ⧸ rho.ker) := QuotientGroup.discreteTopology hopen
+  refine ⟨hopen,finite_of_compact_of_discrete,?_⟩
+  intro g hg x
+  have h : rho g = 1 := hg
+  rw [h]
+  rfl
+
+end
+end PaperIIClean.Manuscript.ToricFactor
+#print axioms PaperIIClean.Manuscript.ToricFactor.character_lattice_finite_splitting_quotient
