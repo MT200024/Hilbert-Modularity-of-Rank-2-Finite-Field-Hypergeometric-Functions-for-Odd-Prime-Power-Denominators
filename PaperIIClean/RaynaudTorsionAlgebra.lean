@@ -660,3 +660,56 @@ theorem boundary_natural (q : T →+ B) (Y : AddSubgroup T)
 
 end PaperIIClean.Manuscript.RaynaudNaturality
 #print axioms PaperIIClean.Manuscript.RaynaudNaturality.boundary_natural
+
+
+/-! Pass finite-level naturality to the actual compatible systems.
+The induced period completion action is characterized at every level,
+and the descended kernel is preserved. -/
+namespace PaperIIClean.Manuscript.RaynaudNaturality
+open PaperIIClean.Module56 PaperIIClean.Module87 PaperIIClean.Module88
+noncomputable section
+variable {T B : Type*} [AddCommGroup T] [AddCommGroup B]
+
+theorem torsionAction_transition (g : B →+ B) (p n : ℕ)
+    (b : torsion B (p^(n+1))) :
+    torsionTransition B p n (torsionAction g (p^(n+1)) b) =
+      torsionAction g (p^n) (torsionTransition B p n b) := by
+  apply Subtype.ext
+  exact (map_nsmul g p (b : B)).symm
+
+def tateAction (g : B →+ B) (p : ℕ) : TateGroup B p →+ TateGroup B p :=
+  limitMap (A := fun n => ↥(torsion B (p^n)))
+    (B := fun n => ↥(torsion B (p^n)))
+    (torsionTransition B p) (torsionTransition B p)
+    (fun n => {
+      toFun := torsionAction g (p^n)
+      map_zero' := Subtype.ext (map_zero g)
+      map_add' := fun x y => Subtype.ext (map_add g (x : B) (y : B)) })
+    (torsionAction_transition g p)
+
+theorem periodMap_natural_at_level (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (hq : Function.Surjective q)
+    (f : T →+ T) (g : B →+ B)
+    (hf : ∀ y ∈ Y, f y ∈ Y) (hc : ∀ t, q (f t) = g (q t))
+    (p : ℕ) (b : TateGroup B p) (n : ℕ) :
+    (periodMap q Y hker hq p (tateAction g p b)).val n =
+      periodAction Y f hf (p^n) ((periodMap q Y hker hq p b).val n) := by
+  change boundaryHom q Y hker hq (p^n) (torsionAction g (p^n) (b.val n)) =
+    periodAction Y f hf (p^n) (boundaryHom q Y hker hq (p^n) (b.val n))
+  exact (boundary_natural q Y hker hq f g hf hc (p^n) (b.val n)).symm
+
+theorem period_kernel_preserved (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (hq : Function.Surjective q)
+    (f : T →+ T) (g : B →+ B)
+    (hf : ∀ y ∈ Y, f y ∈ Y) (hc : ∀ t, q (f t) = g (q t))
+    (p : ℕ) (b : TateGroup B p) (hb : periodMap q Y hker hq p b = 0) :
+    periodMap q Y hker hq p (tateAction g p b) = 0 := by
+  apply Subtype.ext
+  funext n
+  rw [periodMap_natural_at_level q Y hker hq f g hf hc p b n,hb]
+  exact map_zero (periodAction Y f hf (p^n))
+
+end
+end PaperIIClean.Manuscript.RaynaudNaturality
+#print axioms PaperIIClean.Manuscript.RaynaudNaturality.periodMap_natural_at_level
+#print axioms PaperIIClean.Manuscript.RaynaudNaturality.period_kernel_preserved
