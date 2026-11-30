@@ -712,3 +712,60 @@ theorem ddmm_two_cusp_arithmetic
 end
 end PaperIIClean.Module42
 #print axioms PaperIIClean.Module42.ddmm_two_cusp_arithmetic
+
+
+/-! Eliminate the normalized target-existence obligation in the
+actual finite completion itself. This verifies the terminal estimate
+on the constructed roots with v(p)=1, not merely on formal numbers.
+Compatibility with a separately prescribed valuation on the algebraic
+closure remains a distinct extension/uniqueness argument. -/
+namespace PaperIIClean.Module42
+open Polynomial WithZero NumberField IsDedekindDomain
+open PaperIIClean.Manuscript.CuspValuationTransport
+noncomputable section
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
+local notation "d" => (signedPerturbation (K := K) s x)
+local notation "L" => (Module32.ScaleField (p^a) s z d)
+local notation "q" => (Module32.primeAbove L p)
+local notation "E" => (Module32.ScaleCompletion (p^a) s z d p)
+local notation "f" => (Module32.scaleEmbedding (p^a) s z d p)
+local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
+local notation "k" => (padicValRat p x : ℚ)
+local notation "B" => (2/((p : ℚ)-1))
+
+theorem terminal_twins_in_actual_completion
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
+    (hcase : (5 ≤ p ∧ 2*(a : ℚ)+1 ≤ k) ∨
+      (p = 3 ∧ 2 ≤ a ∧ 2*(a : ℚ)+2 ≤ k)) :
+    ∃ (v : Valuation E ℚᵐ⁰) (r : Module31.RootLabel (p^a/2) → E),
+      (w).IsEquiv v ∧ -WithZero.log (v (p : E)) = 1 ∧
+      Function.Injective r ∧
+      (∀ t : E, (Module31.cuspPolynomial (p^a) s (f d)).eval t = 0 ↔
+        ∃ l, r l = t) ∧
+      ∀ i : Fin (p^a/2),
+        -WithZero.log (v (r (some (i,true))-r (some (i,false)))) =
+          (k-2*(a : ℚ)+2*(-WithZero.log (v (1-(f z)^(i.val+1)))))/2 ∧
+        B < -WithZero.log (v (r (some (i,true))-r (some (i,false)))) := by
+  letI : (q).asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ)) :=
+    Module32.primeAbove_liesOver L p
+  have hsmall : w (p : E) < 1 := by
+    simpa only [Int.cast_natCast] using
+      (Module32.completion_int_lt_one L p q (p : ℤ)).2 (dvd_refl _)
+  have hp0 : (p : E) ≠ 0 :=
+    fun h => by
+      have hz0 : (p : K) = 0 := (f).injective (by simpa only [map_natCast,map_zero] using h)
+      exact (Nat.cast_ne_zero.mpr (Fact.out : Nat.Prime p).ne_zero) hz0
+  obtain ⟨v,hv,hn,_⟩ := exists_normalized_rational_valuation w (p : E) hp0 hsmall
+  have heq : (w).IsEquiv (v.comap (RingHom.id E)) := by
+    simpa only [Valuation.comap_id] using hv
+  have hn' : -WithZero.log (v ((RingHom.id E) (p : E))) = 1 := hn
+  obtain ⟨r,hi,hr,_,hpair,_⟩ :=
+    signed_terminal_root_audit p a s z x (RingHom.id E) v heq hn' hz ho hx hcase
+  refine ⟨v,r,hv,hn,hi,?_,?_⟩
+  · simpa only [Polynomial.map_id] using hr
+  · simpa only [RingHom.id_apply] using hpair
+
+end
+end PaperIIClean.Module42
+#print axioms PaperIIClean.Module42.terminal_twins_in_actual_completion
