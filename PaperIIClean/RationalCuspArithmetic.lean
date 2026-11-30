@@ -3230,3 +3230,117 @@ end PaperIIClean.Module73
 #print axioms PaperIIClean.Module73.reversed_shift_of_upper_bound
 #print axioms PaperIIClean.Module73.even_band_surjective
 #print axioms PaperIIClean.Module73.odd_band_kernel
+
+/-! Module 74: compare the actual two-chart additive Cech quotient with
+the Laurent middle band. The comparison with derived sheaf cohomology,
+and hence geometric genus, remains a separate obligation. -/
+namespace PaperIIClean.Module74
+open Polynomial LaurentPolynomial
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+
+local notation "e" => Module53.GenusOverlap.baseLaurentEquiv (K := K)
+
+theorem baseLift_laurent (a : K[X]) :
+    e (Module71.baseLift a) = a.toLaurent := by
+  change e (algebraMap K[X] (Module51.BaseOverlap K) a) = _
+  rw [AlgEquiv.commutes, LaurentPolynomial.algebraMap_eq_toLaurent]
+
+/-- The reciprocal map on the actual localized base is Laurent inversion. -/
+theorem reciprocal_laurent (a : Module51.BaseOverlap K) :
+    e (Module51.baseReciprocal a) = LaurentPolynomial.invert (e a) := by
+  have h : e.toRingHom.comp (Module51.baseReciprocal (K := K)) =
+      (LaurentPolynomial.invert (R := K)).toRingHom.comp e.toRingHom := by
+    apply IsLocalization.ringHom_ext (Submonoid.powers (X : K[X]))
+    apply Polynomial.ringHom_ext
+    · intro k
+      change e (Module51.baseReciprocal (Module51.baseConstants k)) =
+        LaurentPolynomial.invert (e (Module51.baseConstants k))
+      rw [Module51.baseReciprocal_constants, Module53.GenusOverlap.baseLaurent_constants,
+        LaurentPolynomial.invert_C]
+    · change e (Module51.baseReciprocal (Module51.baseZ (K := K))) =
+        LaurentPolynomial.invert (e (Module51.baseZ (K := K)))
+      rw [Module51.baseReciprocal_Z, Module53.GenusOverlap.baseLaurent_inv,
+        Module53.GenusOverlap.baseLaurent_Z, LaurentPolynomial.invert_T]
+  exact congrArg (fun f : Module51.BaseOverlap K →+* LaurentPolynomial K => f a) h
+
+theorem reciprocalLift_laurent (a : K[X]) :
+    e (Module71.reciprocalLift a) = LaurentPolynomial.invert a.toLaurent := by
+  unfold Module71.reciprocalLift
+  rw [reciprocal_laurent, baseLift_laurent]
+
+theorem even_difference_laurent (a b : K[X]) :
+    e (Module71.baseLift a - Module71.reciprocalLift b) =
+      a.toLaurent - LaurentPolynomial.invert b.toLaurent := by
+  rw [map_sub, baseLift_laurent, reciprocalLift_laurent]
+
+theorem odd_difference_laurent (g : ℕ) (a b : K[X]) :
+    e (Module71.baseLift a - Module71.reciprocalLift b *
+      (Module51.baseInvZ (K := K))^(g+1)) =
+      a.toLaurent - LaurentPolynomial.invert b.toLaurent *
+        LaurentPolynomial.T (-(g : ℤ)-1) := by
+  rw [map_sub, map_mul, map_pow, baseLift_laurent, reciprocalLift_laurent,
+    Module53.GenusOverlap.baseLaurent_inv, LaurentPolynomial.T_pow]
+  congr 2
+  push_cast
+  ring
+
+/-- The even overlap coordinate is always killed in the Cech quotient. -/
+theorem even_coordinate_difference (a : Module51.BaseOverlap K) :
+    ∃ x y : K[X], a = Module71.baseLift x - Module71.reciprocalLift y := by
+  obtain ⟨x,y,h⟩ := Module73.even_band_surjective (e a)
+  refine ⟨x,y,e.injective ?_⟩
+  rw [even_difference_laurent]
+  exact h
+
+/-- The actual odd overlap coordinate is a coboundary exactly when its
+middle Laurent coefficients vanish. -/
+theorem odd_coordinate_difference (g : ℕ) (b : Module51.BaseOverlap K) :
+    (e b).coeff ∈ LinearMap.ker (Module53.GenusCoefficients.middleCoefficients K g) ↔
+      ∃ x y : K[X], b = Module71.baseLift x - Module71.reciprocalLift y *
+        (Module51.baseInvZ (K := K))^(g+1) := by
+  rw [Module73.odd_band_kernel]
+  constructor
+  · rintro ⟨x,y,h⟩
+    refine ⟨x,y,e.injective ?_⟩
+    rw [odd_difference_laurent]
+    exact h
+  · rintro ⟨x,y,h⟩
+    exact ⟨x,y, (congrArg (fun z : Module51.BaseOverlap K => e z) h).trans
+      (odd_difference_laurent g x y)⟩
+
+/-- Zero classes in the actual two-chart Cech cokernel are detected
+precisely by the g surviving Laurent coefficients of the odd coordinate. -/
+theorem cech_zero_iff_middle (P : K[X]) (g : ℕ)
+    (hd : P.natDegree = 2*(g+1)) (a b : Module51.BaseOverlap K) :
+    (Module71.overlapPair P a b : Module71.CechOne P g hd) = 0 ↔
+      (e b).coeff ∈ LinearMap.ker (Module53.GenusCoefficients.middleCoefficients K g) := by
+  rw [Module71.cech_class_zero_iff, odd_coordinate_difference]
+  constructor
+  · rintro ⟨x,y,z,w,ha,hb⟩
+    exact ⟨y,w,hb⟩
+  · rintro ⟨y,w,hb⟩
+    obtain ⟨x,z,ha⟩ := even_coordinate_difference a
+    exact ⟨x,y,z,w,ha,hb⟩
+
+/-- Every possible vector of middle coefficients is realized by an
+element of the actual base overlap ring. -/
+theorem middle_coordinate_surjective (g : ℕ) :
+    Function.Surjective (fun b : Module51.BaseOverlap K =>
+      Module53.GenusCoefficients.middleCoefficients K g (e b).coeff) := by
+  intro v
+  obtain ⟨f,hf⟩ := Module53.GenusCoefficients.middleCoefficients_surjective K g v
+  refine ⟨e.symm (AddMonoidAlgebra.ofCoeff f),?_⟩
+  rw [AlgEquiv.apply_symm_apply]
+  exact hf
+
+end
+end PaperIIClean.Module74
+
+#print axioms PaperIIClean.Module74.reciprocal_laurent
+#print axioms PaperIIClean.Module74.odd_difference_laurent
+#print axioms PaperIIClean.Module74.even_coordinate_difference
+#print axioms PaperIIClean.Module74.odd_coordinate_difference
+#print axioms PaperIIClean.Module74.cech_zero_iff_middle
+#print axioms PaperIIClean.Module74.middle_coordinate_surjective
