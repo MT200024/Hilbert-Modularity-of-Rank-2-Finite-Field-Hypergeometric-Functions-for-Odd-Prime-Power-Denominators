@@ -333,3 +333,61 @@ end PaperIIClean.Manuscript.AutomorphicTwist
 #print axioms PaperIIClean.Manuscript.AutomorphicTwist.twist_trace_det
 #print axioms PaperIIClean.Manuscript.AutomorphicTwist.twist_twice
 #print axioms PaperIIClean.Manuscript.AutomorphicTwist.twist_restrict_kernel
+
+
+/-! Integrate the previously proved period-line and ordinary quotient
+arguments. The geometric period space, its dimensions, and the labelled
+Hodge--Tate comparison for finite-image characters remain explicit. -/
+namespace PaperIIClean.Manuscript.Batch9
+noncomputable section
+variable {F E V Y G Q I : Type*} [Field F] [Field E] [Algebra F E]
+  [AddCommGroup V] [Module E V] [AddCommGroup Y] [Module F Y]
+  [Module E Y] [IsScalarTower F E Y] [Group G] [Group Q] [Finite Q]
+
+theorem ordinary_from_raynaud_period
+    (hd : 0 < Module.finrank F E)
+    (hy : Module.finrank F Y = Module.finrank F E)
+    (rho : Representation E G V) (rY : Representation E G Y)
+    (q : V →ₗ[E] Y) (hq : Function.Surjective q)
+    (heq : ∀ g v, q (rho g v) = rY g (q v))
+    (pi : G →* Q) (hp : Function.Surjective pi)
+    (hk : ∀ g, pi g = 1 → ∀ y, rY g y = y)
+    (weights : (G →* Eˣ) → I → ℤ)
+    (hfiniteHT : ∀ chi : G →* Eˣ, (Set.range chi).Finite →
+      ∀ i, weights chi i = 0) :
+    Ordinary rho weights := by
+  obtain ⟨hr,chi,hchi,hfin⟩ :=
+    PaperIIClean.Manuscript.RaynaudPeriod.period_rank_one_and_character hd hy rY pi hp hk
+  obtain ⟨e⟩ := Module58.period_line_equivalence hr
+  exact ordinary_from_period_line rho rY q hq heq e chi hchi weights (hfiniteHT chi hfin)
+
+end
+
+/-! One branch polynomial with all verified arithmetic prerequisites
+for DDMM(D2), at either cusp. The genus below is a numerical candidate;
+identification with the geometric genus and reduction is not asserted. -/
+section ToricPrerequisites
+open Polynomial NumberField IsDedekindDomain
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
+
+theorem ddmm_arithmetic_prerequisites
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
+    (hN : 5 ≤ p^a)
+    (hk : 2*(2/((p : ℚ)-1)) ≤ (padicValRat p x : ℚ)-2*(a : ℚ)) :
+    (Module42.completedBranchPolynomial p a s z x).Monic ∧
+    (Module42.completedBranchPolynomial p a s z x).Splits ∧
+    (Module42.completedBranchPolynomial p a s z x).roots.Nodup ∧
+    Module42.CompletedClusterBound p a s z x ∧
+    ∃ g : ℕ, 2 ≤ g ∧
+      (Module42.completedBranchPolynomial p a s z x).natDegree = 2*g+2 := by
+  obtain ⟨hm,hd,hs,hn,hc⟩ :=
+    Module42.completed_branch_and_cluster_data p a s z x hz ho hx hk
+  obtain ⟨g,hg⟩ := (ho.pow : Odd (p^a))
+  refine ⟨hm,hs,hn,hc,g,by omega,?_⟩
+  omega
+
+end ToricPrerequisites
+end PaperIIClean.Manuscript.Batch9
+#print axioms PaperIIClean.Manuscript.Batch9.ordinary_from_raynaud_period
+#print axioms PaperIIClean.Manuscript.Batch9.ddmm_arithmetic_prerequisites
