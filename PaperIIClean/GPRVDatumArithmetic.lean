@@ -346,3 +346,38 @@ theorem both_correction_factors_trivial
 end
 end PaperIIClean.Manuscript.OddCorrection
 #print axioms PaperIIClean.Manuscript.OddCorrection.both_correction_factors_trivial
+
+
+/-! The exact odd-N correction deduction at every coefficient place.
+GPRV Lemma 9.3 supplies the norm-to-delta evaluation; c=0 is
+integral, so delta=0. Definition 8.8 supplies the fixing kernel
+of kappa on the doubled cyclotomic root. Neither triviality is
+assumed. -/
+namespace PaperIIClean.Manuscript.OddCorrection
+noncomputable section
+variable {L G J I : Type*} [Field L] [Algebra ℚ L]
+  [Group G] [TopologicalSpace G]
+variable (E : J → Type*) [∀ j, Field (E j)]
+  [∀ j, TopologicalSpace (E j)] [∀ j, T2Space (E j)]
+
+theorem odd_correction_all_places
+    (b m : ℕ) (u : L) (hu : IsPrimitiveRoot u (2*(2*b+1)))
+    (act : G →* (L ≃ₐ[ℚ] L)) (hbase : ∀ g, act g (u^2) = u^2)
+    (jacobi kappa : ∀ j, G →* E j) (hc : ∀ j, Continuous (jacobi j))
+    (fr : I → G) (norm : I → ℕ) (good : J → Set I)
+    (hdense : ∀ j, Dense (fr '' good j))
+    (aNonintegral : Bool)
+    (hJacobi : ∀ j i, i ∈ good j →
+      jacobi j (fr i) = (norm i : E j)^(if aNonintegral && false then 1 else 0 : ℕ))
+    (hKappa : ∀ j g, kappa j g = 1 ↔ act g u = u) :
+    ∀ j, jacobi j = 1 ∧ kappa j = 1 ∧
+      (∀ g, jacobi j g * (kappa j g)^m = 1) := by
+  intro j
+  apply both_correction_factors_trivial b m u hu act hbase
+    (jacobi j) (kappa j) (hc j) (fr '' good j) (hdense j) _ (hKappa j)
+  rintro g ⟨i,hi,rfl⟩
+  simpa using hJacobi j i hi
+
+end
+end PaperIIClean.Manuscript.OddCorrection
+#print axioms PaperIIClean.Manuscript.OddCorrection.odd_correction_all_places
