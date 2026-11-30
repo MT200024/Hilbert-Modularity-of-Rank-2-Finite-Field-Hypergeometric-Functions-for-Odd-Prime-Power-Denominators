@@ -350,7 +350,8 @@ theorem compact_character_profinite_quotient
     CompactSpace phi.range ∧ TotallyDisconnectedSpace phi.range ∧
       IsQuotientMap (fun d : D => (⟨phi d, ⟨d,rfl⟩⟩ : phi.range)) := by
   letI : TotallyDisconnectedSpace Rᵐᵒᵖ :=
-    MulOpposite.opHomeomorph.symm.isEmbedding.totallyDisconnectedSpace
+    (MulOpposite.opHomeomorph.symm.isEmbedding).isTotallyDisconnected_range.mp
+      (isTotallyDisconnected_of_totallyDisconnectedSpace _)
   letI : TotallyDisconnectedSpace Rˣ :=
     (Units.isEmbedding_embedProduct (M := R)).isTotallyDisconnected_range.mp
       (isTotallyDisconnected_of_totallyDisconnectedSpace _)
