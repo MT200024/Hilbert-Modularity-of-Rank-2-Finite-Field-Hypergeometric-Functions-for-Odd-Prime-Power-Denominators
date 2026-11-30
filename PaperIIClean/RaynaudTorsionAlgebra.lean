@@ -622,9 +622,9 @@ def torsionAction (f : B →+ B) (n : ℕ) (b : torsion B n) : torsion B n :=
 
 def latticeAction (Y : AddSubgroup T) (f : T →+ T)
     (hf : ∀ y ∈ Y, f y ∈ Y) : Y →+ Y where
-  toFun y := ⟨f y,hf y y.property⟩
+  toFun y := ⟨f (y : T),hf (y : T) y.property⟩
   map_zero' := Subtype.ext (map_zero f)
-  map_add' x y := Subtype.ext (map_add f x y)
+  map_add' x y := Subtype.ext (map_add f (x : T) (y : T))
 
 def periodAction (Y : AddSubgroup T) (f : T →+ T)
     (hf : ∀ y ∈ Y, f y ∈ Y) (n : ℕ) :
@@ -656,7 +656,7 @@ theorem boundary_natural (q : T →+ B) (Y : AddSubgroup T)
   congr 1
   apply Subtype.ext
   change f (n • t) = n • f t
-  exact map_nsmul f t n
+  exact map_nsmul f n t
 
 end PaperIIClean.Manuscript.RaynaudNaturality
 #print axioms PaperIIClean.Manuscript.RaynaudNaturality.boundary_natural
