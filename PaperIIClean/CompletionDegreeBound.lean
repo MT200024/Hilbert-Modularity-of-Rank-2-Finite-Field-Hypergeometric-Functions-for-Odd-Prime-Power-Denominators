@@ -424,3 +424,50 @@ end PaperIIClean.Module46
 
 #print axioms PaperIIClean.Module46.relative_ramification_over_rat
 #print axioms PaperIIClean.Module46.full_padic_completion_degree
+
+/-! Statement-level assembly for lem:cyclotomic-local-facts (LaTeX 375).
+The exact root valuations and residue-character assertions remain separate
+components. This declaration proves the actual simultaneous local degree
+and prime assertions, without assuming local degree formulas. -/
+namespace PaperIIClean.Manuscript.CyclotomicLocalFacts
+open NumberField IsDedekindDomain
+noncomputable section
+
+local instance (p : Nat.Primes) : Fact p.1.Prime := ⟨p.2⟩
+variable (p : Nat.Primes) (a : ℕ)
+variable (F : Type*) [Field F] [NumberField F]
+variable [IsCyclotomicExtension {p.1^(a+1)} ℚ F]
+local instance : NeZero (p.1^(a+1)) := ⟨pow_ne_zero _ p.2.ne_zero⟩
+local notation "K" => (Module44.realCyclotomicField (p.1^(a+1)) F)
+local notation "P" => (Ideal.span ({(p.1 : ℤ)} : Set ℤ))
+
+/-- The full and real cyclotomic primes and degrees, simultaneously.
+The index a represents the manuscript exponent a+1. -/
+theorem unique_primes_and_local_degrees
+    (wF : HeightOneSpectrum (𝓞 F)) [wF.asIdeal.LiesOver P]
+    (wK : HeightOneSpectrum (𝓞 K)) [wK.asIdeal.LiesOver P]
+    (hN : 2 < p.1^(a+1)) :
+    (Ideal.primesOver P (𝓞 F)).ncard = 1 ∧
+    (Ideal.primesOver P (𝓞 K)).ncard = 1 ∧
+    wF.asIdeal.ramificationIdx ℤ = (p.1^(a+1)).totient ∧
+    wF.asIdeal.inertiaDeg ℤ = 1 ∧
+    wK.asIdeal.ramificationIdx ℤ = (p.1^(a+1)).totient / 2 ∧
+    wK.asIdeal.inertiaDeg ℤ = 1 ∧
+    (letI := (Module38.padicEmbedding wF p).toAlgebra
+     Module.finrank ℚ_[p.1] (wF.adicCompletion F) = (p.1^(a+1)).totient) ∧
+    (letI := (Module38.padicEmbedding wK p).toAlgebra
+     Module.finrank ℚ_[p.1] (wK.adicCompletion K) = (p.1^(a+1)).totient / 2) := by
+  letI : wF.asIdeal.IsPrime := wF.isPrime
+  letI : wK.asIdeal.IsPrime := wK.isPrime
+  exact ⟨Module40.cyclotomic_unique_prime p.1 a F,
+    Module45.real_unique_prime p.1 a F,
+    Module40.cyclotomic_ramification_totient p.1 a F wF.asIdeal,
+    Module40.cyclotomic_inertia_one p.1 a F wF.asIdeal,
+    Module45.real_ramification_exact p.1 a F wK.asIdeal hN,
+    Module45.real_inertia_one p.1 a F wK.asIdeal,
+    Module46.full_padic_completion_degree p a F wF,
+    Module46.real_padic_completion_degree p a F wK hN⟩
+
+end
+end PaperIIClean.Manuscript.CyclotomicLocalFacts
+#print axioms PaperIIClean.Manuscript.CyclotomicLocalFacts.unique_primes_and_local_degrees
