@@ -210,6 +210,8 @@ variable [tκ : TopologicalSpace κˣ] [DiscreteTopology κˣ]
 /-- Construct a continuous correction character with finite inertia
 and p-power open normal quotients of its compact image. The given
 residual character must be the reduction of the ordinary quotient. -/
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 4096 in
 theorem ordinary_character_removal
     (hI : IsAdic 𝔪) (hp : (p : R) ∈ 𝔪)
     (psi : D →* Rˣ) (chi : D →* κˣ)
@@ -222,7 +224,8 @@ theorem ordinary_character_removal
       (∀ g, phi g ∈ Module20.principalUnits 𝔪) ∧
       (Set.range (phi.comp J.subtype)).Finite ∧
       IsClosed (phi.range : Set Rˣ) ∧
-      (∀ (N : Subgroup phi.range) [hN : N.Normal],
+      (∀ (N : Subgroup phi.range) (hN : N.Normal),
+        letI : N.Normal := hN
         IsOpen (N : Set phi.range) →
         ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j) := by
   let phi : D →* Rˣ := Module14.removeCharacter psi
@@ -237,7 +240,9 @@ theorem ordinary_character_removal
     rw [← hred]
     exact Module14.removal_recovers psi _ g
   · exact Module21.canonical_removal_finite_inertia p psi J hJ
-  · intro N hN hopen
+  · intro N hN
+    letI : N.Normal := hN
+    intro hopen
     exact Module22.character_range_quotient_card 𝔪 hI p hp phi hc hprincipal N hopen
 
 end PaperIIClean.Module65
