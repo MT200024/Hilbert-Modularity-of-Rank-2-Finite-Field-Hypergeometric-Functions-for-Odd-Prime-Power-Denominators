@@ -283,20 +283,19 @@ variable [IsAdicComplete (maximalIdeal R) R]
 variable [Fintype (R ⧸ maximalIdeal R)]
 local notation "κ" => (R ⧸ maximalIdeal R)
 local notation "𝔪" => maximalIdeal R
-variable [TopologicalSpace κˣ] [DiscreteTopology κˣ]
-
-/-- The finite open-normal-quotient criterion, with the induced topology
-elaborated on a fully typed character before the local let binding. -/
+/-- The finite open-normal-quotient criterion, using the same
+unit-group topology as Module22.character_range_quotient_card. -/
 def imageOpenQuotients (p : ℕ) (phi : D →* Rˣ) : Prop :=
   ∀ (N : Subgroup phi.range) [N.Normal],
     IsOpen (N : Set phi.range) →
     ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j
 
 theorem global_removal_compact_image
+    [TopologicalSpace κˣ] [DiscreteTopology κˣ]
     (hI : IsAdic 𝔪) (hp : (p : R) ∈ 𝔪)
     (incl : D →* G) (chi : G →* κˣ) (psi : D →* Rˣ)
     (hred : (Module21.residueUnits R).comp psi = chi.comp incl)
-    (hpsi : Continuous (psi : D → Rˣ)) (hchi : Continuous (chi.comp incl : D → κˣ))
+    (hpsi : Continuous psi) (hchi : Continuous (chi.comp incl))
     (J : Subgroup D) (hJ : (Set.range (psi.comp J.subtype)).Finite) :
     let phi : D →* Rˣ := Module14.removeCharacter psi
       ((Module21.teichCharacter (R := R) p chi).comp incl)
