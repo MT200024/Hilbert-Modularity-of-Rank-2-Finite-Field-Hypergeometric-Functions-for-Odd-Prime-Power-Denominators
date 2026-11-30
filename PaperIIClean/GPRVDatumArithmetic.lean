@@ -243,3 +243,65 @@ end PaperIIClean.Manuscript.OddCorrection
 #print axioms PaperIIClean.Manuscript.OddCorrection.odd_double_cyclotomic_field
 #print axioms PaperIIClean.Manuscript.OddCorrection.correction_exponent
 #print axioms PaperIIClean.Manuscript.OddCorrection.jacobi_character_trivial
+
+/-! prop:normalization. The two Gauss sums are defined on the
+actual finite exponent ring ZMod (q-1). Reindexing by a unit exchanges
+the two numerator exponents and leaves the lower exponents zero.
+The character-generator choice and identification with the published
+GPRV normalization and geometric trace are separate inputs. -/
+namespace PaperIIClean.Manuscript.Normalization
+open scoped BigOperators
+noncomputable section
+variable {E : Type*} [Field E]
+
+def gaussSum (Q : ℕ) [NeZero Q] (g v : ZMod Q → E)
+    (h k : ZMod Q) : E :=
+  -(1/(Q : E)) * ∑ j : ZMod Q,
+    (g (j+h)*g (j+k)*g (-j)^2)/(g h*g k)*v j
+
+/-- The actual generator change on the cyclic exponent ring. -/
+theorem change_generator (Q : ℕ) [NeZero Q] (u : (ZMod Q)ˣ)
+    (g v : ZMod Q → E) (h k : ZMod Q)
+    (hh : (u : ZMod Q)*h = k) (hk : (u : ZMod Q)*k = h) :
+    gaussSum Q (fun j => g ((u : ZMod Q)*j))
+      (fun j => v ((u : ZMod Q)*j)) h k = gaussSum Q g v h k := by
+  classical
+  let e : ZMod Q ≃ ZMod Q :=
+    { toFun := fun j => (u : ZMod Q)*j
+      invFun := fun j => (↑(u⁻¹) : ZMod Q)*j
+      left_inv := by
+        intro j
+        rw [← mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one,one_mul]
+      right_inv := by
+        intro j
+        rw [← mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,one_mul] }
+  unfold gaussSum
+  congr 1
+  apply Fintype.sum_equiv e
+  intro j
+  change (g ((u : ZMod Q)*(j+h))*g ((u : ZMod Q)*(j+k))*
+    g ((u : ZMod Q)*(-j))^2)/(g ((u : ZMod Q)*h)*g ((u : ZMod Q)*k))*
+      v ((u : ZMod Q)*j) =
+    (g ((u : ZMod Q)*j+h)*g ((u : ZMod Q)*j+k)*g (-((u : ZMod Q)*j))^2)/
+      (g h*g k)*v ((u : ZMod Q)*j)
+  rw [mul_add,mul_add,mul_neg,hh,hk]
+  rw [mul_comm (g ((u : ZMod Q)*j+k)) (g ((u : ZMod Q)*j+h)),mul_comm (g k) (g h)]
+
+/-- The two top exponents are swapped when the generator acts
+by negation on the order-N subgroup, expressed by the exact
+congruence (u+1)h=0 in the exponent ring. -/
+theorem change_generator_opposite (Q : ℕ) [NeZero Q] (u : (ZMod Q)ˣ)
+    (g v : ZMod Q → E) (h : ZMod Q)
+    (hu : ((u : ZMod Q)+1)*h = 0) :
+    gaussSum Q (fun j => g ((u : ZMod Q)*j))
+      (fun j => v ((u : ZMod Q)*j)) h (-h) = gaussSum Q g v h (-h) := by
+  have hh : (u : ZMod Q)*h = -h := by
+    rw [add_mul,one_mul] at hu
+    exact eq_neg_of_add_eq_zero_left hu
+  apply change_generator Q u g v h (-h) hh
+  rw [mul_neg,hh,neg_neg]
+
+end
+end PaperIIClean.Manuscript.Normalization
+#print axioms PaperIIClean.Manuscript.Normalization.change_generator
+#print axioms PaperIIClean.Manuscript.Normalization.change_generator_opposite
