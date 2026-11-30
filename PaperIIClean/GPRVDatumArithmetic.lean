@@ -271,9 +271,11 @@ theorem change_generator (Q : ℕ) [NeZero Q] (u : (ZMod Q)ˣ)
       invFun := fun j => (↑(u⁻¹) : ZMod Q)*j
       left_inv := by
         intro j
+        change (↑(u⁻¹) : ZMod Q) * ((u : ZMod Q) * j) = j
         rw [← mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one,one_mul]
       right_inv := by
         intro j
+        change (u : ZMod Q) * ((↑(u⁻¹) : ZMod Q) * j) = j
         rw [← mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,one_mul] }
   unfold gaussSum
   congr 1
