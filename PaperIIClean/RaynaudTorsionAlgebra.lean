@@ -576,3 +576,35 @@ end PaperIIClean.Module88
 #print axioms PaperIIClean.Module88.torsionTransition_surjective
 #print axioms PaperIIClean.Module88.boundary_transition
 #print axioms PaperIIClean.Module88.integral_period_sequence
+
+/-! Manuscript lem:toric-factor. Use the dimension and toric rank
+identities of the semistable factors after a common extension to
+deduce vanishing of the abelian part in both factors. The external
+Poincare reducibility, semistable reduction and splitting results
+are not asserted by the rank calculation. -/
+namespace PaperIIClean.Manuscript.ToricFactor
+
+theorem abelian_parts_vanish
+    (dJ dB dC tJ tB tC aB aC : ℕ)
+    (hD : dJ = dB+dC) (hT : tJ = tB+tC) (hJ : tJ = dJ)
+    (hB : dB = tB+aB) (hC : dC = tC+aC) :
+    tB = dB ∧ tC = dC ∧ aB = 0 ∧ aC = 0 := by
+  obtain ⟨hb,hc⟩ := Module12.toric_rank_factors dJ dB dC tJ tB tC hD hT hJ
+    (by omega) (by omega)
+  exact ⟨hb,hc,by omega,by omega⟩
+
+/-- The deduction works for an arbitrary dimension/toric-rank model
+with additive product dimensions and toric rank invariant under
+the supplied isogeny. It does not construct geometric reduction. -/
+theorem subquotient_totally_toric {A : Type*}
+    (dim toric abelian : A → ℕ) (J B C : A)
+    (hJ : toric J = dim J)
+    (hD : dim J = dim B+dim C)
+    (hT : toric J = toric B+toric C)
+    (hB : dim B = toric B+abelian B)
+    (hC : dim C = toric C+abelian C) :
+    toric B = dim B ∧ toric C = dim C ∧ abelian B = 0 ∧ abelian C = 0 :=
+  abelian_parts_vanish _ _ _ _ _ _ _ _ hD hT hJ hB hC
+
+end PaperIIClean.Manuscript.ToricFactor
+#print axioms PaperIIClean.Manuscript.ToricFactor.subquotient_totally_toric
