@@ -277,6 +277,13 @@ Authoritative manuscript: the November 24 source, original labels unchanged. Rev
 
 Run 302 failed before repository-wide audit. None of these four is newly counted. Preserve original LaTeX, existing mathematical statements and main. A clean build, strict axiom audit and full correspondence are required to move from 10 to 14 certified statements.
 
+
+## Run 308 individual compilation evidence and geometric repair
+
+Run 308 (46529798763, commit d38ebb8) passed the source inventory, and the previously blocking PrincipalUnitTopology module compiled. The log explicitly records only propext, Classical.choice, Quot.sound for global_removal_compact_image and compact_character_profinite_quotient (#43); fixed_generator_full_branch (#28/#32); absolute_local_modp_nontrivial and localToGlobalRestriction (#25); residual_ordering_from_filtration, spanning_lattice_restriction_nonzero and spanning_lattice_integral_quotient (#44); ddmm_two_cusp_prescribed_arithmetic and affine_branch_relation (#30/#33). The remaining errors were confined to the newly added affine coordinate ring section of CompletedCuspParity.lean: monicity arithmetic and unresolved Basis identifier. f77af20 repairs those with the pinned Mathlib monic_X_pow_sub_C theorem and the qualified Module.Basis name. Neither the branch equation nor any theorem's mathematical content is altered.
+
+Run 309 (46534874973) passed source inventory and entered compilation. Do not promote the four manuscript candidates until strict build/audit evidence is available. For #28/#32 the compiled fixed-generator theorems provide the required root labels, exact depths, exhaustion and separation. For #43 the two compiled topology declarations supply the compact totally disconnected quotient and finite p-power open quotients; review the standard local coefficient-ring instantiation. For #44 the three new compiled lattice declarations supply the spanning restriction, principal image and two-step residual ordering; finish the equivariant reduction comparison. These are not yet additional certified entries.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
