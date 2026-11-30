@@ -588,6 +588,7 @@ theorem rationalCompletionEquiv_unit_ball
     constructor
     · intro h
       have he := hbij.mapsTo h
+      change x ∈ (↑(PadicInt.subring (Rat.HeightOneSpectrum.primesEquiv v).1) : Set _) 
       simpa only [e,ContinuousAlgEquiv.apply_symm_apply] using he
     · intro h
       obtain ⟨y,hy,he⟩ := hbij.surjOn h
