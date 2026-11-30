@@ -724,3 +724,63 @@ theorem local_cyclotomic_inversion
 end
 end PaperIIClean.Manuscript.RatioField
 #print axioms PaperIIClean.Manuscript.RatioField.local_cyclotomic_inversion
+
+
+/-! Lift the proved nontrivial local automorphism to the actual
+absolute Galois group of the completed real cyclotomic field.
+The final global decomposition embedding is a separate obligation. -/
+namespace PaperIIClean.Manuscript.RatioField
+open NumberField IsDedekindDomain
+noncomputable section
+variable (p a : ℕ) [Fact (Nat.Prime p)]
+variable (F : Type*) [Field F] [NumberField F]
+variable [IsCyclotomicExtension {p^(a+1)} ℚ F]
+local instance : NeZero (p^(a+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
+
+theorem absolute_local_cyclotomic_inversion
+    (w : HeightOneSpectrum (𝓞 F))
+    [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+    (hN : 2 < p^(a+1)) :
+    let v := Module33.restrictedPrime (K := Module44.realCyclotomicField (p^(a+1)) F) w
+    letI := Module33.completionAlgebra v w
+    let A := v.adicCompletion (Module44.realCyclotomicField (p^(a+1)) F)
+    let C := w.adicCompletion F
+    let z := algebraMap F C (IsCyclotomicExtension.zeta (p^(a+1)) ℚ F)
+    let u := algebraMap C (AlgebraicClosure C) (z^p^a)
+    ∃ g : AlgebraicClosure C ≃ₐ[A] AlgebraicClosure C,
+      g u = u⁻¹ := by
+  let R := Module44.realCyclotomicField (p^(a+1)) F
+  let v : HeightOneSpectrum (𝓞 R) := Module33.restrictedPrime w
+  letI : w.asIdeal.LiesOver v.asIdeal := Module33.restrictedPrime_liesOver w
+  letI := Module33.completionAlgebra v w
+  let A := v.adicCompletion R
+  let C := w.adicCompletion F
+  let z := algebraMap F C (IsCyclotomicExtension.zeta (p^(a+1)) ℚ F)
+  let M := AlgebraicClosure C
+  let u := algebraMap C M (z^p^a)
+  change ∃ g : M ≃ₐ[A] M, g u = u⁻¹
+  letI : Module.Finite A C := Module33.completion_finite v w
+  letI : CharZero A := by
+    constructor
+    intro m n h
+    apply (Nat.cast_injective (R := R))
+    apply (algebraMap R A).injective
+    simpa only [map_natCast] using h
+  letI : Algebra.IsQuadraticExtension A C :=
+    ⟨cyclotomic_relative_completion_degree_two p a F w hN⟩
+  letI : IsGalois A C := inferInstance
+  letI : IsAlgClosure A M := IsAlgClosure.ofAlgebraic A C M
+  obtain ⟨sigma,_,hs,_⟩ := local_cyclotomic_inversion p a F w hN
+  obtain ⟨g,hg⟩ := (AlgEquiv.restrictNormalHom_surjective M :
+    Function.Surjective (AlgEquiv.restrictNormalHom C :
+      (M ≃ₐ[A] M) →* (C ≃ₐ[A] C))) sigma
+  refine ⟨g,?_⟩
+  have he := AlgEquiv.restrictNormal_commutes g C (z^p^a)
+  change algebraMap C M ((AlgEquiv.restrictNormalHom C) g (z^p^a)) =
+    g u at he
+  rw [hg,hs,map_inv₀] at he
+  exact he.symm
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.absolute_local_cyclotomic_inversion
