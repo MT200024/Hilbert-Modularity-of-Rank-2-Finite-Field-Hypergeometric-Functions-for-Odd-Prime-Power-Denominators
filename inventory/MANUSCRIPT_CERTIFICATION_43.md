@@ -111,6 +111,17 @@ Parallel proof-development commits after Run 203 (pending strict verification):
 
 All 43 internal statements retain their original hypotheses and conclusions. These five batches advance independent obligations, not all 35 complete proofs. Further development remains required. Main, authoritative LaTeX and prior theorem statements are unchanged.
 
+## Run 210 strict baseline and Level 3 proof development
+
+Frozen commit d4285382d4e725a476541aee8e8558554d02fc17; [Run 210](https://github.com/MT200024/Hilbert-Modularity-of-Rank-2-Finite-Field-Hypergeometric-Functions-for-Odd-Prime-Power-Denominators/actions/runs/46393947269), job 141763066145. All 8988 build jobs passed, 2354 project audit rows passed with zero rejected; strict audit and regression tests passed. All eleven principal A–E declarations listed above passed individually. The canonical intermediate-field algebra instance repairs in 3f6eb7d and d428538 are included. This is Level 2 only; six prior manuscript certificates stand, and 37 remain open.
+
+Subsequent Level 3 developments (not yet audited):
+- 823d73b, CompletedCuspParity.lean, Module42.normalized_completed_cusp_family: combines actual completed Hensel root family with rational parameter depth, root exhaustion in the target, both exact twin displacement/pair formulas and strict bounds, simple root depth, exact twin-disc membership, cross-block separation and fixed-root depth data. Hypotheses are an embedding of the constructed completion into the target and equivalence/normalization of the target valuation on that completion. Remaining for #28, #32 and #56: obtain and identify these data in the specified local algebraic closure; specialize to the large-prime and ternary bounds and verify full statement correspondence. No new certificate claimed.
+- 7dda10f, CyclotomicPrimeRamification.lean, Manuscript.RatioField.prime_power_finite_decomposition_full and prime_power_finite_stabilizer_top: use the actual unique prime above p to show the whole finite automorphism group fixes it. Remaining for #25: restrict the absolute decomposition group onto the finite relative quadratic quotient and identify its residual cyclotomic character.
+- 7890061, ResidualFrobeniusDensity.lean, Manuscript.PurityObstruction.invariant_line_character and rank_two_irreducible_from_purity: construct the rank-one character of every proper nonzero invariant submodule in rank two, then derive irreducibility by the weight obstruction. Remaining for #19: identify purity and rank-one classification on the actual labelled geometric factor over arbitrary finite coefficient extensions and its dual. No geometric applicability is silently assumed.
+
+Runs 211–213 are pending at the time of recording. Prior declarations and manuscript statements preserved. No merge into main. The 37 open statements are not represented as completed by these components.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
