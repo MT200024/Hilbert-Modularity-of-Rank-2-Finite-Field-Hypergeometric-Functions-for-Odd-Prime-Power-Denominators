@@ -160,3 +160,43 @@ end Ternary
 end PaperIIClean.Module42
 
 #print axioms PaperIIClean.Module42.completed_cusp_cluster_bound_any_extension
+
+
+/-! Batch C: squarefree branch and complete cluster condition on
+the SAME constructed polynomial, required in the DDMM application.
+Geometric genus, Jacobian and the cited DDMM comparison remain separate. -/
+namespace PaperIIClean.Module42
+open Polynomial WithZero NumberField IsDedekindDomain
+noncomputable section
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
+local notation "d" => (signedPerturbation (K := K) s x)
+local notation "E" => (Module32.ScaleCompletion (p^a) s z d p)
+local notation "f" => (Module32.scaleEmbedding (p^a) s z d p)
+local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
+
+theorem completed_branch_and_cluster_data
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
+    (hk : 2*(2/((p : ℚ)-1)) ≤ (padicValRat p x : ℚ)-2*(a : ℚ)) :
+    (completedBranchPolynomial p a s z x).Monic ∧
+    (completedBranchPolynomial p a s z x).natDegree = p^a+1 ∧
+    (completedBranchPolynomial p a s z x).Splits ∧
+    (completedBranchPolynomial p a s z x).roots.Nodup ∧
+    CompletedClusterBound p a s z x := by
+  classical
+  have hF : Nonempty (Module31.CuspRootFamily w p a s (f z) (f d)) :=
+    Module32.completed_cusp_family p a s z x hz ho hx hk
+  obtain ⟨F⟩ := hF
+  have hz' : IsPrimitiveRoot (f z) (p^a) := hz.map_of_injective (f).injective
+  have hpv := Module32.scale_completion_prime_log (p^a) s z d p
+  have h2 := (Module35.fixed_root_data w p a s (f z) (f d) F hz' ho hpv).1
+  have hN : 0 < p^a := pow_pos (Fact.out : Nat.Prime p).pos _
+  have hdegree := Module35.full_branch_degree (K := E) p a s (f d) hN
+  have hsplit := Module35.full_branch_splits_and_nodup w p a s (f z) (f d) F ho.pow h2
+  rw [completed_signed_identity p a s z x] at hdegree hsplit
+  exact ⟨hdegree.1,hdegree.2,hsplit.1,hsplit.2,
+    completed_cusp_cluster_bound p a s z x hz ho hx hk⟩
+
+end
+end PaperIIClean.Module42
+#print axioms PaperIIClean.Module42.completed_branch_and_cluster_data
