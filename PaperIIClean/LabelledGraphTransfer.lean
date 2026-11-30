@@ -311,3 +311,82 @@ theorem projector_range_stable (e f : Module.End K V)
 end PaperIIClean.Module55
 #print axioms PaperIIClean.Module55.primitive_projector
 #print axioms PaperIIClean.Module55.projector_range_stable
+
+
+/-! Module 77: the actual direct-sum decomposition of the
+coefficient-space model by a primitive projector. This does not
+construct the primitive abelian subvariety of a Jacobian. -/
+namespace PaperIIClean.Module77
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+theorem projector_apply_twice (e : Module.End K V) (he : e*e = e) (x : V) :
+    e (e x) = e x := congrArg (fun f : Module.End K V => f x) he
+
+/-- The image of an idempotent consists exactly of its fixed vectors. -/
+theorem projector_range_iff (e : Module.End K V) (he : e*e = e) (x : V) :
+    x ∈ e.range ↔ e x = x := by
+  constructor
+  · rintro ⟨y,rfl⟩
+    exact projector_apply_twice e he y
+  · intro h
+    exact ⟨x,h⟩
+
+/-- The idempotent splits the ambient vector space into its actual
+image and kernel, rather than merely giving an equality of dimensions. -/
+def projectorSplit (e : Module.End K V) (he : e*e = e) :
+    V ≃ₗ[K] (e.range × e.ker) where
+  toFun x := (⟨e x,⟨x,rfl⟩⟩,⟨x-e x,by
+    change e (x-e x) = 0
+    rw [map_sub,projector_apply_twice e he,sub_self]⟩)
+  invFun y := (y.1 : V) + (y.2 : V)
+  left_inv x := by
+    change e x + (x-e x) = x
+    abel
+  right_inv y := by
+    have h1 := (projector_range_iff e he (y.1 : V)).mp y.1.property
+    have h2 : e (y.2 : V) = 0 := y.2.property
+    apply Prod.ext
+    · apply Subtype.ext
+      change e ((y.1 : V)+(y.2 : V)) = (y.1 : V)
+      rw [map_add,h1,h2,add_zero]
+    · apply Subtype.ext
+      change (y.1 : V)+(y.2 : V)-e ((y.1 : V)+(y.2 : V)) = (y.2 : V)
+      rw [map_add,h1,h2,add_zero]
+      abel
+  map_add' x y := by
+    apply Prod.ext
+    · apply Subtype.ext
+      exact map_add e x y
+    · apply Subtype.ext
+      change x+y-e (x+y) = (x-e x)+(y-e y)
+      rw [map_add]
+      abel
+  map_smul' a x := by
+    apply Prod.ext
+    · apply Subtype.ext
+      exact map_smul e a x
+    · apply Subtype.ext
+      change a • x-e (a • x) = a • (x-e x)
+      rw [map_smul,smul_sub]
+
+theorem projector_kernel_stable (e f : Module.End K V)
+    (h : ∀ x, f (e x) = e (f x)) (v : V) (hv : v ∈ e.ker) :
+    f v ∈ e.ker := by
+  change e v = 0 at hv
+  change e (f v) = 0
+  rw [← h,hv,map_zero]
+
+/-- A primitive polynomial projector therefore supplies a splitting
+of the ambient cohomology model with its new summand in the first factor. -/
+theorem primitive_split (T : Module.End K V) (P Q : Polynomial K)
+    (hc : IsCoprime P Q) (hz : Polynomial.aeval T (P*Q) = 0) :
+    ∃ e : Module.End K V, (∃ f : Polynomial K, e = Polynomial.aeval T f) ∧
+      e*e = e ∧ e.range = (Polynomial.aeval T P).ker ∧
+      Nonempty (V ≃ₗ[K] (e.range × e.ker)) := by
+  obtain ⟨e,hf,he,hr⟩ := Module55.primitive_projector T P Q hc hz
+  exact ⟨e,hf,he,hr,⟨projectorSplit e he⟩⟩
+
+end PaperIIClean.Module77
+#print axioms PaperIIClean.Module77.projectorSplit
+#print axioms PaperIIClean.Module77.projector_kernel_stable
+#print axioms PaperIIClean.Module77.primitive_split
