@@ -587,9 +587,9 @@ on the primitive p-th root with precisely the two distinct values. -/
 theorem ratio_field_and_two_values (hp : 2 < p) :
     IntermediateField.adjoin ℚ ({z+z⁻¹,u} : Set F) = ⊤ ∧
     IsPrimitiveRoot u p ∧ u ≠ u⁻¹ ∧
-    (∀ σ : F ≃ₐ[ℚ] F, σ ∈ A.fixingSubgroup →
+    (∀ σ : F ≃ₐ[ℚ] F, σ ∈ (A).fixingSubgroup →
       σ u = u ∨ σ u = u⁻¹) ∧
-    (∃ σ : F ≃ₐ[ℚ] F, σ ∈ A.fixingSubgroup ∧ σ u = u⁻¹) := by
+    (∃ σ : F ≃ₐ[ℚ] F, σ ∈ (A).fixingSubgroup ∧ σ u = u⁻¹) := by
   have hz := IsCyclotomicExtension.zeta_spec (p^(b+1)) ℚ F
   let c := Step11.cyclotomicInversion (p^(b+1)) F
   have hc : c z = z⁻¹ := IsCyclotomicExtension.fromZetaAut_spec _ _
