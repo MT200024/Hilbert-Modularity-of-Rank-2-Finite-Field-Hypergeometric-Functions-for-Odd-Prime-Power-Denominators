@@ -325,7 +325,7 @@ theorem normalized_completed_cusp_family
     change B < Module25.vnorm w p (F.roots (some (i,b))-Module31.centre s (f z) i.val) at h
     rw [F.twin_depth i b,hd] at h
     exact h
-  refine ⟨F,root_family_extension_exhaustion w g p a s (f z) (f d) F ho.pow h2,
+  refine ⟨F,(fun t => root_family_extension_exhaustion w g p a s (f z) (f d) F ho.pow h2 t),
     ?_,?_,?_,?_,?_,?_,hf.1,hf.2.1,?_⟩
   · intro i b
     have h := ht.1 i b
@@ -343,7 +343,8 @@ theorem normalized_completed_cusp_family
     exact h
   · intro i t hroot
     constructor
-    · exact root_family_twin_disc w g u p a s (f z) (f d) F ho.pow h2 heq i t hroot
+    · intro hdisc
+      exact root_family_twin_disc w g u p a s (f z) (f d) F ho.pow h2 heq i t hroot hdisc
     · rintro (rfl | rfl)
       · exact le_rfl
       · have htrue := ht.1 i true
@@ -352,17 +353,11 @@ theorem normalized_completed_cusp_family
         have hnt : g (F.roots (some (i,true)))-Module31.centre s (g (f z)) i.val ≠ 0 := by
           rw [← Module31.centre_map g s (f z) i.val,← map_sub]
           intro hz0
-          apply sub_ne_zero.mpr (F.displacement_ne _) 
-          apply g.injective
-          rw [map_zero]
-          exact hz0
+          exact (sub_ne_zero.mpr (F.displacement_ne _)) (g.injective (hz0.trans (map_zero g).symm))
         have hnf : g (F.roots (some (i,false)))-Module31.centre s (g (f z)) i.val ≠ 0 := by
           rw [← Module31.centre_map g s (f z) i.val,← map_sub]
           intro hz0
-          apply sub_ne_zero.mpr (F.displacement_ne _) 
-          apply g.injective
-          rw [map_zero]
-          exact hz0
+          exact (sub_ne_zero.mpr (F.displacement_ne _)) (g.injective (hz0.trans (map_zero g).symm))
         have hv := congrArg (WithZero.exp : ℚ → ℚᵐ⁰) hlog
         rw [WithZero.exp_log (u.ne_zero_iff.mpr hnf),WithZero.exp_log (u.ne_zero_iff.mpr hnt)] at hv
         exact le_of_eq hv
