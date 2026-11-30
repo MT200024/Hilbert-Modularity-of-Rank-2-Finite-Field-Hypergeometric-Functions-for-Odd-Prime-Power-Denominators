@@ -1,5 +1,6 @@
 import PaperIIClean.RaynaudDescent
 import PaperIIClean.RaynaudTorsionAlgebra
+import Mathlib.RingTheory.FractionalIdeal.Operations
 
 /-!
 Paper II (2026-11-24), def:DO, lem:Y-rankone, lem:Y-HT0, prop:DO,
@@ -502,3 +503,44 @@ end PaperIIClean.Manuscript.LatticeOrdering
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.image_finite
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.reduced_rank_one_quotient
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.residual_ordering_from_integral_quotient
+
+
+/-! Manuscript #44: construct the actual image lattice in the quotient
+field.  A finite nonzero submodule of a fraction field over a PID is a
+nonzero principal fractional ideal.  Its rank-one generator is derived
+rather than supplied as an additional hypothesis. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+open scoped nonZeroDivisors
+noncomputable section
+variable {R E M : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+  [Field E] [Algebra R E] [IsFractionRing R E]
+  [AddCommGroup M] [Module R M] [Module.Finite R M]
+
+theorem image_lattice_principal (q : M →ₗ[R] E) (hq : q ≠ 0) :
+    ∃ c : E, c ≠ 0 ∧ q.range = Submodule.span R {c} := by
+  have hfg : q.range.FG := Module.Finite.iff_fg.mp (image_finite q)
+  let I : FractionalIdeal R⁰ E := ⟨q.range,FractionalIdeal.isFractional_of_fg hfg⟩
+  letI : q.range.IsPrincipal := (inferInstance : (I : Submodule R E).IsPrincipal)
+  obtain ⟨c,hc⟩ := (show q.range.IsPrincipal from inferInstance).principal
+  have hc0 : c ≠ 0 := by
+    intro h
+    subst c
+    have hz : q.range = ⊥ := by simpa using hc.symm
+    exact hq (LinearMap.range_eq_bot.mp hz)
+  exact ⟨c,hc0,hc.symm⟩
+
+/-- Equivariance makes the actual image a stable submodule, and the
+existing exact reduction lemma applies to its rank-one coordinates. -/
+theorem image_lattice_stable {G : Type*} [Group G]
+    (rho : Representation R G M) (psi : G →* Eˣ)
+    (q : M →ₗ[R] E)
+    (heq : ∀ g v, q (rho g v) = (psi g : E) * q v) :
+    ∀ g : G, ∀ y ∈ q.range, (psi g : E) * y ∈ q.range := by
+  intro g y hy
+  obtain ⟨v,rfl⟩ := hy
+  exact ⟨rho g v,heq g v⟩
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.image_lattice_principal
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.image_lattice_stable
