@@ -164,3 +164,14 @@ The user authorized development of the remaining statements in parallel. The nex
 | prop:ternary-twins | Module32.manuscript_cusp_depths with p=3 and existing completed_ternary_twins/completed_ternary_cluster_bound | Exact rational parameter depth formula at either cusp. Fixed branch point and cross-block claims supported by existing verified modules; full proposition-level assembly and transport remain. |
 
 New code commits: 9634076 (centre and coefficient formulas), 11be9a2 (cusp depth formulas), 1499712 (ratio-field finite action). The five new reviewed labels are center-bounds, quadratic-coeff, ternary-centers, twin-splitting-zero and ternary-twins; ratio-field was previously reviewed. New candidates await compilation and audit. Preserve original manuscript and existing theorem statements; main remains unchanged.
+
+## Statement-driven batch 6
+
+Run 155 failed on the ratio-field local notation A.fixingSubgroup, with a consequent missing declaration. The strict audit was skipped. Commit 7dbe674 parenthesizes the notation before projection. The last completed passing baseline is Run 151 (2104 audited declarations, zero rejected). No additional certification is inferred from Run 155.
+
+Independent additional manuscript work:
+- lem:odd-N-correction: Manuscript.OddCorrection.odd_double_root_identity, odd_double_cyclotomic_field, correction_exponent, jacobi_character_trivial (e1a49d4, 286d87c). Proves the root identity and actual intermediate-field equality and exact correction exponent. The Jacobi character is proved trivial given continuous trivial values on a dense set; the GPRV evaluation and Chebotarev inputs and actual character construction remain to be instantiated.
+- lem:labelled-graph: Manuscript.LabelledGraph.labelled_graph_chain (658940a). Both arrows constructed as linear equivalences, with exact pullback/projection and equivariance on actual Representation objects. Geometric cohomology, primitive projectors and transfer identities for the actual curves remain explicit dependencies.
+- lem:Y-rankone and lem:Y-HT0: Manuscript.RaynaudPeriod.period_rank_one_and_character (3dddccc). Derives rank one by the actual scalar tower and produces a unit-valued character with finite image from the finite-quotient action. Geometric period dimension, scalar action, finite quotient, and Hodge–Tate comparison remain unresolved as in initial review. This is not a proof of the full Hodge–Tate statement.
+
+All new declarations await Lean compilation and strict audit. No change to existing mathematical statements, LaTeX or main. Remaining work includes lem:B-det, lem:lattice-ordinary-ordering, lem:pro-p-removal, prop:direct-residual and the other unreviewed manuscript statements. No full additional certification claimed.
