@@ -154,6 +154,10 @@ Run 232 at c001eb4: build passed but the strict audit rejected normalized_comple
 - #35 cor:B-toric: the manuscript uses input-raynaud (Mumford Jacobian split totally toric) and #34. Required: actual normalized Euler curve and identification of B as its isogeny factor, and exact application of the cited theorem. Not a proof of existence of Mumford reduction.
 No new full certificates. Prior six certificates remain historical and require revalidation on the final audited revision. Main and manuscript preserved.
 
+## Exact signed-cusp certificate assembly (#28, #32, #56)
+
+Run 236 failed at a single redundant tactic in CompletedCuspParity.lean:362; repair 98002a4 removes that tactic by applying embedding injectivity directly. Commit 7653924 introduces signed_terminal_root_audit, using normalized_completed_cusp_family and deep_general. For either signed cusp and the exact manuscript large-prime or ternary depth hypothesis, this proves distinct labelled roots and exhaustion, exact twin and simple depths, strict depth bounds, simple-root lower bounds 1 or 2, twin-disc membership, cross-block separation and the extra fixed root at 2. Both commits require successful compilation and strict audit. Still outstanding: the prescribed p-adic closure embedding and its normalized valuation compatibility, the exact correspondence of the mapped signed polynomial with Q_xi, and specialization review including all ternary block distances. Do not mark #28, #32 or #56 certified before these obligations are discharged. No new modules or original theorem statement changes. The ratio-field lemma #25 remains open independently.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
