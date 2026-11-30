@@ -225,6 +225,18 @@ Ten of 43 internal statements are certified at frozen audited revisions; 33 rema
 
 Do not classify abstract dimension/rank models as actual abelian varieties. The ten certificates are recorded at Run 270 and preceding frozen audits; these new candidates have not passed strict audit yet. No additional certificate is claimed. Main and authoritative manuscript unchanged.
 
+## Development after Run 280 — target 17/43
+
+The authoritative 4634-line manuscript was reopened for #25, #28, #30, #32–35. Run 280 failed in CompletionDegreeBound.lean before the strict audit; the previous ten frozen certificates remain the recorded baseline.
+
+- fefef18: Module42.fixed_generator_full_branch in CompletedCuspParity.lean assembles the full branch polynomial and the prescribed-generator labels, including the additional root 2, exact twin depths, endpoint separation, and the additional endpoint twin at the positive cusp. It is a candidate for #28/#32, pending compilation, full fidelity review and strict audit. The full branch root labels must be checked against every manuscript clause, including isolation and separability.
+- 47f9ff0: repairs both Run 280 compiler failures in CompletionDegreeBound.lean (explicit AlgEquiv extensionality instead of extending into the completion implementation, and RingHom.map_rat_algebraMap instead of the unavailable Rat.algebraMap_eq). No theorem statement changed.
+- 59265e9: Manuscript.RatioField.absolute_local_cyclotomic_inversion lifts the actual nonidentity completion automorphism to the algebraic closure of the completion using normal restriction surjectivity. This advances #25; identification with the mod-p character and the global absolute decomposition subgroup must still be checked.
+- 65ac21c: Module42.ddmm_two_cusp_prescribed_arithmetic applies the exact two-cusp disjunction to the same prescribed valuation and actual manuscript branch polynomial. The geometric genus, Jacobian and DDMM D2 application remain outstanding for #30/#33.
+- #34/#35 remain open: the actual abelian subquotient, Poincare decomposition, Neron model and torus-splitting interfaces have not been established. Numerical rank identities are not geometric proofs.
+
+No new manuscript certificates are claimed pending full build, strict audit, and correspondence review. The target remains 43/43, with the next milestone 17/43. No changes to authoritative LaTeX, existing theorem statements or main.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
