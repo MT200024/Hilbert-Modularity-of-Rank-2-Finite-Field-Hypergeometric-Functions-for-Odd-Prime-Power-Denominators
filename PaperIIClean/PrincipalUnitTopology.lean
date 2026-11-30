@@ -195,71 +195,72 @@ open-quotient calculation for the lower-right character in SW(iv).
 The rank-one de Rham classification and the arithmetic hypotheses of
 Skinner--Wiles remain separate. This does not prove the lifting theorem. -/
 namespace PaperIIClean.Module65
+
 open IsLocalRing
+
+section Removal
+
 variable {R : Type*} [CommRing R] [IsLocalRing R] [TopologicalSpace R]
-    [hRtop : IsTopologicalRing R] [hRhaus : T2Space R]
-variable {D : Type*} [Group D] [TopologicalSpace D] [hDcompact : CompactSpace D]
+variable {D : Type*} [Group D] [TopologicalSpace D]
 variable (p : ℕ) [Fact (Nat.Prime p)]
 variable [CharP (R ⧸ maximalIdeal R) p]
 variable [IsAdicComplete (maximalIdeal R) R]
 variable [Fintype (R ⧸ maximalIdeal R)]
 local notation "κ" => (R ⧸ maximalIdeal R)
 local notation "𝔪" => maximalIdeal R
-variable [tκ : TopologicalSpace κˣ] [hκdisc : DiscreteTopology κˣ]
-
--- These assumptions are required in the proof even when not visible in
--- the conclusion's type. Keep them in the declaration's local context.
-include hRtop hRhaus hDcompact hκdisc
 
 /-- Continuity of the canonical removed character as a map to the full
 unit group, obtained from the principal-unit-valued map. -/
-theorem ordinary_removed_continuous
-    (psi : D →* Rˣ) (hpsi : Continuous (psi : D → Rˣ))
-    (hr : @Continuous D κˣ inferInstance tκ
-      (((Module21.residueUnits R).comp psi) : D → κˣ)) :
-    Continuous (Module14.removeCharacter psi
-      (Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi)) : D → Rˣ) := by
-  have hprincipal := Module22.continuous_removed_character p psi hpsi hr
-  exact continuous_subtype_val.comp hprincipal
+theorem ordinary_removed_continuous [IsTopologicalRing R]
+    [TopologicalSpace κˣ] [DiscreteTopology κˣ]
+    (psi : D →* Rˣ) (hpsi : Continuous psi)
+    (hr : Continuous ((Module21.residueUnits R).comp psi)) :
+    Continuous (fun g : D => Module14.removeCharacter psi
+      (Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi)) g) := by
+  have hc := Module22.continuous_removed_character p psi hpsi hr
+  exact continuous_subtype_val.comp hc
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
+#check ordinary_removed_continuous
+
 /-- Construct a continuous correction character with finite inertia
 and p-power open normal quotients of its compact image. The given
 residual character must be the reduction of the ordinary quotient. -/
-theorem ordinary_character_removal
+theorem ordinary_character_removal [IsTopologicalRing R] [T2Space R]
+    [CompactSpace D] [TopologicalSpace κˣ] [DiscreteTopology κˣ]
     (hI : IsAdic 𝔪) (hp : (p : R) ∈ 𝔪)
     (psi : D →* Rˣ) (chi : D →* κˣ)
     (hred : (Module21.residueUnits R).comp psi = chi)
-    (hpsi : Continuous (psi : D → Rˣ))
-    (hchi : @Continuous D κˣ inferInstance tκ (chi : D → κˣ))
+    (hpsi : Continuous psi)
+    (hchi : Continuous chi)
     (J : Subgroup D) (hJ : (Set.range (psi.comp J.subtype)).Finite) :
-    ∃ phi : D →* Rˣ, Continuous (phi : D → Rˣ) ∧
+    ∃ phi : D →* Rˣ, Continuous phi ∧
       (∀ g, phi g * Module21.teichCharacter (R := R) p chi g = psi g) ∧
       (∀ g, phi g ∈ Module20.principalUnits 𝔪) ∧
       (Set.range (phi.comp J.subtype)).Finite ∧
       IsClosed (phi.range : Set Rˣ) ∧
-      (∀ (N : Subgroup phi.range) (hN : N.Normal),
-        letI : N.Normal := hN
+      (∀ (N : Subgroup phi.range) [N.Normal],
         IsOpen (N : Set phi.range) →
         ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j) := by
   let phi : D →* Rˣ := Module14.removeCharacter psi
     (Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi))
-  have hr : @Continuous D κˣ inferInstance tκ (((Module21.residueUnits R).comp psi) : D → κˣ) := by rw [hred]; exact hchi
-  have hc : Continuous (phi : D → Rˣ) :=
-    ordinary_removed_continuous p psi hpsi hr
+  have hr : Continuous ((Module21.residueUnits R).comp psi) := by
+    rw [hred]
+    exact hchi
+  have hc : Continuous phi := ordinary_removed_continuous p psi hpsi hr
   have hprincipal : ∀ g, phi g ∈ Module20.principalUnits 𝔪 :=
     fun g => (Module21.removedToPrincipal (R := R) p psi g).property
-  refine ⟨phi,hc,?_,hprincipal,?_,Module22.character_range_closed phi hc,?_⟩
+  refine ⟨phi, hc, ?_, hprincipal, ?_, Module22.character_range_closed phi hc, ?_⟩
   · intro g
     rw [← hred]
     exact Module14.removal_recovers psi _ g
   · exact Module21.canonical_removal_finite_inertia p psi J hJ
-  · intro N hN
-    letI : N.Normal := hN
-    intro hopen
+  · intro N hN hopen
     exact Module22.character_range_quotient_card 𝔪 hI p hp phi hc hprincipal N hopen
 
+#check ordinary_character_removal
+
+end Removal
 end PaperIIClean.Module65
+
 #print axioms PaperIIClean.Module65.ordinary_removed_continuous
 #print axioms PaperIIClean.Module65.ordinary_character_removal
