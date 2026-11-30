@@ -574,10 +574,10 @@ theorem integral_coordinate_quotient (q : M →ₗ[R] E) (hq : q ≠ 0) :
       have hh : a • c = b • c :=
         congrArg (fun y : q.range => (y : E)) h
       rw [Algebra.smul_def,Algebra.smul_def] at hh
-      exact (algebraMap R E).injective (mul_right_cancel₀ hc hh)
+      exact IsFractionRing.injective R E (mul_right_cancel₀ hc hh)
     · intro y
-      have hy := y.property
-      rw [hspan,Submodule.mem_span_singleton] at hy
+      have hy : (y : E) ∈ Submodule.span R {c} := hspan ▸ y.property
+      rw [Submodule.mem_span_singleton] at hy
       obtain ⟨a,ha⟩ := hy
       exact ⟨a,Subtype.ext ha⟩
   let eqv := LinearEquiv.ofBijective e he
