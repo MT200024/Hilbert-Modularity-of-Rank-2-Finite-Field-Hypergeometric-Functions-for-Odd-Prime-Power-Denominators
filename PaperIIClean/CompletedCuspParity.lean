@@ -1,6 +1,7 @@
 import PaperIIClean.FullBranchClosureParity
 import PaperIIClean.CuspValuedCompletion
 import PaperIIClean.PadicBaseCompletion
+import PaperIIClean.CompletionDegreeBound
 import Mathlib.FieldTheory.Separable
 
 /-! Arithmetic bridge from rational cusp depth to the full branch polynomial
@@ -769,3 +770,135 @@ theorem terminal_twins_in_actual_completion
 end
 end PaperIIClean.Module42
 #print axioms PaperIIClean.Module42.terminal_twins_in_actual_completion
+
+
+/-! Prescribed p-adic closure valuation: the embedding is constructed
+over Q_p, and its compatibility is deduced from spectral norm
+uniqueness and the actual completion's canonical base valuation. -/
+namespace PaperIIClean.Module42
+open Polynomial WithZero NumberField IsDedekindDomain
+open PaperIIClean.Manuscript.CuspValuationTransport
+noncomputable section
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
+local notation "d" => (signedPerturbation (K := K) s x)
+local notation "L" => (Module32.ScaleField (p^a) s z d)
+local notation "q" => (Module32.primeAbove L p)
+local notation "E" => (Module32.ScaleCompletion (p^a) s z d p)
+local notation "f" => (Module32.scaleEmbedding (p^a) s z d p)
+local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
+local notation "T" => (AlgebraicClosure ℚ_[p])
+local notation "ord" => (fun (v : Valuation T ℚᵐ⁰) (t : T) => -WithZero.log (v t))
+local notation "k" => (padicValRat p x : ℚ)
+local notation "B" => (2/((p : ℚ)-1))
+local notation "Q" => (Module31.cuspPolynomial (p^a) s (f d))
+
+theorem prescribed_closure_embedding_compatible
+    (u : Valuation T ℚᵐ⁰)
+    (hbase : (Padic.mulValuation (p := p)).IsEquiv
+      (u.comap (algebraMap ℚ_[p] T)))
+    (hn : ord u (p : T) = 1) :
+    ∃ g : E →+* T, (w).IsEquiv (u.comap g) ∧
+      ord u (g (p : E)) = 1 := by
+  let pp : Nat.Primes := ⟨p,Fact.out⟩
+  letI : (q).asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ)) :=
+    Module32.primeAbove_liesOver L p
+  let j := Module38.padicEmbedding q pp
+  letI : Algebra ℚ_[p] E := j.toAlgebra
+  letI : Module.Finite ℚ_[p] E := Module38.padicEmbedding_finite q pp
+  letI : Algebra.IsAlgebraic ℚ_[p] E := Algebra.IsAlgebraic.of_finite _ _
+  obtain ⟨g,_,hg⟩ := Module38.completion_ring_embedding_in_padic_closure q pp
+  have hsmall : w (p : E) < 1 := by
+    simpa only [Int.cast_natCast] using
+      (Module32.completion_int_lt_one L p q (p : ℤ)).2 (dvd_refl _)
+  have hp0 : (p : E) ≠ 0 := by
+    intro hp
+    have hpk : (p : K) = 0 := (f).injective (by simpa only [map_natCast,map_zero] using hp)
+    exact (Nat.cast_ne_zero.mpr (Fact.out : Nat.Prime p).ne_zero) hpk
+  obtain ⟨v,hv,hnv,_⟩ := exists_normalized_rational_valuation w (p : E) hp0 hsmall
+  have hvbase : (Padic.mulValuation (p := p)).IsEquiv
+      (v.comap (algebraMap ℚ_[p] E)) :=
+    (Module38.padicEmbedding_preserves_valuation_equiv q pp).trans
+      (hv.comap j)
+  have hubase : (Padic.mulValuation (p := p)).IsEquiv
+      ((u.comap g).comap (algebraMap ℚ_[p] E)) := by
+    intro y y'
+    change Padic.mulValuation y ≤ Padic.mulValuation y' ↔
+      u (g (j y)) ≤ u (g (j y'))
+    rw [hg y,hg y']
+    exact hbase y y'
+  have hnu : -WithZero.log ((u.comap g) (p : E)) = 1 := by
+    change -WithZero.log (u (g (p : E))) = 1
+    rw [map_natCast]
+    exact hn
+  have he := normalized_padic_valuation_unique v (u.comap g) hvbase hubase hnv hnu
+  exact ⟨g,hv.trans (Valuation.IsEquiv.of_eq he),hnu⟩
+
+/-- Identify the transported polynomial with the manuscript's signed
+Dickson polynomial, without changing the perturbation parameter. -/
+theorem mapped_cusp_polynomial_eq (g : E →+* T) :
+    (Q).map g = Module31.cuspPolynomial (p^a) s
+      (if s then -(4*(x : T)) else 4*(x : T)) := by
+  letI : CharZero E := by
+    constructor
+    intro m n h
+    apply (Nat.cast_injective (R := K))
+    apply (f).injective
+    simpa only [map_natCast] using h
+  have hD : (Module26.D E (p^a)).map g = Module26.D T (p^a) := by
+    unfold Module26.D
+    rw [Polynomial.map_map, RingHom.ext_int (g.comp (Int.castRingHom E)) (Int.castRingHom T)]
+  have hd : g (f d) = (if s then -(4*(x : T)) else 4*(x : T)) := by
+    cases s <;> simp [signedPerturbation,map_mul,map_ratCast]
+  unfold Module31.cuspPolynomial Module31.cuspBase
+  rw [Polynomial.map_sub,Polynomial.map_sub,hD,Polynomial.map_C,Polynomial.map_C,
+    Module31.endpoint_map,hd]
+
+/-- Simultaneous root certificate for both cusp bounds in the actual
+p-adic algebraic closure and its prescribed normalized valuation. -/
+theorem terminal_roots_prescribed_closure
+    (u : Valuation T ℚᵐ⁰)
+    (hbase : (Padic.mulValuation (p := p)).IsEquiv
+      (u.comap (algebraMap ℚ_[p] T)))
+    (hn : ord u (p : T) = 1)
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
+    (hcase : (5 ≤ p ∧ 2*(a : ℚ)+1 ≤ k) ∨
+      (p = 3 ∧ 2 ≤ a ∧ 2*(a : ℚ)+2 ≤ k)) :
+    ∃ (zeta : T) (r : Module31.RootLabel (p^a/2) → T),
+      IsPrimitiveRoot zeta (p^a) ∧ Function.Injective r ∧
+      (∀ t : T, (Module31.cuspPolynomial (p^a) s
+        (if s then -(4*(x : T)) else 4*(x : T))).eval t = 0 ↔ ∃ l, r l = t) ∧
+      (∀ i : Fin (p^a/2), ∀ b : Bool,
+        ord u (r (some (i,b))-Module31.centre s zeta i.val) =
+          (k-2*(a : ℚ)+2*ord u (1-zeta^(i.val+1)))/2 ∧
+        B < ord u (r (some (i,b))-Module31.centre s zeta i.val)) ∧
+      (∀ i : Fin (p^a/2),
+        ord u (r (some (i,true))-r (some (i,false))) =
+          (k-2*(a : ℚ)+2*ord u (1-zeta^(i.val+1)))/2 ∧
+        B < ord u (r (some (i,true))-r (some (i,false)))) ∧
+      ord u (r none-Module31.endpoint T s) = k-2*(a : ℚ) ∧
+      1 ≤ ord u (r none-Module31.endpoint T s) ∧
+      B < ord u (r none-Module31.endpoint T s) ∧
+      (p = 3 → 2 ≤ ord u (r none-Module31.endpoint T s)) ∧
+      (∀ i : Fin (p^a/2), ∀ t : T, (Module31.cuspPolynomial (p^a) s
+        (if s then -(4*(x : T)) else 4*(x : T))).eval t = 0 →
+        (u (t-Module31.centre s zeta i.val) ≤
+          u (r (some (i,true))-Module31.centre s zeta i.val) ↔
+          t = r (some (i,true)) ∨ t = r (some (i,false)))) ∧
+      (∀ l l' : Module31.RootLabel (p^a/2), Module31.rootBlock l ≠ Module31.rootBlock l' →
+        ord u (r l-r l') ≤ B) ∧
+      (∀ l : Module31.RootLabel (p^a/2), r l ≠ (2 : T)) ∧
+      (s = false → ∀ l : Module31.RootLabel (p^a/2), ord u (r l-2) = 0) ∧
+      (s = true → ord u (r none-2) = k-2*(a : ℚ) ∧
+        ∀ i : Fin (p^a/2), ∀ b : Bool,
+          ord u (r (some (i,b))-2) = 2*ord u (1-zeta^(i.val+1)) ∧
+          ord u (r (some (i,b))-2) ≤ B) := by
+  obtain ⟨g,hg,hn'⟩ := prescribed_closure_embedding_compatible p a s z x u hbase hn
+  obtain ⟨r,hi,hr⟩ := signed_terminal_root_audit p a s z x g u hg hn' hz ho hx hcase
+  rw [mapped_cusp_polynomial_eq p a s z x g] at hr
+  exact ⟨g (f z),r,(hz.map_of_injective (f).injective).map_of_injective g.injective,hi,hr⟩
+
+end
+end PaperIIClean.Module42
+#print axioms PaperIIClean.Module42.prescribed_closure_embedding_compatible
+#print axioms PaperIIClean.Module42.terminal_roots_prescribed_closure
