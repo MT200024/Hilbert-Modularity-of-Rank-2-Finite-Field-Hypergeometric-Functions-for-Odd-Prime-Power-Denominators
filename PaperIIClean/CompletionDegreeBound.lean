@@ -517,6 +517,33 @@ theorem cyclotomic_relative_completion_degree_two (hN : 2 < p^(a+1)) :
   rw [he] at hlower
   exact le_antisymm hupper hlower
 
+/-- The local relative quadratic field has a nonidentity automorphism.
+This uses its proved degree, not a postulated local sign character. -/
+theorem cyclotomic_completion_has_involution (hN : 2 < p^(a+1)) :
+    letI := Module33.completionAlgebra v w
+    ∃ sigma : Fw ≃ₐ[Kv] Fw, sigma ≠ 1 := by
+  letI := Module33.completionAlgebra v w
+  letI : Module.Finite Kv Fw := Module33.completion_finite v w
+  letI : CharZero Kv := by
+    constructor
+    intro m n h
+    apply (Nat.cast_injective (R := K))
+    apply (algebraMap K Kv).injective
+    simpa only [map_natCast] using h
+  letI : Algebra.IsQuadraticExtension Kv Fw :=
+    ⟨cyclotomic_relative_completion_degree_two p a F w hN⟩
+  letI : IsGalois Kv Fw := inferInstance
+  have hc : Nat.card (Fw ≃ₐ[Kv] Fw) = 2 := by
+    rw [IsGalois.card_aut_eq_finrank, cyclotomic_relative_completion_degree_two p a F w hN]
+  by_contra! h
+  have hs : Subsingleton (Fw ≃ₐ[Kv] Fw) :=
+    ⟨fun g g' => (h g).trans (h g').symm⟩
+  have hc' : Nat.card (Fw ≃ₐ[Kv] Fw) ≤ 1 :=
+    Finite.card_le_one_iff_subsingleton.mpr hs
+  omega
+
 end
 end PaperIIClean.Manuscript.RatioField
 #print axioms PaperIIClean.Manuscript.RatioField.cyclotomic_relative_completion_degree_two
+
+#print axioms PaperIIClean.Manuscript.RatioField.cyclotomic_completion_has_involution
