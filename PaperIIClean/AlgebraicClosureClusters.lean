@@ -352,3 +352,86 @@ end PaperIIClean.Manuscript.CuspValuationTransport
 #print axioms PaperIIClean.Manuscript.CuspValuationTransport.root_family_twin_disc
 #print axioms PaperIIClean.Manuscript.CuspValuationTransport.root_family_cross_depth
 #print axioms PaperIIClean.Manuscript.CuspValuationTransport.root_family_fixed_depth
+
+
+/-! Construct the normalized rational-valued valuation from the
+discrete completion valuation, rather than assuming its existence.
+The later extension to the prescribed algebraic closure is separate. -/
+namespace PaperIIClean.Manuscript.CuspValuationTransport
+open WithZero
+noncomputable section
+
+def additiveScale (c : ℚ) : ℤ →+ ℚ where
+  toFun n := (n : ℚ)*c
+  map_zero' := by simp
+  map_add' m n := by push_cast; ring
+
+def scaleValues (c : ℚ) : ℤᵐ⁰ →*₀ ℚᵐ⁰ :=
+  WithZero.map' (additiveScale c).toMultiplicative
+
+theorem scaleValues_exp (c : ℚ) (n : ℤ) :
+    scaleValues c (WithZero.exp n) = WithZero.exp ((n : ℚ)*c) := by
+  rfl
+
+theorem scaleValues_strictMono (c : ℚ) (hc : 0 < c) :
+    StrictMono (scaleValues c) := by
+  intro a b hab
+  have hb : b ≠ 0 := ne_of_gt (lt_of_le_of_lt (zero_le a) hab)
+  by_cases ha : a = 0
+  · rw [ha,map_zero,← WithZero.exp_log hb,scaleValues_exp]
+    exact pos_of_ne_zero WithZero.exp_ne_zero
+  · have hlog := (WithZero.log_lt_log ha hb).mpr hab
+    rw [← WithZero.exp_log ha,← WithZero.exp_log hb,
+      scaleValues_exp,scaleValues_exp]
+    apply (WithZero.log_lt_log WithZero.exp_ne_zero WithZero.exp_ne_zero).mp
+    simp only [WithZero.log_exp]
+    exact mul_lt_mul_of_pos_right (by exact_mod_cast hlog) hc
+
+variable {K : Type*} [Field K]
+
+def rescaledValuation (w : Valuation K ℤᵐ⁰) (c : ℚ) (hc : 0 < c) :
+    Valuation K ℚᵐ⁰ :=
+  Valuation.map (scaleValues c) (scaleValues_strictMono c hc).monotone w
+
+theorem rescaledValuation_equiv (w : Valuation K ℤᵐ⁰)
+    (c : ℚ) (hc : 0 < c) :
+    w.IsEquiv (rescaledValuation w c hc) := by
+  intro x y
+  change w x ≤ w y ↔ scaleValues c (w x) ≤ scaleValues c (w y)
+  exact (scaleValues_strictMono c hc).le_iff_le.symm
+
+theorem rescaledValuation_log (w : Valuation K ℤᵐ⁰)
+    (c : ℚ) (hc : 0 < c) {x : K} (hx : x ≠ 0) :
+    WithZero.log (rescaledValuation w c hc x) = (WithZero.log (w x) : ℚ)*c := by
+  change WithZero.log (scaleValues c (w x)) = _
+  conv_lhs => rw [← WithZero.exp_log (w.ne_zero_iff.mpr hx),scaleValues_exp,WithZero.log_exp]
+
+/-- The normalized valuation exists on the actual discrete field.
+Its value on the designated prime is one in additive notation. -/
+theorem exists_normalized_rational_valuation (w : Valuation K ℤᵐ⁰)
+    (pi : K) (hpi : pi ≠ 0) (hsmall : w pi < 1) :
+    ∃ u : Valuation K ℚᵐ⁰, w.IsEquiv u ∧
+      -WithZero.log (u pi) = 1 ∧
+      ∀ x : K, x ≠ 0 →
+        -WithZero.log (u x) = Module23.normalizedOrder (w pi) (w x) := by
+  have hl := (WithZero.log_lt_log (w.ne_zero_iff.mpr hpi) one_ne_zero).mpr hsmall
+  rw [WithZero.log_one] at hl
+  have hq : (WithZero.log (w pi) : ℚ) < 0 := by exact_mod_cast hl
+  let c : ℚ := -1/(WithZero.log (w pi) : ℚ)
+  have hc : 0 < c := div_pos_of_neg_of_neg (by norm_num) hq
+  let u := rescaledValuation w c hc
+  refine ⟨u,rescaledValuation_equiv w c hc,?_,?_⟩
+  · change -WithZero.log (rescaledValuation w c hc pi) = 1
+    rw [rescaledValuation_log w c hc hpi]
+    dsimp [c]
+    field_simp [ne_of_lt hq]
+  · intro x hx
+    change -WithZero.log (rescaledValuation w c hc x) = _
+    rw [rescaledValuation_log w c hc hx]
+    unfold Module23.normalizedOrder
+    dsimp [c]
+    ring
+
+end
+end PaperIIClean.Manuscript.CuspValuationTransport
+#print axioms PaperIIClean.Manuscript.CuspValuationTransport.exists_normalized_rational_valuation
