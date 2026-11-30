@@ -142,3 +142,26 @@ end PaperIIClean.Module47
 #print axioms PaperIIClean.Module47.child_iff_equiv
 #print axioms PaperIIClean.Module47.allChildren_eq_of_equiv
 #print axioms PaperIIClean.Module47.odd_children_bound_of_equiv
+
+/-! Statement-level form of lem:pair-cluster-parity (LaTeX 2254).
+The twin partition is expressed by its partner involution; fixed points
+are singleton blocks. The multiplicative valuation reverses the additive
+depth comparisons in the manuscript. The conclusion concerns every
+maximal proper child, not an arbitrarily selected list. -/
+namespace PaperIIClean.Manuscript.PairClusterParity
+noncomputable section
+variable {E Γ : Type*} [Field E] [LinearOrderedCommGroupWithZero Γ]
+variable [DecidableEq E] (w : Valuation E Γ)
+
+theorem pair_cluster_parity (R : Finset E) (mate : E → E) (δ : Γ)
+    (hpair : Module34.Pairing w R mate δ)
+    (hfixed : (R.filter (fun x => mate x = x)).card ≤ 2) :
+    ∀ P : Finset E, Module34.IsCluster w R P →
+      ((Module41.allChildren w R P).filter (fun C => C.card % 2 = 1)).card ≤ 2 := by
+  intro P hP
+  exact Module34.odd_children_bound w R mate δ hpair hfixed hP _
+    (fun C hC => (Module41.mem_allChildren w).mp hC)
+
+end
+end PaperIIClean.Manuscript.PairClusterParity
+#print axioms PaperIIClean.Manuscript.PairClusterParity.pair_cluster_parity
