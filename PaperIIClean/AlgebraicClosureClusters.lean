@@ -246,7 +246,7 @@ theorem root_family_extension_exhaustion [CharZero K]
       subst x
       have hQ : Q.eval 2 = 0 := by
         apply f.injective
-        rw [← Polynomial.eval_map, map_zero]
+        rw [← Polynomial.eval_map_apply, map_zero]
         exact hx
       obtain ⟨l,hl⟩ := (F.exhaust 2).mp hQ
       exact h2 l hl
@@ -260,7 +260,7 @@ theorem root_family_extension_exhaustion [CharZero K]
       exact ⟨l,(congrArg f hl).trans hfx⟩
   · rintro ⟨l,rfl⟩
     have hQ := (F.exhaust (F.roots l)).mpr ⟨l,rfl⟩
-    rw [Polynomial.eval_map,hQ,map_zero]
+    rw [Polynomial.eval_map_apply,hQ,map_zero]
 
 end
 end PaperIIClean.Manuscript.CuspValuationTransport
