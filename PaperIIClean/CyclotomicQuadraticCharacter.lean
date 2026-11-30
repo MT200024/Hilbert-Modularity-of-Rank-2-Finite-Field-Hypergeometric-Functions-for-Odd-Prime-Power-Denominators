@@ -363,21 +363,22 @@ variable {M : Type*} [Field M] [Algebra (realField z) M] [Algebra L M]
 
 /-- The lifted relative cyclotomic sign on a normal overfield has
 exactly two values and cuts out the actual relative extension. -/
+set_option maxHeartbeats 800000 in
 theorem lifted_relative_sign (hz : IsPrimitiveRoot z N) (hN : 2 < N)
     (c : L ≃ₐ[ℚ] L) (hc : c z = z⁻¹) (h2 : (-1 : k) ≠ 1) :
     let chi := (cyclotomicSign k hz hN c hc).comp
-      (AlgEquiv.restrictNormalHom L : (M ≃ₐ[realField z] M) →* (L ≃ₐ[realField z] L))
+      (AlgEquiv.restrictNormalHom (F := ↥(realField z)) (K₁ := M) L)
     (∀ g, chi g = 1 ∨ chi g = -1) ∧
       (∃ g, chi g = -1) ∧
       (∀ g, chi g = 1 ↔ ∀ x : L, g (algebraMap L M x) = algebraMap L M x) := by
   dsimp only
   refine ⟨?_,?_,?_⟩
   · intro g
-    exact cyclotomicSign_values k hz hN c hc (AlgEquiv.restrictNormalHom L g)
-  · exact lifted_sign_nontrivial (M := M) (cyclotomicSign k hz hN c hc)
+    exact cyclotomicSign_values k hz hN c hc (AlgEquiv.restrictNormalHom (F := ↥(realField z)) (K₁ := M) L g)
+  · exact lifted_sign_nontrivial (F := ↥(realField z)) (E := L) (M := M) (cyclotomicSign k hz hN c hc)
       _ (cyclotomicSign_inversion k hz hN c hc)
   · intro g
-    exact lifted_sign_kernel (cyclotomicSign k hz hN c hc)
+    exact lifted_sign_kernel (F := ↥(realField z)) (E := L) (M := M) (cyclotomicSign k hz hN c hc)
       (cyclotomicSign_eq_one_iff k hz hN c hc h2) g
 
 /-- A character determined by its action on the primitive pth root
