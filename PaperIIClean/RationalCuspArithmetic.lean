@@ -2989,3 +2989,101 @@ theorem period_rank_one_of_dimensions
 end PaperIIClean.Module53.RaynaudDimension
 
 #print axioms PaperIIClean.Module53.RaynaudDimension.period_rank_one_of_dimensions
+
+/-! Module 71: the actual two-chart additive Cech differential.
+The source rings and overlap are those of the constructed curve,
+not arbitrary vector spaces. The comparison with derived sheaf
+cohomology (Module 72) is a separate obligation. -/
+namespace PaperIIClean.Module71
+open Polynomial
+noncomputable section
+universe u
+variable {K : Type u} [Field K] (P : K[X]) (g : ℕ)
+    (hd : P.natDegree = 2*(g+1))
+
+def finiteRestriction : Module48.ChartRing P →+* Module49.ChartOverlap P :=
+  algebraMap _ _
+
+def infinityRestriction : Module48.ChartRing P.reverse →+* Module49.ChartOverlap P :=
+  (Module49.infinityOverlapToFinite P g hd).comp (algebraMap _ _)
+
+def differential :
+    (Module48.ChartRing P × Module48.ChartRing P.reverse) →+ Module49.ChartOverlap P where
+  toFun x := finiteRestriction P x.1 - infinityRestriction P g hd x.2
+  map_zero' := by simp
+  map_add' x y := by
+    change finiteRestriction P (x.1+y.1) - infinityRestriction P g hd (x.2+y.2) =
+      (finiteRestriction P x.1 - infinityRestriction P g hd x.2) +
+      (finiteRestriction P y.1 - infinityRestriction P g hd y.2)
+    rw [map_add,map_add]
+    abel
+
+/-- The degree-one additive Cech cokernel for the chosen cover. -/
+abbrev CechOne := Module49.ChartOverlap P ⧸ (differential P g hd).range
+
+/-- The degree-zero cocycles are precisely pairs of agreeing sections. -/
+theorem cocycle_iff (x : Module48.ChartRing P × Module48.ChartRing P.reverse) :
+    x ∈ (differential P g hd).ker ↔
+      finiteRestriction P x.1 = infinityRestriction P g hd x.2 := by
+  change finiteRestriction P x.1 - infinityRestriction P g hd x.2 = 0 ↔ _
+  exact sub_eq_zero
+
+def chartPair (a b : K[X]) : Module48.ChartRing P :=
+  AdjoinRoot.of (Module48.chartEquation P) a +
+    AdjoinRoot.of (Module48.chartEquation P) b * Module48.chartW P
+
+def baseLift (a : K[X]) : Module51.BaseOverlap K :=
+  algebraMap K[X] (Module51.BaseOverlap K) a
+
+def reciprocalLift (a : K[X]) : Module51.BaseOverlap K :=
+  Module51.baseReciprocal (baseLift a)
+
+def overlapPair (a b : Module51.BaseOverlap K) : Module49.ChartOverlap P :=
+  Module51.baseOverlapRingMap P a +
+    Module51.baseOverlapRingMap P b * Module49.overlapW P
+
+/-- The actual differential in the unique even/odd coordinates. -/
+theorem differential_coordinates (a b c d : K[X]) :
+    differential P g hd (chartPair P a b,chartPair P.reverse c d) =
+      overlapPair P (baseLift a - reciprocalLift c)
+        (baseLift b - reciprocalLift d * (Module51.baseInvZ (K := K))^(g+1)) := by
+  change algebraMap (Module48.ChartRing P) (Module49.ChartOverlap P) (chartPair P a b) -
+    Module49.infinityOverlapToFinite P g hd
+      (algebraMap (Module48.ChartRing P.reverse) (Module49.ChartOverlap P.reverse)
+        (chartPair P.reverse c d)) = _
+  unfold chartPair overlapPair baseLift reciprocalLift
+  rw [Module53.GenusOverlap.finite_restriction_coefficients,
+    Module53.GenusOverlap.infinity_restriction_coefficients P g hd,map_sub,map_sub]
+  ring
+
+/-- Exact characterization of the image of the actual differential.
+This reduces the Cech quotient calculation to the two Laurent bands. -/
+theorem range_coordinates (a b : Module51.BaseOverlap K) :
+    overlapPair P a b ∈ (differential P g hd).range ↔
+      ∃ x y z w : K[X], a = baseLift x - reciprocalLift z ∧
+        b = baseLift y - reciprocalLift w * (Module51.baseInvZ (K := K))^(g+1) := by
+  constructor
+  · rintro ⟨⟨s,t⟩,hst⟩
+    obtain ⟨x,y,hxy⟩ := Module53.GenusOverlap.chart_coefficient_decomposition P s
+    obtain ⟨z,w,hzw⟩ := Module53.GenusOverlap.chart_coefficient_decomposition P.reverse t
+    change s = chartPair P x y at hxy
+    change t = chartPair P.reverse z w at hzw
+    rw [hxy,hzw,differential_coordinates] at hst
+    have h := Module53.GenusOverlap.overlap_coefficient_unique P _ _ _ _ hst.symm
+    exact ⟨x,y,z,w,h.1,h.2⟩
+  · rintro ⟨x,y,z,w,ha,hb⟩
+    refine ⟨(chartPair P x y,chartPair P.reverse z w),?_⟩
+    rw [differential_coordinates,← ha,← hb]
+
+theorem cech_class_zero_iff (a b : Module51.BaseOverlap K) :
+    (overlapPair P a b : CechOne P g hd) = 0 ↔
+      ∃ x y z w : K[X], a = baseLift x - reciprocalLift z ∧
+        b = baseLift y - reciprocalLift w * (Module51.baseInvZ (K := K))^(g+1) := by
+  rw [QuotientAddGroup.eq_zero_iff,range_coordinates]
+
+end
+end PaperIIClean.Module71
+#print axioms PaperIIClean.Module71.differential
+#print axioms PaperIIClean.Module71.differential_coordinates
+#print axioms PaperIIClean.Module71.range_coordinates
+#print axioms PaperIIClean.Module71.cech_class_zero_iff
