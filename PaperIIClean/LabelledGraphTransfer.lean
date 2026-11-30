@@ -390,3 +390,77 @@ end PaperIIClean.Module77
 #print axioms PaperIIClean.Module77.projectorSplit
 #print axioms PaperIIClean.Module77.projector_kernel_stable
 #print axioms PaperIIClean.Module77.primitive_split
+
+/-! Explicit composite in lem:labelled-graph. The maps are actual linear
+maps; the geometric transfer identities and equivariance are still inputs. -/
+namespace PaperIIClean.Module6B
+
+section LabelledTransfer
+
+variable {K V W Z : Type*} [Field K] [CharZero K]
+  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+  [AddCommGroup Z] [Module K Z]
+
+omit [CharZero K] in
+/-- Pullback lands in the labelled graph, by the two transfer identities. -/
+theorem labelled_pull_graph (J : V ≃ₗ[K] W)
+    (pull : Z →ₗ[K] (V × W)) (push : (V × W) →ₗ[K] Z)
+    (hpush : ∀ z, push (pull z) = (2 : K) • z)
+    (hpull : ∀ u, pull (push u) = u + graphSwap J u) (z : Z) :
+    (pull z).2 = J (pull z).1 := by
+  have h : pull z + graphSwap J (pull z) = pull z + pull z := by
+    calc
+      pull z + graphSwap J (pull z) = pull (push (pull z)) := (hpull (pull z)).symm
+      _ = pull ((2 : K) • z) := by rw [hpush]
+      _ = pull z + pull z := by rw [map_smul, two_smul]
+  exact (graph_fixed_iff J (pull z)).mp (add_left_cancel h)
+
+/-- The actual composite of pullback and first-character projection,
+with inverse given by the graph embedding followed by half the pushforward. -/
+noncomputable def labelledTransferEquiv (J : V ≃ₗ[K] W)
+    (pull : Z →ₗ[K] (V × W)) (push : (V × W) →ₗ[K] Z)
+    (hpush : ∀ z, push (pull z) = (2 : K) • z)
+    (hpull : ∀ u, pull (push u) = u + graphSwap J u) : Z ≃ₗ[K] V where
+  toFun z := (pull z).1
+  invFun v := (2 : K)⁻¹ • push (v, J v)
+  left_inv := by
+    intro z
+    have hpair : ((pull z).1, J (pull z).1) = pull z :=
+      Prod.ext rfl (labelled_pull_graph J pull push hpush hpull z).symm
+    change (2 : K)⁻¹ • push ((pull z).1, J (pull z).1) = z
+    have htwo : (2 : K) ≠ 0 := by norm_num
+    rw [hpair, hpush, smul_smul, inv_mul_cancel₀ htwo, one_smul]
+  right_inv := by
+    intro v
+    have htwo : (2 : K) ≠ 0 := by norm_num
+    have hs : graphSwap J (v, J v) = (v, J v) :=
+      (graph_fixed_iff J (v, J v)).mpr rfl
+    have h : pull ((2 : K)⁻¹ • push (v, J v)) = (v, J v) := by
+      rw [map_smul, hpull, hs, ← two_smul K (v, J v), smul_smul,
+        inv_mul_cancel₀ htwo, one_smul]
+    exact congrArg Prod.fst h
+  map_add' := by
+    intro x y
+    exact congrArg Prod.fst (map_add pull x y)
+  map_smul' := by
+    intro c x
+    exact congrArg Prod.fst (map_smul pull c x)
+
+/-- Equivariance of the composite for any compatible family of actions. -/
+theorem labelledTransfer_equivariant {G : Type*} (J : V ≃ₗ[K] W)
+    (pull : Z →ₗ[K] (V × W)) (push : (V × W) →ₗ[K] Z)
+    (hpush : ∀ z, push (pull z) = (2 : K) • z)
+    (hpull : ∀ u, pull (push u) = u + graphSwap J u)
+    (A : G → Z →ₗ[K] Z) (B : G → V →ₗ[K] V) (C : G → W →ₗ[K] W)
+    (heq : ∀ g z, pull (A g z) = (B g (pull z).1, C g (pull z).2))
+    (g : G) (z : Z) :
+    labelledTransferEquiv J pull push hpush hpull (A g z) =
+      B g (labelledTransferEquiv J pull push hpush hpull z) := by
+  exact congrArg Prod.fst (heq g z)
+
+end LabelledTransfer
+end PaperIIClean.Module6B
+
+#print axioms PaperIIClean.Module6B.labelled_pull_graph
+#print axioms PaperIIClean.Module6B.labelledTransferEquiv
+#print axioms PaperIIClean.Module6B.labelledTransfer_equivariant
