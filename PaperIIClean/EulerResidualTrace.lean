@@ -214,3 +214,75 @@ end PaperIIClean.Module7
 #print axioms PaperIIClean.Module7.reducedEulerSum_count
 #print axioms PaperIIClean.Module7.card_cast_one
 #print axioms PaperIIClean.Module7.reducedEulerSum_eq_two
+
+/-! lem:Euler-trace-direct. The finite weighted fixed-point calculation
+in characteristic zero. The deck-indexed counts must come from the
+geometric Frobenius fixed-point formula; the geometry and Fourier/Gauss
+sum comparison are separate obligations. -/
+namespace PaperIIClean.Manuscript.EulerTrace
+open scoped BigOperators
+noncomputable section
+variable {E Z F : Type*} [Field E] [CharZero E] [Fintype Z] [DecidableEq Z]
+  [Field F] [Fintype F]
+
+theorem unramified_projector_weight (N : ℕ) (hN : N ≠ 0)
+    (weight : Z → E) (z : Z) (count : Z → ℕ)
+    (hc : ∀ j, count j = if j = z then N else 0) :
+    (N : E)⁻¹ * (∑ j, weight j * (count j : E)) = weight z := by
+  classical
+  have hsum : (∑ j, weight j * (count j : E)) = weight z * (N : E) := by
+    rw [Finset.sum_eq_single z]
+    · rw [hc z,if_pos rfl]
+    · intro j hj hne
+      rw [hc j,if_neg hne,Nat.cast_zero,mul_zero]
+    · simp
+  rw [hsum]
+  have hn : (N : E) ≠ 0 := by exact_mod_cast hN
+  calc
+    (N : E)⁻¹ * (weight z * (N : E)) =
+        weight z * ((N : E)⁻¹ * (N : E)) := by ring
+    _ = weight z := by rw [inv_mul_cancel₀ hn,mul_one]
+
+theorem branch_projector_weight (N : ℕ) (weight : Z → E)
+    (hw : ∑ j, weight j = 0) :
+    (N : E)⁻¹ * (∑ j, weight j * (1 : E)) = 0 := by
+  simp [hw]
+
+/-- The integral affine Euler sum is exactly the weighted sum over
+the unramified fibres. The negative sign is the degree-one trace
+sign, while the branch fibres have zero total projector weight. -/
+theorem euler_sum_from_fixed_point_weights (N : ℕ) (hN : N ≠ 0)
+    (t : F) (ht : t ≠ 0) (A : F → E) (hzero : A 0 = 0)
+    (weight : Z → E) (choice : F → Z) (count : F → Z → ℕ)
+    (hc : ∀ x ∈ Module7.eulerSupport t, ∀ j,
+      count x j = if j = choice x then N else 0)
+    (hw : ∀ x ∈ Module7.eulerSupport t,
+      weight (choice x) = A (Module7.eulerR t x)) :
+    -(∑ x ∈ Module7.eulerSupport t,
+        (N : E)⁻¹ * (∑ j, weight j * (count x j : E))) =
+      -(∑ x ∈ (Module7.affineDomain : Finset F), A (Module7.eulerR t x)) := by
+  classical
+  have hsum :
+      (∑ x ∈ Module7.eulerSupport t,
+        (N : E)⁻¹ * (∑ j, weight j * (count x j : E))) =
+      ∑ x ∈ Module7.eulerSupport t, A (Module7.eulerR t x) := by
+    apply Finset.sum_congr rfl
+    intro x hx
+    exact (unramified_projector_weight N hN weight (choice x) (count x)
+      (hc x hx)).trans (hw x hx)
+  rw [hsum]
+  congr 1
+  apply Finset.sum_subset (Module7.eulerSupport_subset t)
+  intro x hx hnot
+  have hx1 : x ≠ 1 := by simpa [Module7.affineDomain] using hx
+  have hr : Module7.eulerR t x = 0 := by
+    apply (Module7.eulerR_zero_iff t x ht hx1).mpr
+    by_contra hn
+    push Not at hn
+    exact hnot ((Module7.mem_eulerSupport t x).mpr ⟨hn.2,hn.1,hx1⟩)
+  rw [hr,hzero]
+
+end
+end PaperIIClean.Manuscript.EulerTrace
+#print axioms PaperIIClean.Manuscript.EulerTrace.unramified_projector_weight
+#print axioms PaperIIClean.Manuscript.EulerTrace.euler_sum_from_fixed_point_weights
