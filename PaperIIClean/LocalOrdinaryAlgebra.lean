@@ -678,3 +678,47 @@ end
 end PaperIIClean.Manuscript.LatticeOrdering
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.spanning_lattice_restriction_nonzero
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.spanning_lattice_integral_quotient
+
+
+/-! Equivariant reduction of the actual image lattice, in its principal
+coordinates. The integral action is the restriction of the characteristic
+zero action; the intertwining identity is proved by cancelling its nonzero
+generator. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+noncomputable section
+variable {R E V G : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+  [Field E] [Algebra R E] [IsFractionRing R E]
+  [AddCommGroup V] [Module E V] [Module R V] [IsScalarTower R E V] [Group G]
+
+theorem spanning_lattice_equivariant_reduction
+    (L : Submodule R V) [Module.Finite R L]
+    (hspan : Submodule.span E (L : Set V) = ⊤)
+    (rho : Representation R G L) (q : V →ₗ[E] E)
+    (hq : Function.Surjective q) (psi : G →* Rˣ)
+    (heq : ∀ g (x : L), q (rho g x : V) = algebraMap R E (psi g : R) * q (x : V)) :
+    ∃ (c : E) (q₀ : L →ₗ[R] R),
+      c ≠ 0 ∧ Function.Surjective q₀ ∧
+      (∀ x : L, q (x : V) = (q₀ x) • c) ∧
+      (∀ g x, q₀ (rho g x) = (psi g : R) * q₀ x) ∧
+      ∀ I : Ideal R, Function.Surjective (Module64.reducedMap I q₀) ∧
+        (∀ g x, Module64.reducedMap I q₀ (Module64.reducedMap I (rho g) x) =
+          Module64.reducedMap I ((psi g : R) • (LinearMap.id : R →ₗ[R] R))
+            (Module64.reducedMap I q₀ x)) := by
+  obtain ⟨c,q₀,hc,hq₀,hcoords,hred⟩ :=
+    spanning_lattice_integral_quotient L hspan q hq
+  have hcomm : ∀ g x, q₀ (rho g x) = (psi g : R) * q₀ x := by
+    intro g x
+    have h := heq g x
+    rw [hcoords,hcoords,Algebra.smul_def,Algebra.smul_def,← mul_assoc,← map_mul] at h
+    exact IsFractionRing.injective R E (mul_right_cancel₀ hc h)
+  refine ⟨c,q₀,hc,hq₀,hcoords,hcomm,?_⟩
+  intro I
+  refine ⟨hred I,?_⟩
+  intro g x
+  apply Module64.reducedMap_comp
+  intro y
+  simpa using hcomm g y
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.spanning_lattice_equivariant_reduction
