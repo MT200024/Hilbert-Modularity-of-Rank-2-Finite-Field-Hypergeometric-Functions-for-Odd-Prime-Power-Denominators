@@ -76,7 +76,9 @@ theorem completion_aut_eq_one_of_global_fixed
         algebraMap Kv Lw a * algebraMap L Lw b
       rw [map_mul, sigma.commutes, hfix]
     | add x y hx hy => rw [map_add,map_add,hx,hy]
-  ext y
+  apply AlgEquiv.ext
+  intro y
+  change sigma y = y
   obtain ⟨t,rfl⟩ := hsurj y
   exact hall t
 
@@ -706,7 +708,7 @@ theorem local_cyclotomic_inversion
           intro r
           change sigma (algebraMap F C (algebraMap ℚ F r)) = algebraMap ℚ C r
           rw [← IsScalarTower.algebraMap_apply ℚ F C]
-          simp only [Rat.algebraMap_eq, map_ratCast] }
+          exact RingHom.map_rat_algebraMap sigma.toRingHom r }
     have hji : j = i := by
       apply AlgHom.ext_of_adjoin_eq_top (IsCyclotomicExtension.adjoin_primitive_root_eq_top hz₀)
       intro y hy
