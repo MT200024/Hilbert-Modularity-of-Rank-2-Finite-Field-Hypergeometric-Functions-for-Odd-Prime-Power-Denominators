@@ -244,12 +244,12 @@ local notation "Q" => (Module31.cuspPolynomial (p^a) s (f d))
 cusp, with exact normalized depths in the target valuation, exact
 disc membership, strict separation and the extra fixed branch point. -/
 theorem normalized_completed_cusp_family
-    (heq : w.IsEquiv (u.comap g))
+    (heq : (w).IsEquiv (u.comap g))
     (hn : ord (g (p : E)) = 1)
     (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
     (hk : 2*B ≤ k-2*(a : ℚ)) :
     ∃ F : Module31.CuspRootFamily w p a s (f z) (f d),
-      (∀ t : T, (Q.map g).eval t = 0 ↔ ∃ l, g (F.roots l) = t) ∧
+      (∀ t : T, ((Q).map g).eval t = 0 ↔ ∃ l, g (F.roots l) = t) ∧
       (∀ i : Fin (p^a/2), ∀ b : Bool,
         ord (g (F.roots (some (i,b)))-Module31.centre s (g (f z)) i.val) =
           (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 ∧
@@ -260,7 +260,7 @@ theorem normalized_completed_cusp_family
         B < ord (g (F.roots (some (i,true)))-g (F.roots (some (i,false))))) ∧
       ord (g (F.roots none)-Module31.endpoint T s) = k-2*(a : ℚ) ∧
       B < ord (g (F.roots none)-Module31.endpoint T s) ∧
-      (∀ i : Fin (p^a/2), ∀ t : T, (Q.map g).eval t = 0 →
+      (∀ i : Fin (p^a/2), ∀ t : T, ((Q).map g).eval t = 0 →
         (u (t-Module31.centre s (g (f z)) i.val) ≤
           u (g (F.roots (some (i,true)))-Module31.centre s (g (f z)) i.val) ↔
           t = g (F.roots (some (i,true))) ∨ t = g (F.roots (some (i,false))))) ∧
@@ -273,13 +273,25 @@ theorem normalized_completed_cusp_family
           ord (g (F.roots (some (i,b)))-2) = 2*ord (1-(g (f z))^(i.val+1)) ∧
           ord (g (F.roots (some (i,b)))-2) ≤ B) := by
   classical
-  obtain ⟨F,hF,hpair,hsimple⟩ := Module32.manuscript_cusp_depths p a s z x hz ho hx hk
+  have hfamily : Nonempty (Module31.CuspRootFamily w p a s (f z) (f d)) :=
+    Module32.completed_cusp_family p a s z x hz ho hx hk
+  obtain ⟨F⟩ := hfamily
   have hz' : IsPrimitiveRoot (f z) (p^a) := hz.map_of_injective (f).injective
   have hpv := Module32.scale_completion_prime_log (p^a) s z d p
   have hs : Function.Surjective w := Module39.completion_valuation_surjective q
   have hp0 : (p : E) ≠ 0 := by exact_mod_cast (Fact.out : Nat.Prime p).ne_zero
   have hdmap : f d = (if s then -(4*(x : E)) else 4*(x : E)) := by
-    cases s <;> simp [signedPerturbation,map_ratCast]
+    have hmap (t : Bool) :
+        f (signedPerturbation (K := K) t x) =
+          (if t then -(4 * (x : E)) else 4 * (x : E)) := by
+      have hfour : f (4 : K) = (4 : E) := map_natCast f 4
+      have hxg : f (x : K) = (x : E) := map_ratCast f x
+      have hmul : f (4 * (x : K)) = 4 * (x : E) :=
+        ((f).map_mul _ _).trans (congrArg₂ (· * ·) hfour hxg)
+      cases t
+      · exact hmul
+      · exact ((f).map_neg _).trans (congrArg Neg.neg hmul)
+    exact hmap s
   have hd : Module25.vnorm w p (f d) = k := by
     rw [hdmap,Module31.signed_perturbation_order w p s (x : E)
       (Rat.cast_ne_zero.mpr hx) ho hpv]
@@ -309,7 +321,7 @@ theorem normalized_completed_cusp_family
     rw [hC]
     have h := F.deep (some (i,b))
     change B < Module25.vnorm w p (F.roots (some (i,b))-Module31.centre s (f z) i.val) at h
-    rw [hF i b] at h
+    rw [F.twin_depth i b,hd] at h
     exact h
   refine ⟨F,root_family_extension_exhaustion w g p a s (f z) (f d) F ho.pow h2,
     ?_,?_,?_,?_,?_,?_,hf.1,hf.2.1,?_⟩
@@ -324,7 +336,7 @@ theorem normalized_completed_cusp_family
   · simpa only [hd'] using ht.2.2
   · have h := F.deep none
     change B < Module25.vnorm w p (F.roots none-Module31.endpoint E s) at h
-    rw [hsimple] at h
+    rw [F.simple_depth,hd] at h
     rw [ht.2.2,hd']
     exact h
   · intro i t hroot
@@ -337,10 +349,18 @@ theorem normalized_completed_cusp_family
         have hlog := neg_injective (hfalse.trans htrue.symm)
         have hnt : g (F.roots (some (i,true)))-Module31.centre s (g (f z)) i.val ≠ 0 := by
           rw [← Module31.centre_map g s (f z) i.val,← map_sub]
-          exact map_ne_zero_of_injective g.injective (sub_ne_zero.mpr (F.displacement_ne _))
+          intro hz0
+          apply sub_ne_zero.mpr (F.displacement_ne _) 
+          apply g.injective
+          rw [map_zero]
+          exact hz0
         have hnf : g (F.roots (some (i,false)))-Module31.centre s (g (f z)) i.val ≠ 0 := by
           rw [← Module31.centre_map g s (f z) i.val,← map_sub]
-          exact map_ne_zero_of_injective g.injective (sub_ne_zero.mpr (F.displacement_ne _))
+          intro hz0
+          apply sub_ne_zero.mpr (F.displacement_ne _) 
+          apply g.injective
+          rw [map_zero]
+          exact hz0
         have hv := congrArg (WithZero.exp : ℚ → ℚᵐ⁰) hlog
         rw [WithZero.exp_log (u.ne_zero_iff.mpr hnf),WithZero.exp_log (u.ne_zero_iff.mpr hnt)] at hv
         exact le_of_eq hv
