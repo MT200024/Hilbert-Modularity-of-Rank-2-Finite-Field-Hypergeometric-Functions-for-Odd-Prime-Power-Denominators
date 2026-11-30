@@ -1046,6 +1046,7 @@ theorem terminal_roots_fixed_generator
   have hrsome (i : Fin (p^a/2)) (b : Bool) : rr (some (i,b)) = r (some (e i,b)) := rfl
   have hpv : WithZero.log (u (p : T)) ≠ 0 := by
     intro h
+    change -WithZero.log (u (p : T)) = 1 at hn
     rw [h,neg_zero] at hn
     norm_num at hn
   have hoff (v : T) (hv : IsPrimitiveRoot v (p^a)) (i : Fin (p^a/2)) :
@@ -1124,9 +1125,8 @@ local notation "T" => (AlgebraicClosure ℚ_[p])
 local notation "ord" => (fun (v : Valuation T ℚᵐ⁰) (t : T) => -WithZero.log (v t))
 local notation "k" => (padicValRat p x : ℚ)
 local notation "B" => (2/((p : ℚ)-1))
-local notation "Q" => (Module31.cuspPolynomial (p^a) s
-  (if s then -(4*(x : T)) else 4*(x : T)))
-local notation "P" => (manuscriptBranch T (p^a) (if s then 1-x else x))
+local notation "Q" => (Module31.cuspPolynomial (p^a) s (signedPerturbation (K := T) s x))
+local notation "P" => (manuscriptBranch T (p^a) (cuspParameter s x))
 
 theorem fixed_generator_full_branch
     (u : Valuation T ℚᵐ⁰)
@@ -1168,7 +1168,7 @@ theorem fixed_generator_full_branch
     terminal_roots_fixed_generator p a s z x u hbase hn hz ho hx zeta hzet hcase
   have hpoly : P = (X-C 2)*Q := by
     cases s
-    · simp [manuscriptBranch,Module31.cuspPolynomial,Module31.cuspBase,Module31.endpoint]
+    · simp [manuscriptBranch,cuspParameter,signedPerturbation,Module31.cuspPolynomial,Module31.cuspBase,Module31.endpoint]
     · change manuscriptBranch T (p^a) (1-x) =
         Module35.fullBranchPolynomial p a true (-(4*(x : T)))
       have hcast : ((1-x : ℚ) : T) = 1-(x : T) := by push_cast; ring
