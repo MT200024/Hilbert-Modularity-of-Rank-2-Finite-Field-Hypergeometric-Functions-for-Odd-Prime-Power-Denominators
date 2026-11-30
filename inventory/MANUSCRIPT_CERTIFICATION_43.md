@@ -145,6 +145,15 @@ User priority (updated): the ten local statements remain the first certification
 - becd990: ResidualFrobeniusDensity.lean, promotion_all_coefficient_places (#47, #48) applies the existing representation-level promotion at each coefficient place, allowing the good-prime comparison set to depend on the place. Chebotarev, semisimple comparison and compatibility on actual systems are explicit inputs, not newly asserted.
 All four declarations await compilation and strict verification. These are proof integrations, not new manuscript certificates. Main and existing theorem statements preserved.
 
+## Focused total-toricity certification (#30, #33, #34, #35)
+
+Run 232 at c001eb4: build passed but the strict audit rejected normalized_completed_cusp_family (sorryAx dependency). The negative-test fixture's four deliberate failures are separate. The arithmetic declarations ddmm_arithmetic_prerequisites, padic_closure_branch_and_clusters, both_abelian_parts_zero and all_factors_totally_toric have individual PASS rows. Repair e74a217 explicitly applies the existing root exhaustion and disc hypotheses, preserving the theorem statement; strict verification is pending.
+
+- #30 thm:deep-toric and #33 thm:ternary-toric: commit 83c9462 adds manuscriptBranch_map, completedBranch_map_to_manuscript and manuscript_branch_ddmm_data in CompletedCuspParity.lean. The actual polynomial (Z-2)(D_N(Z)+2-4xi) in AlgebraicClosure Q_p is identified with the signed completion polynomial, with monicity, separability, exact degree, exhausted finite root set, and all-cluster odd-child bound. The numerical genus candidate is >=2. These additions await verification. Required for certification: identify the extending valuation with the prescribed local valuation, instantiate the actual hyperelliptic curve and genus, apply precisely cited DDMM(D2) to its Jacobian, and identify the primitive isogeny factor. The toricity conclusion is not assumed or certified by these arithmetic facts alone.
+- #34 lem:toric-factor: the already audited numerical deduction both_abelian_parts_zero / all_factors_totally_toric proves the equality of toric ranks with dimensions from additive ranks and dimensions. Required: faithful types for the abelian varieties, isogeny factor and semistable reductions after finite extension; instantiate input-poincare-toric and splitting of the reduction torus. No new arithmetic lemma is needed for that dimension argument.
+- #35 cor:B-toric: the manuscript uses input-raynaud (Mumford Jacobian split totally toric) and #34. Required: actual normalized Euler curve and identification of B as its isogeny factor, and exact application of the cited theorem. Not a proof of existence of Mumford reduction.
+No new full certificates. Prior six certificates remain historical and require revalidation on the final audited revision. Main and manuscript preserved.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
