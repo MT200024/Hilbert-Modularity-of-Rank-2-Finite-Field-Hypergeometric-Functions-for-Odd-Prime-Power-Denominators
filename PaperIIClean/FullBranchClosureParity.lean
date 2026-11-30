@@ -165,3 +165,85 @@ theorem pair_cluster_parity (R : Finset E) (mate : E → E) (δ : Γ)
 end
 end PaperIIClean.Manuscript.PairClusterParity
 #print axioms PaperIIClean.Manuscript.PairClusterParity.pair_cluster_parity
+
+/-! Manuscript partition formulation: labels describe the disjoint blocks.
+Construct the partner involution rather than assuming it. A singleton
+block contributes exactly one root to the singleton-root count. -/
+namespace PaperIIClean.Manuscript.PairClusterParity
+noncomputable section
+variable {E Γ I : Type*} [Field E] [LinearOrderedCommGroupWithZero Γ]
+variable [DecidableEq E] [DecidableEq I] (w : Valuation E Γ)
+
+theorem pair_cluster_parity_of_partition (R : Finset E) (block : E → I) (δ : Γ)
+    (hsize : ∀ x ∈ R, (R.filter (fun y => block y = block x)).card ≤ 2)
+    (hsingle : (R.filter (fun x => (R.filter (fun y => block y = block x)).card = 1)).card ≤ 2)
+    (hnear : ∀ x ∈ R, ∀ y ∈ R, y ≠ x → block y = block x → w (y-x) < δ)
+    (hfar : ∀ x ∈ R, ∀ y ∈ R, block y ≠ block x → δ ≤ w (y-x)) :
+    ∀ P : Finset E, Module34.IsCluster w R P →
+      ((Module41.allChildren w R P).filter (fun C => C.card % 2 = 1)).card ≤ 2 := by
+  classical
+  let other (x y : E) : Prop := y ∈ R ∧ y ≠ x ∧ block y = block x
+  have unique_other (x : E) (hx : x ∈ R) (y z : E)
+      (hy : other x y) (hz : other x z) : y = z := by
+    by_contra hyz
+    have hsub : ({x,y,z} : Finset E) ⊆ R.filter (fun t => block t = block x) := by
+      intro t ht
+      simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+      rcases ht with rfl | rfl | rfl
+      · exact Finset.mem_filter.mpr ⟨hx,rfl⟩
+      · exact Finset.mem_filter.mpr ⟨hy.1,hy.2.2⟩
+      · exact Finset.mem_filter.mpr ⟨hz.1,hz.2.2⟩
+    have hcard : ({x,y,z} : Finset E).card = 3 := by
+      simp [hy.2.1, hz.2.1, Ne.symm hy.2.1, Ne.symm hz.2.1, hyz]
+    have hle := Finset.card_le_card hsub
+    rw [hcard] at hle
+    have hb := hsize x hx
+    omega
+  let mate (x : E) : E := if h : ∃ y, other x y then Classical.choose h else x
+  have chosen (x : E) (h : ∃ y, other x y) : other x (mate x) := by
+    simp only [mate, dif_pos h]
+    exact Classical.choose_spec h
+  have mate_eq (x : E) (hx : x ∈ R) (y : E) (hy : other x y) : mate x = y :=
+    unique_other x hx (mate x) y (chosen x ⟨y,hy⟩) hy
+  have no_other (x : E) (h : ¬ ∃ y, other x y) : mate x = x := by
+    simp [mate,h]
+  have hp : Module34.Pairing w R mate δ := by
+    refine ⟨?_,?_,?_⟩
+    · intro x hx
+      by_cases h : ∃ y, other x y
+      · have hy := chosen x h
+        exact ⟨hy.1, mate_eq (mate x) hy.1 x ⟨hx,Ne.symm hy.2.1,hy.2.2.symm⟩⟩
+      · have he := no_other x h
+        exact ⟨he.symm ▸ hx,by rw [he,he]⟩
+    · intro x hx hn
+      have h : ∃ y, other x y := by
+        by_contra h
+        exact hn (no_other x h)
+      have hy := chosen x h
+      exact hnear x hx (mate x) hy.1 hy.2.1 hy.2.2
+    · intro x hx y hy hne hnm
+      apply hfar x hx y hy
+      intro he
+      exact hnm (mate_eq x hx y ⟨hy,hne,he⟩).symm
+  have hfixed : (R.filter (fun x => mate x = x)).card ≤ 2 := by
+    apply le_trans (Finset.card_le_card ?_) hsingle
+    intro x hx
+    obtain ⟨hxR,he⟩ := Finset.mem_filter.mp hx
+    have hn : ¬ ∃ y, other x y := by
+      rintro ⟨y,hy⟩
+      exact hy.2.1 ((mate_eq x hxR y hy).symm.trans he)
+    have hfiber : R.filter (fun y => block y = block x) = {x} := by
+      ext y
+      simp only [Finset.mem_filter,Finset.mem_singleton]
+      constructor
+      · intro hy
+        by_contra hne
+        exact hn ⟨y,hy.1,hne,hy.2⟩
+      · rintro rfl
+        exact ⟨hxR,rfl⟩
+    exact Finset.mem_filter.mpr ⟨hxR,by rw [hfiber]; simp⟩
+  exact pair_cluster_parity w R mate δ hp hfixed
+
+end
+end PaperIIClean.Manuscript.PairClusterParity
+#print axioms PaperIIClean.Manuscript.PairClusterParity.pair_cluster_parity_of_partition
