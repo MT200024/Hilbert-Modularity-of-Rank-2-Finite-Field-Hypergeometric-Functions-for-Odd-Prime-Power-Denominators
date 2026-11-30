@@ -130,6 +130,14 @@ Run 216 failed only in CompletedCuspParity.lean on root-label binder elaboration
 
 All additions await strict verification. Six of 43 manuscript certificates remain recorded at earlier verified revisions. No remaining manuscript statement is marked complete solely because proof components were deployed. Main and the manuscript are preserved.
 
+## Focused milestone: local arithmetic and cluster theory only (10/43)
+
+User priority: suspend development of unrelated geometric and automorphic statements until these ten internal labels are fully certified. Reuse the existing modules and do not weaken statements or add custom axioms. Six historical certificates (#3, #9, #26, #27, #29, #31) remain frozen; four open labels are #25, #28, #32, #56.
+
+- #25 lem:ratio-field: the finite decomposition stabilizer result compiled at Run 223 (strict audit not reached). Need the actual absolute/local Galois restriction and mod-p cyclotomic character identification.
+- #28 prop:twin-splitting-zero, #32 prop:ternary-twins, #56 prop:terminal-strict-audit: use Module31 Hensel root families, Module32 scale completion, Module38 finite p-adic embedding, Module35 root exhaustion, Module37 parity and Module39 valuation extension/transport. Commit 520d736 proves the actual finite completion embeds over Q_p in AlgebraicClosure Q_p; e7c3497 assembles the full branch root set, cardinality and odd-child bound in that closure with an extending valuation. These two additions require successful compilation and strict audit. Still needed: rational normalization/identification of the extension, exact twin/endpoint depth assembly and signed specializations, including the manuscript's exact terminal bounds. No new certificate claimed until the full correspondence is verified.
+- All other 33 labels remain outside this immediate milestone. Preserve their previously deployed code; repair compilation failures when required for the full audit, but do not expand their mathematical scope.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
