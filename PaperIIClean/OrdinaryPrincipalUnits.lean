@@ -232,3 +232,42 @@ end PaperIIClean.Module20
 #print axioms PaperIIClean.Module20.compact_open_quotient_finite
 #print axioms PaperIIClean.Module20.finite_image_open_subgroup
 #print axioms PaperIIClean.Module20.removed_character_inertia
+
+/-! lem:local-weightzero. Separate the elementary reciprocity
+deduction from the external local de Rham classification. If the
+unit-group restriction is the product of the labelled algebraic
+characters and a finite-order factor on an open subgroup, the
+zero-weight case has finite image on inertia. -/
+namespace PaperIIClean.Manuscript.LocalWeightZero
+open scoped BigOperators
+variable {U G E I : Type*} [Group U] [TopologicalSpace U] [IsTopologicalGroup U]
+  [CompactSpace U] [Group G] [Field E] [Fintype I]
+
+theorem zero_weight_character_on_open_subgroup
+    (H : Subgroup U) [H.Normal] (hH : IsOpen (H : Set U))
+    (chi : U →* Eˣ) (algebraic : I → U →* Eˣ) (weight : I → ℤ)
+    (hweight : ∀ i, weight i = 0)
+    (hformula : ∀ u ∈ H, chi u = ∏ i, (algebraic i u)^(weight i)) :
+    (Set.range chi).Finite := by
+  apply Module20.finite_image_open_subgroup H hH chi
+  intro u hu
+  change chi u = 1
+  rw [hformula u hu]
+  simp [hweight]
+
+/-- The finite image conclusion transports to inertia via an equality
+of character images supplied by local reciprocity. No group lift from
+the abelianization into inertia is assumed. -/
+theorem inertia_finite_of_reciprocity
+    (H : Subgroup U) [H.Normal] (hH : IsOpen (H : Set U))
+    (chi : U →* Eˣ) (algebraic : I → U →* Eˣ) (weight : I → ℤ)
+    (hweight : ∀ i, weight i = 0)
+    (hformula : ∀ u ∈ H, chi u = ∏ i, (algebraic i u)^(weight i))
+    (psi : G →* Eˣ) (J : Subgroup G)
+    (hrec : Set.range (psi.comp J.subtype) = Set.range chi) :
+    (Set.range (psi.comp J.subtype)).Finite := by
+  rw [hrec]
+  exact zero_weight_character_on_open_subgroup H hH chi algebraic weight hweight hformula
+
+end PaperIIClean.Manuscript.LocalWeightZero
+#print axioms PaperIIClean.Manuscript.LocalWeightZero.inertia_finite_of_reciprocity
