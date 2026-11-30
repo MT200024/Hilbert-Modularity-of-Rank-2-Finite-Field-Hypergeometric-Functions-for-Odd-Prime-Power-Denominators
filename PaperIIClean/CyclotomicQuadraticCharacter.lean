@@ -404,3 +404,98 @@ end
 end PaperIIClean.Manuscript.RatioField
 #print axioms PaperIIClean.Manuscript.RatioField.lifted_relative_sign
 #print axioms PaperIIClean.Manuscript.RatioField.sign_identified_by_prime_root
+
+
+/-! Ratio-field lemma: identify the finite and absolute characters with
+Mathlib's genuine modular cyclotomic character (autToPow). The
+nontrivial global value is obtained by surjectivity of restriction
+to the relative quadratic cyclotomic field, not postulated. -/
+namespace PaperIIClean.Manuscript.RatioField
+open Module17
+noncomputable section
+
+variable {L : Type*} [Field L] [Algebra ℚ L]
+variable {p b : ℕ} [Fact (Nat.Prime p)] [NeZero (p^(b+1))]
+variable [IsCyclotomicExtension {p^(b+1)} ℚ L]
+local instance : NeZero p := ⟨(Fact.out : Nat.Prime p).ne_zero⟩
+variable {z : L}
+variable {M : Type*} [Field M] [Algebra L M]
+  [Normal (realField z) L] [Normal (realField z) M]
+
+/-- In a normal overfield, the actual mod-p character has exactly the
+two values 1 and -1 and its kernel fixes the cyclotomic extension.
+The character is the action on the embedded primitive p-th root. -/
+theorem absolute_modp_cyclotomic_ratio
+    (hz : IsPrimitiveRoot z (p^(b+1))) (hp : 2 < p)
+    (hN : 2 < p^(b+1)) (c : L ≃ₐ[ℚ] L) (hc : c z = z⁻¹) :
+    let hu := (Module15.prime_root_from_power p b hp hz).map_of_injective
+      (algebraMap L M).injective
+    let chi := hu.autToPow (realField z)
+    (∀ g : M ≃ₐ[realField z] M,
+      (chi g : ZMod p) = 1 ∨ (chi g : ZMod p) = -1) ∧
+    (∃ g : M ≃ₐ[realField z] M, (chi g : ZMod p) = -1) ∧
+    (∀ g : M ≃ₐ[realField z] M, (chi g : ZMod p) = 1 ↔
+      ∀ x : L, g (algebraMap L M x) = algebraMap L M x) := by
+  dsimp only
+  let v := algebraMap L M (z^p^b)
+  have hv : IsPrimitiveRoot v p :=
+    (Module15.prime_root_from_power p b hp hz).map_of_injective (algebraMap L M).injective
+  let chi := hv.autToPow (realField z)
+  let eta := (cyclotomicSign (ZMod p) hz hN c hc).comp
+      (AlgEquiv.restrictNormalHom (F := ↥(realField z)) (K₁ := M) L)
+  have h2 : (-1 : ZMod p) ≠ 1 := by
+    intro h
+    have ht : (2 : ZMod p) = 0 := by linear_combination -h
+    have hv2 := congrArg ZMod.val ht
+    rw [ZMod.val_two_eq_two_mod, Nat.mod_eq_of_lt hp] at hv2
+    simp at hv2
+  have hpow : v^(p-1) = v⁻¹ := by
+    have hv0 : v ≠ 0 := hv.ne_zero (NeZero.ne p)
+    apply (eq_inv_iff_mul_eq₀ hv0).2
+    rw [← pow_succ, show p-1+1=p by omega]
+    exact hv.pow_eq_one
+  have hvalneg : (-1 : ZMod p).val = p-1 := by
+    obtain ⟨n,rfl⟩ : ∃ n, p = n+1 := ⟨p-1,by omega⟩
+    exact ZMod.val_neg_one n
+  have hvalone : (1 : ZMod p).val = 1 := ZMod.val_one'' (by omega)
+  have heq (g : M ≃ₐ[realField z] M) : (chi g : ZMod p) = eta g := by
+    let r := AlgEquiv.restrictNormalHom (F := ↥(realField z)) (K₁ := M) L g
+    have hcomm : algebraMap L M (r (z^p^b)) = g v :=
+      AlgEquiv.restrictNormal_commutes g L _
+    have hspec : v^(chi g : ZMod p).val = g v :=
+      hv.autToPow_spec (realField z) g
+    rcases cyclotomicSign_power_action (ZMod p) hz hN c hc r (p^b) with h | h
+    · change (chi g : ZMod p) = cyclotomicSign (ZMod p) hz hN c hc r
+      rw [h.1]
+      apply ZMod.val_injective
+      apply hv.pow_inj (ZMod.val_lt _) (ZMod.val_lt _)
+      rw [hspec, hvalone,pow_one]
+      rw [h.2] at hcomm
+      exact hcomm.symm
+    · change (chi g : ZMod p) = cyclotomicSign (ZMod p) hz hN c hc r
+      rw [h.1]
+      apply ZMod.val_injective
+      apply hv.pow_inj (ZMod.val_lt _) (ZMod.val_lt _)
+      rw [hspec,hvalneg,hpow]
+      rw [h.2,map_inv₀] at hcomm
+      exact hcomm.symm
+  obtain ⟨hvalues,hnontriv,hker⟩ :=
+    lifted_relative_sign (M := M) hz hN c hc h2
+  refine ⟨?_,?_,?_⟩
+  · intro g
+    change (chi g : ZMod p) = 1 ∨ (chi g : ZMod p) = -1
+    rw [heq]
+    exact hvalues g
+  · obtain ⟨g,hg⟩ := hnontriv
+    refine ⟨g,?_⟩
+    change (chi g : ZMod p) = -1
+    rw [heq]
+    exact hg
+  · intro g
+    change (chi g : ZMod p) = 1 ↔ _
+    rw [heq]
+    exact hker g
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.absolute_modp_cyclotomic_ratio
