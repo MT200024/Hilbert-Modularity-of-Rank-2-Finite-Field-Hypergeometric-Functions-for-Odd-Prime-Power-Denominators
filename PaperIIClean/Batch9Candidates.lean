@@ -58,7 +58,7 @@ theorem point_count_trace (q j : ℕ) (points : ℕ) (tr0 tr1 tr2 : E)
     (hlefschetz : (points : E) = tr0-tr1+tr2) :
     tr1 = (q : E)^j+1-(points : E) := by
   rw [h0,h2] at hlefschetz
-  linear_combination -hlefschetz
+  linear_combination hlefschetz
 
 end FrobeniusConvention
 
@@ -204,12 +204,11 @@ theorem both_residual_ratios (delta : G →* k)
     (∀ g, (1 : k)/(delta g) = delta g ∧ delta g/1 = delta g) ∧
     delta c = -1 ∧ ∃ g ∈ D, delta g ≠ 1 := by
   refine ⟨?_,hc,s,hs,?_⟩
-  swap
+  · intro g
+    rw [one_div,div_one,Module15.sign_character_self_inverse delta hvalues g]
+    exact ⟨rfl,rfl⟩
   · rw [hlocal]
     exact h2
-  intro g
-  rw [one_div,div_one,Module15.sign_character_self_inverse delta hvalues g]
-  exact ⟨rfl,rfl⟩
 
 end SWCheck
 
