@@ -285,6 +285,13 @@ local notation "κ" => (R ⧸ maximalIdeal R)
 local notation "𝔪" => maximalIdeal R
 variable [TopologicalSpace κˣ] [DiscreteTopology κˣ]
 
+/-- The finite open-normal-quotient criterion, with the induced topology
+elaborated on a fully typed character before the local let binding. -/
+def imageOpenQuotients (p : ℕ) (phi : D →* Rˣ) : Prop :=
+  ∀ (N : Subgroup phi.range) [N.Normal],
+    IsOpen (N : Set phi.range) →
+    ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j
+
 theorem global_removal_compact_image
     (hI : IsAdic 𝔪) (hp : (p : R) ∈ 𝔪)
     (incl : D →* G) (chi : G →* κˣ) (psi : D →* Rˣ)
@@ -298,11 +305,7 @@ theorem global_removal_compact_image
       (∀ d, ((phi d : Rˣ) : R)-1 ∈ 𝔪) ∧
       (Set.range (phi.comp J.subtype)).Finite ∧
       IsCompact (phi.range : Set Rˣ) ∧ IsClosed (phi.range : Set Rˣ) ∧
-      (∀ (N : Subgroup phi.range) [N.Normal],
-        @IsOpen (↥phi.range)
-          (TopologicalSpace.induced (fun x : ↥phi.range => (x : Rˣ))
-            (inferInstance : TopologicalSpace Rˣ)) (N : Set phi.range) →
-        ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j) := by
+      imageOpenQuotients (R := R) p phi := by
   let phi : D →* Rˣ := Module14.removeCharacter psi
     ((Module21.teichCharacter (R := R) p chi).comp incl)
   change Continuous (fun d : D => (phi d : Rˣ)) ∧
@@ -310,11 +313,7 @@ theorem global_removal_compact_image
     (∀ d, ((phi d : Rˣ) : R)-1 ∈ 𝔪) ∧
     (Set.range (phi.comp J.subtype)).Finite ∧
     IsCompact (phi.range : Set Rˣ) ∧ IsClosed (phi.range : Set Rˣ) ∧
-    (∀ (N : Subgroup phi.range) [N.Normal],
-      @IsOpen (↥phi.range)
-          (TopologicalSpace.induced (fun x : ↥phi.range => (x : Rˣ))
-            (inferInstance : TopologicalSpace Rˣ)) (N : Set phi.range) →
-      ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j)
+    imageOpenQuotients (R := R) p phi
   have hl : Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi) =
       (Module21.teichCharacter (R := R) p chi).comp incl := by
     rw [hred]
@@ -331,7 +330,8 @@ theorem global_removal_compact_image
     Module22.character_range_closed phi hc,?_⟩
   · intro d
     exact Module14.removal_recovers psi _ d
-  · intro N hN hopen
+  · unfold imageOpenQuotients
+    intro N hN hopen
     apply Module22.character_range_quotient_card 𝔪 hI p hp phi hc _ N hopen
     intro d
     exact (Module20.mem_principalUnits 𝔪 _).mpr (hprincipal d)
