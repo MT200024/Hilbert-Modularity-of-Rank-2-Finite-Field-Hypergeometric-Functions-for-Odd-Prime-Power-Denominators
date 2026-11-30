@@ -628,3 +628,64 @@ run_cmd Lean.Elab.Command.liftTermElabM do
     if let some v := ci.value? then
       Lean.Meta.forEachSorryM v fun e => do
         Lean.logInfo m!"CUSPAUDIT PROOF {n}: {← Lean.Meta.ppExpr e}"
+
+
+/-! Apply the verified branch arithmetic to the exact disjunction of
+cusp conditions in thm:deep-toric and thm:ternary-toric. The branch
+polynomial is independent of the auxiliary completion and sign.
+The geometric DDMM theorem has not been replaced by a numerical proxy. -/
+namespace PaperIIClean.Module42
+open Polynomial WithZero NumberField IsDedekindDomain
+noncomputable section
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (z : K) (xi : ℚ)
+local notation "T" => (AlgebraicClosure ℚ_[p])
+local notation "P" => (manuscriptBranch T (p^a) xi)
+
+theorem ddmm_two_cusp_arithmetic
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p)
+    (hxi : xi ≠ 0) (hxi1 : xi ≠ 1) (hN : 5 ≤ p^a)
+    (hcase : (5 ≤ p ∧
+      (2*(a : ℚ)+1 ≤ (padicValRat p xi : ℚ) ∨
+       2*(a : ℚ)+1 ≤ (padicValRat p (1-xi) : ℚ))) ∨
+      (p = 3 ∧ 2 ≤ a ∧
+      (2*(a : ℚ)+2 ≤ (padicValRat p xi : ℚ) ∨
+       2*(a : ℚ)+2 ≤ (padicValRat p (1-xi) : ℚ)))) :
+    (P).Monic ∧ (P).Separable ∧ (P).natDegree = p^a+1 ∧
+    ∃ (A : ValuationSubring T) (R : Finset T),
+      (∀ y : T, (P).eval y = 0 ↔ y ∈ R) ∧ R.card = p^a+1 ∧
+      (∀ C : Finset T, Module34.IsCluster A.valuation R C →
+        ((Module41.allChildren A.valuation R C).filter (fun S => S.card % 2 = 1)).card ≤ 2) ∧
+      ∃ genus : ℕ, 2 ≤ genus ∧ (P).natDegree = 2*genus+2 := by
+  have hdepth : ∀ x : ℚ,
+      ((5 ≤ p ∧ 2*(a : ℚ)+1 ≤ (padicValRat p x : ℚ)) ∨
+        (p = 3 ∧ 2*(a : ℚ)+2 ≤ (padicValRat p x : ℚ))) →
+      2*(2/((p : ℚ)-1)) ≤ (padicValRat p x : ℚ)-2*(a : ℚ) := by
+    intro x h
+    rcases h with ⟨hp,hk⟩ | ⟨hp,hk⟩
+    · exact Module31.deep_general (p := p) a _ hp hk
+    · subst p
+      exact Module31.deep_ternary a _ hk
+  have hdisj :
+      2*(2/((p : ℚ)-1)) ≤ (padicValRat p xi : ℚ)-2*(a : ℚ) ∨
+      2*(2/((p : ℚ)-1)) ≤ (padicValRat p (1-xi) : ℚ)-2*(a : ℚ) := by
+    rcases hcase with ⟨hp,h | h⟩ | ⟨hp,_,h | h⟩
+    · exact Or.inl (hdepth xi (Or.inl ⟨hp,h⟩))
+    · exact Or.inr (hdepth (1-xi) (Or.inl ⟨hp,h⟩))
+    · exact Or.inl (hdepth xi (Or.inr ⟨hp,h⟩))
+    · exact Or.inr (hdepth (1-xi) (Or.inr ⟨hp,h⟩))
+  rcases hdisj with hk | hk
+  · obtain ⟨hm,hs,hd,g,A,R,_,hr,hc,hpar,hgen⟩ :=
+      manuscript_branch_ddmm_data p a false z xi hz ho hxi hN hk
+    exact ⟨hm,hs,hd,A,R,hr,hc,hpar,hgen⟩
+  · have hx : 1-xi ≠ 0 := sub_ne_zero.mpr (Ne.symm hxi1)
+    have hparam : cuspParameter true (1-xi) = xi := by
+      simp [cuspParameter]
+    obtain ⟨hm,hs,hd,g,A,R,_,hr,hc,hpar,hgen⟩ :=
+      manuscript_branch_ddmm_data p a true z (1-xi) hz ho hx hN hk
+    rw [hparam] at hm hs hd hr hgen
+    exact ⟨hm,hs,hd,A,R,hr,hc,hpar,hgen⟩
+
+end
+end PaperIIClean.Module42
+#print axioms PaperIIClean.Module42.ddmm_two_cusp_arithmetic
