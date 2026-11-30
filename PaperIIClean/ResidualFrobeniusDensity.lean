@@ -709,3 +709,82 @@ theorem no_invariant_eigenline {G E V : Type*} [Group G] [Field E]
 end PaperIIClean.Manuscript.PurityObstruction
 #print axioms PaperIIClean.Manuscript.PurityObstruction.integral_power_not_weight_one
 #print axioms PaperIIClean.Manuscript.PurityObstruction.no_invariant_eigenline
+
+
+/-! Complete the linear irreducibility deduction in lem:B-irreducible:
+a proper nonzero invariant submodule of a two-dimensional representation
+is a line, and its character is constructed from the action itself. -/
+namespace PaperIIClean.Manuscript.PurityObstruction
+noncomputable section
+variable {G E V : Type*} [Group G] [Field E] [AddCommGroup V] [Module E V]
+variable [FiniteDimensional E V]
+
+theorem invariant_line_character (rho : Representation E G V)
+    (S : Submodule E V) (hS : Module.finrank E S = 1)
+    (hs : ∀ g v, v ∈ S → rho g v ∈ S) :
+    ∃ (v : V) (chi : G →* E), v ≠ 0 ∧ v ∈ S ∧
+      ∀ g, rho g v = chi g • v := by
+  classical
+  obtain ⟨e⟩ := (Module.nonempty_linearEquiv_iff_finrank_eq_one).mpr hS
+  let v : S := e (1 : E)
+  have hv : v ≠ 0 := by
+    intro h
+    apply (one_ne_zero : (1 : E) ≠ 0)
+    apply e.injective
+    simpa only [map_zero] using h
+  let A (g : G) : S →ₗ[E] S :=
+    { toFun := fun t => ⟨rho g t.val,hs g t.val t.property⟩
+      map_add' := fun a b => Subtype.ext (map_add (rho g) a.val b.val)
+      map_smul' := fun c a => Subtype.ext (map_smul (rho g) c a.val) }
+  let c (g : G) : E := e.symm (A g v)
+  have hc (g : G) : rho g v.val = c g • v.val := by
+    have he : A g v = e (c g) := (e.apply_symm_apply (A g v)).symm
+    have hm : e (c g) = c g • v := by
+      change e (c g) = c g • e 1
+      rw [← map_smul,smul_eq_mul,mul_one]
+    exact congrArg Subtype.val (he.trans hm)
+  have hn : v.val ≠ 0 := fun h => hv (Subtype.ext h)
+  have cancel (a b : E) (h : a • v.val = b • v.val) : a = b := by
+    have hz : (a-b) • v.val = 0 := by rw [sub_smul,h,sub_self]
+    exact sub_eq_zero.mp ((smul_eq_zero.mp hz).resolve_right hn)
+  let chi : G →* E :=
+    { toFun := c
+      map_one' := by
+        apply cancel
+        rw [← hc, map_one]
+        simp
+      map_mul' := fun g h => by
+        apply cancel
+        rw [← hc, map_mul]
+        change rho g (rho h v.val) = (c g*c h) • v.val
+        rw [hc h,map_smul,hc g,smul_smul,mul_comm (c h) (c g)] }
+  exact ⟨v.val,chi,hn,v.property,hc⟩
+
+/-- The original weight argument rules out every proper nonzero
+invariant submodule, not only previously supplied eigencharacters. -/
+theorem rank_two_irreducible_from_purity
+    (rho : Representation E G V) (hV : Module.finrank E V = 2)
+    (fr : G) (q : ℝ) (hq : 1 < q) (absVal : E → ℝ)
+    (hpurity : ∀ v : V, v ≠ 0 → ∀ t : E,
+      rho fr v = t • v → (absVal t)^2 = q)
+    (hclassification : ∀ (v : V) (chi : G →* E), v ≠ 0 →
+      (∀ g, rho g v = chi g • v) →
+      ∃ n : ℤ, absVal (chi fr) = q ^ (-n)) :
+    ∀ S : Submodule E V, (∀ g v, v ∈ S → rho g v ∈ S) →
+      S = ⊥ ∨ S = ⊤ := by
+  intro S hs
+  by_cases hb : S = ⊥
+  · exact Or.inl hb
+  right
+  by_contra ht
+  have hlt := Submodule.finrank_lt ht
+  rw [hV] at hlt
+  have hn : Module.finrank E S ≠ 0 := fun he => hb (Submodule.finrank_eq_zero.mp he)
+  have h1 : Module.finrank E S = 1 := by omega
+  obtain ⟨v,chi,hv,_,he⟩ := invariant_line_character rho S h1 hs
+  exact (no_invariant_eigenline rho fr q hq absVal hpurity hclassification) ⟨v,chi,hv,he⟩
+
+end
+end PaperIIClean.Manuscript.PurityObstruction
+#print axioms PaperIIClean.Manuscript.PurityObstruction.invariant_line_character
+#print axioms PaperIIClean.Manuscript.PurityObstruction.rank_two_irreducible_from_purity
