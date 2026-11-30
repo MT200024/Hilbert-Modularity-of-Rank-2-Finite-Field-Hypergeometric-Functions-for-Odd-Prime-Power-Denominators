@@ -264,3 +264,73 @@ end PaperIIClean.Module65
 
 #print axioms PaperIIClean.Module65.ordinary_removed_continuous
 #print axioms PaperIIClean.Module65.ordinary_character_removal
+
+
+/-! Manuscript #43: assemble the global Teichmuller lift, local removal,
+and the actual continuous compact image, using Modules 20--22 and 65.
+The coefficient ring is the ring of integers with its adic topology;
+its standard structural instances are kept explicit. -/
+namespace PaperIIClean.Manuscript.ProPRemoval
+open IsLocalRing
+noncomputable section
+variable {R : Type*} [CommRing R] [IsLocalRing R] [TopologicalSpace R]
+  [IsTopologicalRing R] [T2Space R]
+variable {D G : Type*} [Group D] [Group G] [TopologicalSpace D] [CompactSpace D]
+variable (p : ℕ) [Fact (Nat.Prime p)]
+variable [CharP (R ⧸ maximalIdeal R) p]
+variable [IsAdicComplete (maximalIdeal R) R]
+variable [Fintype (R ⧸ maximalIdeal R)]
+local notation "κ" => (R ⧸ maximalIdeal R)
+local notation "𝔪" => maximalIdeal R
+variable [TopologicalSpace κˣ] [DiscreteTopology κˣ]
+
+theorem global_removal_compact_image
+    (hI : IsAdic 𝔪) (hp : (p : R) ∈ 𝔪)
+    (incl : D →* G) (chi : G →* κˣ) (psi : D →* Rˣ)
+    (hred : (Module21.residueUnits R).comp psi = chi.comp incl)
+    (hpsi : Continuous psi) (hchi : Continuous (chi.comp incl))
+    (J : Subgroup D) (hJ : (Set.range (psi.comp J.subtype)).Finite) :
+    let phi := Module14.removeCharacter psi
+      ((Module21.teichCharacter (R := R) p chi).comp incl)
+    Continuous phi ∧
+      (∀ d, phi d * Module21.teichCharacter (R := R) p chi (incl d) = psi d) ∧
+      (∀ d, ((phi d : Rˣ) : R)-1 ∈ 𝔪) ∧
+      (Set.range (phi.comp J.subtype)).Finite ∧
+      IsCompact (phi.range : Set Rˣ) ∧ IsClosed (phi.range : Set Rˣ) ∧
+      (∀ (N : Subgroup phi.range) [N.Normal],
+        IsOpen (N : Set phi.range) →
+        ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j) := by
+  let phi := Module14.removeCharacter psi
+    ((Module21.teichCharacter (R := R) p chi).comp incl)
+  change Continuous phi ∧
+    (∀ d, phi d * Module21.teichCharacter (R := R) p chi (incl d) = psi d) ∧
+    (∀ d, ((phi d : Rˣ) : R)-1 ∈ 𝔪) ∧
+    (Set.range (phi.comp J.subtype)).Finite ∧
+    IsCompact (phi.range : Set Rˣ) ∧ IsClosed (phi.range : Set Rˣ) ∧
+    (∀ (N : Subgroup phi.range) [N.Normal],
+      IsOpen (N : Set phi.range) →
+      ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j)
+  have hl : Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi) =
+      (Module21.teichCharacter (R := R) p chi).comp incl := by
+    rw [hred]
+    rfl
+  have hr : Continuous ((Module21.residueUnits R).comp psi) := by
+    rw [hred]
+    exact hchi
+  have hc : Continuous phi := by
+    have hh := Module65.ordinary_removed_continuous p psi hpsi hr
+    rw [hl] at hh
+    exact hh
+  obtain ⟨hprincipal,hfinite⟩ := global_lift_removal p incl chi psi hred J hJ
+  refine ⟨hc,?_,hprincipal,hfinite,Module22.character_range_compact phi hc,
+    Module22.character_range_closed phi hc,?_⟩
+  · intro d
+    exact Module14.removal_recovers psi _ d
+  · intro N hN hopen
+    apply Module22.character_range_quotient_card 𝔪 hI p hp phi hc _ N hopen
+    intro d
+    exact (Module20.mem_principalUnits 𝔪 _).mpr (hprincipal d)
+
+end
+end PaperIIClean.Manuscript.ProPRemoval
+#print axioms PaperIIClean.Manuscript.ProPRemoval.global_removal_compact_image
