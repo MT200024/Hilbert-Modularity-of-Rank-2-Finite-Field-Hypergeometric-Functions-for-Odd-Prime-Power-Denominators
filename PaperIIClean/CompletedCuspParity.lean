@@ -1,6 +1,7 @@
 import PaperIIClean.FullBranchClosureParity
 import PaperIIClean.CuspValuedCompletion
 import PaperIIClean.PadicBaseCompletion
+import Mathlib.FieldTheory.Separable
 
 /-! Arithmetic bridge from rational cusp depth to the full branch polynomial
 and all its closed-disc clusters in an algebraic closure of the constructed
@@ -442,3 +443,81 @@ theorem padic_closure_branch_and_clusters
 end
 end PaperIIClean.Module42
 #print axioms PaperIIClean.Module42.padic_closure_branch_and_clusters
+
+
+/-! DDMM arithmetic on the actual branch equation. Work with the
+polynomial over the specified p-adic algebraic closure, independent
+of the sign of the auxiliary cusp completion. The geometric genus
+and Neron special fibre are not modeled by a numerical proxy. -/
+namespace PaperIIClean.Module42
+open Polynomial WithZero NumberField IsDedekindDomain
+noncomputable section
+
+def manuscriptBranch (T : Type*) [Field T] (N : ℕ) (xi : ℚ) : T[X] :=
+  (X - C 2) * (Module26.D T N + C 2 - C (4 * (xi : T)))
+
+theorem manuscriptBranch_map {E T : Type*} [Field E] [Field T]
+    [CharZero E] [CharZero T] (g : E →+* T) (N : ℕ) (xi : ℚ) :
+    (manuscriptBranch E N xi).map g = manuscriptBranch T N xi := by
+  have hD : (Module26.D E N).map g = Module26.D T N := by
+    unfold Module26.D
+    rw [Polynomial.map_map, RingHom.ext_int (g.comp (Int.castRingHom E)) (Int.castRingHom T)]
+  unfold manuscriptBranch
+  simp only [Polynomial.map_mul,Polynomial.map_sub,Polynomial.map_add,
+    Polynomial.map_X,Polynomial.map_C,hD,map_ofNat,map_mul,map_ratCast]
+
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
+local notation "d" => (signedPerturbation (K := K) s x)
+local notation "E" => (Module32.ScaleCompletion (p^a) s z d p)
+local notation "f" => (Module32.scaleEmbedding (p^a) s z d p)
+local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
+local notation "T" => (AlgebraicClosure ℚ_[p])
+local notation "P" => (manuscriptBranch T (p^a) (if s then 1-x else x))
+local instance : CharZero E := by
+  constructor
+  intro m n h
+  apply (Nat.cast_injective (R := K))
+  apply (f).injective
+  simpa only [map_natCast] using h
+
+theorem completedBranch_map_to_manuscript (g : E →+* T) :
+    (completedBranchPolynomial p a s z x).map g = P := by
+  have he : completedBranchPolynomial p a s z x =
+      manuscriptBranch E (p^a) (if s then 1-x else x) := by
+    cases s <;> simp [completedBranchPolynomial,manuscriptBranch,Rat.cast_sub]
+  rw [he,manuscriptBranch_map]
+
+/-- The exact equation (not an auxiliary signed polynomial) is monic,
+separable and has all finite branch points in the p-adic closure. Its
+root set satisfies the full odd-child bound for the extending valuation. -/
+theorem manuscript_branch_ddmm_data
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
+    (hN : 5 ≤ p^a)
+    (hk : 2*(2/((p : ℚ)-1)) ≤ (padicValRat p x : ℚ)-2*(a : ℚ)) :
+    (P).Monic ∧ (P).Separable ∧
+    (P).natDegree = p^a+1 ∧
+    ∃ (g : E →+* T) (A : ValuationSubring T) (R : Finset T),
+      (w).IsEquiv (A.valuation.comap g) ∧
+      (∀ y : T, (P).eval y = 0 ↔ y ∈ R) ∧ R.card = p^a+1 ∧
+      (∀ C : Finset T, Module34.IsCluster A.valuation R C →
+        ((Module41.allChildren A.valuation R C).filter (fun S => S.card % 2 = 1)).card ≤ 2) ∧
+      ∃ genus : ℕ, 2 ≤ genus ∧ (P).natDegree = 2*genus+2 := by
+  classical
+  obtain ⟨hm,hd,hs,hn,_⟩ := completed_branch_and_cluster_data p a s z x hz ho hx hk
+  obtain ⟨g,A,R,hA,hr,hcard,hpar⟩ := padic_closure_branch_and_clusters p a s z x hz ho hx hk
+  have hmap := completedBranch_map_to_manuscript p a s z x g
+  have hsep : (completedBranchPolynomial p a s z x).Separable :=
+    (Polynomial.nodup_roots_iff_of_splits hm.ne_zero hs).mp hn
+  have hdeg : (P).natDegree = p^a+1 := by
+    rw [← hmap,Polynomial.natDegree_map_eq_of_injective g.injective,hd]
+  refine ⟨hmap ▸ hm.map g,hmap ▸ hsep.map,hdeg,g,A,R,hA,?_,hcard,hpar,?_⟩
+  · intro y
+    rw [← hmap]
+    exact hr y
+  · obtain ⟨genus,hgenus⟩ := (ho.pow : Odd (p^a))
+    exact ⟨genus,by omega,by omega⟩
+
+end
+end PaperIIClean.Module42
+#print axioms PaperIIClean.Module42.manuscript_branch_ddmm_data
