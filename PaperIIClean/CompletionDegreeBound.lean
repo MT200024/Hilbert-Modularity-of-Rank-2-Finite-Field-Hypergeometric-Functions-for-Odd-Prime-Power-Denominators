@@ -784,3 +784,75 @@ theorem absolute_local_cyclotomic_inversion
 end
 end PaperIIClean.Manuscript.RatioField
 #print axioms PaperIIClean.Manuscript.RatioField.absolute_local_cyclotomic_inversion
+
+
+/-! Reuse the absolute-local inversion proof to evaluate the genuine
+mod-p cyclotomic character.  No nontriviality of this character is
+assumed. -/
+namespace PaperIIClean.Manuscript.RatioField
+open NumberField IsDedekindDomain
+noncomputable section
+variable (p a : ℕ) [Fact (Nat.Prime p)]
+variable (F : Type*) [Field F] [NumberField F]
+variable [IsCyclotomicExtension {p^(a+1)} ℚ F]
+local instance : NeZero (p^(a+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
+local instance : NeZero p := ⟨(Fact.out : Nat.Prime p).ne_zero⟩
+
+theorem absolute_local_modp_nontrivial
+    (w : HeightOneSpectrum (𝓞 F))
+    [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+    (hp : 2 < p) (hN : 2 < p^(a+1)) :
+    let v := Module33.restrictedPrime (K := Module44.realCyclotomicField (p^(a+1)) F) w
+    letI := Module33.completionAlgebra v w
+    let A := v.adicCompletion (Module44.realCyclotomicField (p^(a+1)) F)
+    let C := w.adicCompletion F
+    let z := algebraMap F C (IsCyclotomicExtension.zeta (p^(a+1)) ℚ F)
+    let u := algebraMap C (AlgebraicClosure C) (z^p^a)
+    ∃ (hu : IsPrimitiveRoot u p) (g : AlgebraicClosure C ≃ₐ[A] AlgebraicClosure C),
+      (hu.autToPow A g : ZMod p) = -1 ∧ (hu.autToPow A g : ZMod p) ≠ 1 := by
+  let R := Module44.realCyclotomicField (p^(a+1)) F
+  let v : HeightOneSpectrum (𝓞 R) := Module33.restrictedPrime w
+  letI : w.asIdeal.LiesOver v.asIdeal := Module33.restrictedPrime_liesOver w
+  letI := Module33.completionAlgebra v w
+  let A := v.adicCompletion R
+  let C := w.adicCompletion F
+  let M := AlgebraicClosure C
+  let z := algebraMap F C (IsCyclotomicExtension.zeta (p^(a+1)) ℚ F)
+  let u := algebraMap C M (z^p^a)
+  change ∃ (hu : IsPrimitiveRoot u p) (g : M ≃ₐ[A] M),
+    (hu.autToPow A g : ZMod p) = -1 ∧ (hu.autToPow A g : ZMod p) ≠ 1
+  have hz : IsPrimitiveRoot z (p^(a+1)) :=
+    (IsCyclotomicExtension.zeta_spec (p^(a+1)) ℚ F).map_of_injective
+      (algebraMap F C).injective
+  have hu : IsPrimitiveRoot u p :=
+    (Module15.prime_root_from_power p a hp hz).map_of_injective
+      (algebraMap C M).injective
+  obtain ⟨g,hg⟩ := absolute_local_cyclotomic_inversion p a F w hN
+  have hu0 : u ≠ 0 := hu.ne_zero (NeZero.ne p)
+  have hpow : u^(p-1) = u⁻¹ := by
+    have hm : u^(p-1)*u = 1 := by
+      rw [← pow_succ, show p-1+1=p by omega]
+      exact hu.pow_eq_one
+    calc
+      u^(p-1) = (u^(p-1)*u)*u⁻¹ := by rw [mul_assoc,mul_inv_cancel₀ hu0,mul_one]
+      _ = u⁻¹ := by rw [hm,one_mul]
+  have hvalneg : (-1 : ZMod p).val = p-1 := by
+    obtain ⟨n,rfl⟩ : ∃ n, p = n+1 := ⟨p-1,by omega⟩
+    exact ZMod.val_neg_one n
+  have hspec : u^(hu.autToPow A g : ZMod p).val = g u :=
+    hu.autToPow_spec A g
+  have hneg : (hu.autToPow A g : ZMod p) = -1 := by
+    apply ZMod.val_injective
+    apply hu.pow_inj (ZMod.val_lt _) (ZMod.val_lt _)
+    rw [hspec,hvalneg,hpow]
+    exact hg
+  refine ⟨hu,g,hneg,?_⟩
+  intro he
+  have ht : (2 : ZMod p) = 0 := by linear_combination -(hneg.symm.trans he)
+  have hv := congrArg ZMod.val ht
+  rw [ZMod.val_two_eq_two_mod,Nat.mod_eq_of_lt hp] at hv
+  simp at hv
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.absolute_local_modp_nontrivial
