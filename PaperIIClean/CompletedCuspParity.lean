@@ -326,52 +326,62 @@ theorem normalized_completed_cusp_family
     change B < Module25.vnorm w p (F.roots (some (i,b))-Module31.centre s (f z) i.val) at h
     rw [F.twin_depth i b,hd] at h
     exact h
-  refine ⟨F,(fun t => root_family_extension_exhaustion w g p a s (f z) (f d) F ho.pow h2 t),
-    ?_,?_,?_,?_,?_,?_,hf.1,hf.2.1,?_⟩
-  · intro i b
-    have h := ht.1 i b
-    rw [hd'] at h
-    exact ⟨h,by rw [h]; exact hdeep i b⟩
-  · intro i
-    have h := ht.2.1 i
-    rw [hd'] at h
-    exact ⟨h,by rw [h]; exact hdeep i true⟩
-  · simpa only [hd'] using ht.2.2
-  · have h := F.deep none
+  have hexhaust (t : T) :
+      ((Q).map g).eval t = 0 ↔ ∃ l : Module31.RootLabel (p^a/2), g (F.roots l) = t :=
+    root_family_extension_exhaustion w g p a s (f z) (f d) F ho.pow h2 t
+  have htwin (i : Fin (p^a/2)) (b : Bool) :
+      ord (g (F.roots (some (i,b)))-Module31.centre s (g (f z)) i.val) =
+        (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 := by
+    simpa only [hd'] using ht.1 i b
+  have hpair (i : Fin (p^a/2)) :
+      ord (g (F.roots (some (i,true)))-g (F.roots (some (i,false)))) =
+        (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 := by
+    simpa only [hd'] using ht.2.1 i
+  have hsimple : ord (g (F.roots none)-Module31.endpoint T s) = k-2*(a : ℚ) := by
+    simpa only [hd'] using ht.2.2
+  have hsimpledeep : B < ord (g (F.roots none)-Module31.endpoint T s) := by
+    have h := F.deep none
     change B < Module25.vnorm w p (F.roots none-Module31.endpoint E s) at h
     rw [F.simple_depth,hd] at h
-    rw [ht.2.2,hd']
+    rw [hsimple]
     exact h
-  · intro i t hroot
+  have hdisc (i : Fin (p^a/2)) (t : T) (hroot : ((Q).map g).eval t = 0) :
+      u (t-Module31.centre s (g (f z)) i.val) ≤
+        u (g (F.roots (some (i,true)))-Module31.centre s (g (f z)) i.val) ↔
+        t = g (F.roots (some (i,true))) ∨ t = g (F.roots (some (i,false))) := by
     constructor
-    · intro hdisc
-      exact root_family_twin_disc w g u p a s (f z) (f d) F ho.pow h2 heq i t hroot hdisc
+    · intro h
+      exact root_family_twin_disc w g u p a s (f z) (f d) F ho.pow h2 heq i t hroot h
     · rintro (rfl | rfl)
       · exact le_rfl
-      · have htrue := ht.1 i true
-        have hfalse := ht.1 i false
-        have hlog := neg_injective (hfalse.trans htrue.symm)
-        have hne (b : Bool) :
+      · have hne (b : Bool) :
             (g (F.roots (some (i,b))) - Module31.centre s (g (f z)) i.val : T) ≠ (0 : T) := by
           have hb : F.roots (some (i,b)) ≠ Module31.centre s (f z) i.val :=
             F.displacement_ne (some (i,b))
-          apply sub_ne_zero.mpr
-          intro he
-          apply hb
-          exact g.injective (he.trans (Module31.centre_map g s (f z) i.val).symm)
-        have hnt := hne true
-        have hnf := hne false
+          exact sub_ne_zero.mpr (fun he =>
+            hb (g.injective (he.trans (Module31.centre_map g s (f z) i.val).symm)))
+        have hlog := neg_injective ((htwin i false).trans (htwin i true).symm)
         have hv := congrArg (WithZero.exp : ℚ → ℚᵐ⁰) hlog
-        rw [WithZero.exp_log (u.ne_zero_iff.mpr hnf),WithZero.exp_log (u.ne_zero_iff.mpr hnt)] at hv
+        rw [WithZero.exp_log (u.ne_zero_iff.mpr (hne false)),
+          WithZero.exp_log (u.ne_zero_iff.mpr (hne true))] at hv
         exact le_of_eq hv
-  · intro l l' hl
-    exact root_family_cross_depth w g u p a s (f z) (f d) F heq hs hpv hn l l' hl
-  · intro hsign
+  have hcross (l l' : Module31.RootLabel (p^a/2)) (hl : Module31.rootBlock l ≠ Module31.rootBlock l') :
+      ord (g (F.roots l)-g (F.roots l')) ≤ B :=
+    root_family_cross_depth w g u p a s (f z) (f d) F heq hs hpv hn l l' hl
+  have hpos (hsign : s = true) :
+      ord (g (F.roots none)-2) = k-2*(a : ℚ) ∧
+      ∀ i : Fin (p^a/2), ∀ b : Bool,
+        ord (g (F.roots (some (i,b)))-2) = 2*ord (1-(g (f z))^(i.val+1)) ∧
+        ord (g (F.roots (some (i,b)))-2) ≤ B := by
     obtain ⟨hfirst,hrest⟩ := hf.2.2 hsign
     refine ⟨hfirst.trans (by rw [hd]),?_⟩
     intro i b
     have hb := Module31.offset_data w p a hz' ho.pow (Finset.mem_range.mpr i.isLt) hpv s
     exact ⟨(hrest i b).trans (hC i).symm,(hrest i b).trans_le hb.2.2⟩
+  exact ⟨F,hexhaust,
+    fun i b => ⟨htwin i b,(htwin i b).symm ▸ hdeep i b⟩,
+    fun i => ⟨hpair i,(hpair i).symm ▸ hdeep i true⟩,
+    hsimple,hsimpledeep,hdisc,hcross,hf.1,hf.2.1,hpos⟩
 
 end
 end PaperIIClean.Module42
@@ -552,6 +562,7 @@ local notation "k" => (padicValRat p x : ℚ)
 local notation "B" => (2/((p : ℚ)-1))
 local notation "Q" => (Module31.cuspPolynomial (p^a) s (f d))
 
+include g u in
 /-- Both terminal depth conditions, with the exact depths of the
 constructed roots rather than just formal rational inequalities.
 Distinctness, exhaustion, the twin-disc criterion and separation of
