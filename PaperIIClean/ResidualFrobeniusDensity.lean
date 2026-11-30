@@ -535,3 +535,52 @@ theorem compatible_representations_promotion
 end
 end PaperIIClean.Manuscript.Promotion
 #print axioms PaperIIClean.Manuscript.Promotion.compatible_representations_promotion
+
+/-! prop:direct-residual. Assemble the actual reduced Euler sums
+at a family of good Frobenius elements with determinant and density
+inputs. The residual action is a genuine semisimple Representation;
+the construction from an integral geometric lattice is separate. -/
+namespace PaperIIClean.Manuscript.DirectResidual
+variable {G k : Type*} [Group G] [Field k] [TopologicalSpace G]
+  [TopologicalSpace k] [IsTopologicalRing k] [T2Space k]
+variable (p a : ℕ) [Fact (Nat.Prime p)] [CharP k p]
+
+theorem residual_decomposition_from_euler
+    (rho : Representation k G (k × k)) (delta : G →* k)
+    (hcont : ∀ x : k × k, Continuous (fun g : G => rho g x))
+    (hvalues : ∀ g, delta g = 1 ∨ delta g = -1)
+    (hd : ∀ g, Module18.coordDet (rho g) = delta g)
+    (hss : Module18.InvariantComplements (fun g => rho g))
+    (s : G) (hs : delta s = -1) (h2 : (2 : k) ≠ 0)
+    (S : Set delta.ker) (hD : Dense (Module19.conjugacySaturation S))
+    (F : delta.ker → Type*) [∀ i, Field (F i)] [∀ i, Fintype (F i)]
+    (t : ∀ i, F i) (A : ∀ i, F i → k)
+    (ht : ∀ i ∈ S, t i ≠ 0) (ht1 : ∀ i ∈ S, t i ≠ 1)
+    (hzero : ∀ i ∈ S, A i 0 = 0)
+    (hpow : ∀ i ∈ S, ∀ y : F i, y ≠ 0 → A i y ^ (p^a) = 1)
+    (hcard : ∀ i ∈ S, p ∣ Fintype.card (F i)-1)
+    (htrace : ∀ i ∈ S, Module18.coordTrace (rho (i : G)) =
+      Module7.reducedEulerSum (A i) (t i)) :
+    ∃ e : (k × k) ≃ₗ[k] (k × k), ∀ (g : G) (x : k × k),
+      rho g (e x) = e (x.1,delta g*x.2) := by
+  have hone : ∀ x : k × k, rho 1 x = x := by
+    intro x
+    rw [map_one]
+    rfl
+  have hmul : ∀ g h : G, ∀ x : k × k, rho (g*h) x = rho g (rho h x) := by
+    intro g h x
+    rw [map_mul]
+    rfl
+  apply Module19.residual_equivalence_from_dense_frobenius
+    (fun g => rho g) delta hone hmul hcont hvalues hd hss s hs h2 S hD
+  intro i hi
+  rw [Module19.coordinate_charpoly,htrace i hi,
+    Module7.reducedEulerSum_eq_two (p := p) (A i) (t i) a
+      (ht i hi) (ht1 i hi) (hzero i hi) (hpow i hi) (hcard i hi),hd]
+  have hker : delta (i : G) = 1 := i.property
+  rw [hker]
+  simp only [Polynomial.C_1]
+  ring
+
+end PaperIIClean.Manuscript.DirectResidual
+#print axioms PaperIIClean.Manuscript.DirectResidual.residual_decomposition_from_euler
