@@ -90,3 +90,41 @@ theorem away_prime_ramification_and_reduction
 end
 end PaperIIClean.Manuscript.CyclotomicLocalFacts
 #print axioms PaperIIClean.Manuscript.CyclotomicLocalFacts.away_prime_ramification_and_reduction
+
+
+/-! The finite decomposition group in lem:ratio-field. The actual
+prime of the full cyclotomic number field is fixed by every global
+automorphism, hence also by the relative quadratic subgroup.
+Surjectivity from an absolute decomposition group is a separate
+local-to-global Galois comparison. -/
+namespace PaperIIClean.Manuscript.RatioField
+open NumberField Ideal
+noncomputable section
+variable (p a : ℕ) [Fact (Nat.Prime p)]
+variable (F : Type*) [Field F] [NumberField F]
+variable [IsCyclotomicExtension {p^(a+1)} ℚ F]
+
+theorem prime_power_finite_decomposition_full
+    (P : Ideal.primesOver (Ideal.span ({(p : ℤ)} : Set ℤ)) (𝓞 F)) :
+    ∀ sigma : F ≃ₐ[ℚ] F, sigma • P = P := by
+  classical
+  obtain ⟨Q,hQ⟩ := Set.ncard_eq_one.mp (Module40.cyclotomic_unique_prime p a F)
+  intro sigma
+  have h1 := (sigma • P).property
+  have h2 := P.property
+  rw [hQ,Set.mem_singleton_iff] at h1 h2
+  exact Subtype.ext (h1.trans h2.symm)
+
+/-- No additional restriction on the finite Galois automorphism is
+imposed by the decomposition condition at the unique prime. -/
+theorem prime_power_finite_stabilizer_top
+    (P : Ideal.primesOver (Ideal.span ({(p : ℤ)} : Set ℤ)) (𝓞 F)) :
+    MulAction.stabilizer (F ≃ₐ[ℚ] F) P = ⊤ := by
+  apply top_unique
+  intro sigma _
+  exact prime_power_finite_decomposition_full p a F P sigma
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.prime_power_finite_decomposition_full
+#print axioms PaperIIClean.Manuscript.RatioField.prime_power_finite_stabilizer_top
