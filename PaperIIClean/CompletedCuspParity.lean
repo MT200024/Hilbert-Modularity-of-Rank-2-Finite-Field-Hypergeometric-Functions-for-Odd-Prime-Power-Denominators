@@ -350,21 +350,28 @@ theorem normalized_completed_cusp_family
         u (g (F.roots (some (i,true)))-Module31.centre s (g (f z)) i.val) ↔
         t = g (F.roots (some (i,true))) ∨ t = g (F.roots (some (i,false))) := by
     constructor
+    · exact fun h =>
+        root_family_twin_disc w g u p a s (f z) (f d) F ho.pow h2 heq i t hroot h
     · intro h
-      exact root_family_twin_disc w g u p a s (f z) (f d) F ho.pow h2 heq i t hroot h
-    · rintro (rfl | rfl)
-      · exact le_rfl
-      · have hne (b : Bool) :
-            (g (F.roots (some (i,b))) - Module31.centre s (g (f z)) i.val : T) ≠ (0 : T) := by
-          have hb : F.roots (some (i,b)) ≠ Module31.centre s (f z) i.val :=
-            F.displacement_ne (some (i,b))
-          exact sub_ne_zero.mpr (fun he =>
-            hb (g.injective (he.trans (Module31.centre_map g s (f z) i.val).symm)))
-        have hlog := neg_injective ((htwin i false).trans (htwin i true).symm)
-        have hv := congrArg (WithZero.exp : ℚ → ℚᵐ⁰) hlog
-        rw [WithZero.exp_log (u.ne_zero_iff.mpr (hne false)),
-          WithZero.exp_log (u.ne_zero_iff.mpr (hne true))] at hv
-        exact le_of_eq hv
+      rcases h with he | he
+      · rw [he]
+      · rw [he]
+        let y₀ : T := g (F.roots (some (i,false))) - Module31.centre s (g (f z)) i.val
+        let y₁ : T := g (F.roots (some (i,true))) - Module31.centre s (g (f z)) i.val
+        have hne (b : Bool) :
+            (g (F.roots (some (i,b))) - Module31.centre s (g (f z)) i.val : T) ≠ 0 :=
+          sub_ne_zero.mpr (fun he =>
+            (show F.roots (some (i,b)) ≠ Module31.centre s (f z) i.val from
+              F.displacement_ne (some (i,b)))
+                (g.injective (he.trans (Module31.centre_map g s (f z) i.val).symm)))
+        have hlog : WithZero.log (u y₀) = WithZero.log (u y₁) :=
+          neg_injective ((htwin i false).trans (htwin i true).symm)
+        have hval : u y₀ = u y₁ := calc
+          _ = WithZero.exp (WithZero.log (u y₀)) :=
+            (WithZero.exp_log (u.ne_zero_iff.mpr (hne false))).symm
+          _ = WithZero.exp (WithZero.log (u y₁)) := congrArg WithZero.exp hlog
+          _ = _ := WithZero.exp_log (u.ne_zero_iff.mpr (hne true))
+        exact le_of_eq hval
   have hcross (l l' : Module31.RootLabel (p^a/2)) (hl : Module31.rootBlock l ≠ Module31.rootBlock l') :
       ord (g (F.roots l)-g (F.roots l')) ≤ B :=
     root_family_cross_depth w g u p a s (f z) (f d) F heq hs hpv hn l l' hl
@@ -625,3 +632,17 @@ theorem signed_terminal_root_audit
 end
 end PaperIIClean.Module42
 #print axioms PaperIIClean.Module42.signed_terminal_root_audit
+
+
+/-! Diagnostic only: report the source of a rejected elaborated proof,
+without bypassing the strict axiom audit. No proof is supplied here. -/
+set_option pp.sorrySource true in
+run_cmd Lean.Elab.Command.liftTermElabM do
+  for n in [``PaperIIClean.Module42.normalized_completed_cusp_family,
+      ``PaperIIClean.Module42.signed_terminal_root_audit] do
+    let ci ← Lean.getConstInfo n
+    Lean.Meta.forEachSorryM ci.type fun e => do
+      Lean.logInfo m!"CUSPAUDIT TYPE {n}: {← Lean.Meta.ppExpr e}"
+    if let some v := ci.value? then
+      Lean.Meta.forEachSorryM v fun e => do
+        Lean.logInfo m!"CUSPAUDIT PROOF {n}: {← Lean.Meta.ppExpr e}"
