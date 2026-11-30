@@ -875,3 +875,57 @@ end PaperIIClean.Module31
 #print axioms PaperIIClean.Module31.signed_perturbation_order
 #print axioms PaperIIClean.Module31.twin_splitting_zero
 #print axioms PaperIIClean.Module31.ternary_twins
+
+
+/-! The double-centre set is independent of the chosen primitive root.
+Use the actual Dickson factorization, then construct a bijection of
+the finite centre indices. No assertion about the root permutation
+is assumed. -/
+namespace PaperIIClean.Module31
+open Polynomial
+noncomputable section
+variable {K : Type*} [Field K] [CharZero K]
+
+theorem centre_exists_other_generator {N : ℕ} {z z' : K}
+    (hz : IsPrimitiveRoot z N) (hz' : IsPrimitiveRoot z' N)
+    (ho : Odd N) (s : Bool) (i : Fin (N/2)) :
+    ∃ j : Fin (N/2), centre s z i.val = centre s z' j.val := by
+  classical
+  let c := centre s z i.val
+  have hroot : (cuspBase K N s).eval c = 0 := by
+    rw [cusp_factor hz ho (Finset.mem_range.mpr i.isLt) s]
+    simp [c]
+  rw [cusp_simple_factor hz' ho s, Polynomial.eval_mul, Polynomial.eval_pow,
+    Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C] at hroot
+  have hne : c - endpoint K s ≠ 0 :=
+    sub_ne_zero.mpr (centre_ne_endpoint hz ho (Finset.mem_range.mpr i.isLt) s)
+  have hG : (Module28.G (Finset.range (N/2)) (centre s z')).eval c = 0 :=
+    pow_eq_zero ( (mul_eq_zero.mp hroot).resolve_left hne)
+  unfold Module28.G at hG
+  rw [Polynomial.eval_prod] at hG
+  obtain ⟨j,hj,he⟩ := Finset.prod_eq_zero_iff.mp hG
+  refine ⟨⟨j,Finset.mem_range.mp hj⟩,?_⟩
+  simpa only [Polynomial.eval_sub,Polynomial.eval_X,Polynomial.eval_C,sub_eq_zero] using he
+
+theorem centres_reindex {N : ℕ} {z z' : K}
+    (hz : IsPrimitiveRoot z N) (hz' : IsPrimitiveRoot z' N)
+    (ho : Odd N) (s : Bool) :
+    ∃ e : Fin (N/2) ≃ Fin (N/2),
+      ∀ i, centre s z i.val = centre s z' (e i).val := by
+  classical
+  let h := centre_exists_other_generator hz hz' ho s
+  let e : Fin (N/2) → Fin (N/2) := fun i => Classical.choose (h i)
+  have he : ∀ i, centre s z i.val = centre s z' (e i).val :=
+    fun i => Classical.choose_spec (h i)
+  have hi : Function.Injective e := by
+    intro i j hij
+    apply Fin.ext
+    by_contra hne
+    apply centres_ne hz ho (Finset.mem_range.mpr i.isLt)
+      (Finset.mem_range.mpr j.isLt) hne s
+    rw [he i,he j,hij]
+  exact ⟨Equiv.ofBijective e ⟨hi,Finite.surjective_of_injective hi⟩,he⟩
+
+end
+end PaperIIClean.Module31
+#print axioms PaperIIClean.Module31.centres_reindex
