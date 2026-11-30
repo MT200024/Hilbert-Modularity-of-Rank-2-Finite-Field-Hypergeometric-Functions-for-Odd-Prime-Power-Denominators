@@ -1,5 +1,6 @@
 import PaperIIClean.GPRVNonPower
 import PaperIIClean.Parameters
+import PaperIIClean.GPRVDatumArithmetic
 import Mathlib.FieldTheory.KummerExtension
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RepresentationTheory.Irreducible
@@ -239,3 +240,45 @@ end PaperIIClean.Manuscript.GPRVApplicability
 #print axioms PaperIIClean.Manuscript.GPRVApplicability.gprvEulerRadicand_value
 #print axioms PaperIIClean.Manuscript.GPRVApplicability.gprvEuler_nonpower
 #print axioms PaperIIClean.Manuscript.GPRVApplicability.gprv_generic_euler_irreducible
+
+/-! Assembly of all datum conditions of GPRV Theorem 9.2 for the
+manuscript lemma (genericity, integral sums, (Irr), stabilizer and
+fixed field). Uses the exact GPRV binomial in the D=0 representative.
+The specialization parameter in the existing Parameters interface
+is not used. This proves applicability, not the external descent theorem. -/
+namespace PaperIIClean.Manuscript.GPRVApplicability
+open NumberField
+noncomputable section
+
+local instance (d : Parameters) : NeZero d.N := ⟨by
+  have hm := d.m_positive
+  have hlt : d.m < d.N := d.m_lt_power
+  omega⟩
+
+theorem gprv_applicability_assembled (d : Parameters)
+    (F : Type*) [Field F] [NumberField F] [IsCyclotomicExtension {d.N} ℚ F] :
+    d.gprvArithmeticConditions ∧
+    Irreducible ((Polynomial.X : Polynomial (RatFunc (AlgebraicClosure (RatFunc ℚ))))^d.N -
+      Polynomial.C (gprvEulerRadicand (AlgebraicClosure (RatFunc ℚ))
+        (algebraMap (RatFunc ℚ) (AlgebraicClosure (RatFunc ℚ)) RatFunc.X) d.N d.m)) ∧
+    ∃ H : Subgroup (F ≃ₐ[ℚ] F),
+      (∀ s : F ≃ₐ[ℚ] F, s ∈ H ↔
+        IsCyclotomicExtension.Rat.galEquivZMod d.N F s ∈ shiftedTopStabilizer d.mUnit) ∧
+      IntermediateField.fixedField H =
+        IntermediateField.adjoin ℚ
+          ({IsCyclotomicExtension.zeta d.N ℚ F +
+            (IsCyclotomicExtension.zeta d.N ℚ F)⁻¹} : Set F) := by
+  have hN : 2 ≤ d.N := by
+    have hm := d.m_positive
+    have hlt : d.m < d.N := d.m_lt_power
+    omega
+  have ha : d.a ≠ 0 := by
+    have h := d.a_positive
+    omega
+  exact ⟨d.gprvArithmeticConditions_proved,
+    gprv_generic_euler_irreducible d.p d.a d.m d.p_prime d.p_ne_two ha d.m_coprime_p,
+    galois_stabilizer_fixed_field d.N hN F d.mUnit⟩
+
+end
+end PaperIIClean.Manuscript.GPRVApplicability
+#print axioms PaperIIClean.Manuscript.GPRVApplicability.gprv_applicability_assembled
