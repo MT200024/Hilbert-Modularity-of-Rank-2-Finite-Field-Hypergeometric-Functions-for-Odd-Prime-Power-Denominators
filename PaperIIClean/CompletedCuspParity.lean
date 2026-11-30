@@ -351,14 +351,17 @@ theorem normalized_completed_cusp_family
       · have htrue := ht.1 i true
         have hfalse := ht.1 i false
         have hlog := neg_injective (hfalse.trans htrue.symm)
-        have hnt : g (F.roots (some (i,true)))-Module31.centre s (g (f z)) i.val ≠ 0 := by
-          rw [← Module31.centre_map g s (f z) i.val,← map_sub]
-          intro hz0
-          exact (sub_ne_zero.mpr (F.displacement_ne _)) (g.injective (hz0.trans (map_zero g).symm))
-        have hnf : g (F.roots (some (i,false)))-Module31.centre s (g (f z)) i.val ≠ 0 := by
-          rw [← Module31.centre_map g s (f z) i.val,← map_sub]
-          intro hz0
-          exact (sub_ne_zero.mpr (F.displacement_ne _)) (g.injective (hz0.trans (map_zero g).symm))
+        have hne (b : Bool) :
+            (g (F.roots (some (i,b))) - Module31.centre s (g (f z)) i.val : T) ≠ (0 : T) := by
+          have hb : F.roots (some (i,b)) ≠ Module31.centre s (f z) i.val :=
+            F.displacement_ne (some (i,b))
+          apply sub_ne_zero.mpr
+          intro he
+          apply hb
+          apply g.injective
+          exact he.trans (Module31.centre_map g s (f z) i.val).symm
+        have hnt := hne true
+        have hnf := hne false
         have hv := congrArg (WithZero.exp : ℚ → ℚᵐ⁰) hlog
         rw [WithZero.exp_log (u.ne_zero_iff.mpr hnf),WithZero.exp_log (u.ne_zero_iff.mpr hnt)] at hv
         exact le_of_eq hv
@@ -464,7 +467,7 @@ theorem manuscriptBranch_map {E T : Type*} [Field E] [Field T]
     rw [Polynomial.map_map, RingHom.ext_int (g.comp (Int.castRingHom E)) (Int.castRingHom T)]
   unfold manuscriptBranch
   simp only [Polynomial.map_mul,Polynomial.map_sub,Polynomial.map_add,
-    Polynomial.map_X,Polynomial.map_C,hD,map_ofNat,map_mul,map_ratCast]
+    Polynomial.map_X,Polynomial.map_C,hD,Polynomial.map_ofNat,map_ofNat,map_mul,map_ratCast]
 
 variable {K : Type*} [Field K] [NumberField K]
 variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
@@ -473,7 +476,8 @@ local notation "E" => (Module32.ScaleCompletion (p^a) s z d p)
 local notation "f" => (Module32.scaleEmbedding (p^a) s z d p)
 local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
 local notation "T" => (AlgebraicClosure ℚ_[p])
-local notation "P" => (manuscriptBranch T (p^a) (if s then 1-x else x))
+private def cuspParameter (s : Bool) (x : ℚ) : ℚ := if s then 1-x else x
+local notation "P" => (manuscriptBranch T (p^a) (cuspParameter s x))
 local instance : CharZero E := by
   constructor
   intro m n h
@@ -484,8 +488,12 @@ local instance : CharZero E := by
 theorem completedBranch_map_to_manuscript (g : E →+* T) :
     (completedBranchPolynomial p a s z x).map g = P := by
   have he : completedBranchPolynomial p a s z x =
-      manuscriptBranch E (p^a) (if s then 1-x else x) := by
-    cases s <;> simp [completedBranchPolynomial,manuscriptBranch,Rat.cast_sub]
+      manuscriptBranch E (p^a) (cuspParameter s x) := by
+    have hcast (t : Bool) :
+        (if t then 1 - (x : E) else (x : E)) = ((cuspParameter t x : ℚ) : E) := by
+      cases t <;> simp [cuspParameter,Rat.cast_sub]
+    unfold completedBranchPolynomial manuscriptBranch
+    rw [hcast s]
   rw [he,manuscriptBranch_map]
 
 /-- The exact equation (not an auxiliary signed polynomial) is monic,
