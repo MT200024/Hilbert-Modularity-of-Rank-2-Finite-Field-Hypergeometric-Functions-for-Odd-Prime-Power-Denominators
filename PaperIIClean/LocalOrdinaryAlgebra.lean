@@ -460,7 +460,10 @@ variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 theorem image_finite [Module.Finite R M] (q : M →ₗ[R] N) :
     Module.Finite R q.range :=
-  Module.Finite.of_surjective q.rangeRestrict q.rangeRestrict_surjective
+  Module.Finite.of_surjective q.rangeRestrict (by
+    intro y
+    obtain ⟨x, hx⟩ := y.property
+    exact ⟨x, Subtype.ext hx⟩)
 
 theorem reduced_rank_one_quotient (I : Ideal R) (q : M →ₗ[R] R)
     (hq : Function.Surjective q) :
