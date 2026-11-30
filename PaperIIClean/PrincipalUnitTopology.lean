@@ -293,7 +293,7 @@ theorem global_removal_compact_image
     (J : Subgroup D) (hJ : (Set.range (psi.comp J.subtype)).Finite) :
     let phi : D →* Rˣ := Module14.removeCharacter psi
       ((Module21.teichCharacter (R := R) p chi).comp incl)
-    Continuous phi ∧
+    Continuous (fun d : D => (phi d : Rˣ)) ∧
       (∀ d, phi d * Module21.teichCharacter (R := R) p chi (incl d) = psi d) ∧
       (∀ d, ((phi d : Rˣ) : R)-1 ∈ 𝔪) ∧
       (Set.range (phi.comp J.subtype)).Finite ∧
@@ -303,7 +303,7 @@ theorem global_removal_compact_image
         ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j) := by
   let phi : D →* Rˣ := Module14.removeCharacter psi
     ((Module21.teichCharacter (R := R) p chi).comp incl)
-  change Continuous phi ∧
+  change Continuous (fun d : D => (phi d : Rˣ)) ∧
     (∀ d, phi d * Module21.teichCharacter (R := R) p chi (incl d) = psi d) ∧
     (∀ d, ((phi d : Rˣ) : R)-1 ∈ 𝔪) ∧
     (Set.range (phi.comp J.subtype)).Finite ∧
@@ -318,7 +318,7 @@ theorem global_removal_compact_image
   have hr : Continuous ((Module21.residueUnits R).comp psi) := by
     rw [hred]
     exact hchi
-  have hc : Continuous phi := by
+  have hc : Continuous (fun d : D => (phi d : Rˣ)) := by
     have hh := Module65.ordinary_removed_continuous p psi hpsi hr
     rw [hl] at hh
     exact hh
