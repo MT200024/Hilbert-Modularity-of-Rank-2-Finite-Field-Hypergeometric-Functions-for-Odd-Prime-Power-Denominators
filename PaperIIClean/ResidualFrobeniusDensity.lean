@@ -520,7 +520,8 @@ theorem compatible_representations_promotion
   have he : ∀ a : G, (rho0 a).charpoly = (tau0 a).charpoly := by
     intro a
     have hconj : rho0 a = e0.conj (tau0 a) := by
-      ext x
+      apply LinearMap.ext
+      intro x
       change rho0 a x = e0 (tau0 a (e0.symm x))
       simpa only [LinearEquiv.apply_symm_apply] using hiso a (e0.symm x)
     rw [hconj, LinearEquiv.charpoly_conj]
