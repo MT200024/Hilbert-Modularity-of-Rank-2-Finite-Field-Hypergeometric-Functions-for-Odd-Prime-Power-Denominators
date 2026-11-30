@@ -849,7 +849,9 @@ theorem mapped_cusp_polynomial_eq (g : E →+* T) :
     unfold Module26.D
     rw [Polynomial.map_map, RingHom.ext_int (g.comp (Int.castRingHom E)) (Int.castRingHom T)]
   have hd : g (f d) = (if s then -(4*(x : T)) else 4*(x : T)) := by
-    cases s <;> simp [signedPerturbation,map_mul,map_ratCast]
+    change (g.comp (f)) d = _
+    cases s <;> simp only [signedPerturbation, Bool.false_eq_true, if_false, if_true,
+      map_neg, map_mul, map_ofNat, map_ratCast]
   unfold Module31.cuspPolynomial Module31.cuspBase
   rw [Polynomial.map_sub,Polynomial.map_sub,hD,Polynomial.map_C,Polynomial.map_C,
     Module31.endpoint_map,hd]
