@@ -482,11 +482,11 @@ variable (p a : ℕ) [Fact (Nat.Prime p)]
 variable (F : Type*) [Field F] [NumberField F]
 variable [IsCyclotomicExtension {p^(a+1)} ℚ F]
 local instance : NeZero (p^(a+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
-local notation "K" => (Module44.realCyclotomicField (p^(a+1)) F)
+local notation "RealSub" => (Module44.realCyclotomicField (p^(a+1)) F)
 variable (w : HeightOneSpectrum (𝓞 F))
 variable [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
-local notation "v" => (Module33.restrictedPrime (K := K) w)
-local notation "Kv" => ((v).adicCompletion K)
+local notation "v" => (Module33.restrictedPrime (K := RealSub) w)
+local notation "Kv" => ((v).adicCompletion RealSub)
 local notation "Fw" => (w.adicCompletion F)
 
 theorem cyclotomic_relative_completion_degree_two (hN : 2 < p^(a+1)) :
@@ -497,18 +497,18 @@ theorem cyclotomic_relative_completion_degree_two (hN : 2 < p^(a+1)) :
     Module33.restrictedPrime_above p w
   letI : (v).asIdeal.IsPrime := (v).isPrime
   letI : w.asIdeal.IsPrime := w.isPrime
-  have hreal : (v).asIdeal.ramificationIdx ℤ = Module.finrank ℚ K :=
-    Module45.unique_prime_ramification p K (v).asIdeal
+  have hreal : (v).asIdeal.ramificationIdx ℤ = Module.finrank ℚ RealSub :=
+    Module45.unique_prime_ramification p RealSub (v).asIdeal
       (Module45.real_unique_prime p a F) (Module45.real_inertia_one p a F (v).asIdeal)
   have hfull : w.asIdeal.ramificationIdx ℤ = Module.finrank ℚ F := by
     rw [Module40.cyclotomic_ramification_totient p a F w.asIdeal,
       IsCyclotomicExtension.Rat.finrank (p^(a+1)) F]
   have ht := Ideal.ramificationIdx_tower (R := ℤ) (v).asIdeal w.asIdeal
-  have hg := Module.finrank_mul_finrank ℚ K F
+  have hg := Module.finrank_mul_finrank ℚ RealSub F
   rw [Module44.real_index_two (p^(a+1)) F hN] at hg
   rw [hreal,hfull,← hg] at ht
   have he : (v).asIdeal.ramificationIdx' w.asIdeal = 2 := by
-    apply Nat.mul_left_cancel (show 0 < Module.finrank ℚ K from Module.finrank_pos)
+    apply Nat.mul_left_cancel (show 0 < Module.finrank ℚ RealSub from Module.finrank_pos)
     rw [Ideal.ramificationIdx'_eq_ramificationIdx (v).asIdeal w.asIdeal (v).ne_bot]
     exact ht.symm
   have hupper := Module46.completion_finrank_le_global v w
@@ -527,8 +527,8 @@ theorem cyclotomic_completion_has_involution (hN : 2 < p^(a+1)) :
   letI : CharZero Kv := by
     constructor
     intro m n h
-    apply (Nat.cast_injective (R := K))
-    apply (algebraMap K Kv).injective
+    apply (Nat.cast_injective (R := RealSub))
+    apply (algebraMap RealSub Kv).injective
     simpa only [map_natCast] using h
   letI : Algebra.IsQuadraticExtension Kv Fw :=
     ⟨cyclotomic_relative_completion_degree_two p a F w hN⟩
