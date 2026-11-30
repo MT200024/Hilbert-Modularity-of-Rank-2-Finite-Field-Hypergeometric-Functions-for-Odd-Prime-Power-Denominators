@@ -247,3 +247,53 @@ theorem pair_cluster_parity_of_partition (R : Finset E) (block : E → I) (δ : 
 end
 end PaperIIClean.Manuscript.PairClusterParity
 #print axioms PaperIIClean.Manuscript.PairClusterParity.pair_cluster_parity_of_partition
+
+/-! def:input-clusters. Complete the combinatorial definitions on the
+actual finite root set and valuation. Multiplicative depth is the
+maximum distance, corresponding to minimum additive valuation.
+The chosen algebraic-closure valuation still has to be identified. -/
+namespace PaperIIClean.Manuscript.ClusterDefinition
+noncomputable section
+variable {E Γ : Type*} [Field E] [DecidableEq E]
+  [LinearOrderedCommGroupWithZero Γ] (w : Valuation E Γ)
+
+def isUberEven (R S : Finset E) : Prop :=
+  Module34.IsCluster w R S ∧ S.card % 2 = 0 ∧
+    ∀ C ∈ Module41.allChildren w R S, C.card % 2 = 0
+
+def isTwin (R S : Finset E) : Prop :=
+  Module34.IsCluster w R S ∧ S.card = 2
+
+def pairDistances (S : Finset E) : Finset (E × E) :=
+  (S.product S).filter (fun xy => xy.1 ≠ xy.2)
+
+/-- Multiplicative radius corresponding to the manuscript depth. -/
+def depthRadius (S : Finset E) : Γ :=
+  (pairDistances S).sup (fun xy => w (xy.1-xy.2))
+
+theorem depthRadius_le_iff (S : Finset E) (r : Γ) :
+    depthRadius w S ≤ r ↔
+      ∀ x ∈ S, ∀ y ∈ S, x ≠ y → w (x-y) ≤ r := by
+  unfold depthRadius
+  rw [Finset.sup_le_iff]
+  constructor
+  · intro h x hx y hy hxy
+    exact h (x,y) (Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hx,hy⟩,hxy⟩)
+  · intro h xy hxy
+    obtain ⟨hm,hn⟩ := Finset.mem_filter.mp hxy
+    obtain ⟨hx,hy⟩ := Finset.mem_product.mp hm
+    exact h xy.1 hx xy.2 hy hn
+
+theorem uberEven_iff_children (R S : Finset E) :
+    isUberEven w R S ↔ Module34.IsCluster w R S ∧ S.card % 2 = 0 ∧
+      ∀ C : Finset E, Module34.IsChild w R S C → C.card % 2 = 0 := by
+  constructor
+  · rintro ⟨hS,he,hC⟩
+    exact ⟨hS,he,fun C hc => hC C ((Module41.mem_allChildren w).mpr hc)⟩
+  · rintro ⟨hS,he,hC⟩
+    exact ⟨hS,he,fun C hc => hC C ((Module41.mem_allChildren w).mp hc)⟩
+
+end
+end PaperIIClean.Manuscript.ClusterDefinition
+#print axioms PaperIIClean.Manuscript.ClusterDefinition.depthRadius_le_iff
+#print axioms PaperIIClean.Manuscript.ClusterDefinition.uberEven_iff_children
