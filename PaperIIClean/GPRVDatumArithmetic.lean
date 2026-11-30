@@ -204,8 +204,10 @@ theorem odd_double_cyclotomic_field (b : ℕ) (u : L)
     subst x
     have hm : u^2 ∈ IntermediateField.adjoin ℚ ({u^2} : Set L) :=
       IntermediateField.mem_adjoin_of_mem ℚ (Set.mem_singleton_iff.mpr rfl)
-    rw [odd_double_root_identity b u hu]
-    exact neg_mem (pow_mem hm _)
+    have he := odd_double_root_identity b u hu
+    have hmem : -((u^2)^(b+1)) ∈ IntermediateField.adjoin ℚ ({u^2} : Set L) :=
+      neg_mem (pow_mem hm _)
+    exact (congrArg (fun t : L => t ∈ IntermediateField.adjoin ℚ ({u^2} : Set L)) he).mpr hmem
   · apply IntermediateField.adjoin_le_iff.mpr
     intro x hx
     rw [Set.mem_singleton_iff] at hx
