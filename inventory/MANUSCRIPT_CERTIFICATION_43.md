@@ -237,6 +237,20 @@ The authoritative 4634-line manuscript was reopened for #25, #28, #30, #32–35.
 
 No new manuscript certificates are claimed pending full build, strict audit, and correspondence review. The target remains 43/43, with the next milestone 17/43. No changes to authoritative LaTeX, existing theorem statements or main.
 
+
+## Reuse-first certification development after Run 285
+
+Do not count supporting declarations or modules as additional manuscript certificates. Use the previously audited declarations and close the dependency graph of each original statement. No new module is introduced by this batch.
+
+- Run 285 individually printed only permitted foundational axioms for Module31.centres_reindex, Manuscript.RatioField.local_cyclotomic_inversion, Manuscript.RatioField.absolute_local_cyclotomic_inversion and Module42.ddmm_two_cusp_prescribed_arithmetic. The full run failed in CompletedCuspParity before the repository audit, so these are individual compilation results, not new manuscript certificates. Repair 3a96192 is under Run 286.
+- #43 lem:pro-p-removal (2865–2893): aae8829 adds Manuscript.ProPRemoval.global_removal_compact_image in PrincipalUnitTopology.lean, reusing Module21's actual Teichmuller lift, global_lift_removal, Module65.ordinary_removed_continuous and Module22.character_range_quotient_card. It retains the specific global residual character and proves continuity, the exact character identity, principal-unit congruence, finite inertia, compact closed image and p-power cardinality of every open normal quotient. 707ed2a adds compact_character_profinite_quotient (compactness, total disconnectedness and actual quotient topology). Review the finite local coefficient ring structural instances and combine these results before certifying #43. The new declarations await compilation and strict audit.
+- #25 lem:ratio-field (2019–2031): Module15.prime_power_ratio_field and Manuscript.RatioField.ratio_field_and_two_values in ResidualDescentAndPairing.lean already supply the global field identity and the two finite Galois actions. absolute_modp_cyclotomic_ratio in CyclotomicQuadraticCharacter.lean supplies the absolute global character. ca613fe adds absolute_local_modp_nontrivial in CompletionDegreeBound.lean using the actual lifted inversion and primitive pth-root action, computing autToPow as -1. Await verification and finish the comparison with the global decomposition embedding rather than assume nontriviality.
+- #28/#32: reuse the existing Hensel root construction, centre reindexing and valuation transport. The current repaired candidates must pass the full audit and the prescribed-generator and fixed-root fidelity review.
+- #30/#33/#34/#35: reuse the already developed full branch polynomial, cluster parity and finite character-lattice arguments. The actual geometric genus, Jacobian, abelian subquotient, and Neron-model/toric reduction interface are still open. Do not replace these objects by abstract rank models.
+- Next reuse review: #44 integral lattice and residual ordering (LocalOrdinaryAlgebra and Module64); #19 purity obstruction (ResidualFrobeniusDensity); #23 pairing/determinant (ResidualDescentAndPairing); #5 actual Gauss sum normalization (GPRVDatumArithmetic). Review each against the exact manuscript before promoting.
+
+No new certificate is recorded without successful full verification and complete manuscript correspondence; the ten frozen certificates remain the baseline. Original manuscript and main unchanged.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
