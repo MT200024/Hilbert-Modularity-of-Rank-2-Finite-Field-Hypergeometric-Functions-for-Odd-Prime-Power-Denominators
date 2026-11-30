@@ -446,3 +446,121 @@ end PaperIIClean.Module87
 #print axioms PaperIIClean.Module87.limitMap_injective
 #print axioms PaperIIClean.Module87.limitMap_exact
 #print axioms PaperIIClean.Module87.limitMap_surjective
+
+/-! Module 88: transition homomorphisms on the actual torsion
+subgroups and period quotients, and the integral inverse-limit
+exact sequence for the additive uniformization model.
+The geometric analytic uniformization remains an explicit input. -/
+namespace PaperIIClean.Module88
+
+variable {T B : Type*} [AddCommGroup T] [AddCommGroup B]
+
+def torsionTransition (A : Type*) [AddCommGroup A] (p n : ℕ) :
+    Module56.torsion A (p^(n+1)) →+ Module56.torsion A (p^n) where
+  toFun x := ⟨p • (x : A), by
+    change (p^n) • (p • (x : A)) = 0
+    have hx : p^(n+1) • (x : A) = 0 := x.property
+    rw [pow_succ,Nat.mul_comm (p^n) p,mul_nsmul] at hx
+    exact hx⟩
+  map_zero' := by apply Subtype.ext; simp
+  map_add' x y := by apply Subtype.ext; exact nsmul_add (x : A) (y : A) p
+
+theorem torsionTransition_surjective (A : Type*) [AddCommGroup A] (p n : ℕ)
+    (hdiv : ∀ t : A, ∃ s : A, p • s = t) :
+    Function.Surjective (torsionTransition A p n) := by
+  intro x
+  obtain ⟨s,hs,ht⟩ := Module12.torsion_transition_surjective (p^n) p hdiv
+    (x : A) x.property
+  refine ⟨⟨s,?_⟩,?_⟩
+  · change p^(n+1) • s = 0
+    rw [pow_succ]
+    exact ht
+  · exact Subtype.ext hs
+
+theorem torsionMap_transition (q : T →+ B) (p n : ℕ)
+    (x : Module56.torsion T (p^(n+1))) :
+    torsionTransition B p n (Module56.torsionMap q (p^(n+1)) x) =
+      Module56.torsionMap q (p^n) (torsionTransition T p n x) := by
+  apply Subtype.ext
+  change p • q (x : T) = q (p • (x : T))
+  exact (map_nsmul q (x : T) p).symm
+
+def periodTransition (Y : AddSubgroup T) (p n : ℕ) :
+    (Y ⧸ Module56.multiples Y (p^(n+1))) →+
+      (Y ⧸ Module56.multiples Y (p^n)) :=
+  QuotientAddGroup.map _ _ (AddMonoidHom.id Y) (by
+    rintro y ⟨z,hz⟩
+    change ∃ w : Y, p^n • w = y
+    refine ⟨p • z,?_⟩
+    rw [pow_succ,Nat.mul_comm (p^n) p,mul_nsmul] at hz
+    exact hz)
+
+theorem periodTransition_mk (Y : AddSubgroup T) (p n : ℕ) (y : Y) :
+    periodTransition Y p n (y : Y ⧸ Module56.multiples Y (p^(n+1))) =
+      (y : Y ⧸ Module56.multiples Y (p^n)) := rfl
+
+/-- The boundary maps commute with multiplication by p on torsion
+and natural reduction on the period quotients. -/
+theorem boundary_transition (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (hq : Function.Surjective q)
+    (p n : ℕ) (x : Module56.torsion B (p^(n+1))) :
+    periodTransition Y p n (Module56.boundaryHom q Y hker hq (p^(n+1)) x) =
+      Module56.boundaryHom q Y hker hq (p^n) (torsionTransition B p n x) := by
+  obtain ⟨t,ht⟩ := hq (x : B)
+  have ht' : q (p • t) = (torsionTransition B p n x : B) := by
+    change q (p • t) = p • (x : B)
+    rw [map_nsmul,ht]
+  change periodTransition Y p n (Module56.boundary q Y hker hq (p^(n+1)) x) =
+    Module56.boundary q Y hker hq (p^n) (torsionTransition B p n x)
+  rw [Module56.boundary_lift q Y hker hq (p^(n+1)) x t ht,
+    periodTransition_mk,Module56.boundary_lift q Y hker hq (p^n)
+      (torsionTransition B p n x) (p • t) ht']
+  congr 1
+  apply Subtype.ext
+  change p^(n+1) • t = p^n • (p • t)
+  rw [pow_succ,Nat.mul_comm (p^n) p,mul_nsmul]
+
+abbrev TateGroup (A : Type*) [AddCommGroup A] (p : ℕ) :=
+  Module87.compatible (torsionTransition A p)
+
+abbrev PeriodCompletion (Y : AddSubgroup T) (p : ℕ) :=
+  Module87.compatible (periodTransition Y p)
+
+def tateMap (q : T →+ B) (p : ℕ) : TateGroup T p →+ TateGroup B p :=
+  Module87.limitMap (torsionTransition T p) (torsionTransition B p)
+    (fun n => Module56.torsionMap q (p^n)) (torsionMap_transition q p)
+
+noncomputable def periodMap (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (hq : Function.Surjective q) (p : ℕ) :
+    TateGroup B p →+ PeriodCompletion Y p :=
+  Module87.limitMap (torsionTransition B p) (periodTransition Y p)
+    (fun n => Module56.boundaryHom q Y hker hq (p^n))
+    (boundary_transition q Y hker hq p)
+
+/-- The inverse-limit sequence is short exact under the precise
+additive uniformization, divisibility and torsion-free hypotheses. -/
+theorem integral_period_sequence (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (hq : Function.Surjective q) (p : ℕ)
+    (hfree : ∀ n y, y ∈ Y → p^n • y = 0 → y = 0)
+    (hdiv : ∀ t : T, ∃ s : T, p • s = t)
+    (hroot : ∀ n (y : T), y ∈ Y → ∃ t : T, p^n • t = y) :
+    Function.Injective (tateMap q p) ∧
+      (∀ y, periodMap q Y hker hq p y = 0 ↔ ∃ x, tateMap q p x = y) ∧
+      Function.Surjective (periodMap q Y hker hq p) := by
+  have hi (n : ℕ) : Function.Injective (Module56.torsionMap q (p^n)) :=
+    Module56.torsionMap_injective q Y hker (p^n) (hfree n)
+  have he (n : ℕ) (y : Module56.torsion B (p^n)) :
+      Module56.boundaryHom q Y hker hq (p^n) y = 0 ↔
+        ∃ x, Module56.torsionMap q (p^n) x = y :=
+    Module56.boundaryHom_exact q Y hker hq (p^n) y
+  refine ⟨Module87.limitMap_injective _ _ _ _ hi,?_,?_⟩
+  · intro y
+    exact Module87.limitMap_exact _ _ _ _ _ _ _ hi he y
+  · exact Module87.limitMap_surjective _ _ _ _ _ _ _ he
+      (fun n => torsionTransition_surjective T p n hdiv)
+      (fun n => Module56.boundaryHom_surjective q Y hker hq (p^n) (hroot n))
+
+end PaperIIClean.Module88
+#print axioms PaperIIClean.Module88.torsionTransition_surjective
+#print axioms PaperIIClean.Module88.boundary_transition
+#print axioms PaperIIClean.Module88.integral_period_sequence
