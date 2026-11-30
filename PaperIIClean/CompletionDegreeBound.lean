@@ -438,17 +438,15 @@ variable (p : Nat.Primes) (a : ℕ)
 variable (F : Type*) [Field F] [NumberField F]
 variable [IsCyclotomicExtension {p.1^(a+1)} ℚ F]
 local instance : NeZero (p.1^(a+1)) := ⟨pow_ne_zero _ p.2.ne_zero⟩
-local notation "K" => (Module44.realCyclotomicField (p.1^(a+1)) F)
-local notation "P" => (Ideal.span ({(p.1 : ℤ)} : Set ℤ))
 
 /-- The full and real cyclotomic primes and degrees, simultaneously.
 The index a represents the manuscript exponent a+1. -/
 theorem unique_primes_and_local_degrees
-    (wF : HeightOneSpectrum (𝓞 F)) [wF.asIdeal.LiesOver P]
-    (wK : HeightOneSpectrum (𝓞 K)) [wK.asIdeal.LiesOver P]
+    (wF : HeightOneSpectrum (𝓞 F)) [wF.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ))]
+    (wK : HeightOneSpectrum (𝓞 (Module44.realCyclotomicField (p.1^(a+1)) F))) [wK.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ))]
     (hN : 2 < p.1^(a+1)) :
-    (Ideal.primesOver P (𝓞 F)).ncard = 1 ∧
-    (Ideal.primesOver P (𝓞 K)).ncard = 1 ∧
+    (Ideal.primesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ)) (𝓞 F)).ncard = 1 ∧
+    (Ideal.primesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ)) (𝓞 (Module44.realCyclotomicField (p.1^(a+1)) F))).ncard = 1 ∧
     wF.asIdeal.ramificationIdx ℤ = (p.1^(a+1)).totient ∧
     wF.asIdeal.inertiaDeg ℤ = 1 ∧
     wK.asIdeal.ramificationIdx ℤ = (p.1^(a+1)).totient / 2 ∧
@@ -456,7 +454,7 @@ theorem unique_primes_and_local_degrees
     (letI := (Module38.padicEmbedding wF p).toAlgebra
      Module.finrank ℚ_[p.1] (wF.adicCompletion F) = (p.1^(a+1)).totient) ∧
     (letI := (Module38.padicEmbedding wK p).toAlgebra
-     Module.finrank ℚ_[p.1] (wK.adicCompletion K) = (p.1^(a+1)).totient / 2) := by
+     Module.finrank ℚ_[p.1] (wK.adicCompletion (Module44.realCyclotomicField (p.1^(a+1)) F)) = (p.1^(a+1)).totient / 2) := by
   letI : wF.asIdeal.IsPrime := wF.isPrime
   letI : wK.asIdeal.IsPrime := wK.isPrime
   exact ⟨Module40.cyclotomic_unique_prime p.1 a F,
