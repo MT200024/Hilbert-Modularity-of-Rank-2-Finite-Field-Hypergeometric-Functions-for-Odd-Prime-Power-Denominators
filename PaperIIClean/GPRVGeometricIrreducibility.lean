@@ -158,3 +158,84 @@ end PaperIIClean.Manuscript.GPRVApplicability
 #print axioms PaperIIClean.Manuscript.GPRVApplicability.labelled_euler_nonpower
 #print axioms PaperIIClean.Manuscript.GPRVApplicability.labelled_euler_irreducible
 #print axioms PaperIIClean.Manuscript.GPRVApplicability.generic_labelled_euler_irreducible
+
+/-! GPRV Definition 8.2 and Remark 8.3: for the shifted datum
+(m/N,-m/N;0,0), the exponents are (m,N-m,N+m,-N).
+Use the equivalent representative D=0 modulo N. Prove the actual
+Euler binomial's irreducibility directly, over any field of constants;
+this is stronger than proving only the normalized Euler equation.
+The generic constant field is the algebraic closure of Q(z). -/
+namespace PaperIIClean.Manuscript.GPRVApplicability
+noncomputable section
+
+def gprvEulerRadicand (K : Type*) [Field K] (z : K) (N m : ℕ) : RatFunc K :=
+  RatFunc.X^m * (1 - RatFunc.X)^(N-m) * (1 - RatFunc.C z * RatFunc.X)^(N+m)
+
+theorem gprvEulerRadicand_value (K : Type*) [Field K] (z : K) (N m : ℕ) :
+    RatFunc.polynomialValuationX K (gprvEulerRadicand K z N m) =
+      (WithZero.exp (-1 : ℤ))^m := by
+  let v := RatFunc.polynomialValuationX K
+  change v (RatFunc.X^m * (1 - RatFunc.X)^(N-m) *
+    (1 - RatFunc.C z * RatFunc.X)^(N+m)) = _
+  have hx : v RatFunc.X = WithZero.exp (-1 : ℤ) := Step9.x_value K
+  have hlt : v RatFunc.X < 1 := by
+    rw [hx, WithZero.exp_lt_one_iff]
+    decide
+  have hc : v (RatFunc.C z) ≤ 1 := by
+    change v (algebraMap K (RatFunc K) z) ≤ 1
+    exact Valuation.IsTrivialOn.valuation_algebraMap_le_one v z
+  have hcx : v (RatFunc.C z * RatFunc.X) < v 1 := by
+    rw [map_mul,map_one]
+    calc
+      v (RatFunc.C z) * v RatFunc.X ≤ 1 * v RatFunc.X := by gcongr
+      _ = v RatFunc.X := one_mul _
+      _ < 1 := hlt
+  have hnum : v (1 - RatFunc.C z * RatFunc.X) = 1 := by
+    rw [v.map_sub_eq_of_lt_left hcx,map_one]
+  have hden : v (1 - RatFunc.X) = 1 := by
+    have h : v RatFunc.X < v 1 := by simpa using hlt
+    rw [v.map_sub_eq_of_lt_left h,map_one]
+  rw [map_mul,map_mul,map_pow,map_pow,map_pow,hx,hnum,hden,one_pow,one_pow,mul_one,mul_one]
+
+theorem gprvEuler_nonpower (K : Type*) [Field K] (z : K)
+    (p N m : ℕ) (hp : Nat.Prime p) (hm : Nat.Coprime m p)
+    (g : RatFunc K) :
+    g^p ≠ gprvEulerRadicand K z N m := by
+  intro h
+  let v := RatFunc.polynomialValuationX K
+  have hv := congrArg (fun t : RatFunc K => v t) h
+  rw [map_pow, gprvEulerRadicand_value] at hv
+  have hlog := congrArg (WithZero.log : WithZero (Multiplicative ℤ) → ℤ) hv
+  rw [WithZero.log_pow,WithZero.log_pow,WithZero.log_exp] at hlog
+  simp only [nsmul_eq_mul,mul_neg,mul_one] at hlog
+  have hd : (p : ℤ) ∣ (m : ℤ) := by
+    refine ⟨- WithZero.log (v g), ?_⟩
+    rw [mul_neg,hlog,neg_neg]
+  have hdn : p ∣ m := by exact_mod_cast hd
+  exact (hp.coprime_iff_not_dvd.mp hm.symm) hdn
+
+theorem gprvEuler_irreducible (K : Type*) [Field K] (z : K)
+    (p a m : ℕ) (hp : Nat.Prime p) (hp2 : p ≠ 2)
+    (ha : a ≠ 0) (hm : Nat.Coprime m p) :
+    Irreducible ((Polynomial.X : Polynomial (RatFunc K))^(p^a) -
+      Polynomial.C (gprvEulerRadicand K z (p^a) m)) := by
+  apply (X_pow_sub_C_irreducible_iff_of_prime_pow_of_ne_two hp hp2 ha).2
+  exact gprvEuler_nonpower K z p (p^a) m hp hm
+
+/-- Condition (Irr) on the Euler binomial of the generic datum, in the
+representative D=0 allowed by GPRV Remark 8.3. No specialization xi is used. -/
+theorem gprv_generic_euler_irreducible
+    (p a m : ℕ) (hp : Nat.Prime p) (hp2 : p ≠ 2)
+    (ha : a ≠ 0) (hm : Nat.Coprime m p) :
+    Irreducible ((Polynomial.X : Polynomial (RatFunc (AlgebraicClosure (RatFunc ℚ))))^(p^a) -
+      Polynomial.C (gprvEulerRadicand (AlgebraicClosure (RatFunc ℚ))
+        (algebraMap (RatFunc ℚ) (AlgebraicClosure (RatFunc ℚ)) RatFunc.X) (p^a) m)) :=
+  gprvEuler_irreducible (AlgebraicClosure (RatFunc ℚ))
+    (algebraMap (RatFunc ℚ) (AlgebraicClosure (RatFunc ℚ)) RatFunc.X)
+    p a m hp hp2 ha hm
+
+end
+end PaperIIClean.Manuscript.GPRVApplicability
+#print axioms PaperIIClean.Manuscript.GPRVApplicability.gprvEulerRadicand_value
+#print axioms PaperIIClean.Manuscript.GPRVApplicability.gprvEuler_nonpower
+#print axioms PaperIIClean.Manuscript.GPRVApplicability.gprv_generic_euler_irreducible
