@@ -1332,15 +1332,15 @@ def infinityBranch (N : ℕ) (xi : ℚ) : Polynomial L :=
 
 theorem infinity_branch_at_zero (N : ℕ) (xi : ℚ)
     (hm : (Module42.manuscriptBranch L N xi).Monic) :
-    (infinityBranch N xi).eval 0 = 1 := by
+    (infinityBranch (L := L) N xi).eval 0 = 1 := by
   rw [infinityBranch,Polynomial.eval_zero,Polynomial.coeff_zero_reverse]
   exact hm
 
 theorem infinity_points (N : ℕ) (xi : ℚ)
     (hm : (Module42.manuscriptBranch L N xi).Monic) :
-    (∀ w : L, w^2 = (infinityBranch N xi).eval 0 ↔ w = 1 ∨ w = -1) ∧
+    (∀ w : L, w^2 = (infinityBranch (L := L) N xi).eval 0 ↔ w = 1 ∨ w = -1) ∧
       (1 : L) ≠ -1 ∧
-      (∀ w : L, w^2 = (infinityBranch N xi).eval 0 → (2 : L)*w ≠ 0) := by
+      (∀ w : L, w^2 = (infinityBranch (L := L) N xi).eval 0 → (2 : L)*w ≠ 0) := by
   have he := infinity_branch_at_zero N xi hm
   refine ⟨?_,by norm_num,?_⟩
   · intro w
