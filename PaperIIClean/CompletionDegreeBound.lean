@@ -482,68 +482,83 @@ variable (p a : ℕ) [Fact (Nat.Prime p)]
 variable (F : Type*) [Field F] [NumberField F]
 variable [IsCyclotomicExtension {p^(a+1)} ℚ F]
 local instance : NeZero (p^(a+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
-local notation "RealSub" => (Module44.realCyclotomicField (p^(a+1)) F)
-variable (w : HeightOneSpectrum (𝓞 F))
-variable [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
-local notation "v" => (Module33.restrictedPrime (K := RealSub) w)
-local notation "Kv" => ((v).adicCompletion RealSub)
-local notation "Fw" => (w.adicCompletion F)
 
-theorem cyclotomic_relative_completion_degree_two (hN : 2 < p^(a+1)) :
+theorem cyclotomic_relative_completion_degree_two
+    (w : HeightOneSpectrum (𝓞 F))
+    [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+    (hN : 2 < p^(a+1)) :
+    let v := Module33.restrictedPrime (K := Module44.realCyclotomicField (p^(a+1)) F) w
     letI := Module33.completionAlgebra v w
-    Module.finrank Kv Fw = 2 := by
+    Module.finrank (v.adicCompletion (Module44.realCyclotomicField (p^(a+1)) F))
+      (w.adicCompletion F) = 2 := by
+  let R := Module44.realCyclotomicField (p^(a+1)) F
+  let v : HeightOneSpectrum (𝓞 R) := Module33.restrictedPrime w
+  letI : w.asIdeal.LiesOver v.asIdeal := Module33.restrictedPrime_liesOver w
   letI := Module33.completionAlgebra v w
-  letI : (v).asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ)) :=
+  change Module.finrank (v.adicCompletion R) (w.adicCompletion F) = 2
+  letI : v.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ)) :=
     Module33.restrictedPrime_above p w
-  letI : (v).asIdeal.IsPrime := (v).isPrime
+  letI : v.asIdeal.IsPrime := v.isPrime
   letI : w.asIdeal.IsPrime := w.isPrime
-  have hreal : (v).asIdeal.ramificationIdx ℤ = Module.finrank ℚ RealSub :=
-    Module45.unique_prime_ramification p RealSub (v).asIdeal
-      (Module45.real_unique_prime p a F) (Module45.real_inertia_one p a F (v).asIdeal)
+  have hreal : v.asIdeal.ramificationIdx ℤ = Module.finrank ℚ R :=
+    Module45.unique_prime_ramification p R v.asIdeal
+      (Module45.real_unique_prime p a F) (Module45.real_inertia_one p a F v.asIdeal)
   have hfull : w.asIdeal.ramificationIdx ℤ = Module.finrank ℚ F := by
     rw [Module40.cyclotomic_ramification_totient p a F w.asIdeal,
       IsCyclotomicExtension.Rat.finrank (p^(a+1)) F]
-  have ht := Ideal.ramificationIdx_tower (R := ℤ) (v).asIdeal w.asIdeal
-  have hg := Module.finrank_mul_finrank ℚ RealSub F
-  rw [Module44.real_index_two (p^(a+1)) F hN] at hg
+  have ht := Ideal.ramificationIdx_tower (R := ℤ) v.asIdeal w.asIdeal
+  have hg := Module.finrank_mul_finrank ℚ R F
+  have hidx : Module.finrank R F = 2 := Module44.real_index_two (p^(a+1)) F hN
+  rw [hidx] at hg
   rw [hreal,hfull,← hg] at ht
-  have he : (v).asIdeal.ramificationIdx' w.asIdeal = 2 := by
-    apply Nat.mul_left_cancel (show 0 < Module.finrank ℚ RealSub from Module.finrank_pos)
-    rw [Ideal.ramificationIdx'_eq_ramificationIdx (v).asIdeal w.asIdeal (v).ne_bot]
-    exact ht.symm
+  have he : v.asIdeal.ramificationIdx' w.asIdeal = 2 := by
+    apply Nat.mul_left_cancel (show 0 < Module.finrank ℚ R from Module.finrank_pos)
+    rw [Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal w.asIdeal v.ne_bot]
+    first | exact ht | exact ht.symm
   have hupper := Module46.completion_finrank_le_global v w
   have hlower := Module46.completion_ramification_le_finrank v w
-  rw [Module44.real_index_two (p^(a+1)) F hN] at hupper
+  rw [hidx] at hupper
   rw [he] at hlower
   exact le_antisymm hupper hlower
 
 /-- The local relative quadratic field has a nonidentity automorphism.
 This uses its proved degree, not a postulated local sign character. -/
-theorem cyclotomic_completion_has_involution (hN : 2 < p^(a+1)) :
+theorem cyclotomic_completion_has_involution
+    (w : HeightOneSpectrum (𝓞 F))
+    [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+    (hN : 2 < p^(a+1)) :
+    let v := Module33.restrictedPrime (K := Module44.realCyclotomicField (p^(a+1)) F) w
     letI := Module33.completionAlgebra v w
-    ∃ sigma : Fw ≃ₐ[Kv] Fw, sigma ≠ 1 := by
+    ∃ sigma : (w.adicCompletion F) ≃ₐ[v.adicCompletion (Module44.realCyclotomicField (p^(a+1)) F)] (w.adicCompletion F),
+      sigma ≠ 1 := by
+  let R := Module44.realCyclotomicField (p^(a+1)) F
+  let v : HeightOneSpectrum (𝓞 R) := Module33.restrictedPrime w
+  letI : w.asIdeal.LiesOver v.asIdeal := Module33.restrictedPrime_liesOver w
   letI := Module33.completionAlgebra v w
-  letI : Module.Finite Kv Fw := Module33.completion_finite v w
-  letI : CharZero Kv := by
+  let A := v.adicCompletion R
+  let C := w.adicCompletion F
+  change ∃ sigma : C ≃ₐ[A] C, sigma ≠ 1
+  letI : Module.Finite A C := Module33.completion_finite v w
+  letI : CharZero A := by
     constructor
     intro m n h
-    apply (Nat.cast_injective (R := RealSub))
-    apply (algebraMap RealSub Kv).injective
+    apply (Nat.cast_injective (R := R))
+    apply (algebraMap R A).injective
     simpa only [map_natCast] using h
-  letI : Algebra.IsQuadraticExtension Kv Fw :=
+  letI : Algebra.IsQuadraticExtension A C :=
     ⟨cyclotomic_relative_completion_degree_two p a F w hN⟩
-  letI : IsGalois Kv Fw := inferInstance
-  have hc : Nat.card (Fw ≃ₐ[Kv] Fw) = 2 := by
-    rw [IsGalois.card_aut_eq_finrank, cyclotomic_relative_completion_degree_two p a F w hN]
+  letI : IsGalois A C := inferInstance
+  have hc : Nat.card (C ≃ₐ[A] C) = 2 := by
+    rw [IsGalois.card_aut_eq_finrank]
+    exact cyclotomic_relative_completion_degree_two p a F w hN
   by_contra! h
-  have hs : Subsingleton (Fw ≃ₐ[Kv] Fw) :=
+  have hs : Subsingleton (C ≃ₐ[A] C) :=
     ⟨fun g g' => (h g).trans (h g').symm⟩
-  have hc' : Nat.card (Fw ≃ₐ[Kv] Fw) ≤ 1 :=
+  have hc' : Nat.card (C ≃ₐ[A] C) ≤ 1 :=
     Finite.card_le_one_iff_subsingleton.mpr hs
   omega
 
 end
 end PaperIIClean.Manuscript.RatioField
 #print axioms PaperIIClean.Manuscript.RatioField.cyclotomic_relative_completion_degree_two
-
 #print axioms PaperIIClean.Manuscript.RatioField.cyclotomic_completion_has_involution
