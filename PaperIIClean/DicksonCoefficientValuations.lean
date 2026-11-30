@@ -333,3 +333,84 @@ end PaperIIClean.Module27
 #print axioms PaperIIClean.Module27.endpoint_minus_value
 #print axioms PaperIIClean.Module27.endpoint_minus_derivative
 #print axioms PaperIIClean.Module27.odd_endpoint_derivative
+
+/-! Statement-level forms of lem:center-bounds, lem:quadratic-coeff,
+and lem:ternary-centers. Index j satisfies 0 < j and 2*j < N,
+equivalent to the manuscript half-range for odd N. Both signs and
+arbitrary choices of the complementary polynomial are included.
+The discrete valuation is normalized at p; transport to the prescribed
+algebraic-closure valuation remains a separate fidelity check. -/
+namespace PaperIIClean.Manuscript.CyclotomicCentres
+open Polynomial WithZero
+noncomputable section
+variable {K : Type*} [Field K] [CharZero K]
+variable (w : Valuation K ℤᵐ⁰)
+
+theorem center_bounds (p a : ℕ) [Fact (Nat.Prime p)]
+    {z : K} (hz : IsPrimitiveRoot z (p^a))
+    (hpv : WithZero.log (w (p : K)) ≠ 0) :
+    (∀ j : ℕ, 0 < j → 2*j < p^a →
+      Module25.vnorm w p (Module25.centreMinus z j+2) =
+        2*Module25.vnorm w p (1-z^j) ∧
+      Module25.vnorm w p (Module25.centrePlus z j-2) =
+        2*Module25.vnorm w p (1-z^j) ∧
+      0 < 2*Module25.vnorm w p (1-z^j) ∧
+      2*Module25.vnorm w p (1-z^j) ≤ 2/((p : ℚ)-1)) ∧
+    (∀ j k : ℕ, 0 < j → j < k → 2*k < p^a →
+      Module25.vnorm w p (Module25.centrePlus z k-Module25.centrePlus z j) =
+        Module25.vnorm w p (1-z^(k-j)) + Module25.vnorm w p (1-z^(j+k)) ∧
+      Module25.vnorm w p (Module25.centreMinus z k-Module25.centreMinus z j) =
+        Module25.vnorm w p (Module25.centrePlus z k-Module25.centrePlus z j) ∧
+      Module25.vnorm w p (Module25.centrePlus z k-Module25.centrePlus z j) ≤
+        2/((p : ℚ)-1)) := by
+  constructor
+  · intro j hj hh
+    obtain ⟨hm,hp⟩ := Module25.indexed_offsets_exact w p hz hj hh
+    obtain ⟨hpos,hle⟩ := Module25.indexed_offset_bound w p a hz hj hh hpv
+    rw [hm] at hpos hle
+    exact ⟨hm,hp,hpos,hle⟩
+  · intro j k hj hjk hk
+    exact ⟨Module25.indexed_distance_exact w p hz hj hjk hk,
+      Module25.signed_distance_eq w p z j k,
+      Module25.indexed_distance_bound w p a hz hj hjk hk hpv⟩
+
+theorem quadratic_coeff (p a : ℕ) [Fact (Nat.Prime p)] (ho : Odd p)
+    {z : K} (hz : IsPrimitiveRoot z (p^a))
+    (hpv : WithZero.log (w (p : K)) ≠ 0)
+    (j : ℕ) (hj : 0 < j) (hh : 2*j < p^a) :
+    (∀ H : Polynomial K,
+      Module26.D K (p^a)+C 2 = (X-C (Module25.centreMinus z j))^2*H →
+      Module25.vnorm w p (H.eval (Module25.centreMinus z j)) =
+        2*(a : ℚ)-2*Module25.vnorm w p (1-z^j)) ∧
+    (∀ H : Polynomial K,
+      Module26.D K (p^a)-C 2 = (X-C (Module25.centrePlus z j))^2*H →
+      Module25.vnorm w p (H.eval (Module25.centrePlus z j)) =
+        2*(a : ℚ)-2*Module25.vnorm w p (1-z^j)) := by
+  exact ⟨fun H hH => Module27.negative_factor_order w p a ho hz hj hh hpv H hH,
+    fun H hH => Module27.positive_factor_order w p a ho hz hj hh hpv H hH⟩
+
+theorem ternary_centers (b : ℕ) {z : K} (hz : IsPrimitiveRoot z (3^(b+1)))
+    (hpv : WithZero.log (w (3 : K)) ≠ 0) :
+    (∀ j : ℕ, 0 < j → 2*j < 3^(b+1) →
+      0 < Module25.vnorm w 3 (Module25.centreMinus z j+2) ∧
+      Module25.vnorm w 3 (Module25.centreMinus z j+2) ≤ 1 ∧
+      (Module25.vnorm w 3 (Module25.centreMinus z j+2) = 1 ↔ j = 3^b)) ∧
+    (∀ j k : ℕ, 0 < j → j < k → 2*k < 3^(b+1) →
+      Module25.vnorm w 3 (Module25.centrePlus z k-Module25.centrePlus z j) ≤ 2/3 ∧
+      Module25.vnorm w 3 (Module25.centreMinus z k-Module25.centreMinus z j) ≤ 2/3) := by
+  letI : Fact (Nat.Prime 3) := ⟨by decide⟩
+  constructor
+  · intro j hj hh
+    obtain ⟨hpos,hle⟩ := Module25.indexed_offset_bound w 3 (b+1) hz hj hh hpv
+    refine ⟨hpos,?_,Module25.ternary_offset_eq_one w b hz hj hh hpv⟩
+    norm_num at hle
+    exact hle
+  · intro j k hj hjk hk
+    have h := Module25.ternary_indexed_distance_bound w b hz hj hjk hk hpv
+    exact ⟨h,(Module25.signed_distance_eq w 3 z j k).trans_le h⟩
+
+end
+end PaperIIClean.Manuscript.CyclotomicCentres
+#print axioms PaperIIClean.Manuscript.CyclotomicCentres.center_bounds
+#print axioms PaperIIClean.Manuscript.CyclotomicCentres.quadratic_coeff
+#print axioms PaperIIClean.Manuscript.CyclotomicCentres.ternary_centers
