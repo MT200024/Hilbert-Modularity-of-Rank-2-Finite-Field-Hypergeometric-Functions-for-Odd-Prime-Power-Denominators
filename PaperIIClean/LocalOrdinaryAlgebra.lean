@@ -525,9 +525,9 @@ theorem image_lattice_principal (q : M →ₗ[R] E) (hq : q ≠ 0) :
   have hc0 : c ≠ 0 := by
     intro h
     subst c
-    have hz : q.range = ⊥ := by simpa using hc.symm
+    have hz : q.range = ⊥ := by simpa using hc
     exact hq (LinearMap.range_eq_bot.mp hz)
-  exact ⟨c,hc0,hc.symm⟩
+  exact ⟨c,hc0,hc⟩
 
 /-- Equivariance makes the actual image a stable submodule, and the
 existing exact reduction lemma applies to its rank-one coordinates. -/
