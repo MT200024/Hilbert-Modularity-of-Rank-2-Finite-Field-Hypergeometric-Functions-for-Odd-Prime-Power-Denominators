@@ -262,6 +262,83 @@ theorem root_family_extension_exhaustion [CharZero K]
     have hQ := (F.exhaust (F.roots l)).mpr ⟨l,rfl⟩
     rw [Polynomial.eval_map_apply,hQ,map_zero]
 
+
+/-- A mapped twin disc contains exactly the two specified roots. Root
+exhaustion and equivalence of the valuations prove the exclusion of
+every other root, including roots in an arbitrary extension field. -/
+theorem root_family_twin_disc [CharZero K]
+    (p a : ℕ) (s : Bool) (z d : K)
+    (F : Module31.CuspRootFamily w p a s z d)
+    (ho : Odd (p^a)) (h2 : ∀ l, F.roots l ≠ 2)
+    (h : w.IsEquiv (u.comap f)) (i : Fin (p^a/2)) (x : E)
+    (hx : ((Module31.cuspPolynomial (p^a) s d).map f).eval x = 0)
+    (hdisc : u (x - Module31.centre s (f z) i.val) ≤
+      u (f (F.roots (some (i,true))) - Module31.centre s (f z) i.val)) :
+    x = f (F.roots (some (i,true))) ∨ x = f (F.roots (some (i,false))) := by
+  obtain ⟨l,rfl⟩ := (root_family_extension_exhaustion w f p a s z d F ho h2 x).mp hx
+  rw [← Module31.centre_map f s z i.val, ← map_sub, ← map_sub] at hdisc
+  have hb : w (F.roots l-Module31.centre s z i.val) ≤
+      w (F.roots (some (i,true))-Module31.centre s z i.val) :=
+    h.le_iff_le.mpr hdisc
+  rcases F.twin_disc i (F.roots l) ((F.exhaust (F.roots l)).mpr ⟨l,rfl⟩) hb with he | he
+  · exact Or.inl (congrArg f he)
+  · exact Or.inr (congrArg f he)
+
+/-- Cross-block separation survives in the normalized extension. -/
+theorem root_family_cross_depth [CharZero K] (p a : ℕ)
+    [Fact (Nat.Prime p)] (s : Bool) (z d : K)
+    (F : Module31.CuspRootFamily w p a s z d)
+    (h : w.IsEquiv (u.comap f)) (hs : Function.Surjective w)
+    (hpv : WithZero.log (w (p : K)) ≠ 0)
+    (hn : -WithZero.log (u (f (p : K))) = 1)
+    (l l' : Module31.RootLabel (p^a/2))
+    (hl : Module31.rootBlock l ≠ Module31.rootBlock l') :
+    -WithZero.log (u (f (F.roots l)-f (F.roots l'))) ≤ 2/((p : ℚ)-1) := by
+  have hp0 : (p : K) ≠ 0 := by exact_mod_cast (Fact.out : Nat.Prime p).ne_zero
+  have hne : F.roots l ≠ F.roots l' := fun he => hl (congrArg Module31.rootBlock (F.injective he))
+  rw [difference_depth_transport w f u h hs (p : K) _ _ hne hp0 hpv hn]
+  exact (F.cross_depth l l' hl).2
+
+/-- The exceptional fixed root is separate at the negative cusp and
+has the specified distances at the positive cusp, in the extension. -/
+theorem root_family_fixed_depth [CharZero K] (p a : ℕ)
+    [Fact (Nat.Prime p)] (s : Bool) (z d : K)
+    (F : Module31.CuspRootFamily w p a s z d)
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p)
+    (h : w.IsEquiv (u.comap f)) (hs : Function.Surjective w)
+    (hpv : WithZero.log (w (p : K)) ≠ 0)
+    (hn : -WithZero.log (u (f (p : K))) = 1) :
+    (∀ l, f (F.roots l) ≠ (2 : E)) ∧
+    (s = false → ∀ l, -WithZero.log (u (f (F.roots l)-2)) = 0) ∧
+    (s = true → -WithZero.log (u (f (F.roots none)-2)) =
+      Module25.vnorm w p d-2*(a : ℚ) ∧
+      ∀ i : Fin (p^a/2), ∀ b : Bool,
+        -WithZero.log (u (f (F.roots (some (i,b)))-2)) =
+          Module31.centreDepth w p z i.val) := by
+  have hf := Module35.fixed_root_data w p a s z d F hz ho hpv
+  have hp0 : (p : K) ≠ 0 := by exact_mod_cast (Fact.out : Nat.Prime p).ne_zero
+  have ht (l : Module31.RootLabel (p^a/2)) :
+      -WithZero.log (u (f (F.roots l)-2)) = Module25.vnorm w p (F.roots l-2) := by
+    simpa only [map_ofNat, Module25.vnorm] using
+      difference_depth_transport w f u h hs (p : K) (F.roots l) 2 (hf.1 l) hp0 hpv hn
+  refine ⟨?_,?_,?_⟩
+  · intro l he
+    apply hf.1 l
+    apply f.injective
+    simpa only [map_ofNat] using he
+  · intro he l
+    rw [ht]
+    unfold Module25.vnorm Module23.normalizedOrder
+    rw [hf.2.1 he l]
+    simp
+  · intro he
+    constructor
+    · rw [ht]
+      exact (hf.2.2 he).1
+    · intro i b
+      rw [ht]
+      exact (hf.2.2 he).2 i b
+
 end
 end PaperIIClean.Manuscript.CuspValuationTransport
 
@@ -271,3 +348,7 @@ end PaperIIClean.Manuscript.CuspValuationTransport
 
 #print axioms PaperIIClean.Manuscript.CuspValuationTransport.root_family_depths
 #print axioms PaperIIClean.Manuscript.CuspValuationTransport.root_family_extension_exhaustion
+
+#print axioms PaperIIClean.Manuscript.CuspValuationTransport.root_family_twin_disc
+#print axioms PaperIIClean.Manuscript.CuspValuationTransport.root_family_cross_depth
+#print axioms PaperIIClean.Manuscript.CuspValuationTransport.root_family_fixed_depth
