@@ -1180,7 +1180,10 @@ theorem fixed_generator_full_branch
   refine ⟨r,hi,?_,hne,ht,hpair,hs,h1,h3,hdisc,hcross,hneg,?_⟩
   · intro t
     rw [hpoly,Polynomial.eval_mul,Polynomial.eval_sub,Polynomial.eval_X,
-      Polynomial.eval_C,mul_eq_zero,sub_eq_zero,hr]
+      Polynomial.eval_C,mul_eq_zero,sub_eq_zero]
+    change (t = 2 ∨ (Module31.cuspPolynomial (p^a) s
+      (if s then -(4*(x : T)) else 4*(x : T))).eval t = 0) ↔ _
+    rw [hr]
   · intro h
     obtain ⟨h0,htw⟩ := hpos h
     refine ⟨h0,?_,htw⟩
