@@ -464,3 +464,50 @@ end PaperIIClean.Module6B
 #print axioms PaperIIClean.Module6B.labelled_pull_graph
 #print axioms PaperIIClean.Module6B.labelledTransferEquiv
 #print axioms PaperIIClean.Module6B.labelledTransfer_equivariant
+
+/-! Manuscript lem:labelled-graph: construct both arrows in the
+labelled cohomology chain, and prove equivariance of each arrow
+on genuine linear representations. Transfer identities and the
+geometric identification of the labelled spaces are explicit inputs. -/
+namespace PaperIIClean.Manuscript.LabelledGraph
+open Module6B
+noncomputable section
+variable {K G V W Z : Type*} [Field K] [CharZero K] [Group G]
+  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+  [AddCommGroup Z] [Module K Z]
+
+theorem labelled_graph_chain (J : V ≃ₗ[K] W)
+    (pull : Z →ₗ[K] (V × W)) (push : (V × W) →ₗ[K] Z)
+    (hpush : ∀ z, push (pull z) = (2 : K) • z)
+    (hpull : ∀ u, pull (push u) = u + graphSwap J u)
+    (A : Representation K G Z) (B : Representation K G V)
+    (C : Representation K G W)
+    (hJ : ∀ g v, C g (J v) = J (B g v))
+    (heq : ∀ g z, pull (A g z) = (B g (pull z).1, C g (pull z).2)) :
+    ∃ e₁ : Z ≃ₗ[K] labelledGraph J, ∃ e₂ : labelledGraph J ≃ₗ[K] V,
+      (∀ z, (e₁ z).val = pull z) ∧
+      (∀ v, e₂ v = v.val.1) ∧
+      (∀ g z, (e₁ (A g z)).val = (B g (e₁ z).val.1,C g (e₁ z).val.2)) ∧
+      (∀ (g : G) (v : labelledGraph J),
+        e₂ ⟨(B g v.val.1,C g v.val.2),
+          graph_preserved J (B g) (C g) (hJ g) v.val v.property⟩ =
+          B g (e₂ v)) := by
+  let e := labelledTransferEquiv J pull push hpush hpull
+  let e₁ := e.trans (graphEmbeddingEquiv J)
+  let e₂ := graphProjectionEquiv J
+  have hp : ∀ z : Z, (e₁ z).val = pull z := by
+    intro z
+    change ((pull z).1,J (pull z).1) = pull z
+    exact Prod.ext rfl (labelled_pull_graph J pull push hpush hpull z).symm
+  refine ⟨e₁,e₂,hp,?_,?_,?_⟩
+  · intro v
+    rfl
+  · intro g z
+    rw [hp,hp]
+    exact heq g z
+  · intro g v
+    exact graph_projection_equivariant J (B g) (C g) (hJ g) v
+
+end
+end PaperIIClean.Manuscript.LabelledGraph
+#print axioms PaperIIClean.Manuscript.LabelledGraph.labelled_graph_chain
