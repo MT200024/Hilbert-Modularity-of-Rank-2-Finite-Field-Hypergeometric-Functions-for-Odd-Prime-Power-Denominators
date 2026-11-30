@@ -271,3 +271,50 @@ theorem inertia_finite_of_reciprocity
 
 end PaperIIClean.Manuscript.LocalWeightZero
 #print axioms PaperIIClean.Manuscript.LocalWeightZero.inertia_finite_of_reciprocity
+
+
+/-! Full finite-order factor in the local weight-zero argument.
+The local algebraicity formula and reciprocity image identity are
+the cited inputs, not axioms. The finite image deduction is proved. -/
+namespace PaperIIClean.Manuscript.LocalWeightZero
+open scoped BigOperators Pointwise
+noncomputable section
+variable {U G E I : Type*} [CommGroup U] [TopologicalSpace U]
+  [IsTopologicalGroup U] [CompactSpace U] [Group G] [Field E] [Fintype I]
+
+theorem inertia_finite_with_finite_factor
+    (H : Subgroup U) [H.Normal] (hH : IsOpen (H : Set U))
+    (chi : U →* Eˣ) (algebraic : I → U →* Eˣ) (weight : I → ℤ)
+    (eta : H →* Eˣ) (hEta : (Set.range eta).Finite)
+    (hweight : ∀ i, weight i = 0)
+    (hformula : ∀ u : H, chi (u : U) =
+      eta u * ∏ i, (algebraic i (u : U))^(weight i))
+    (psi : G →* Eˣ) (J : Subgroup G)
+    (hrec : Set.range (psi.comp J.subtype) = Set.range chi) :
+    (Set.range (psi.comp J.subtype)).Finite := by
+  classical
+  have hrestriction (u : H) : chi (u : U) = eta u := by
+    rw [hformula u]
+    simp [hweight]
+  letI : Finite (U ⧸ H) := Module20.compact_open_quotient_finite H hH
+  let r : (U ⧸ H) → U := fun q =>
+    Classical.choose (QuotientGroup.mk'_surjective H q)
+  have hr (q : U ⧸ H) : QuotientGroup.mk' H (r q) = q :=
+    Classical.choose_spec (QuotientGroup.mk'_surjective H q)
+  rw [hrec]
+  apply ((Set.finite_range (fun q : U ⧸ H => chi (r q))).mul hEta).subset
+  rintro _ ⟨u,rfl⟩
+  let q := QuotientGroup.mk' H u
+  have hq : (u : U ⧸ H) = (r q : U ⧸ H) := (hr q).symm
+  have hmem : u / r q ∈ H := QuotientGroup.eq_iff_div_mem.mp hq
+  let v : H := ⟨u / r q,hmem⟩
+  have he : chi u = chi (r q) * eta v := by
+    rw [← hrestriction v,← map_mul]
+    congr 1
+    change u = r q * (u / r q)
+    group
+  exact ⟨chi (r q),⟨q,rfl⟩,eta v,⟨v,rfl⟩,he.symm⟩
+
+end
+end PaperIIClean.Manuscript.LocalWeightZero
+#print axioms PaperIIClean.Manuscript.LocalWeightZero.inertia_finite_with_finite_factor
