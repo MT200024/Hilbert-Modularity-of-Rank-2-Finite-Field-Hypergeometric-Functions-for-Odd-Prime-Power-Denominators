@@ -296,6 +296,22 @@ Both root-splitting statements are now certified in the manuscript's prescribed 
 
 These are two new manuscript certificates, giving 12/43 at the frozen audited revision. Remaining 31 internal statements are open. #43 and #44 have substantial audited components but the coefficient-ring and equivariant-reduction assembly remain; #25 requires the specialized local-to-global comparison. #30/#33 have the audited actual affine model, separable full branch polynomial, root exhaustion and all-cluster odd-child bounds; the smooth projective curve, actual geometric genus, typed DDMM application and Jacobian-factor comparison remain. #34/#35 remain geometric obligations. No additional claims of certification.
 
+
+## Clause-completion development after the two new Run 310 certificates
+
+Maintain 12/43 as the recorded frozen certification count. The following are new candidate proofs, not yet full manuscript certificates.
+
+| Label | Clause addressed | Declaration and commit | Remaining |
+|---|---|---|---|
+| #43 | Derive residue continuity and totally disconnected topology rather than assume them | PrincipalUnitTopology.lean: adic_totally_disconnected, residue_units_continuous (bf15599) | Verify Lean proof, actual finite extension coefficient-ring structural instantiation |
+| #43 | Canonical character, principal units, finite inertia, closed compact totally disconnected quotient with p-power open normal quotients | canonical_global_removal_pro_p (9f12605) | Verify the assembly and the actual coefficient ring of integers; the predicate IsProPQuotientImage expresses the standard profinite p-group finite-quotient criterion |
+| #44 | Restriction of q to spanning lattice, principal coordinates, induced action and surjective equivariant reduction | LocalOrdinaryAlgebra.lean: spanning_lattice_equivariant_reduction (a99a533) | Verify new proof, identify residue-field scalar module and characteristic of the residual one-dimensional quotient; connect to the audited residual_ordering_from_filtration |
+| #25 | Specialize the local restriction to the actual global cyclotomic closure and its primitive p-th root | CompletionDegreeBound.lean: cyclotomic_decomposition_moves_global_root (1a2c6ee) | Verify tower and global embedding, exact decomposition subgroup and global character compatibility; combine with absolute_modp_cyclotomic_ratio and global field identity |
+| #30/#33 | Prove nonsingular affine equation and identify the two points at infinity using the reversed monic polynomial | CompletedCuspParity.lean: affine_gradient_nonzero, infinity_branch_at_zero, infinity_points (d766433, c097d56) | Verify new declarations, construct and glue smooth projective charts, establish geometric genus, apply exact DDMM D2 and actual Jacobian factor theorem |
+| #34/#35 | Preserve verified toric-rank and finite splitting algebra | Existing RaynaudTorsionAlgebra declarations | Actual Poincare isogeny, semistable Neron special fibre and geometric identification with B remain |
+
+These candidates reuse existing audited code. No new module, theorem weakening, custom axiom, or change to the manuscript or main is authorized. Do not treat the gradient criterion as a formal proof of smooth projective geometry or toric reduction.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
