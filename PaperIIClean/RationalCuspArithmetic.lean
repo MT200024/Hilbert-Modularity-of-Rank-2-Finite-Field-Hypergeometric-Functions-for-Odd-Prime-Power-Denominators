@@ -3282,7 +3282,7 @@ theorem odd_difference_laurent (g : ℕ) (a b : K[X]) :
         LaurentPolynomial.T (-(g : ℤ)-1) := by
   rw [map_sub, map_mul, map_pow, baseLift_laurent, reciprocalLift_laurent,
     Module53.GenusOverlap.baseLaurent_inv, LaurentPolynomial.T_pow]
-  have hexp : (-1 : ℤ) * ((g + 1 : ℕ) : ℤ) = -(g : ℤ) - 1 := by omega
+  have hexp : ((g + 1 : ℕ) : ℤ) * (-1 : ℤ) = -(g : ℤ) - 1 := by omega
   rw [hexp]
 
 /-- The even overlap coordinate is always killed in the Cech quotient. -/
@@ -3331,6 +3331,8 @@ theorem middle_coordinate_surjective (g : ℕ) :
   intro v
   obtain ⟨f,hf⟩ := Module53.GenusCoefficients.middleCoefficients_surjective K g v
   refine ⟨(e).symm (AddMonoidAlgebra.ofCoeff f),?_⟩
+  change Module53.GenusCoefficients.middleCoefficients K g
+    (e ((e).symm (AddMonoidAlgebra.ofCoeff f))).coeff = v
   rw [AlgEquiv.apply_symm_apply]
   exact hf
 
