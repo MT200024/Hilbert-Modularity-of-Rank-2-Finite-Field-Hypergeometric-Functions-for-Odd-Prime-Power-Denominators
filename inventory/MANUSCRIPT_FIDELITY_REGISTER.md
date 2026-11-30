@@ -1,0 +1,84 @@
+# Manuscript fidelity register — initial review
+
+## Frozen sources and scope
+
+- Authoritative manuscript: original November 24, 2026 LaTeX upload, Pasted text.txt, version 1, file ID file_00000000c908822f96b7172b66e7e522, 188853 bytes, 4634 lines. Do not substitute a previous manuscript.
+- Baseline verified Lean commit: 4dd8229891ea156a65111296f4241107df7f350e (Run 123). 2044 audited declarations, 0 rejected; strict audit and regression tests passed.
+- Module 74 candidate commit: 3f44f4d2b1c316ea42ea95da506a39d451b90b8f (Run 124 still in progress at last check during this review).
+- Scope: initial statement-by-statement review for Modules 1–74, with all manuscript statements registered to prevent omissions. Later modules mentioned only as supporting dependencies, not as certification.
+- This register is not a proof certificate for the whole manuscript. The audited declarations include auxiliary/generated declarations and are not a count of manuscript theorems.
+- Status meanings: **Component correspondence checked** = particular mathematical components examined, not the complete statement; **Partial** = reviewed support with outstanding obligations; **Not reviewed** = no judgment yet. Full correspondence requires all hypotheses, conclusions, actual mathematical objects, normalization, dependency closure and Lean audit evidence.
+
+## Statement inventory
+
+56 explicit theorem/lemma/proposition/corollary/definition/claim environments, found by scanning the original LaTeX source. Counts: theorem: 16; lemma: 22; proposition: 12; definition: 3; corollary: 3. This does not include unnumbered arguments or remarks; those must also be reviewed when a statement relies on them.
+
+| # | LaTeX line | Kind | Label | Initial status | Lean correspondence | Outstanding checks |
+|---:|---:|---|---|---|---|---|
+| 1 | 215 | theorem | `thm:intro-finitefield` | Not reviewed | — | No statement-level certification assigned. |
+| 2 | 275 | theorem | `thm:intro-residual` | Not reviewed | — | No statement-level certification assigned. |
+| 3 | 375 | lemma | `lem:cyclotomic-local-facts` | Component correspondence checked | Module40.cyclotomic_unramified_away, cyclotomic_ramification_totient, Module45.real_unique_prime, Module46.real_padic_completion_degree, Module23.field_normalized_root, Module16.reduction_preserves_order, reduction_order_divides_card, reduction_at_p | Ramification and exact local degree match. Normalized valuation and reduction have direct algebraic counterparts; verify transport to arbitrary extension roots and actual residue maps, including all quantifiers. |
+| 4 | 534 | lemma | `lem:GPRV-applicability` | Not reviewed | — | No statement-level certification assigned. |
+| 5 | 607 | proposition | `prop:normalization` | Not reviewed | — | No statement-level certification assigned. |
+| 6 | 678 | definition | `def:DO` | Not reviewed | — | No statement-level certification assigned. |
+| 7 | 727 | theorem | `thm:input-gprv` | Not reviewed | — | No statement-level certification assigned. |
+| 8 | 807 | lemma | `lem:GPRV-frob-convention` | Not reviewed | — | No statement-level certification assigned. |
+| 9 | 844 | definition | `def:input-clusters` | Not reviewed | — | No statement-level certification assigned. |
+| 10 | 860 | theorem | `thm:input-ddmm` | Not reviewed | — | No statement-level certification assigned. |
+| 11 | 901 | theorem | `thm:input-raynaud` | Not reviewed | — | No statement-level certification assigned. |
+| 12 | 929 | theorem | `thm:input-hilbert-galois` | Not reviewed | — | No statement-level certification assigned. |
+| 13 | 993 | theorem | `thm:input-cft` | Not reviewed | — | No statement-level certification assigned. |
+| 14 | 1084 | proposition | `prop:euler` | Not reviewed | — | No statement-level certification assigned. |
+| 15 | 1148 | proposition | `prop:Dickson-quotient` | Partial | Module6A.quotient_dickson_equation; Modules48–53, 71, 73; candidate Module74 | Coordinate and chart results are support only. Actual quotient of normalized Euler curve, sheaf-cohomology genus and Jacobian/isogeny factor identification require separate completion; Module74 not yet certified at time of review. |
+| 16 | 1312 | definition | `def:B` | Not reviewed | — | No statement-level certification assigned. |
+| 17 | 1337 | proposition | `prop:RM-algebraic` | Not reviewed | — | No statement-level certification assigned. |
+| 18 | 1439 | lemma | `lem:labelled-graph` | Not reviewed | — | No statement-level certification assigned. |
+| 19 | 1509 | lemma | `lem:B-irreducible` | Partial | Module63.irreducible_of_restriction, irreducible_of_scalar_twist | These are ordinary irreducibility transfer lemmas with irreducibility input. Manuscript proves absolute irreducibility of actual labelled H1 factors via purity, de Rham and rank-one global classification. Neither the input nor the geometric identification is supplied by these transfer lemmas. |
+| 20 | 1554 | lemma | `lem:Euler-trace-direct` | Not reviewed | — | No statement-level certification assigned. |
+| 21 | 1686 | lemma | `lem:odd-N-correction` | Not reviewed | — | No statement-level certification assigned. |
+| 22 | 1708 | proposition | `prop:B-GPRV` | Not reviewed | — | No statement-level certification assigned. |
+| 23 | 1847 | lemma | `lem:B-det` | Not reviewed | — | No statement-level certification assigned. |
+| 24 | 1913 | proposition | `prop:direct-residual` | Not reviewed | — | No statement-level certification assigned. |
+| 25 | 2019 | lemma | `lem:ratio-field` | Partial | Module15.prime_power_ratio_field; Module46.real_padic_completion_degree, full_padic_completion_degree; Module62.ratio_local_and_odd | Field generation matches. The latter theorem assumes a nontrivial element of D; establish that element from actual local cyclotomic Galois restriction and identify the mod-p character. Check all global and local character assertions. |
+| 26 | 2077 | lemma | `lem:center-bounds` | Not reviewed | — | No statement-level certification assigned. |
+| 27 | 2123 | lemma | `lem:quadratic-coeff` | Not reviewed | — | No statement-level certification assigned. |
+| 28 | 2170 | proposition | `prop:twin-splitting-zero` | Not reviewed | — | No statement-level certification assigned. |
+| 29 | 2254 | lemma | `lem:pair-cluster-parity` | Component correspondence checked | Module34.Pairing, IsCluster, IsChild, odd_children_bound | Closed-disc clusters and maximal proper children correspond. Multiplicative valuation inequalities reverse additive depth inequalities; involutive mate map expresses the twin partition and at most two fixed points. Check construction of mate map from arbitrary manuscript partition and value group transport. |
+| 30 | 2279 | theorem | `thm:deep-toric` | Partial | Module34.odd_children_bound; Module54.even_degree_rank_criterion | Combinatorial odd-child bound and numerical rank criterion do not construct a Jacobian or prove the geometric DDMM input or isogeny-factor conclusion. Check cusp-specific instantiation separately. |
+| 31 | 2378 | lemma | `lem:ternary-centers` | Not reviewed | — | No statement-level certification assigned. |
+| 32 | 2447 | proposition | `prop:ternary-twins` | Not reviewed | — | No statement-level certification assigned. |
+| 33 | 2557 | theorem | `thm:ternary-toric` | Not reviewed | — | No statement-level certification assigned. |
+| 34 | 2589 | lemma | `lem:toric-factor` | Not reviewed | — | No statement-level certification assigned. |
+| 35 | 2621 | corollary | `cor:B-toric` | Not reviewed | — | No statement-level certification assigned. |
+| 36 | 2667 | lemma | `lem:Raynaud-descent` | Partial | Module13, Module57.descendedOperator, descended_commute, descended_trivial_on_H; Module87–88 | Abstract equivariance and inverse-limit constructions do not instantiate the actual Tate module/toric filtration, finite Galois extension or K_N endomorphisms. |
+| 37 | 2703 | lemma | `lem:Y-rankone` | Partial | Module53.RaynaudDimension.period_rank_one_of_dimensions; Module58.period_line_equivalence, period_scalar_unique | Tower dimension step is proved with equality of dimensions and positive field degree assumed. Need actual period lattice dimension, unital field action and scalar extension of labelled quotients. |
+| 38 | 2738 | lemma | `lem:Y-HT0` | Partial | Module59.period_character_finite | Finite image proved when action factors through finite quotient; actual factorization, inertia restriction, de Rham comparison and labelled weights remain to be instantiated/proved. |
+| 39 | 2758 | proposition | `prop:DO` | Not reviewed | — | No statement-level certification assigned. |
+| 40 | 2789 | corollary | `cor:deep-DO` | Not reviewed | — | No statement-level certification assigned. |
+| 41 | 2812 | theorem | `thm:SWquoted` | Not reviewed | — | No statement-level certification assigned. |
+| 42 | 2848 | lemma | `lem:local-weightzero` | Not reviewed | — | No statement-level certification assigned. |
+| 43 | 2865 | lemma | `lem:pro-p-removal` | Partial | Module65.ordinary_character_removal; Module22.character_range_quotient_card; Module21.canonical_removal_finite_inertia | Correction, continuity, principal units, finite inertia, closed image and p-power open normal quotients are proved in an abstract complete local ring context. Need actual O_E and decomposition/inertia instantiation, profiniteness and identification with the global Teichmuller lift; finite quotient criterion alone is not a construction of the profinite quotient. |
+| 44 | 2894 | lemma | `lem:lattice-ordinary-ordering` | Not reviewed | — | No statement-level certification assigned. |
+| 45 | 2936 | proposition | `prop:SWcheck` | Not reviewed | — | No statement-level certification assigned. |
+| 46 | 3009 | corollary | `cor:V-auto` | Not reviewed | — | No statement-level certification assigned. |
+| 47 | 3065 | lemma | `lem:promotion` | Partial | Module68.promoted_charpoly_on_group | Proves characteristic polynomial equality on a group using assumed density and coefficient compatibility; does not establish Chebotarev density for these Frobenius classes or the semisimple representation isomorphism. |
+| 48 | 3092 | proposition | `prop:full-auto` | Not reviewed | — | No statement-level certification assigned. |
+| 49 | 3436 | theorem | `thm:input-hensel` | Not reviewed | — | No statement-level certification assigned. |
+| 50 | 3442 | theorem | `thm:input-newton` | Not reviewed | — | No statement-level certification assigned. |
+| 51 | 3448 | theorem | `thm:input-CBN` | Not reviewed | — | No statement-level certification assigned. |
+| 52 | 3468 | lemma | `lem:input-index-two` | Not reviewed | — | No statement-level certification assigned. |
+| 53 | 3513 | theorem | `thm:input-poincare-toric` | Not reviewed | — | No statement-level certification assigned. |
+| 54 | 3522 | theorem | `thm:input-rankone-derham` | Not reviewed | — | No statement-level certification assigned. |
+| 55 | 3537 | theorem | `thm:input-rankone-global` | Not reviewed | — | No statement-level certification assigned. |
+| 56 | 3608 | proposition | `prop:terminal-strict-audit` | Not reviewed | — | No statement-level certification assigned. |
+
+## Priority follow-up
+
+1. Complete the local cyclotomic and cluster matching, including transport and instantiation.
+2. Audit every manuscript statement against its full source and Lean declarations at a frozen commit, recording exact hypotheses and conclusions and dependencies.
+3. Finish the actual two-chart additive Cech quotient and compare it with derived sheaf cohomology; do not equate an abstract middle-coefficient count with geometric genus.
+4. Keep the geometric DDMM, Jacobian, Neron, Raynaud, Hodge-theoretic and automorphic inputs distinct from proved algebraic components.
+5. For external theorems, record the exact source, assumptions, whether imported formally or still an explicit hypothesis, and the justification for each application.
+6. Re-run the strict axiom and regression audit at the final reviewed commit. Do not merge main or change manuscript statements without approval.
+
+Initial review: 11 statement entries examined, 45 not yet reviewed. No statement is marked fully certified by this initial review.
