@@ -511,3 +511,53 @@ theorem labelled_graph_chain (J : V ≃ₗ[K] W)
 end
 end PaperIIClean.Manuscript.LabelledGraph
 #print axioms PaperIIClean.Manuscript.LabelledGraph.labelled_graph_chain
+
+/-! prop:RM-algebraic: the algebraic identities for the quotient
+correspondence. The geometric identities for pullback, pushforward
+and the deck involution are explicit inputs. -/
+namespace PaperIIClean.Manuscript.RealMultiplication
+variable {K V Z : Type*} [Field K] [CharZero K]
+  [AddCommGroup V] [Module K V] [AddCommGroup Z] [Module K Z]
+
+theorem symmetric_deck_commutes (s i : V ≃ₗ[K] V)
+    (h : ∀ v, i (s v) = s.symm (i v)) :
+    ∀ v, i (s v+s.symm v) = s (i v)+s.symm (i v) := by
+  intro v
+  have hi : i (s.symm v) = s (i v) := by
+    have he := h (s.symm v)
+    rw [s.apply_symm_apply] at he
+    have hh := congrArg s he
+    rw [s.apply_symm_apply] at hh
+    exact hh.symm
+  rw [map_add,h,hi,add_comm]
+
+theorem quotient_correspondence
+    (s i : V ≃ₗ[K] V)
+    (pull : Z →ₗ[K] V) (push : V →ₗ[K] Z)
+    (h : ∀ v, i (s v) = s.symm (i v))
+    (hpush : ∀ z, push (pull z) = (2 : K) • z)
+    (hpull : ∀ v, pull (push v) = v+i v) :
+    ∀ z, pull (push (s (pull z))) = s (pull z)+s.symm (pull z) := by
+  intro z
+  have hf := Module6B.transfer_pull_fixed pull push i.toLinearMap hpush hpull z
+  change i (pull z) = pull z at hf
+  rw [hpull,h,hf]
+
+/-- In a faithful linear action, the symmetric deck correspondence has
+the same operator on the quotient as its descended action. -/
+theorem quotient_correspondence_unique
+    (s i : V ≃ₗ[K] V)
+    (pull : Z →ₗ[K] V) (push : V →ₗ[K] Z)
+    (h : ∀ v, i (s v) = s.symm (i v))
+    (hpush : ∀ z, push (pull z) = (2 : K) • z)
+    (hpull : ∀ v, pull (push v) = v+i v)
+    (T : Z →ₗ[K] Z) (hT : ∀ z, pull (T z) = s (pull z)+s.symm (pull z)) :
+    T = push.comp (s.toLinearMap.comp pull) := by
+  apply LinearMap.ext
+  intro z
+  apply Module6B.transfer_pull_injective pull push hpush
+  exact (hT z).trans (quotient_correspondence s i pull push h hpush hpull z).symm
+
+end PaperIIClean.Manuscript.RealMultiplication
+#print axioms PaperIIClean.Manuscript.RealMultiplication.symmetric_deck_commutes
+#print axioms PaperIIClean.Manuscript.RealMultiplication.quotient_correspondence_unique
