@@ -3087,3 +3087,146 @@ end PaperIIClean.Module71
 #print axioms PaperIIClean.Module71.differential_coordinates
 #print axioms PaperIIClean.Module71.range_coordinates
 #print axioms PaperIIClean.Module71.cech_class_zero_iff
+
+
+/-! Module 73: Laurent-band calculation in the actual Laurent ring.
+The comparison of the overlap ring with these Laurent coefficients and
+the derived sheaf-cohomology identification are separate steps. -/
+namespace PaperIIClean.Module73
+open Polynomial LaurentPolynomial
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+
+theorem polynomial_negative_coeff (a : K[X]) (n : ℤ) (hn : n < 0) :
+    a.toLaurent.coeff n = 0 := by
+  classical
+  by_contra he
+  have hm := Finsupp.mem_support_iff.mpr he
+  rw [LaurentPolynomial.support_coeff_toLaurent] at hm
+  obtain ⟨i,hi,heq⟩ := Finset.mem_map.mp hm
+  change (i : ℤ) = n at heq
+  omega
+
+/-- Every Laurent polynomial supported in nonnegative degrees is
+the image of an ordinary polynomial. -/
+theorem polynomial_of_nonnegative (f : LaurentPolynomial K)
+    (hf : ∀ n : ℤ, n < 0 → f.coeff n = 0) :
+    ∃ a : K[X], a.toLaurent = f := by
+  classical
+  have hs : (↑f.coeff.support : Set ℤ) ⊆ Set.range (fun n : ℕ => (n : ℤ)) := by
+    intro n hn
+    have hne : f.coeff n ≠ 0 := Finsupp.mem_support_iff.mp hn
+    have hnn : 0 ≤ n := by
+      by_contra h
+      exact hne (hf n (lt_of_not_ge h))
+    exact ⟨n.toNat,Int.toNat_of_nonneg hnn⟩
+  let c := Finsupp.comapDomain (fun n : ℕ => (n : ℤ)) f.coeff
+    (Nat.cast_injective (R := ℤ)).injOn
+  let a : K[X] := (Polynomial.toFinsuppIso K).symm (AddMonoidAlgebra.ofCoeff c)
+  have ha : a.toFinsupp = AddMonoidAlgebra.ofCoeff c :=
+    (Polynomial.toFinsuppIso K).apply_symm_apply _
+  refine ⟨a,?_⟩
+  apply LaurentPolynomial.ext
+  intro n
+  rw [LaurentPolynomial.coeff_toLaurent,ha]
+  change Finsupp.mapDomain (fun n : ℕ => (n : ℤ)) c n = f.coeff n
+  exact congrArg (fun s : ℤ →₀ K => s n)
+    (Finsupp.mapDomain_comapDomain _ (Nat.cast_injective (R := ℤ)) f.coeff hs)
+
+theorem coeff_shift (f : LaurentPolynomial K) (s n : ℤ) :
+    (f * LaurentPolynomial.T s).coeff n = f.coeff (n-s) := by
+  change (f * AddMonoidAlgebra.single s 1).coeff n = _
+  rw [AddMonoidAlgebra.coeff_mul_single_apply,mul_one,sub_eq_add_neg]
+
+/-- The exponents in a reversed, shifted polynomial are bounded above. -/
+theorem reversed_shift_coeff (a : K[X]) (s n : ℤ) (hn : s < n) :
+    (LaurentPolynomial.invert a.toLaurent * LaurentPolynomial.T s).coeff n = 0 := by
+  rw [coeff_shift,LaurentPolynomial.invert_apply]
+  exact polynomial_negative_coeff a _ (by omega)
+
+/-- Conversely, every Laurent polynomial supported in degrees at most s
+is a reversed polynomial multiplied by T^s. -/
+theorem reversed_shift_of_upper_bound (f : LaurentPolynomial K) (s : ℤ)
+    (hf : ∀ n : ℤ, s < n → f.coeff n = 0) :
+    ∃ a : K[X], f = LaurentPolynomial.invert a.toLaurent * LaurentPolynomial.T s := by
+  let h := LaurentPolynomial.invert (f * LaurentPolynomial.T (-s))
+  have hpos : ∀ n : ℤ, n < 0 → h.coeff n = 0 := by
+    intro n hn
+    change (LaurentPolynomial.invert (f * LaurentPolynomial.T (-s))).coeff n = 0
+    rw [LaurentPolynomial.invert_apply,coeff_shift]
+    exact hf _ (by omega)
+  obtain ⟨a,ha⟩ := polynomial_of_nonnegative h hpos
+  refine ⟨a,?_⟩
+  apply LaurentPolynomial.ext
+  intro n
+  rw [ha,coeff_shift]
+  change f.coeff n = (LaurentPolynomial.invert
+    (LaurentPolynomial.invert (f * LaurentPolynomial.T (-s)))).coeff (n-s)
+  rw [LaurentPolynomial.invert_apply,LaurentPolynomial.invert_apply,neg_neg,coeff_shift]
+  congr 1
+  omega
+
+/-- The full even Laurent band is a difference of the two chart images. -/
+theorem even_band_surjective (f : LaurentPolynomial K) :
+    ∃ a b : K[X], f = a.toLaurent - LaurentPolynomial.invert b.toLaurent := by
+  classical
+  let pos : LaurentPolynomial K := AddMonoidAlgebra.ofCoeff (f.coeff.filter (fun n => 0 ≤ n))
+  let neg : LaurentPolynomial K := AddMonoidAlgebra.ofCoeff (f.coeff.filter (fun n => n < 0))
+  have hp : ∀ n : ℤ, n < 0 → pos.coeff n = 0 := by
+    intro n hn
+    change (f.coeff.filter (fun n => 0 ≤ n)) n = 0
+    rw [Finsupp.filter_apply,if_neg (not_le.mpr hn)]
+  have hn : ∀ n : ℤ, (0 : ℤ) < n → neg.coeff n = 0 := by
+    intro n h
+    change (f.coeff.filter (fun n => n < 0)) n = 0
+    rw [Finsupp.filter_apply,if_neg (by omega : ¬ n < 0)]
+  have he : f = pos + neg := by
+    apply LaurentPolynomial.ext
+    intro n
+    change f.coeff n = (f.coeff.filter (fun n => 0 ≤ n)) n +
+      (f.coeff.filter (fun n => n < 0)) n
+    by_cases h : 0 ≤ n
+    · simp [Finsupp.filter_apply,h,not_lt.mpr h]
+    · simp [Finsupp.filter_apply,h,lt_of_not_ge h]
+  obtain ⟨a,ha⟩ := polynomial_of_nonnegative pos hp
+  obtain ⟨b,hb⟩ := reversed_shift_of_upper_bound neg 0 hn
+  rw [LaurentPolynomial.T_zero,mul_one] at hb
+  refine ⟨a,-b,?_⟩
+  rw [map_neg,map_neg,sub_neg_eq_add,ha,← hb,← he]
+
+/-- The odd Laurent band has exactly the middle g coefficients as
+obstructions to belonging to the difference of the chart images. -/
+theorem odd_band_kernel (g : ℕ) (f : LaurentPolynomial K) :
+    f.coeff ∈ LinearMap.ker (Module53.GenusCoefficients.middleCoefficients K g) ↔
+      ∃ a b : K[X], f = a.toLaurent -
+        LaurentPolynomial.invert b.toLaurent * LaurentPolynomial.T (-(g : ℤ)-1) := by
+  rw [Module53.GenusCoefficients.middle_kernel_iff]
+  constructor
+  · rintro ⟨a,b,he,ha,hb⟩
+    obtain ⟨x,hx⟩ := polynomial_of_nonnegative (AddMonoidAlgebra.ofCoeff a) ha
+    obtain ⟨y,hy⟩ := reversed_shift_of_upper_bound (AddMonoidAlgebra.ofCoeff b)
+      (-(g : ℤ)-1) hb
+    refine ⟨x,-y,?_⟩
+    rw [map_neg,map_neg,neg_mul,sub_neg_eq_add,hx,← hy]
+    apply LaurentPolynomial.ext
+    intro n
+    change f.coeff n = a n + b n
+    exact congrArg (fun z : ℤ →₀ K => z n) he
+  · rintro ⟨a,b,rfl⟩
+    refine ⟨a.toLaurent.coeff,
+      -(LaurentPolynomial.invert b.toLaurent * LaurentPolynomial.T (-(g : ℤ)-1)).coeff,
+      ?_,polynomial_negative_coeff a,?_⟩
+    · ext n
+      rfl
+    · intro n hn
+      change -((LaurentPolynomial.invert b.toLaurent *
+        LaurentPolynomial.T (-(g : ℤ)-1)).coeff n) = 0
+      rw [reversed_shift_coeff b _ _ hn,neg_zero]
+
+end
+end PaperIIClean.Module73
+#print axioms PaperIIClean.Module73.polynomial_of_nonnegative
+#print axioms PaperIIClean.Module73.reversed_shift_of_upper_bound
+#print axioms PaperIIClean.Module73.even_band_surjective
+#print axioms PaperIIClean.Module73.odd_band_kernel
