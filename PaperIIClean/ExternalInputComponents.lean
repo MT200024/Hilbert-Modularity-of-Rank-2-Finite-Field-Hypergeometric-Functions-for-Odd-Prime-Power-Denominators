@@ -169,7 +169,8 @@ theorem charpoly_of_two_power_traces (A B : Matrix (Fin 2) (Fin 2) E)
   rw [Module69.matrix_trace_square,Module69.matrix_trace_square,h] at hs
   have hd : A.det = B.det := by
     apply mul_left_cancel₀ h2
-    exact neg_inj.mp (add_left_cancel (by simpa only [sub_eq_add_neg] using hs))
+    have hh : 2*A.det = 2*B.det := by linear_combination -hs
+    exact hh
   rw [Module19.matrix_charpoly_two,Module19.matrix_charpoly_two]
   have htr : A 0 0+A 1 1 = B 0 0+B 1 1 := by
     simpa only [Matrix.trace,Matrix.diag,Fin.sum_univ_two] using h
@@ -222,9 +223,9 @@ theorem induced_self_twist (A : (E × E) →ₗ[E] (E × E))
     ∀ x : E × E, A (x.1,-x.2) = d • ((A x).1,-(A x).2) := by
   intro x
   rcases h with ⟨rfl,a,b,hA⟩ | ⟨rfl,a,b,hA⟩
-  · rw [hA,hA,one_smul]
+  · rw [hA (x.1,-x.2),hA x,one_smul]
     apply Prod.ext <;> dsimp <;> ring
-  · rw [hA,hA,neg_one_smul]
+  · rw [hA (x.1,-x.2),hA x,neg_one_smul]
     apply Prod.ext <;> dsimp <;> ring
 end IndexTwo
 
@@ -275,3 +276,69 @@ end PaperIIClean.Manuscript.ExternalInputs
 #print axioms PaperIIClean.Manuscript.ExternalInputs.finite_factor_unique_at_fixed_power
 #print axioms PaperIIClean.Manuscript.ExternalInputs.finite_product_characters
 #print axioms PaperIIClean.Manuscript.ExternalInputs.ordinary_diagonal_factorization
+
+namespace PaperIIClean.Manuscript.ExternalInputs
+
+section GPRV
+variable {K Γ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ]
+
+/-- G2 good-prime condition: for an actual multiplicative valuation,
+the product is a unit exactly when both factors are units.
+The sheaf and Frobenius trace comparison of GPRV are not asserted. -/
+theorem gprv_good_specialization (w : Valuation K Γ) (x : K) :
+    w (x*(x-1)) = 1 ↔ w x = 1 ∧ w (x-1) = 1 := by
+  constructor
+  · intro h
+    rw [map_mul] at h
+    have hx : w x ≤ 1 := by
+      by_contra hn
+      have hx' : 1 < w x := lt_of_not_ge hn
+      have hy : 1 < w (x-1) := by
+        by_contra hny
+        have hy' : w (x-1) ≤ 1 := le_of_not_gt hny
+        have hz := w.map_sub_le hy' (show w (-1 : K) ≤ 1 by simp)
+        rw [show x-1-(-1) = x by ring] at hz
+        exact hn hz
+      have hp : w x ≤ w x*w (x-1) := by
+        calc
+          w x = w x*1 := by rw [mul_one]
+          _ ≤ w x*w (x-1) := mul_le_mul_left' hy.le _
+      rw [h] at hp
+      exact hn hp
+    have hy : w (x-1) ≤ 1 := w.map_sub_le hx (by simp)
+    have hx1 : 1 ≤ w x := by
+      calc
+        1 = w x*w (x-1) := h.symm
+        _ ≤ w x*1 := mul_le_mul_left' hy _
+        _ = w x := mul_one _
+    have hxeq : w x = 1 := le_antisymm hx hx1
+    rw [hxeq,one_mul] at h
+    exact ⟨hxeq,h⟩
+  · rintro ⟨hx,hy⟩
+    rw [map_mul,hx,hy,one_mul]
+end GPRV
+
+/-- input-poincare-toric: for a finite family of factors with additive
+dimensions and toric ranks, total toricity forces every factor to
+have zero abelian rank. The existence of the isogeny factorization
+and the geometric additivity are not asserted. -/
+theorem all_factors_totally_toric {I : Type*} (S : Finset I)
+    (d t a : I → ℕ)
+    (h : ∀ i ∈ S, d i = t i+a i)
+    (hT : (∑ i ∈ S, t i) = ∑ i ∈ S, d i) :
+    ∀ i ∈ S, t i = d i ∧ a i = 0 := by
+  classical
+  have hsum : (∑ i ∈ S, d i) = ∑ i ∈ S, (t i+a i) :=
+    Finset.sum_congr rfl h
+  rw [Finset.sum_add_distrib, ← hT] at hsum
+  have hz : (∑ i ∈ S, a i) = 0 := by omega
+  intro i hi
+  have ha : a i = 0 := by
+    have hle : a i ≤ ∑ j ∈ S, a j :=
+      Finset.single_le_sum (fun j _ => Nat.zero_le (a j)) hi
+    omega
+  exact ⟨by rw [h i hi,ha,add_zero],ha⟩
+
+end PaperIIClean.Manuscript.ExternalInputs
+#print axioms PaperIIClean.Manuscript.ExternalInputs.gprv_good_specialization
+#print axioms PaperIIClean.Manuscript.ExternalInputs.all_factors_totally_toric
