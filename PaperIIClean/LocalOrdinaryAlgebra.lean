@@ -620,7 +620,7 @@ theorem residual_ordering_from_filtration
       funext g
       obtain ⟨x,hx⟩ := hq 1
       have hh := h (rho g x - chi2 g • x) (hquot g x)
-      rw [map_sub,heq,map_smul,smul_eq_mul,hx,mul_one,mul_one] at hh
+      simp only [map_sub,heq,map_smul,smul_eq_mul,hx,mul_one] at hh
       exact sub_eq_zero.mp hh
     exact Or.inr ⟨he,fun hh => hd (hh.symm.trans he)⟩
   · push_neg at h
