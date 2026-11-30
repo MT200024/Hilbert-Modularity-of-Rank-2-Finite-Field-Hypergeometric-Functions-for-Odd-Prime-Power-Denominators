@@ -660,7 +660,7 @@ theorem determinant_of_alternating_pairing
   rw [alternating_coordinate_formula B ha (Module8.action a b c d (1,0))
     (Module8.action a b c d (0,1))] at he
   have he' : B (1,0) (0,1) * (a*d-b*c) = B (1,0) (0,1) * eps := by
-    simpa [Module8.action,mul_comm eps] using he
+    simpa [Module8.action,mul_comm eps,mul_comm c b] using he
   exact mul_left_cancel₀ hn he'
 
 theorem determinant_dual_and_odd
