@@ -119,3 +119,16 @@ Only the four selected manuscript lemmas are targeted in this batch.
 | lem:promotion | Manuscript.Promotion.promotion_from_source_isomorphism | Derives equality of the source Frobenius polynomials from simultaneous conjugacy by an invertible matrix, rather than assuming equality. Chebotarev density and Brauer–Nesbitt remain explicit inputs. The actual Galois compatible-system construction, semisimplicity and external-input instantiation at all coefficient primes remain open. |
 
 Code commits: eba8eb7, 1989882, 9e1dd12, 1142857, 6d96fa3. All new declarations are pending verification; existing statements unchanged. No full manuscript lemma is newly certified in this batch before compilation and fidelity review.
+
+## Focused fidelity batch 3
+
+Run 139 (4f643756edbe309d6432e49bbde5472da9a0f8ad) was still compiling at the time of this update. The last completed successful strict audit remains Run 133.
+
+New candidates, restricted to the same four manuscript lemmas:
+
+- **lem:cyclotomic-local-facts**: Manuscript.CyclotomicLocalFacts.reduction_at_prime_above_p (70139bc). Construct characteristic p for the actual quotient of the ring of integers at a maximal ideal lying over (p), and prove that every integral p-power root of unity reduces to 1. This removes the arbitrary residue-map assumption; transport of the normalized valuation to the chosen algebraic closure remains outstanding.
+- **lem:GPRV-applicability**: Manuscript.GPRVApplicability.inversion_galois_coordinate and galois_stabilizer_iff (4a831e6). Identify inversion with -1 under Mathlib's actual cyclotomic Galois equivalence and identify the inverse image of the arithmetic stabilizer. These results do not depend on the specialization parameter. Rechecked GPRV Definition 8.2, Remark 8.3, Definition 8.4 and Lemma 8.5 against https://arxiv.org/html/2603.17978v1. The remaining original Euler-equation comparison and full datum-level assembly must still be verified.
+- **lem:pair-cluster-parity**: partition-to-mate candidate from batch 2 remains pending. No second unrelated abstraction introduced.
+- **lem:promotion**: source-isomorphism candidate from batch 2 remains pending. No assumption of the final conclusion introduced; actual compatible-system instantiation and precise external theorem hypotheses remain to be checked.
+
+No new full manuscript certification is claimed. The existing Lean theorem statements, manuscript and main branch are unchanged.
