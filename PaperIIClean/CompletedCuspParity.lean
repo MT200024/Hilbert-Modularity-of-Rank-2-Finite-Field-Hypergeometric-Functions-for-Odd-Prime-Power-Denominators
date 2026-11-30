@@ -240,6 +240,7 @@ local notation "k" => (padicValRat p x : ℚ)
 local notation "B" => (2/((p : ℚ)-1))
 local notation "Q" => (Module31.cuspPolynomial (p^a) s (f d))
 
+include g u in
 /-- Every root is accounted for in the signed polynomial at either
 cusp, with exact normalized depths in the target valuation, exact
 disc membership, strict separation and the extra fixed branch point. -/
@@ -249,7 +250,7 @@ theorem normalized_completed_cusp_family
     (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
     (hk : 2*B ≤ k-2*(a : ℚ)) :
     ∃ F : Module31.CuspRootFamily w p a s (f z) (f d),
-      (∀ t : T, ((Q).map g).eval t = 0 ↔ ∃ l, g (F.roots l) = t) ∧
+      (∀ t : T, ((Q).map g).eval t = 0 ↔ ∃ l : Module31.RootLabel (p^a/2), g (F.roots l) = t) ∧
       (∀ i : Fin (p^a/2), ∀ b : Bool,
         ord (g (F.roots (some (i,b)))-Module31.centre s (g (f z)) i.val) =
           (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 ∧
@@ -264,10 +265,10 @@ theorem normalized_completed_cusp_family
         (u (t-Module31.centre s (g (f z)) i.val) ≤
           u (g (F.roots (some (i,true)))-Module31.centre s (g (f z)) i.val) ↔
           t = g (F.roots (some (i,true))) ∨ t = g (F.roots (some (i,false))))) ∧
-      (∀ l l', Module31.rootBlock l ≠ Module31.rootBlock l' →
+      (∀ l l' : Module31.RootLabel (p^a/2), Module31.rootBlock l ≠ Module31.rootBlock l' →
         ord (g (F.roots l)-g (F.roots l')) ≤ B) ∧
-      (∀ l, g (F.roots l) ≠ (2 : T)) ∧
-      (s = false → ∀ l, ord (g (F.roots l)-2) = 0) ∧
+      (∀ l : Module31.RootLabel (p^a/2), g (F.roots l) ≠ (2 : T)) ∧
+      (s = false → ∀ l : Module31.RootLabel (p^a/2), ord (g (F.roots l)-2) = 0) ∧
       (s = true → ord (g (F.roots none)-2) = k-2*(a : ℚ) ∧
         ∀ i : Fin (p^a/2), ∀ b : Bool,
           ord (g (F.roots (some (i,b)))-2) = 2*ord (1-(g (f z))^(i.val+1)) ∧
