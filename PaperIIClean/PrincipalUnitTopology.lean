@@ -205,7 +205,7 @@ variable [IsAdicComplete (maximalIdeal R) R]
 variable [Fintype (R ⧸ maximalIdeal R)]
 local notation "κ" => (R ⧸ maximalIdeal R)
 local notation "𝔪" => maximalIdeal R
-variable [TopologicalSpace κˣ] [DiscreteTopology κˣ]
+variable [tκ : TopologicalSpace κˣ] [DiscreteTopology κˣ]
 
 /-- Construct a continuous correction character with finite inertia
 and p-power open normal quotients of its compact image. The given
@@ -216,14 +216,14 @@ theorem ordinary_character_removal
     (hred : (Module21.residueUnits R).comp psi = chi)
     (hpsi : @Continuous D Rˣ inferInstance
       (Units.instTopologicalSpaceUnits (M := R)) (psi : D → Rˣ))
-    (hchi : Continuous (chi : D → κˣ))
+    (hchi : @Continuous D κˣ inferInstance tκ (chi : D → κˣ))
     (J : Subgroup D) (hJ : (Set.range (psi.comp J.subtype)).Finite) :
     ∃ phi : D →* Rˣ, @Continuous D Rˣ inferInstance
       (Units.instTopologicalSpaceUnits (M := R)) (phi : D → Rˣ) ∧
       (∀ g, phi g * Module21.teichCharacter (R := R) p chi g = psi g) ∧
       (∀ g, phi g ∈ Module20.principalUnits 𝔪) ∧
       (Set.range (phi.comp J.subtype)).Finite ∧
-      IsClosed (phi.range : Set Rˣ) ∧
+      @IsClosed Rˣ (Units.instTopologicalSpaceUnits (M := R)) (phi.range : Set Rˣ) ∧
       (∀ (N : Subgroup phi.range) [N.Normal],
         @IsOpen (↥phi.range)
           (TopologicalSpace.induced (fun u : phi.range => (u : Rˣ))
@@ -231,7 +231,7 @@ theorem ordinary_character_removal
         ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j) := by
   let phi : D →* Rˣ := Module14.removeCharacter psi
     (Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi))
-  have hr : Continuous (((Module21.residueUnits R).comp psi) : D → κˣ) := by rw [hred]; exact hchi
+  have hr : @Continuous D κˣ inferInstance tκ (((Module21.residueUnits R).comp psi) : D → κˣ) := by rw [hred]; exact hchi
   have hc : @Continuous D Rˣ inferInstance
       (Units.instTopologicalSpaceUnits (M := R)) (phi : D → Rˣ) := by
     exact continuous_subtype_val.comp (Module22.continuous_removed_character p psi hpsi hr)
