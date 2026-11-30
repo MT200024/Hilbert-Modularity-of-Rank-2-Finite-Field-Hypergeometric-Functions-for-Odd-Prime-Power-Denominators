@@ -30,7 +30,7 @@ Target: 43 internal manuscript statements (including definitions), relative to t
 - [ ] #28, line 2170, proposition, `prop:twin-splitting-zero` — Prove complete root family, exact twin and endpoint depths, exhaustion and separation in the specified closure.
 - [x] #29, line 2254, lemma, `lem:pair-cluster-parity` — Recheck the existing partition certificate at the final revision. Historical certificate: Run 151; recertified at frozen Run 200; final-head recertification pending.
 - [ ] #32, line 2447, proposition, `prop:ternary-twins` — Assemble the ternary splitting result, exceptional centre and all separation clauses.
-- [ ] #56, line 3608, proposition, `prop:terminal-strict-audit` — Check every terminal arithmetic clause, not only the depth inequalities.
+- [x] #56, line 3608, proposition, `prop:terminal-strict-audit` — Certified at Run 270; exact normalized twin-depth inequalities for both prime ranges and both cusps.
 
 ### C. Motive geometry, normalization and residual comparison
 
@@ -203,6 +203,17 @@ Three proof developments after the nine frozen certificates at Run 257:
 - b2c79e0: CompletedCuspParity.lean, Module42.prescribed_closure_embedding_compatible, mapped_cusp_polynomial_eq, terminal_roots_prescribed_closure. Construct an embedding over Q_p, establish the exact valuation comparison by norm uniqueness, identify the signed Dickson polynomial, and apply signed_terminal_root_audit. The combined certificate includes every root, two-root disc membership, individual and pair depths, simple-root depth, cross-block bounds and the fixed root at both cusps. The closure valuation is prescribed on the base and normalized at p; neither the extension compatibility nor the root conclusions are assumed.
 
 All three developments are pending compilation and strict audit. Full manuscript correspondence still requires checking the choice of primitive root (the current theorem constructs one in the closure, whereas a preassigned primitive root may require reindexing or choosing the embedding to match it), and the exact large-prime and ternary specialization and block interpretations. Do not mark #28, #32 or #56 certified until that review. No change to the nine historical certificates or main. Ratio-field repair 9a9615b is included and Run 262 is pending.
+
+## Run 270: tenth manuscript certificate and cusp fidelity review
+
+Frozen revision 75cf61ac5dd9b9f4113b16c3f541040792b6637b; [Run 270](https://github.com/MT200024/Hilbert-Modularity-of-Rank-2-Finite-Field-Hypergeometric-Functions-for-Odd-Prime-Power-Denominators/actions/runs/46505630313), job 142154987799. All 8988 build jobs completed, 2573 project declaration audit rows PASS, zero rejected. Strict audit and regression tests PASS.
+
+- #56 prop:terminal-strict-audit, manuscript lines 3608–3627. Certified: the exact arithmetic inequality at each indexed centre and each cusp is PaperIIClean.Manuscript.CyclotomicCentres.RationalValuation.terminal_depth_large and terminal_depth_ternary in DicksonCoefficientValuations.lean; vnorm_eq_additive identifies the normalized convention with -log when v(p)=1. Both apply to any prescribed primitive root, and use the actual e_j=2v(1-zeta^j)>0 from center_bounds. The prime case yields s_j>b_p=2/(p-1) for k>=2a+1; the ternary case yields s_j>1 for k>=2a+2 (the lemma proves the inequality even without the additional a>=2 restriction). Boolean cusp selects xi or 1-xi. The equality of this expression with the actual twin-root depths for either cusp is established by Module42.terminal_roots_prescribed_closure, using prescribed_closure_embedding_compatible and mapped_cusp_polynomial_eq, all PASS on Run 270. The strict numerical estimate itself is universal in the indexed root of unity, so no particular choice of generator is needed in #56. The separately labelled root-family correspondence for #28 and #32 is reviewed below. The principal declarations depend only on propext, Classical.choice and Quot.sound. No new external assertion of the terminal inequality.
+- #28 (2170–2253) and #32 (2447–2556): terminal_roots_prescribed_closure passed. The signed formula, exact depths, root exhaustion, injective labels, disc iff, simple root bounds, distinct block inequalities and fixed branch root clauses are all present. Remaining: relabel cyclotomic centres for a preassigned generator, and explicitly assemble the full branch partition for #32. Keep open until that work passes audit.
+- #25: cyclotomic_relative_completion_degree_two and cyclotomic_completion_has_involution passed. The actual local-to-global absolute decomposition comparison is still outstanding.
+- #30/#33: do not infer the Jacobian conclusion from the arithmetic genus candidate. Need actual geometric curve/Jacobian and applicability to DDMM D2. #34/#35 need actual isogeny factor and finite-extension reduction interfaces (not only dimension identities).
+
+Ten of 43 internal statements are certified at frozen audited revisions; 33 remain open. No manuscript or main edits.
 
 ## Cited inputs excluded from the independent proof target
 
