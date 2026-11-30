@@ -1,4 +1,5 @@
 import PaperIIClean.GPRVGenericity
+import PaperIIClean.CyclotomicDescent
 
 /-!
 # Paper II: assembly of the arithmetic conditions for GPRV applicability
@@ -35,3 +36,29 @@ theorem Parameters.gprvArithmeticConditions_proved (d : Parameters) :
   · simp
 
 end PaperIIClean
+
+/-! Statement-level assembly for lem:GPRV-applicability (LaTeX 534).
+The denominator criterion itself and the stabilizer/fixed-field calculation
+are proved. The published GPRV implication from the criterion to (Irr)
+is not claimed here. -/
+namespace PaperIIClean.Manuscript.GPRVApplicability
+
+theorem arithmetic_and_fixed_field (d : Parameters) [NeZero d.N]
+    (F : Type*) [Field F] [Algebra ℚ F] [IsCyclotomicExtension {d.N} ℚ F] :
+    d.gprvArithmeticConditions ∧
+    IntermediateField.fixedField (Subgroup.zpowers (Step11.cyclotomicInversion d.N F)) =
+      IntermediateField.adjoin ℚ
+        ({IsCyclotomicExtension.zeta d.N ℚ F +
+          (IsCyclotomicExtension.zeta d.N ℚ F)⁻¹} : Set F) ∧
+    IntermediateField.adjoin ℚ
+        ({(IsCyclotomicExtension.zeta d.N ℚ F)^d.m +
+          ((IsCyclotomicExtension.zeta d.N ℚ F)^d.m)⁻¹} : Set F) =
+      IntermediateField.adjoin ℚ
+        ({IsCyclotomicExtension.zeta d.N ℚ F +
+          (IsCyclotomicExtension.zeta d.N ℚ F)⁻¹} : Set F) :=
+  ⟨d.gprvArithmeticConditions_proved,
+    Step11.cyclotomic_fixedField d.N F,
+    Module4.canonical_primitive_label_fixedField d.N F d.m d.m_coprime_N⟩
+
+end PaperIIClean.Manuscript.GPRVApplicability
+#print axioms PaperIIClean.Manuscript.GPRVApplicability.arithmetic_and_fixed_field
