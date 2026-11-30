@@ -1189,3 +1189,65 @@ theorem fixed_generator_full_branch
 end
 end PaperIIClean.Module42
 #print axioms PaperIIClean.Module42.fixed_generator_full_branch
+
+
+/-! Both manuscript depth alternatives give the DDMM branch hypotheses
+on one prescribed normalized valuation, without changing the valuation
+or the polynomial when changing cusps. This is the arithmetic input
+to #30/#33, not an assertion about Jacobian reduction. -/
+namespace PaperIIClean.Module42
+open Polynomial WithZero NumberField IsDedekindDomain
+noncomputable section
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (z : K) (xi : ℚ)
+local notation "T" => (AlgebraicClosure ℚ_[p])
+local notation "P" => (manuscriptBranch T (p^a) xi)
+
+theorem ddmm_two_cusp_prescribed_arithmetic
+    (u : Valuation T ℚᵐ⁰)
+    (hbase : (Padic.mulValuation (p := p)).IsEquiv
+      (u.comap (algebraMap ℚ_[p] T)))
+    (hn : -WithZero.log (u (p : T)) = 1)
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p)
+    (hxi : xi ≠ 0) (hxi1 : xi ≠ 1) (hN : 5 ≤ p^a)
+    (hcase : (5 ≤ p ∧
+      (2*(a : ℚ)+1 ≤ (padicValRat p xi : ℚ) ∨
+       2*(a : ℚ)+1 ≤ (padicValRat p (1-xi) : ℚ))) ∨
+      (p = 3 ∧ 2 ≤ a ∧
+      (2*(a : ℚ)+2 ≤ (padicValRat p xi : ℚ) ∨
+       2*(a : ℚ)+2 ≤ (padicValRat p (1-xi) : ℚ)))) :
+    (P).Monic ∧ (P).Separable ∧ (P).natDegree = p^a+1 ∧
+    ∃ R : Finset T,
+      (∀ y : T, (P).eval y = 0 ↔ y ∈ R) ∧ R.card = p^a+1 ∧
+      (∀ C : Finset T, Module34.IsCluster u R C →
+        ((Module41.allChildren u R C).filter (fun S => S.card % 2 = 1)).card ≤ 2) ∧
+      ∃ genus : ℕ, 2 ≤ genus ∧ (P).natDegree = 2*genus+2 := by
+  have hdepth : ∀ x : ℚ,
+      ((5 ≤ p ∧ 2*(a : ℚ)+1 ≤ (padicValRat p x : ℚ)) ∨
+        (p = 3 ∧ 2*(a : ℚ)+2 ≤ (padicValRat p x : ℚ))) →
+      2*(2/((p : ℚ)-1)) ≤ (padicValRat p x : ℚ)-2*(a : ℚ) := by
+    intro x h
+    rcases h with ⟨hp,hk⟩ | ⟨hp,hk⟩
+    · exact Module31.deep_general (p := p) a _ hp hk
+    · subst p
+      exact Module31.deep_ternary a _ hk
+  have hdisj :
+      2*(2/((p : ℚ)-1)) ≤ (padicValRat p xi : ℚ)-2*(a : ℚ) ∨
+      2*(2/((p : ℚ)-1)) ≤ (padicValRat p (1-xi) : ℚ)-2*(a : ℚ) := by
+    rcases hcase with ⟨hp,h | h⟩ | ⟨hp,_,h | h⟩
+    · exact Or.inl (hdepth xi (Or.inl ⟨hp,h⟩))
+    · exact Or.inr (hdepth (1-xi) (Or.inl ⟨hp,h⟩))
+    · exact Or.inl (hdepth xi (Or.inr ⟨hp,h⟩))
+    · exact Or.inr (hdepth (1-xi) (Or.inr ⟨hp,h⟩))
+  rcases hdisj with hk | hk
+  · simpa [cuspParameter] using
+      ddmm_prescribed_cusp_arithmetic p a false z xi u hbase hn hz ho hxi hN hk
+  · have hx : 1-xi ≠ 0 := sub_ne_zero.mpr (Ne.symm hxi1)
+    have hparam : cuspParameter true (1-xi) = xi := by
+      simp [cuspParameter]
+    simpa only [hparam] using
+      ddmm_prescribed_cusp_arithmetic p a true z (1-xi) u hbase hn hz ho hx hN hk
+
+end
+end PaperIIClean.Module42
+#print axioms PaperIIClean.Module42.ddmm_two_cusp_prescribed_arithmetic
