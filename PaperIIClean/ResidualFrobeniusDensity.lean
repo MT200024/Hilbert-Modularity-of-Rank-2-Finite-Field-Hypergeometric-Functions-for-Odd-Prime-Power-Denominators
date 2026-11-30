@@ -1,5 +1,7 @@
 import PaperIIClean.ResidualSemisimpleDescent
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import Mathlib.RepresentationTheory.Basic
 import Mathlib.Topology.Algebra.Ring.Basic
 import Mathlib.Tactic
 
@@ -477,3 +479,58 @@ theorem promotion_from_source_isomorphism
 
 end PaperIIClean.Manuscript.Promotion
 #print axioms PaperIIClean.Manuscript.Promotion.promotion_from_source_isomorphism
+
+/-! Manuscript lem:promotion with actual Mathlib representations.
+The source isomorphism is a single intertwiner of group actions.
+The common good set is chosen after omitting the exceptional primes
+of both coefficient places. Chebotarev density and the general
+semisimple comparison theorem (thm:input-CBN) are explicit inputs.
+No arithmetic existence of a Hilbert system is asserted. -/
+namespace PaperIIClean.Manuscript.Promotion
+noncomputable section
+variable {E F F' I G : Type*} [Field E] [Field F] [Field F']
+    [Group G] [TopologicalSpace G] [TopologicalSpace F']
+    [IsTopologicalRing F'] [T2Space F']
+
+theorem compatible_representations_promotion
+    (good : Set I) (P Q : I → Polynomial E)
+    (f : E →+* F) (g : E →+* F') (fr : I → G)
+    (rho0 tau0 : Representation F G (F × F))
+    (rho tau : Representation F' G (F' × F'))
+    (e0 : (F × F) ≃ₗ[F] (F × F))
+    (hiso : ∀ a x, rho0 a (e0 x) = e0 (tau0 a x))
+    (ha : ∀ i ∈ good, (rho0 (fr i)).charpoly = (P i).map f)
+    (hb : ∀ i ∈ good, (tau0 (fr i)).charpoly = (Q i).map f)
+    (hr : ∀ i ∈ good, (rho (fr i)).charpoly = (P i).map g)
+    (ht : ∀ i ∈ good, (tau (fr i)).charpoly = (Q i).map g)
+    (hcontR : ∀ x : F' × F', Continuous (fun a : G => rho a x))
+    (hcontT : ∀ x : F' × F', Continuous (fun a : G => tau a x))
+    (hssR : Module18.InvariantComplements (fun a : G => rho a))
+    (hssT : Module18.InvariantComplements (fun a : G => tau a))
+    (hChebotarev : Dense (Module19.conjugacySaturation (fr '' good)))
+    (hCBN : ∀ (r t : Representation F' G (F' × F')) (D : Set G),
+      (∀ x : F' × F', Continuous (fun a : G => r a x)) →
+      (∀ x : F' × F', Continuous (fun a : G => t a x)) →
+      Module18.InvariantComplements (fun a : G => r a) →
+      Module18.InvariantComplements (fun a : G => t a) →
+      Dense (Module19.conjugacySaturation D) →
+      (∀ a ∈ D, (r a).charpoly = (t a).charpoly) →
+      ∃ e : (F' × F') ≃ₗ[F'] (F' × F'), ∀ a x, r a (e x) = e (t a x)) :
+    ∃ e : (F' × F') ≃ₗ[F'] (F' × F'), ∀ a x, rho a (e x) = e (tau a x) := by
+  have he : ∀ a : G, (rho0 a).charpoly = (tau0 a).charpoly := by
+    intro a
+    have hconj : rho0 a = e0.conj (tau0 a) := by
+      ext x
+      change rho0 a x = e0 (tau0 a (e0.symm x))
+      simpa only [LinearEquiv.apply_symm_apply] using hiso a (e0.symm x)
+    rw [hconj, LinearEquiv.charpoly_conj]
+  apply hCBN rho tau (fr '' good) hcontR hcontT hssR hssT hChebotarev
+  rintro a ⟨i,hi,rfl⟩
+  rw [hr i hi,ht i hi]
+  apply Module15.coefficient_polynomial_transport f g
+  rw [← ha i hi,← hb i hi]
+  exact he (fr i)
+
+end
+end PaperIIClean.Manuscript.Promotion
+#print axioms PaperIIClean.Manuscript.Promotion.compatible_representations_promotion
