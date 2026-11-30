@@ -297,3 +297,71 @@ end
 end PaperIIClean.Manuscript.ClusterDefinition
 #print axioms PaperIIClean.Manuscript.ClusterDefinition.depthRadius_le_iff
 #print axioms PaperIIClean.Manuscript.ClusterDefinition.uberEven_iff_children
+
+
+/-! Definition def:input-clusters in the additive convention.
+For a cluster of at least two roots its depth is an attained minimum
+of the additive orders of the differences. -/
+namespace PaperIIClean.Manuscript.ClusterDefinition
+open Polynomial WithZero
+noncomputable section
+variable {E : Type*} [Field E] [DecidableEq E]
+variable (u : Valuation E ℚᵐ⁰)
+
+/-- Additive depth; used only on sets of cardinality at least two. -/
+def additiveDepth (S : Finset E) : ℚ :=
+  -WithZero.log (depthRadius u S)
+
+/-- The radius is attained on a pair of distinct roots. -/
+theorem depthRadius_attained (S : Finset E) (hS : 1 < S.card) :
+    ∃ x ∈ S, ∃ y ∈ S, x ≠ y ∧ depthRadius u S = u (x-y) := by
+  classical
+  obtain ⟨x,hx,y,hy,hxy⟩ := Finset.one_lt_card.mp hS
+  have hne : (pairDistances S).Nonempty :=
+    ⟨(x,y),Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hx,hy⟩,hxy⟩⟩
+  obtain ⟨xy,hxy',hmax⟩ :=
+    Finset.exists_max_image (pairDistances S) (fun t => u (t.1-t.2)) hne
+  obtain ⟨hm,hn⟩ := Finset.mem_filter.mp hxy'
+  obtain ⟨h1,h2⟩ := Finset.mem_product.mp hm
+  have hle : depthRadius u S ≤ u (xy.1-xy.2) :=
+    (depthRadius_le_iff u S _).mpr (fun a ha b hb hab =>
+      hmax (a,b) (Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨ha,hb⟩,hab⟩))
+  have hge : u (xy.1-xy.2) ≤ depthRadius u S :=
+    (depthRadius_le_iff u S _).mp le_rfl xy.1 h1 xy.2 h2 hn
+  exact ⟨xy.1,h1,xy.2,h2,hn,le_antisymm hle hge⟩
+
+/-- Exact minimum characterization in the manuscript's additive
+notation. All differences are nonzero, so their logarithms are defined
+without assigning a finite order to zero. -/
+theorem additiveDepth_is_min (S : Finset E) (hS : 1 < S.card) :
+    (∃ x ∈ S, ∃ y ∈ S, x ≠ y ∧
+      additiveDepth u S = -WithZero.log (u (x-y))) ∧
+    (∀ x ∈ S, ∀ y ∈ S, x ≠ y →
+      additiveDepth u S ≤ -WithZero.log (u (x-y))) := by
+  obtain ⟨x,hx,y,hy,hne,he⟩ := depthRadius_attained u S hS
+  have hr : depthRadius u S ≠ 0 := by
+    rw [he]
+    exact u.ne_zero_iff.mpr (sub_ne_zero.mpr hne)
+  constructor
+  · exact ⟨x,hx,y,hy,hne,by rw [additiveDepth,he]⟩
+  · intro a ha b hb hab
+    have hv : u (a-b) ≠ 0 := u.ne_zero_iff.mpr (sub_ne_zero.mpr hab)
+    have hle := (depthRadius_le_iff u S _).mp le_rfl a ha b hb hab
+    exact neg_le_neg ((WithZero.log_le_log hv hr).mpr hle)
+
+/-- The actual distinct roots in an extension field of a nonzero
+polynomial, rather than an arbitrary list of putative roots. -/
+def polynomialRootSet {K : Type*} [Field K] (f : K →+* E) (P : K[X]) :
+    Finset E := (P.map f).roots.toFinset
+
+theorem mem_polynomialRootSet {K : Type*} [Field K] (f : K →+* E)
+    (P : K[X]) (hP : P ≠ 0) (x : E) :
+    x ∈ polynomialRootSet f P ↔ (P.map f).eval x = 0 := by
+  rw [polynomialRootSet,Multiset.mem_toFinset,mem_roots (Polynomial.map_ne_zero hP),IsRoot.def]
+
+end
+end PaperIIClean.Manuscript.ClusterDefinition
+
+#print axioms PaperIIClean.Manuscript.ClusterDefinition.depthRadius_attained
+#print axioms PaperIIClean.Manuscript.ClusterDefinition.additiveDepth_is_min
+#print axioms PaperIIClean.Manuscript.ClusterDefinition.mem_polynomialRootSet
