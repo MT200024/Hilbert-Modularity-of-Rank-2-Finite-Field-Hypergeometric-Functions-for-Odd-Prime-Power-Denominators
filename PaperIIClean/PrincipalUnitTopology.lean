@@ -224,7 +224,10 @@ theorem ordinary_character_removal
       (∀ g, phi g ∈ Module20.principalUnits 𝔪) ∧
       (Set.range (phi.comp J.subtype)).Finite ∧
       IsClosed (phi.range : Set Rˣ) ∧
-      (∀ (N : Subgroup phi.range) [N.Normal], IsOpen (N : Set phi.range) →
+      (∀ (N : Subgroup phi.range) [N.Normal],
+        @IsOpen (↥phi.range)
+          (TopologicalSpace.induced (fun u : phi.range => (u : Rˣ))
+            (Units.instTopologicalSpaceUnits (M := R))) (N : Set phi.range) →
         ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j) := by
   let phi : D →* Rˣ := Module14.removeCharacter psi
     (Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi))
