@@ -197,15 +197,30 @@ Skinner--Wiles remain separate. This does not prove the lifting theorem. -/
 namespace PaperIIClean.Module65
 open IsLocalRing
 variable {R : Type*} [CommRing R] [IsLocalRing R] [TopologicalSpace R]
-    [IsTopologicalRing R] [T2Space R]
-variable {D : Type*} [Group D] [TopologicalSpace D] [CompactSpace D]
+    [hRtop : IsTopologicalRing R] [hRhaus : T2Space R]
+variable {D : Type*} [Group D] [TopologicalSpace D] [hDcompact : CompactSpace D]
 variable (p : ℕ) [Fact (Nat.Prime p)]
 variable [CharP (R ⧸ maximalIdeal R) p]
 variable [IsAdicComplete (maximalIdeal R) R]
 variable [Fintype (R ⧸ maximalIdeal R)]
 local notation "κ" => (R ⧸ maximalIdeal R)
 local notation "𝔪" => maximalIdeal R
-variable [tκ : TopologicalSpace κˣ] [DiscreteTopology κˣ]
+variable [tκ : TopologicalSpace κˣ] [hκdisc : DiscreteTopology κˣ]
+
+-- These assumptions are required in the proof even when not visible in
+-- the conclusion's type. Keep them in the declaration's local context.
+include hRtop hRhaus hDcompact hκdisc
+
+/-- Continuity of the canonical removed character as a map to the full
+unit group, obtained from the principal-unit-valued map. -/
+theorem ordinary_removed_continuous
+    (psi : D →* Rˣ) (hpsi : Continuous (psi : D → Rˣ))
+    (hr : @Continuous D κˣ inferInstance tκ
+      (((Module21.residueUnits R).comp psi) : D → κˣ)) :
+    Continuous (Module14.removeCharacter psi
+      (Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi)) : D → Rˣ) := by
+  have hprincipal := Module22.continuous_removed_character p psi hpsi hr
+  exact continuous_subtype_val.comp hprincipal
 
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4096 in
@@ -231,8 +246,8 @@ theorem ordinary_character_removal
   let phi : D →* Rˣ := Module14.removeCharacter psi
     (Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi))
   have hr : @Continuous D κˣ inferInstance tκ (((Module21.residueUnits R).comp psi) : D → κˣ) := by rw [hred]; exact hchi
-  have hc : Continuous (phi : D → Rˣ) := by
-    exact continuous_subtype_val.comp (Module22.continuous_removed_character p psi hpsi hr)
+  have hc : Continuous (phi : D → Rˣ) :=
+    ordinary_removed_continuous p psi hpsi hr
   have hprincipal : ∀ g, phi g ∈ Module20.principalUnits 𝔪 :=
     fun g => (Module21.removedToPrincipal (R := R) p psi g).property
   refine ⟨phi,hc,?_,hprincipal,?_,Module22.character_range_closed phi hc,?_⟩
@@ -246,4 +261,5 @@ theorem ordinary_character_removal
     exact Module22.character_range_quotient_card 𝔪 hI p hp phi hc hprincipal N hopen
 
 end PaperIIClean.Module65
+#print axioms PaperIIClean.Module65.ordinary_removed_continuous
 #print axioms PaperIIClean.Module65.ordinary_character_removal
