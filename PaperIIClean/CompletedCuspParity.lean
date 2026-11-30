@@ -904,3 +904,75 @@ end
 end PaperIIClean.Module42
 #print axioms PaperIIClean.Module42.prescribed_closure_embedding_compatible
 #print axioms PaperIIClean.Module42.terminal_roots_prescribed_closure
+
+
+/-! DDMM arithmetic in the prescribed normalized closure, rather than
+merely in an existentially chosen extension valuation. The root set
+is the full branch polynomial, including the fixed point 2. -/
+namespace PaperIIClean.Module42
+open Polynomial WithZero NumberField IsDedekindDomain
+open PaperIIClean.Manuscript.CuspValuationTransport
+noncomputable section
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
+local notation "d" => (signedPerturbation (K := K) s x)
+local notation "L" => (Module32.ScaleField (p^a) s z d)
+local notation "q" => (Module32.primeAbove L p)
+local notation "E" => (Module32.ScaleCompletion (p^a) s z d p)
+local notation "f" => (Module32.scaleEmbedding (p^a) s z d p)
+local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
+local notation "T" => (AlgebraicClosure ℚ_[p])
+local notation "P" => (manuscriptBranch T (p^a) (cuspParameter s x))
+local instance : CharZero E := by
+  constructor
+  intro m n h
+  apply (Nat.cast_injective (R := K))
+  apply (f).injective
+  simpa only [map_natCast] using h
+
+theorem ddmm_prescribed_cusp_arithmetic
+    (u : Valuation T ℚᵐ⁰)
+    (hbase : (Padic.mulValuation (p := p)).IsEquiv
+      (u.comap (algebraMap ℚ_[p] T)))
+    (hn : -WithZero.log (u (p : T)) = 1)
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
+    (hN : 5 ≤ p^a)
+    (hk : 2*(2/((p : ℚ)-1)) ≤ (padicValRat p x : ℚ)-2*(a : ℚ)) :
+    (P).Monic ∧ (P).Separable ∧ (P).natDegree = p^a+1 ∧
+    ∃ R : Finset T,
+      (∀ y : T, (P).eval y = 0 ↔ y ∈ R) ∧ R.card = p^a+1 ∧
+      (∀ C : Finset T, Module34.IsCluster u R C →
+        ((Module41.allChildren u R C).filter (fun S => S.card % 2 = 1)).card ≤ 2) ∧
+      ∃ genus : ℕ, 2 ≤ genus ∧ (P).natDegree = 2*genus+2 := by
+  classical
+  obtain ⟨hm,hsep,hdeg,_,_,_,_,_,_,_,hgen⟩ :=
+    manuscript_branch_ddmm_data p a s z x hz ho hx hN hk
+  obtain ⟨g,hgu,_⟩ := prescribed_closure_embedding_compatible p a s z x u hbase hn
+  obtain ⟨F⟩ := Module32.completed_cusp_family p a s z x hz ho hx hk
+  have hz' : IsPrimitiveRoot (f z) (p^a) := hz.map_of_injective (f).injective
+  have hpv := Module32.scale_completion_prime_log (p^a) s z d p
+  have hs : Function.Surjective w := Module39.completion_valuation_surjective q
+  have h2 := (Module35.fixed_root_data w p a s (f z) (f d) F hz' ho hpv).1
+  have hp := Module36.full_branch_pairing w p a s (f z) (f d) F hz' ho hpv
+  let R₀ := Module35.branchRoots w p a s (f z) (f d) F
+  let e := Module39.valueTransport w g u hs
+  have he : StrictMono e := Module39.valueTransport_strictMono w g u hs hgu
+  have hval : ∀ y : E, u (g y) = e (w y) :=
+    fun y => (Module39.valueTransport_spec w g u hs hgu y).symm
+  refine ⟨hm,hsep,hdeg,Finset.image g R₀,?_,?_,?_,hgen⟩
+  · intro y
+    rw [← completedBranch_map_to_manuscript p a s z x g,
+      ← completed_signed_identity p a s z x]
+    rw [Module35.full_branch_extension_exhaustion w p a s (f z) (f d) F g ho.pow h2,
+      Finset.mem_image]
+  · rw [Finset.card_image_of_injective _ g.injective]
+    exact Module35.full_branch_card w p a s (f z) (f d) F ho.pow h2
+  · intro C hC
+    exact Module37.image_odd_children g w u R₀
+      (Module36.branchPartner w p a s (f z) (f d) F) e he hval
+      (Module36.thresholdRadius w p (2/((p : ℚ)-1))) hp.1 hp.2 hC _
+      (fun S hS => (Module41.mem_allChildren u).mp hS)
+
+end
+end PaperIIClean.Module42
+#print axioms PaperIIClean.Module42.ddmm_prescribed_cusp_arithmetic
