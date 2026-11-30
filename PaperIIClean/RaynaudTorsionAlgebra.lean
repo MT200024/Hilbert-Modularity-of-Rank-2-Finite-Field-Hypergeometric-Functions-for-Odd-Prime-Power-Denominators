@@ -458,8 +458,9 @@ variable {T B : Type*} [AddCommGroup T] [AddCommGroup B]
 def torsionTransition (A : Type*) [AddCommGroup A] (p n : ℕ) :
     Module56.torsion A (p^(n+1)) →+ Module56.torsion A (p^n) where
   toFun x := ⟨p • (x : A), by
-    change (p^n) • (p • (x : A)) = 0
-    have hx : p^(n+1) • (x : A) = 0 := x.property
+    let y : A := x.val
+    change (p^n) • (p • y) = 0
+    have hx : p^(n+1) • y = 0 := x.property
     rw [pow_succ,Nat.mul_comm (p^n) p,mul_nsmul] at hx
     exact hx⟩
   map_zero' := by apply Subtype.ext; simp
@@ -483,7 +484,7 @@ theorem torsionMap_transition (q : T →+ B) (p n : ℕ)
       Module56.torsionMap q (p^n) (torsionTransition T p n x) := by
   apply Subtype.ext
   change p • q (x : T) = q (p • (x : T))
-  exact (map_nsmul q (x : T) p).symm
+  rw [map_nsmul]
 
 def periodTransition (Y : AddSubgroup T) (p n : ℕ) :
     (Y ⧸ Module56.multiples Y (p^(n+1))) →+
@@ -520,20 +521,24 @@ theorem boundary_transition (q : T →+ B) (Y : AddSubgroup T)
   change p^(n+1) • t = p^n • (p • t)
   rw [pow_succ,Nat.mul_comm (p^n) p,mul_nsmul]
 
-abbrev TateGroup (A : Type*) [AddCommGroup A] (p : ℕ) :=
-  Module87.compatible (torsionTransition A p)
+abbrev TateGroup (A : Type*) [AddCommGroup A] (p : ℕ) : Type _ :=
+  ↥(Module87.compatible (A := fun n => ↥(Module56.torsion A (p^n))) (torsionTransition A p))
 
-abbrev PeriodCompletion (Y : AddSubgroup T) (p : ℕ) :=
-  Module87.compatible (periodTransition Y p)
+abbrev PeriodCompletion (Y : AddSubgroup T) (p : ℕ) : Type _ :=
+  ↥(Module87.compatible (A := fun n => Y ⧸ Module56.multiples Y (p^n)) (periodTransition Y p))
 
 def tateMap (q : T →+ B) (p : ℕ) : TateGroup T p →+ TateGroup B p :=
-  Module87.limitMap (torsionTransition T p) (torsionTransition B p)
+  Module87.limitMap (A := fun n => ↥(Module56.torsion T (p^n)))
+    (B := fun n => ↥(Module56.torsion B (p^n)))
+    (torsionTransition T p) (torsionTransition B p)
     (fun n => Module56.torsionMap q (p^n)) (torsionMap_transition q p)
 
 noncomputable def periodMap (q : T →+ B) (Y : AddSubgroup T)
     (hker : ∀ t, q t = 0 ↔ t ∈ Y) (hq : Function.Surjective q) (p : ℕ) :
     TateGroup B p →+ PeriodCompletion Y p :=
-  Module87.limitMap (torsionTransition B p) (periodTransition Y p)
+  Module87.limitMap (A := fun n => ↥(Module56.torsion B (p^n)))
+    (B := fun n => Y ⧸ Module56.multiples Y (p^n))
+    (torsionTransition B p) (periodTransition Y p)
     (fun n => Module56.boundaryHom q Y hker hq (p^n))
     (boundary_transition q Y hker hq p)
 
@@ -553,10 +558,13 @@ theorem integral_period_sequence (q : T →+ B) (Y : AddSubgroup T)
       Module56.boundaryHom q Y hker hq (p^n) y = 0 ↔
         ∃ x, Module56.torsionMap q (p^n) x = y :=
     Module56.boundaryHom_exact q Y hker hq (p^n) y
-  refine ⟨Module87.limitMap_injective _ _ _ _ hi,?_,?_⟩
+  let A := fun n : ℕ => ↥(Module56.torsion T (p^n))
+  let C := fun n : ℕ => Y ⧸ Module56.multiples Y (p^n)
+  let B' := fun n : ℕ => ↥(Module56.torsion B (p^n))
+  refine ⟨Module87.limitMap_injective (A := A) (B := B') _ _ _ _ hi,?_,?_⟩
   · intro y
-    exact Module87.limitMap_exact _ _ _ _ _ _ _ hi he y
-  · exact Module87.limitMap_surjective _ _ _ _ _ _ _ he
+    exact Module87.limitMap_exact (A := A) (B := B') (C := C) _ _ _ _ _ _ _ hi he y
+  · exact Module87.limitMap_surjective (A := A) (B := B') (C := C) _ _ _ _ _ _ _ he
       (fun n => torsionTransition_surjective T p n hdiv)
       (fun n => Module56.boundaryHom_surjective q Y hker hq (p^n) (hroot n))
 
