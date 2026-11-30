@@ -193,3 +193,18 @@ Eight selected statements have received further development:
 | lem:Euler-trace-direct | Manuscript.EulerTrace.euler_sum_from_fixed_point_weights, branch_projector_weight (f6308ae) | Candidate weighted fibre-count deduction and zero extension of the integral sum. Need geometric counts, actual character orthogonality and trace formula, H0/H2 cancellation, Fourier inversion and Gauss/Jacobi comparison. |
 
 All new declarations await compilation and strict audit. These eight include one previously reviewed label (pro-p-removal), so 26 of 56 statements have received development or initial review. This is not a count of complete proofs. No changes to LaTeX, existing theorem statements, or main.
+
+## Statement-driven batch 8
+
+Run 162 (49cb8e5) was the last successful full audit: 8986 build jobs, 2135 audited declarations, 0 rejected, regression tests passed. Runs 171–174 exposed successive compilation errors in the new batch 7; repairs a4216e8, 1ee77e0, d80da44 and ed5da69 addressed the finite lattice image, determinant and residual polynomial deductions. Run 174 failed in TeichmullerCharacter on elaboration of the global lift and quotient. Commit 1a54dc6 adds explicit group and codomain types. No full audit of batch 7 has yet passed.
+
+New statement-level components, compared against the authoritative manuscript:
+| Manuscript label | Candidate declaration / commit | Mathematical scope and remaining obligation |
+|---|---|---|
+| prop:normalization | Manuscript.Normalization.change_generator, change_generator_opposite (4bf7d05) | Actual finite Gauss-expression reindexing on ZMod (q-1) by a unit swapping the two top exponents. Need the character-generator existence and congruence calculation, identification of both published sums and geometric GPRV comparison. |
+| prop:euler | Manuscript.EulerCover.deck_transitive_unique (40e4b13) | Unique transitivity of Nth-root multiplication on nonempty nonzero Kummer fibres for positive N. Actual curve normalization, ramification, deck group as automorphisms of curve/function field, and cohomological rank and parameter identification remain. |
+| def:input-clusters | Manuscript.ClusterDefinition.depthRadius_le_iff, uberEven_iff_children (da50cf6) | Multiplicative depth radius of finite distinct pairs, twin and ubereven definitions on actual cluster/child predicate. Need transport to the manuscript's normalized algebraic closure, root-set instantiation and numerical additive depth correspondence. |
+| thm:intro-finitefield | Manuscript.IntroFiniteField.split_inert_eigenvalue_formula (0b1b71a) | Trace part: derive eigenvalue sum and product from the actual factored matrix characteristic polynomial, prove split/inert equalities conditional on Frobenius restriction and finite-field trace comparison. Automorphy and all-place system comparison remain. |
+| thm:intro-residual | Manuscript.IntroResidual.quadratic_twist_residual_equivalence (0b1b71a) | Actual intertwiner for the quadratic twist of the split trivial/sign rank-two representation. Need arithmetic residual lattice/system comparison and classification of descents, cyclotomic character identification and local ordering. |
+
+Five additional manuscript labels have been initially developed: coverage 31 of 56, consisting of 1 independently certified (frozen Run 151), 26 active, 4 other partially reviewed, 13 external inputs, 12 pending. This count measures review and development coverage, not completed proofs. All new code awaits compilation, strict audit and further fidelity review. Existing theorem statements, LaTeX and main unchanged.
