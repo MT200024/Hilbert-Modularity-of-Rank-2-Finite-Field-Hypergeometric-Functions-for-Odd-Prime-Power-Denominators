@@ -460,7 +460,7 @@ theorem realValue_nonneg (b : ℝ) (hb : 1 < b) (x : ℚᵐ⁰) :
 theorem realValue_strictMono (b : ℝ) (hb : 1 < b) :
     StrictMono (realValue b) := by
   intro x y hxy
-  have hy : y ≠ 0 := ne_of_gt (lt_of_le_of_lt (zero_le x) hxy)
+  have hy : y ≠ 0 := ne_of_gt (lt_of_le_of_lt (show 0 ≤ x from zero_le) hxy)
   by_cases hx : x = 0
   · simp only [realValue,hx,if_true,hy,if_false]
     exact Real.rpow_pos_of_pos (by linarith) _
@@ -541,7 +541,7 @@ theorem normalized_padic_absolute_value_extends
   by_cases hx : x = 0
   · simp [hx]
   have hne : v (algebraMap ℚ_[p] M x) ≠ 0 :=
-    v.ne_zero_iff.mpr (map_ne_zero hx)
+    v.ne_zero_iff.mpr ((map_ne_zero (algebraMap ℚ_[p] M)).mpr hx)
   change realValue (p : ℝ) (v (algebraMap ℚ_[p] M x)) = ‖x‖
   rw [realValue,if_neg hne,normalized_padic_restriction_log v hbase hn x hx,
     Rat.cast_intCast,Real.rpow_intCast,Padic.norm_eq_zpow_log_mulValuation hx]
