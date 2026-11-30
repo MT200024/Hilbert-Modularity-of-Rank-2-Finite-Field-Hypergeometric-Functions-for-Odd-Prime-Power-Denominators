@@ -437,3 +437,43 @@ theorem promotion_from_external_inputs
 
 end PaperIIClean.Manuscript.Promotion
 #print axioms PaperIIClean.Manuscript.Promotion.promotion_from_external_inputs
+
+/-! Source-place isomorphism implies the Frobenius polynomial equality
+used in lem:promotion, by actual invertible matrix conjugacy. The
+arbitrary target place still uses the explicit external comparison. -/
+namespace PaperIIClean.Manuscript.Promotion
+variable {E F F' I G : Type*} [Field E] [Field F] [Field F']
+    [Group G] [TopologicalSpace G] [TopologicalSpace F']
+    [IsTopologicalRing F'] [T2Space F']
+
+theorem promotion_from_source_isomorphism
+    (good : Set I) (P Q : I → Polynomial E) (f : E →+* F) (g : E →+* F')
+    (A B : I → Matrix (Fin 2) (Fin 2) F)
+    (rho tau : G → (F' × F') →ₗ[F'] (F' × F')) (fr : I → G)
+    (ha : ∀ i ∈ good, (A i).charpoly = (P i).map f)
+    (hb : ∀ i ∈ good, (B i).charpoly = (Q i).map f)
+    (hr : ∀ i ∈ good, (Module19.coordinateMatrix (rho (fr i))).charpoly = (P i).map g)
+    (ht : ∀ i ∈ good, (Module19.coordinateMatrix (tau (fr i))).charpoly = (Q i).map g)
+    (U : (Matrix (Fin 2) (Fin 2) F)ˣ)
+    (hiso : ∀ i ∈ good, A i = U.val * B i * U.val⁻¹)
+    (hcontR : ∀ x : F' × F', Continuous (fun a : G => rho a x))
+    (hcontT : ∀ x : F' × F', Continuous (fun a : G => tau a x))
+    (hconjR : ∀ a b : G, (Module19.coordinateMatrix (rho (a*b*a⁻¹))).charpoly =
+      (Module19.coordinateMatrix (rho b)).charpoly)
+    (hconjT : ∀ a b : G, (Module19.coordinateMatrix (tau (a*b*a⁻¹))).charpoly =
+      (Module19.coordinateMatrix (tau b)).charpoly)
+    (hChebotarev : Dense (Module19.conjugacySaturation (fr '' good)))
+    (hBrauerNesbitt :
+      (∀ a : G, (Module19.coordinateMatrix (rho a)).charpoly =
+        (Module19.coordinateMatrix (tau a)).charpoly) →
+      ∃ e : (F' × F') ≃ₗ[F'] (F' × F'), ∀ a x, rho a (e x) = e (tau a x)) :
+    ∃ e : (F' × F') ≃ₗ[F'] (F' × F'), ∀ a x, rho a (e x) = e (tau a x) := by
+  have he : ∀ i ∈ good, (A i).charpoly = (B i).charpoly := by
+    intro i hi
+    rw [hiso i hi]
+    exact Matrix.charpoly_units_conj U (B i)
+  exact promotion_from_external_inputs good P Q f g A B rho tau fr
+    ha hb hr ht he hcontR hcontT hconjR hconjT hChebotarev hBrauerNesbitt
+
+end PaperIIClean.Manuscript.Promotion
+#print axioms PaperIIClean.Manuscript.Promotion.promotion_from_source_isomorphism
