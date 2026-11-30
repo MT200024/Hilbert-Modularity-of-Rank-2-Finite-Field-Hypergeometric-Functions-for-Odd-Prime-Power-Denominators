@@ -358,12 +358,13 @@ open Module17
 variable {L : Type*} [Field L] [Algebra ℚ L]
 variable {N : ℕ} [NeZero N] [IsCyclotomicExtension {N} ℚ L]
 variable {z : L} {k : Type*} [Field k]
-variable {M : Type*} [Field M] [Algebra (realField z) M] [Algebra L M]
-  [IsScalarTower (realField z) L M] [Normal (realField z) L] [Normal (realField z) M]
+-- Use the canonical intermediate-field algebra and scalar tower induced by Algebra L M.
+variable {M : Type*} [Field M] [Algebra L M]
+  [Normal (realField z) L] [Normal (realField z) M]
 
+set_option maxHeartbeats 800000 in
 /-- The lifted relative cyclotomic sign on a normal overfield has
 exactly two values and cuts out the actual relative extension. -/
-set_option maxHeartbeats 800000 in
 theorem lifted_relative_sign (hz : IsPrimitiveRoot z N) (hN : 2 < N)
     (c : L ≃ₐ[ℚ] L) (hc : c z = z⁻¹) (h2 : (-1 : k) ≠ 1) :
     let chi := (cyclotomicSign k hz hN c hc).comp
