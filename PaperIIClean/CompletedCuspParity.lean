@@ -1,3 +1,4 @@
+import Mathlib.RingTheory.AdjoinRoot
 import PaperIIClean.FullBranchClosureParity
 import PaperIIClean.CuspValuedCompletion
 import PaperIIClean.PadicBaseCompletion
@@ -1254,3 +1255,49 @@ theorem ddmm_two_cusp_prescribed_arithmetic
 end
 end PaperIIClean.Module42
 #print axioms PaperIIClean.Module42.ddmm_two_cusp_prescribed_arithmetic
+
+
+/-! Geometric starting point for the DDMM application: construct the
+actual affine coordinate ring of W^2=P(Z), not a model consisting
+only of genus and toric-rank integers.  The projective normalization,
+geometric genus and Jacobian reduction remain separate. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial
+noncomputable section
+variable (L : Type*) [Field L]
+
+def branchEquation (N : ℕ) (xi : ℚ) : Polynomial (Polynomial L) :=
+  X^2 - C (Module42.manuscriptBranch L N xi)
+
+theorem branchEquation_monic (N : ℕ) (xi : ℚ) :
+    (branchEquation L N xi).Monic := by
+  unfold branchEquation
+  monicity
+
+theorem branchEquation_degree (N : ℕ) (xi : ℚ) :
+    (branchEquation L N xi).natDegree = 2 := by
+  unfold branchEquation
+  compute_degree!
+
+abbrev affineCoordinateRing (N : ℕ) (xi : ℚ) :=
+  AdjoinRoot (branchEquation L N xi)
+
+def affineDoubleCoverBasis (N : ℕ) (xi : ℚ) :
+    Basis (Fin 2) (Polynomial L) (affineCoordinateRing L N xi) :=
+  (AdjoinRoot.powerBasisAux' (branchEquation_monic L N xi)).reindex
+    (finCongr (branchEquation_degree L N xi))
+
+theorem affine_branch_relation (N : ℕ) (xi : ℚ) :
+    (AdjoinRoot.root (branchEquation L N xi))^2 =
+      algebraMap (Polynomial L) (affineCoordinateRing L N xi)
+        (Module42.manuscriptBranch L N xi) := by
+  have h := AdjoinRoot.eval₂_root (branchEquation L N xi)
+  unfold branchEquation at h
+  simp only [Polynomial.eval₂_sub,Polynomial.eval₂_pow,Polynomial.eval₂_X,
+    Polynomial.eval₂_C] at h
+  exact sub_eq_zero.mp h
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affineDoubleCoverBasis
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_branch_relation
