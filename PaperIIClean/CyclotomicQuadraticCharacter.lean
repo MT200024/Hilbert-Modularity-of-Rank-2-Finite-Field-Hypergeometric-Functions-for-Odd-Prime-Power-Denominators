@@ -347,3 +347,58 @@ end PaperIIClean.Module17
 #print axioms PaperIIClean.Module17.restriction_surjective
 #print axioms PaperIIClean.Module17.lifted_sign_nontrivial
 #print axioms PaperIIClean.Module17.lifted_sign_kernel
+
+ 
+/-! Batch A: actual normal-overfield restriction of the relative
+cyclotomic sign. Identification of the chosen local decomposition
+subgroup with the local restriction map remains separate. -/
+namespace PaperIIClean.Manuscript.RatioField
+noncomputable section
+open Module17
+variable {L : Type*} [Field L] [Algebra ℚ L]
+variable {N : ℕ} [NeZero N] [IsCyclotomicExtension {N} ℚ L]
+variable {z : L} {k : Type*} [Field k]
+variable {M : Type*} [Field M] [Algebra (realField z) M] [Algebra L M]
+  [IsScalarTower (realField z) L M] [Normal (realField z) L] [Normal (realField z) M]
+
+/-- The lifted relative cyclotomic sign on a normal overfield has
+exactly two values and cuts out the actual relative extension. -/
+theorem lifted_relative_sign (hz : IsPrimitiveRoot z N) (hN : 2 < N)
+    (c : L ≃ₐ[ℚ] L) (hc : c z = z⁻¹) (h2 : (-1 : k) ≠ 1) :
+    let chi := (cyclotomicSign k hz hN c hc).comp
+      (AlgEquiv.restrictNormalHom L : (M ≃ₐ[realField z] M) →* (L ≃ₐ[realField z] L))
+    (∀ g, chi g = 1 ∨ chi g = -1) ∧
+      (∃ g, chi g = -1) ∧
+      (∀ g, chi g = 1 ↔ ∀ x : L, g (algebraMap L M x) = algebraMap L M x) := by
+  dsimp only
+  refine ⟨?_,?_,?_⟩
+  · intro g
+    exact cyclotomicSign_values k hz hN c hc (AlgEquiv.restrictNormalHom L g)
+  · exact lifted_sign_nontrivial (M := M) (cyclotomicSign k hz hN c hc)
+      _ (cyclotomicSign_inversion k hz hN c hc)
+  · intro g
+    exact lifted_sign_kernel (cyclotomicSign k hz hN c hc)
+      (cyclotomicSign_eq_one_iff k hz hN c hc h2) g
+
+/-- A character determined by its action on the primitive pth root
+agrees with the sign, not just with its kernel. -/
+theorem sign_identified_by_prime_root (p b : ℕ)
+    (hz : IsPrimitiveRoot z N) (hN : 2 < N) (hp : 2 < p)
+    (c : L ≃ₐ[ℚ] L) (hc : c z = z⁻¹)
+    (hu : IsPrimitiveRoot (z^(p^b)) p)
+    (eps : (L ≃ₐ[realField z] L) →* k)
+    (heps : ∀ g, (eps g = 1 ∧ g (z^(p^b)) = z^(p^b)) ∨
+      (eps g = -1 ∧ g (z^(p^b)) = (z^(p^b))⁻¹)) :
+    eps = cyclotomicSign k hz hN c hc := by
+  ext g
+  rcases heps g with he | he <;>
+    rcases cyclotomicSign_power_action k hz hN c hc g (p^b) with hs | hs
+  · exact he.1.trans hs.1.symm
+  · exact (Module15.primitive_ne_inverse hu hp (he.2.symm.trans hs.2)).elim
+  · exact (Module15.primitive_ne_inverse hu hp (hs.2.symm.trans he.2)).elim
+  · exact he.1.trans hs.1.symm
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.lifted_relative_sign
+#print axioms PaperIIClean.Manuscript.RatioField.sign_identified_by_prime_root
