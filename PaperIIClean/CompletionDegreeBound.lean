@@ -51,6 +51,35 @@ theorem completion_finrank_le_global :
   rw [Module.finrank_baseChange] at hd
   exact hd
 
+/-- A local automorphism fixing all globally embedded elements is the
+identity. The dense tensor-product map is surjective, so no assumption
+about the continuity of this automorphism is needed. -/
+theorem completion_aut_eq_one_of_global_fixed
+    (sigma : Lw ≃ₐ[Kv] Lw)
+    (hfix : ∀ y : L, sigma (algebraMap L Lw y) = algebraMap L Lw y) :
+    sigma = 1 := by
+  let Φ : Kv ⊗[K] L →ₗ[Kv] Lw :=
+    (Algebra.TensorProduct.lift (Algebra.algHom Kv Kv Lw)
+      (Algebra.algHom K L Lw) (fun _ _ ↦ mul_comm ..)).toLinearMap
+  have h_dense : DenseRange Φ := by
+    apply (w.denseRange_algebraMap L).mono
+    rintro _ ⟨l, rfl⟩
+    exact ⟨1 ⊗ₜ l, by simp [Φ, Algebra.algHom]⟩
+  have hsurj : Function.Surjective Φ := by
+    rw [← Set.range_eq_univ, ← Φ.coe_range, ← Φ.range.closed_of_finiteDimensional.closure_eq]
+    exact h_dense.closure_range
+  have hall (t : Kv ⊗[K] L) : sigma (Φ t) = Φ t := by
+    induction t using TensorProduct.induction_on with
+    | zero => simp
+    | tmul a b =>
+      change sigma (algebraMap Kv Lw a * algebraMap L Lw b) =
+        algebraMap Kv Lw a * algebraMap L Lw b
+      rw [map_mul, sigma.commutes, hfix]
+    | add x y hx hy => rw [map_add,map_add,hx,hy]
+  ext y
+  obtain ⟨t,rfl⟩ := hsurj y
+  exact hall t
+
 section ValuationContinuity
 open WithZeroTopology
 
@@ -623,3 +652,5 @@ theorem padicEmbedding_preserves_valuation_equiv
 end
 end PaperIIClean.Module38
 #print axioms PaperIIClean.Module38.padicEmbedding_preserves_valuation_equiv
+
+#print axioms PaperIIClean.Module46.completion_aut_eq_one_of_global_fixed
