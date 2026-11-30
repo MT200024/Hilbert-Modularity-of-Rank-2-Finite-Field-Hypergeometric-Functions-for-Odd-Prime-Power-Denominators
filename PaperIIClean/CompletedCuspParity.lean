@@ -1109,3 +1109,83 @@ theorem terminal_roots_fixed_generator
 end
 end PaperIIClean.Module42
 #print axioms PaperIIClean.Module42.terminal_roots_fixed_generator
+
+
+/-! Manuscript #28/#32: use the same prescribed generator and the same
+root labels for the actual full branch equation.  At the positive cusp
+the extra branch point is the partner of the endpoint root, rather than
+an additional singleton. -/
+namespace PaperIIClean.Module42
+open Polynomial WithZero NumberField IsDedekindDomain
+noncomputable section
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
+local notation "T" => (AlgebraicClosure ℚ_[p])
+local notation "ord" => (fun (v : Valuation T ℚᵐ⁰) (t : T) => -WithZero.log (v t))
+local notation "k" => (padicValRat p x : ℚ)
+local notation "B" => (2/((p : ℚ)-1))
+local notation "Q" => (Module31.cuspPolynomial (p^a) s
+  (if s then -(4*(x : T)) else 4*(x : T)))
+local notation "P" => (manuscriptBranch T (p^a) (if s then 1-x else x))
+
+theorem fixed_generator_full_branch
+    (u : Valuation T ℚᵐ⁰)
+    (hbase : (Padic.mulValuation (p := p)).IsEquiv
+      (u.comap (algebraMap ℚ_[p] T)))
+    (hn : ord u (p : T) = 1)
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
+    (zeta : T) (hzet : IsPrimitiveRoot zeta (p^a))
+    (hcase : (5 ≤ p ∧ 2*(a : ℚ)+1 ≤ k) ∨
+      (p = 3 ∧ 2 ≤ a ∧ 2*(a : ℚ)+2 ≤ k)) :
+    ∃ r : Module31.RootLabel (p^a/2) → T,
+      Function.Injective r ∧
+      (∀ t : T, (P).eval t = 0 ↔ t = 2 ∨ ∃ l, r l = t) ∧
+      (∀ l, r l ≠ (2 : T)) ∧
+      (∀ i : Fin (p^a/2), ∀ b : Bool,
+        ord u (r (some (i,b))-Module31.centre s zeta i.val) =
+          (k-2*(a : ℚ)+2*ord u (1-zeta^(i.val+1)))/2 ∧
+        B < ord u (r (some (i,b))-Module31.centre s zeta i.val)) ∧
+      (∀ i : Fin (p^a/2),
+        ord u (r (some (i,true))-r (some (i,false))) =
+          (k-2*(a : ℚ)+2*ord u (1-zeta^(i.val+1)))/2 ∧
+        B < ord u (r (some (i,true))-r (some (i,false)))) ∧
+      ord u (r none-Module31.endpoint T s) = k-2*(a : ℚ) ∧
+      1 ≤ ord u (r none-Module31.endpoint T s) ∧
+      (p = 3 → 2 ≤ ord u (r none-Module31.endpoint T s)) ∧
+      (∀ i : Fin (p^a/2), ∀ t : T, (Q).eval t = 0 →
+        (u (t-Module31.centre s zeta i.val) ≤
+          u (r (some (i,true))-Module31.centre s zeta i.val) ↔
+          t = r (some (i,true)) ∨ t = r (some (i,false)))) ∧
+      (∀ l l' : Module31.RootLabel (p^a/2), Module31.rootBlock l ≠ Module31.rootBlock l' →
+        ord u (r l-r l') ≤ B) ∧
+      (s = false → ∀ l : Module31.RootLabel (p^a/2), ord u (r l-2) = 0) ∧
+      (s = true → ord u (r none-2) = k-2*(a : ℚ) ∧
+        B < ord u (r none-2) ∧
+        ∀ i : Fin (p^a/2), ∀ b : Bool,
+          ord u (r (some (i,b))-2) = 2*ord u (1-zeta^(i.val+1)) ∧
+          ord u (r (some (i,b))-2) ≤ B) := by
+  obtain ⟨r,hi,hr,ht,hpair,hs,h1,hB,h3,hdisc,hcross,hne,hneg,hpos⟩ :=
+    terminal_roots_fixed_generator p a s z x u hbase hn hz ho hx zeta hzet hcase
+  have hpoly : P = (X-C 2)*Q := by
+    cases s
+    · simp [manuscriptBranch,Module31.cuspPolynomial,Module31.cuspBase,Module31.endpoint]
+    · change manuscriptBranch T (p^a) (1-x) =
+        Module35.fullBranchPolynomial p a true (-(4*(x : T)))
+      have hcast : ((1-x : ℚ) : T) = 1-(x : T) := by push_cast; ring
+      unfold manuscriptBranch
+      rw [hcast]
+      have h := Module35.signed_branch_identity p a true (1-(x : T))
+      rw [sub_sub_cancel] at h
+      exact h.symm
+  refine ⟨r,hi,?_,hne,ht,hpair,hs,h1,h3,hdisc,hcross,hneg,?_⟩
+  · intro t
+    rw [hpoly,Polynomial.eval_mul,Polynomial.eval_sub,Polynomial.eval_X,
+      Polynomial.eval_C,mul_eq_zero,sub_eq_zero,hr]
+  · intro h
+    obtain ⟨h0,htw⟩ := hpos h
+    refine ⟨h0,?_,htw⟩
+    simpa [h,Module31.endpoint] using hB
+
+end
+end PaperIIClean.Module42
+#print axioms PaperIIClean.Module42.fixed_generator_full_branch
