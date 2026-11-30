@@ -208,3 +208,26 @@ New statement-level components, compared against the authoritative manuscript:
 | thm:intro-residual | Manuscript.IntroResidual.quadratic_twist_residual_equivalence (0b1b71a) | Actual intertwiner for the quadratic twist of the split trivial/sign rank-two representation. Need arithmetic residual lattice/system comparison and classification of descents, cyclotomic character identification and local ordering. |
 
 Five additional manuscript labels have been initially developed: coverage 31 of 56, consisting of 1 independently certified (frozen Run 151), 26 active, 4 other partially reviewed, 13 external inputs, 12 pending. This count measures review and development coverage, not completed proofs. All new code awaits compilation, strict audit and further fidelity review. Existing theorem statements, LaTeX and main unchanged.
+
+## Statement-driven batch 9
+
+The previously prepared candidate module was submitted to the draft development branch as `PaperIIClean/Batch9Candidates.lean` (initial commit 022bf86; proof review correction e4917f7). The root import inventory was updated in 1666a37. Existing mathematical declarations and the authoritative LaTeX remain untouched. Run 180 failed in the generator-change inverse maps and residual twist equivalence; repairs 60c5d06 and 42c8225 were submitted before this batch. Compilation and strict audit of the combined source are pending.
+
+All names below are under `PaperIIClean.Manuscript.Batch9`.
+
+| Manuscript label | Candidate declarations | Scope and unresolved obligations |
+|---|---|---|
+| lem:GPRV-frob-convention | inverse_cyclotomic_on_geometric, point_count_trace | Algebraic inversion of the cyclotomic character and trace-formula arithmetic; identify geometric Frobenius on etale cohomology and prove the actual fixed-point formula. |
+| thm:ternary-toric | ternary_genus_threshold, ternary_branch_and_genus | Completed branch-root cluster bound and numerical genus threshold; actual geometric genus, separability/transport to the prescribed local curve, DDMM criterion and Jacobian/factor reduction remain. |
+| def:DO | Ordinary | Surjective equivariant rank-one quotient of an actual representation with supplied labelled weights; instantiate the coefficient embedding and actual Hodge–Tate weights. |
+| def:B | primitiveImage, primitive_image_invariant, primitive_image_fixed | Idempotent image on an actual module; construct the new Jacobian factor up to isogeny, primitive geometric projector, dimension and real multiplication. |
+| prop:B-GPRV | common_frobenius_polynomial | Actual coordinate characteristic polynomials from equal trace and determinant; geometric comparison, compatible-system isomorphism and uniform quadratic descent exponent remain. |
+| prop:DO | ordinary_from_period_line | Equivariant quotient in rank-one coordinates with zero supplied weights; geometric Raynaud sequence, Hodge–Tate comparison and coefficient scalar-extension instantiation remain. |
+| prop:SWcheck | both_residual_ratios | Residual ratios under both orderings, nontriviality on a specified subgroup and odd value at a specified element; actual field and decomposition-group identification, lattice, inertia and pro-p hypotheses, continuity and absolute irreducibility remain. |
+| prop:full-auto | common_polynomials_all_embeddings | Equality of common Frobenius polynomials transported through every coefficient embedding; construct automorphic twist, lifting isomorphism and all-place semisimple Galois comparison. |
+| prop:terminal-strict-audit | large_prime_depth, ternary_depth | Both cusp inequalities for actual rational p-adic valuations with positive centre depth; instantiate the proved centre-depth calculations and manuscript root family. |
+| cor:B-toric | both_abelian_parts_zero | Numerical vanishing of abelian parts of supplied isogeny-factor dimensions; geometric Mumford/Raynaud and Poincare reducibility and toric-rank invariance remain. |
+| cor:deep-DO | two_cusp_branch_large, two_cusp_branch_ternary | Actual completed arithmetic branch bounds at either cusp; DDMM, Raynaud, weight and ordinary quotient conclusions remain. |
+| cor:V-auto | parallel_weight_two_unordered | Weight-two conclusion from supplied labelled weight comparison; actual Skinner–Wiles lifting and existence of attached Hilbert eigenform remain. |
+
+Coverage after deployment: 43 of 56 labels have received development or initial review (1 independently certified on a previously successful revision, 38 active with partial supporting results, 4 other partially reviewed, 13 external mathematical inputs). This is coverage, not full proof completion. The previous successful strict audit remains Run 162 (2135 declarations, 0 rejected) until a newer successful audit is confirmed. No placeholders or custom axioms are intentionally introduced. Candidate code has not yet been kernel-certified. The branch remains unmerged.
