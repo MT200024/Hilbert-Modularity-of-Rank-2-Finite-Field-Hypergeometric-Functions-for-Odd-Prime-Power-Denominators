@@ -82,3 +82,6 @@
 6. Re-run the strict axiom and regression audit at the final reviewed commit. Do not merge main or change manuscript statements without approval.
 
 Initial review: 11 statement entries examined, 45 not yet reviewed. No statement is marked fully certified by this initial review.
+
+
+Run #125: Module74 compilation failed on notation field projections and the Laurent exponent normalization; candidate repair preserves all statements. Strict audit and regression checks were skipped. No additional manuscript correspondence is certified; derived sheaf cohomology and geometric genus remain open.

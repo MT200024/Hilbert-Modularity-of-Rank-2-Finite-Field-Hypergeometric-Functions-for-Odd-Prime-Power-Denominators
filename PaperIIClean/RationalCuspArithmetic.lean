@@ -3250,8 +3250,8 @@ theorem baseLift_laurent (a : K[X]) :
 /-- The reciprocal map on the actual localized base is Laurent inversion. -/
 theorem reciprocal_laurent (a : Module51.BaseOverlap K) :
     e (Module51.baseReciprocal a) = LaurentPolynomial.invert (e a) := by
-  have h : e.toRingHom.comp (Module51.baseReciprocal (K := K)) =
-      (LaurentPolynomial.invert (R := K)).toRingHom.comp e.toRingHom := by
+  have h : (e).toRingHom.comp (Module51.baseReciprocal (K := K)) =
+      (LaurentPolynomial.invert (R := K)).toRingHom.comp (e).toRingHom := by
     apply IsLocalization.ringHom_ext (Submonoid.powers (X : K[X]))
     apply Polynomial.ringHom_ext
     · intro k
@@ -3282,15 +3282,14 @@ theorem odd_difference_laurent (g : ℕ) (a b : K[X]) :
         LaurentPolynomial.T (-(g : ℤ)-1) := by
   rw [map_sub, map_mul, map_pow, baseLift_laurent, reciprocalLift_laurent,
     Module53.GenusOverlap.baseLaurent_inv, LaurentPolynomial.T_pow]
-  congr 2
-  push_cast
-  ring
+  have hexp : (-1 : ℤ) * ((g + 1 : ℕ) : ℤ) = -(g : ℤ) - 1 := by omega
+  rw [hexp]
 
 /-- The even overlap coordinate is always killed in the Cech quotient. -/
 theorem even_coordinate_difference (a : Module51.BaseOverlap K) :
     ∃ x y : K[X], a = Module71.baseLift x - Module71.reciprocalLift y := by
   obtain ⟨x,y,h⟩ := Module73.even_band_surjective (e a)
-  refine ⟨x,y,e.injective ?_⟩
+  refine ⟨x,y,(e).injective ?_⟩
   rw [even_difference_laurent]
   exact h
 
@@ -3303,7 +3302,7 @@ theorem odd_coordinate_difference (g : ℕ) (b : Module51.BaseOverlap K) :
   rw [Module73.odd_band_kernel]
   constructor
   · rintro ⟨x,y,h⟩
-    refine ⟨x,y,e.injective ?_⟩
+    refine ⟨x,y,(e).injective ?_⟩
     rw [odd_difference_laurent]
     exact h
   · rintro ⟨x,y,h⟩
@@ -3331,7 +3330,7 @@ theorem middle_coordinate_surjective (g : ℕ) :
       Module53.GenusCoefficients.middleCoefficients K g (e b).coeff) := by
   intro v
   obtain ⟨f,hf⟩ := Module53.GenusCoefficients.middleCoefficients_surjective K g v
-  refine ⟨e.symm (AddMonoidAlgebra.ofCoeff f),?_⟩
+  refine ⟨(e).symm (AddMonoidAlgebra.ofCoeff f),?_⟩
   rw [AlgEquiv.apply_symm_apply]
   exact hf
 
