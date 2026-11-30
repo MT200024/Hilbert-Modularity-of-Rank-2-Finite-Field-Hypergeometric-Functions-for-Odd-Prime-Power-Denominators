@@ -214,26 +214,21 @@ theorem ordinary_character_removal
     (hI : IsAdic 𝔪) (hp : (p : R) ∈ 𝔪)
     (psi : D →* Rˣ) (chi : D →* κˣ)
     (hred : (Module21.residueUnits R).comp psi = chi)
-    (hpsi : @Continuous D Rˣ inferInstance
-      (Units.instTopologicalSpaceUnits (M := R)) (psi : D → Rˣ))
+    (hpsi : Continuous (psi : D → Rˣ))
     (hchi : @Continuous D κˣ inferInstance tκ (chi : D → κˣ))
     (J : Subgroup D) (hJ : (Set.range (psi.comp J.subtype)).Finite) :
-    ∃ phi : D →* Rˣ, @Continuous D Rˣ inferInstance
-      (Units.instTopologicalSpaceUnits (M := R)) (phi : D → Rˣ) ∧
+    ∃ phi : D →* Rˣ, Continuous (phi : D → Rˣ) ∧
       (∀ g, phi g * Module21.teichCharacter (R := R) p chi g = psi g) ∧
       (∀ g, phi g ∈ Module20.principalUnits 𝔪) ∧
       (Set.range (phi.comp J.subtype)).Finite ∧
-      @IsClosed Rˣ (Units.instTopologicalSpaceUnits (M := R)) (phi.range : Set Rˣ) ∧
-      (∀ (N : Subgroup phi.range) [N.Normal],
-        @IsOpen (↥phi.range)
-          (TopologicalSpace.induced (fun u : phi.range => (u : Rˣ))
-            (Units.instTopologicalSpaceUnits (M := R))) (N : Set phi.range) →
+      IsClosed (phi.range : Set Rˣ) ∧
+      (∀ (N : Subgroup phi.range) [hN : N.Normal],
+        IsOpen (N : Set phi.range) →
         ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j) := by
   let phi : D →* Rˣ := Module14.removeCharacter psi
     (Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi))
   have hr : @Continuous D κˣ inferInstance tκ (((Module21.residueUnits R).comp psi) : D → κˣ) := by rw [hred]; exact hchi
-  have hc : @Continuous D Rˣ inferInstance
-      (Units.instTopologicalSpaceUnits (M := R)) (phi : D → Rˣ) := by
+  have hc : Continuous (phi : D → Rˣ) := by
     exact continuous_subtype_val.comp (Module22.continuous_removed_character p psi hpsi hr)
   have hprincipal : ∀ g, phi g ∈ Module20.principalUnits 𝔪 :=
     fun g => (Module21.removedToPrincipal (R := R) p psi g).property
