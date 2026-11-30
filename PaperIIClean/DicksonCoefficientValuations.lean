@@ -1162,7 +1162,7 @@ theorem vnorm_eq_additive (p : ℕ) (x : K)
     (hn : -WithZero.log (w (p : K)) = 1) :
     vnorm w p x = -WithZero.log (w x) := by
   have hp : WithZero.log (w (p : K)) = -1 := by linarith
-  simp [vnorm, normalizedOrder, hp]
+  rw [vnorm, normalizedOrder, hp, div_neg, div_one]
 
 
 /-- The manuscript terminal depth estimates at either cusp, with the
