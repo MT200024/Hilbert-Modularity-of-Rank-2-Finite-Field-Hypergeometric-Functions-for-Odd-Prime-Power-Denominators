@@ -1,4 +1,5 @@
 import PaperIIClean.GPRVNonPower
+import PaperIIClean.Parameters
 import Mathlib.FieldTheory.KummerExtension
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RepresentationTheory.Irreducible
