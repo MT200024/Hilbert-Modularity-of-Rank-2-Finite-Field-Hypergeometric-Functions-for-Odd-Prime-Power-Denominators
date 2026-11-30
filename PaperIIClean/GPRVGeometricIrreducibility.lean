@@ -184,7 +184,7 @@ theorem gprvEulerRadicand_value (K : Type*) [Field K] (z : K) (N m : ℕ) :
     decide
   have hc : v (RatFunc.C z) ≤ 1 := by
     change v (algebraMap K (RatFunc K) z) ≤ 1
-    exact Valuation.IsTrivialOn.valuation_algebraMap_le_one v z
+    first | exact Valuation.IsTrivialOn.valuation_algebraMap_le_one v z | exact?
   have hcx : v (RatFunc.C z * RatFunc.X) < v 1 := by
     rw [map_mul,map_one]
     calc
