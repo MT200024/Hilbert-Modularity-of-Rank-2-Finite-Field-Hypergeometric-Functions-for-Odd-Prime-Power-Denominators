@@ -652,7 +652,7 @@ theorem determinant_of_alternating_pairing
     a*d-b*c = eps := by
   have hn : B (1,0) (0,1) ≠ 0 := by
     intro hz
-    have hzero : (1,0 : k × k) = 0 := hnd (1,0) (fun y => by
+    have hzero : ((1,0) : k × k) = 0 := hnd (1,0) (fun y => by
       rw [alternating_coordinate_formula B ha,hz,zero_mul])
     have h1 := congrArg Prod.fst hzero
     exact one_ne_zero h1
