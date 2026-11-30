@@ -544,3 +544,56 @@ end
 end PaperIIClean.Manuscript.LatticeOrdering
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.image_lattice_principal
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.image_lattice_stable
+
+
+/-! The principal image lattice gives an actual surjective integral
+coordinate quotient; the prior split-reduction theorem now applies
+without presupposing a generator or an integral surjection. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+noncomputable section
+variable {R E M : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+  [Field E] [Algebra R E] [IsFractionRing R E]
+  [AddCommGroup M] [Module R M] [Module.Finite R M]
+
+theorem integral_coordinate_quotient (q : M →ₗ[R] E) (hq : q ≠ 0) :
+    ∃ (c : E) (q₀ : M →ₗ[R] R),
+      c ≠ 0 ∧ Function.Surjective q₀ ∧
+      (∀ x : M, q x = (q₀ x) • c) ∧
+      ∀ I : Ideal R, Function.Surjective (Module64.reducedMap I q₀) := by
+  obtain ⟨c,hc,hspan⟩ := image_lattice_principal q hq
+  have hmem : c ∈ q.range := by
+    rw [hspan]
+    exact Submodule.subset_span (Set.mem_singleton _)
+  let e : R →ₗ[R] q.range :=
+    { toFun := fun a => ⟨a • c,q.range.smul_mem a hmem⟩
+      map_add' := fun a b => Subtype.ext (add_smul a b c)
+      map_smul' := fun a b => Subtype.ext (mul_smul a b c) }
+  have he : Function.Bijective e := by
+    constructor
+    · intro a b h
+      have hh : a • c = b • c :=
+        congrArg (fun y : q.range => (y : E)) h
+      rw [Algebra.smul_def,Algebra.smul_def] at hh
+      exact (algebraMap R E).injective (mul_right_cancel₀ hc hh)
+    · intro y
+      have hy := y.property
+      rw [hspan,Submodule.mem_span_singleton] at hy
+      obtain ⟨a,ha⟩ := hy
+      exact ⟨a,Subtype.ext ha⟩
+  let eqv := LinearEquiv.ofBijective e he
+  let q₀ := eqv.symm.toLinearMap.comp q.rangeRestrict
+  have hq₀ : Function.Surjective q₀ := by
+    apply eqv.symm.surjective.comp
+    intro y
+    obtain ⟨x,hx⟩ := y.property
+    exact ⟨x,Subtype.ext hx⟩
+  refine ⟨c,q₀,hc,hq₀,?_,?_⟩
+  · intro x
+    have hh := eqv.apply_symm_apply (q.rangeRestrict x)
+    exact (congrArg (fun y : q.range => (y : E)) hh).symm
+  · intro I
+    exact Module64.reducedMap_surjective I q₀ hq₀
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.integral_coordinate_quotient
