@@ -207,3 +207,152 @@ theorem completed_branch_and_cluster_data
 end
 end PaperIIClean.Module42
 #print axioms PaperIIClean.Module42.completed_branch_and_cluster_data
+
+
+/-! Manuscript closure assembly for prop:twin-splitting-zero,
+prop:ternary-twins and prop:terminal-strict-audit. All roots are obtained
+from the actual completed Hensel construction. The comparison applies
+to any embedding of this completion into a rational-valued field with
+equivalent restriction and normalized prime value. Identifying such
+an embedding with the prescribed local algebraic closure is separate. -/
+namespace PaperIIClean.Module42
+open Polynomial WithZero NumberField IsDedekindDomain
+open PaperIIClean.Manuscript.CuspValuationTransport
+noncomputable section
+variable {K T : Type*} [Field K] [NumberField K] [Field T]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
+local notation "d" => (signedPerturbation (K := K) s x)
+local notation "L" => (Module32.ScaleField (p^a) s z d)
+local notation "q" => (Module32.primeAbove L p)
+local notation "E" => (Module32.ScaleCompletion (p^a) s z d p)
+local notation "f" => (Module32.scaleEmbedding (p^a) s z d p)
+local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
+local instance : CharZero E := by
+  constructor
+  intro m n h
+  apply (Nat.cast_injective (R := K))
+  apply (f).injective
+  simpa only [map_natCast] using h
+
+variable (g : E →+* T) (u : Valuation T ℚᵐ⁰)
+local notation "ord" => (fun t : T => -WithZero.log (u t))
+local notation "k" => (padicValRat p x : ℚ)
+local notation "B" => (2/((p : ℚ)-1))
+local notation "Q" => (Module31.cuspPolynomial (p^a) s (f d))
+
+/-- Every root is accounted for in the signed polynomial at either
+cusp, with exact normalized depths in the target valuation, exact
+disc membership, strict separation and the extra fixed branch point. -/
+theorem normalized_completed_cusp_family
+    (heq : w.IsEquiv (u.comap g))
+    (hn : ord (g (p : E)) = 1)
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
+    (hk : 2*B ≤ k-2*(a : ℚ)) :
+    ∃ F : Module31.CuspRootFamily w p a s (f z) (f d),
+      (∀ t : T, (Q.map g).eval t = 0 ↔ ∃ l, g (F.roots l) = t) ∧
+      (∀ i : Fin (p^a/2), ∀ b : Bool,
+        ord (g (F.roots (some (i,b)))-Module31.centre s (g (f z)) i.val) =
+          (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 ∧
+        B < ord (g (F.roots (some (i,b)))-Module31.centre s (g (f z)) i.val)) ∧
+      (∀ i : Fin (p^a/2),
+        ord (g (F.roots (some (i,true)))-g (F.roots (some (i,false)))) =
+          (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 ∧
+        B < ord (g (F.roots (some (i,true)))-g (F.roots (some (i,false))))) ∧
+      ord (g (F.roots none)-Module31.endpoint T s) = k-2*(a : ℚ) ∧
+      B < ord (g (F.roots none)-Module31.endpoint T s) ∧
+      (∀ i : Fin (p^a/2), ∀ t : T, (Q.map g).eval t = 0 →
+        (u (t-Module31.centre s (g (f z)) i.val) ≤
+          u (g (F.roots (some (i,true)))-Module31.centre s (g (f z)) i.val) ↔
+          t = g (F.roots (some (i,true))) ∨ t = g (F.roots (some (i,false))))) ∧
+      (∀ l l', Module31.rootBlock l ≠ Module31.rootBlock l' →
+        ord (g (F.roots l)-g (F.roots l')) ≤ B) ∧
+      (∀ l, g (F.roots l) ≠ (2 : T)) ∧
+      (s = false → ∀ l, ord (g (F.roots l)-2) = 0) ∧
+      (s = true → ord (g (F.roots none)-2) = k-2*(a : ℚ) ∧
+        ∀ i : Fin (p^a/2), ∀ b : Bool,
+          ord (g (F.roots (some (i,b)))-2) = 2*ord (1-(g (f z))^(i.val+1)) ∧
+          ord (g (F.roots (some (i,b)))-2) ≤ B) := by
+  classical
+  obtain ⟨F,hF,hpair,hsimple⟩ := Module32.manuscript_cusp_depths p a s z x hz ho hx hk
+  have hz' : IsPrimitiveRoot (f z) (p^a) := hz.map_of_injective (f).injective
+  have hpv := Module32.scale_completion_prime_log (p^a) s z d p
+  have hs : Function.Surjective w := Module39.completion_valuation_surjective q
+  have hp0 : (p : E) ≠ 0 := by exact_mod_cast (Fact.out : Nat.Prime p).ne_zero
+  have hdmap : f d = (if s then -(4*(x : E)) else 4*(x : E)) := by
+    cases s <;> simp [signedPerturbation,map_ratCast]
+  have hd : Module25.vnorm w p (f d) = k := by
+    rw [hdmap,Module31.signed_perturbation_order w p s (x : E)
+      (Rat.cast_ne_zero.mpr hx) ho hpv]
+    exact Module32.scale_completion_rat_order (p^a) s z d p x hx
+  have h0 : f d ≠ 0 := by
+    rw [hdmap]
+    cases s
+    · exact mul_ne_zero (by norm_num) (Rat.cast_ne_zero.mpr hx)
+    · exact neg_ne_zero.mpr (mul_ne_zero (by norm_num) (Rat.cast_ne_zero.mpr hx))
+  have hd' : ord (g (f d)) = k :=
+    (normalized_depth_transport w g u heq hs (p : E) (f d) h0 hp0 hpv hn).trans hd
+  have hC (i : Fin (p^a/2)) :
+      2*ord (1-(g (f z))^(i.val+1)) = Module31.centreDepth w p (f z) i.val := by
+    obtain ⟨hi,hh⟩ := Module28.half_index (ho.pow : Odd (p^a))
+      (Finset.mem_range.mpr i.isLt)
+    have hne : (1-(f z)^(i.val+1) : E) ≠ 0 :=
+      sub_ne_zero.mpr (Module25.indexed_root_ne_one hz' hi hh).symm
+    have ht := normalized_depth_transport w g u heq hs (p : E)
+      (1-(f z)^(i.val+1)) hne hp0 hpv hn
+    have h := congrArg (fun t : ℚ => 2*t) ht
+    simpa only [Module31.centreDepth,Module25.vnorm,map_sub,map_one,map_pow] using h
+  have h2 := (Module35.fixed_root_data w p a s (f z) (f d) F hz' ho hpv).1
+  have ht := root_family_depths w g u p a s (f z) (f d) F hz' ho h0 heq hs hpv hn
+  have hf := root_family_fixed_depth w g u p a s (f z) (f d) F hz' ho heq hs hpv hn
+  have hdeep (i : Fin (p^a/2)) (b : Bool) :
+      B < (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 := by
+    rw [hC]
+    have h := F.deep (some (i,b))
+    change B < Module25.vnorm w p (F.roots (some (i,b))-Module31.centre s (f z) i.val) at h
+    rw [hF i b] at h
+    exact h
+  refine ⟨F,root_family_extension_exhaustion w g p a s (f z) (f d) F ho.pow h2,
+    ?_,?_,?_,?_,?_,?_,hf.1,hf.2.1,?_⟩
+  · intro i b
+    have h := ht.1 i b
+    rw [hd'] at h
+    exact ⟨h,by rw [h]; exact hdeep i b⟩
+  · intro i
+    have h := ht.2.1 i
+    rw [hd'] at h
+    exact ⟨h,by rw [h]; exact hdeep i true⟩
+  · simpa only [hd'] using ht.2.2
+  · have h := F.deep none
+    change B < Module25.vnorm w p (F.roots none-Module31.endpoint E s) at h
+    rw [hsimple] at h
+    rw [ht.2.2,hd']
+    exact h
+  · intro i t hroot
+    constructor
+    · exact root_family_twin_disc w g u p a s (f z) (f d) F ho.pow h2 heq i t hroot
+    · rintro (rfl | rfl)
+      · exact le_rfl
+      · have htrue := ht.1 i true
+        have hfalse := ht.1 i false
+        have hlog := neg_injective (hfalse.trans htrue.symm)
+        have hnt : g (F.roots (some (i,true)))-Module31.centre s (g (f z)) i.val ≠ 0 := by
+          rw [← Module31.centre_map g s (f z) i.val,← map_sub]
+          exact map_ne_zero_of_injective g.injective (sub_ne_zero.mpr (F.displacement_ne _))
+        have hnf : g (F.roots (some (i,false)))-Module31.centre s (g (f z)) i.val ≠ 0 := by
+          rw [← Module31.centre_map g s (f z) i.val,← map_sub]
+          exact map_ne_zero_of_injective g.injective (sub_ne_zero.mpr (F.displacement_ne _))
+        have hv := congrArg (WithZero.exp : ℚ → ℚᵐ⁰) hlog
+        rw [WithZero.exp_log (u.ne_zero_iff.mpr hnf),WithZero.exp_log (u.ne_zero_iff.mpr hnt)] at hv
+        exact le_of_eq hv
+  · intro l l' hl
+    exact root_family_cross_depth w g u p a s (f z) (f d) F heq hs hpv hn l l' hl
+  · intro hsign
+    obtain ⟨hfirst,hrest⟩ := hf.2.2 hsign
+    refine ⟨hfirst.trans (by rw [hd]),?_⟩
+    intro i b
+    have hb := Module31.offset_data w p a hz' ho.pow (Finset.mem_range.mpr i.isLt) hpv s
+    exact ⟨(hrest i b).trans (hC i).symm,(hrest i b).trans_le hb.2.2⟩
+
+end
+end PaperIIClean.Module42
+#print axioms PaperIIClean.Module42.normalized_completed_cusp_family
