@@ -373,3 +373,46 @@ end PaperIIClean.Module59
 #print axioms PaperIIClean.Module60.rankOneUnitCharacter
 #print axioms PaperIIClean.Module60.unitCharacter_action
 #print axioms PaperIIClean.Module59.period_character_finite
+
+/-! Manuscript lem:Y-rankone and the finite-image component of
+lem:Y-HT0. Work with an actual scalar tower and representation;
+the geometric period-lattice dimension, induced field action and
+finite Galois quotient are explicit inputs. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod
+noncomputable section
+variable {F E Y G Q : Type*} [Field F] [Field E] [Algebra F E]
+  [AddCommGroup Y] [Module F Y] [Module E Y] [IsScalarTower F E Y]
+  [Group G] [Group Q] [Finite Q]
+
+theorem period_rank_one_and_character
+    (hd : 0 < Module.finrank F E)
+    (hy : Module.finrank F Y = Module.finrank F E)
+    (rho : Representation E G Y) (pi : G →* Q)
+    (hp : Function.Surjective pi)
+    (hk : ∀ g, pi g = 1 → ∀ y, rho g y = y) :
+    Module.finrank E Y = 1 ∧
+      ∃ chi : G →* Eˣ,
+        (∀ g y, rho g y = (chi g : E) • y) ∧
+        (Set.range chi).Finite := by
+  have h := Module.finrank_mul_finrank F E Y
+  rw [hy] at h
+  have h' : Module.finrank F E * Module.finrank E Y =
+      Module.finrank F E * 1 := by simpa only [mul_one] using h
+  have hr : Module.finrank E Y = 1 := Nat.eq_of_mul_eq_mul_left hd h'
+  obtain ⟨e⟩ := Module58.period_line_equivalence hr
+  have hone : ∀ y : Y, rho 1 y = y := by
+    intro y
+    rw [map_one]
+    rfl
+  have hmul : ∀ g h : G, ∀ y : Y, rho (g*h) y = rho g (rho h y) := by
+    intro g h y
+    rw [map_mul]
+    rfl
+  let chi := Module60.rankOneUnitCharacter e (fun g => rho g) hone hmul
+  refine ⟨hr,chi,?_,?_⟩
+  · exact Module60.unitCharacter_action e (fun g => rho g) hone hmul
+  · exact Module59.period_character_finite e (fun g => rho g) hone hmul pi hp hk
+
+end
+end PaperIIClean.Manuscript.RaynaudPeriod
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.period_rank_one_and_character
