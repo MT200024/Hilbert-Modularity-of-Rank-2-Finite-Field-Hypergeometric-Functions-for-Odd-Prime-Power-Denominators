@@ -667,3 +667,45 @@ theorem quadratic_twist_residual_equivalence
 
 end PaperIIClean.Manuscript.IntroResidual
 #print axioms PaperIIClean.Manuscript.IntroResidual.quadratic_twist_residual_equivalence
+
+ 
+/-! Batch B: the weight obstruction in lem:B-irreducible. The cited
+rank-one classification and geometric purity give incompatible orders. -/
+namespace PaperIIClean.Manuscript.PurityObstruction
+
+theorem integral_power_not_weight_one (q : ℝ) (hq : 1 < q) (n : ℤ) :
+    (q ^ n)^2 ≠ q := by
+  intro h
+  have hq0 : q ≠ 0 := ne_of_gt (lt_trans zero_lt_one hq)
+  have hh : q ^ (n+n) = q ^ (1 : ℤ) := by
+    rw [zpow_add₀ hq0, zpow_one, ← pow_two]
+    exact h
+  have hn := (zpow_right_strictMono₀ hq).injective hh
+  omega
+
+theorem finite_factor_purity_contradiction (q r : ℝ) (hq : 1 < q)
+    (n : ℤ) (hr : r = q ^ (-n)) (hpure : r^2 = q) : False := by
+  apply integral_power_not_weight_one q hq (-n)
+  rw [← hr]
+  exact hpure
+
+/-- The two cited comparison results, once applicable to an invariant
+line, rule out any nonzero simultaneous eigenvector. -/
+theorem no_invariant_eigenline {G E V : Type*} [Group G] [Field E]
+    [AddCommGroup V] [Module E V]
+    (rho : Representation E G V) (fr : G) (q : ℝ) (hq : 1 < q)
+    (absVal : E → ℝ)
+    (hpurity : ∀ v : V, v ≠ 0 → ∀ t : E,
+      rho fr v = t • v → (absVal t)^2 = q)
+    (hclassification : ∀ (v : V) (chi : G →* E), v ≠ 0 →
+      (∀ g, rho g v = chi g • v) →
+      ∃ n : ℤ, absVal (chi fr) = q ^ (-n)) :
+    ¬ ∃ (v : V) (chi : G →* E), v ≠ 0 ∧ ∀ g, rho g v = chi g • v := by
+  rintro ⟨v,chi,hv,he⟩
+  obtain ⟨n,hn⟩ := hclassification v chi hv he
+  exact finite_factor_purity_contradiction q (absVal (chi fr)) hq n hn
+    (hpurity v hv (chi fr) (he fr))
+
+end PaperIIClean.Manuscript.PurityObstruction
+#print axioms PaperIIClean.Manuscript.PurityObstruction.integral_power_not_weight_one
+#print axioms PaperIIClean.Manuscript.PurityObstruction.no_invariant_eigenline
