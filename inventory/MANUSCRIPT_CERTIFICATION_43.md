@@ -195,6 +195,15 @@ Frozen revision 9d9a62fef808ada7f47956ba64564e46f7fd0353, [Run 257](https://gith
 - #25: 7e0a2b1 adds cyclotomic_relative_completion_degree_two in CompletionDegreeBound.lean, deriving exact relative local degree from actual ramification tower and global degree, and 3600e40 adds cyclotomic_completion_has_involution. Both await audit; still identify its action on the embedded primitive pth root and the restriction to the actual global decomposition group.
 Total: 9/43 certified at frozen revisions relative to the cited inputs; 34 open. No manuscript edits or merge.
 
+## Parallel completion of #28, #32 and #56: prescribed closure valuation
+
+Three proof developments after the nine frozen certificates at Run 257:
+- 38fb5da: AlgebraicClosureClusters.lean, Manuscript.CuspValuationTransport.normalized_padic_valuation_unique. Convert rational-valued valuations to real multiplicative absolute values via p raised to their logarithmic value. Use the pinned Mathlib spectralNorm_unique_field_norm_ext theorem (Mathlib/Analysis/Normed/Unbundled/SpectralNorm.lean) on the actual algebraic extension of the complete ultrametric p-adic base. Agreement is required only on the prescribed base and normalized at p, not on the auxiliary completion.
+- 4afa376: CompletionDegreeBound.lean, Module38.padicEmbedding_preserves_valuation_equiv. Relate the p-adic and rational adic unit balls via the actual continuous algebra equivalence and Mathlib padicEquiv_bijOn, then use the proved ramification power identity completion_value_all.
+- b2c79e0: CompletedCuspParity.lean, Module42.prescribed_closure_embedding_compatible, mapped_cusp_polynomial_eq, terminal_roots_prescribed_closure. Construct an embedding over Q_p, establish the exact valuation comparison by norm uniqueness, identify the signed Dickson polynomial, and apply signed_terminal_root_audit. The combined certificate includes every root, two-root disc membership, individual and pair depths, simple-root depth, cross-block bounds and the fixed root at both cusps. The closure valuation is prescribed on the base and normalized at p; neither the extension compatibility nor the root conclusions are assumed.
+
+All three developments are pending compilation and strict audit. Full manuscript correspondence still requires checking the choice of primitive root (the current theorem constructs one in the closure, whereas a preassigned primitive root may require reindexing or choosing the embedding to match it), and the exact large-prime and ternary specialization and block interpretations. Do not mark #28, #32 or #56 certified until that review. No change to the nine historical certificates or main. Ratio-field repair 9a9615b is included and Run 262 is pending.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
