@@ -1,4 +1,5 @@
 import Mathlib.Tactic
+import Mathlib.RepresentationTheory.Basic
 
 /-!
 Paper II, authoritative manuscript uploaded 2026-11-24.
