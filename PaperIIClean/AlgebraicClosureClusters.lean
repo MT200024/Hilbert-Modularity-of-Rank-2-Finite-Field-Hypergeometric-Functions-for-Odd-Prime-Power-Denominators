@@ -376,10 +376,10 @@ theorem scaleValues_exp (c : ℚ) (n : ℤ) :
 theorem scaleValues_strictMono (c : ℚ) (hc : 0 < c) :
     StrictMono (scaleValues c) := by
   intro a b hab
-  have hb : b ≠ 0 := ne_of_gt (lt_of_le_of_lt (zero_le a) hab)
+  have hb : b ≠ 0 := ne_of_gt (lt_of_le_of_lt (show 0 ≤ a from zero_le) hab)
   by_cases ha : a = 0
   · rw [ha,map_zero,← WithZero.exp_log hb,scaleValues_exp]
-    exact pos_of_ne_zero WithZero.exp_ne_zero
+    exact pos_iff_ne_zero.mpr WithZero.exp_ne_zero
   · have hlog := (WithZero.log_lt_log ha hb).mpr hab
     rw [← WithZero.exp_log ha,← WithZero.exp_log hb,
       scaleValues_exp,scaleValues_exp]
@@ -402,7 +402,7 @@ theorem rescaledValuation_equiv (w : Valuation K ℤᵐ⁰)
 
 theorem rescaledValuation_log (w : Valuation K ℤᵐ⁰)
     (c : ℚ) (hc : 0 < c) {x : K} (hx : x ≠ 0) :
-    WithZero.log (rescaledValuation w c hc x) = (WithZero.log (w x) : ℚ)*c := by
+    WithZero.log (rescaledValuation w c hc x) = ((WithZero.log (w x) : ℤ) : ℚ)*c := by
   change WithZero.log (scaleValues c (w x)) = _
   conv_lhs => rw [← WithZero.exp_log (w.ne_zero_iff.mpr hx),scaleValues_exp,WithZero.log_exp]
 
@@ -416,8 +416,8 @@ theorem exists_normalized_rational_valuation (w : Valuation K ℤᵐ⁰)
         -WithZero.log (u x) = Module23.normalizedOrder (w pi) (w x) := by
   have hl := (WithZero.log_lt_log (w.ne_zero_iff.mpr hpi) one_ne_zero).mpr hsmall
   rw [WithZero.log_one] at hl
-  have hq : (WithZero.log (w pi) : ℚ) < 0 := by exact_mod_cast hl
-  let c : ℚ := -1/(WithZero.log (w pi) : ℚ)
+  have hq : ((WithZero.log (w pi) : ℤ) : ℚ) < 0 := by exact_mod_cast hl
+  let c : ℚ := -1/((WithZero.log (w pi) : ℤ) : ℚ)
   have hc : 0 < c := div_pos_of_neg_of_neg (by norm_num) hq
   let u := rescaledValuation w c hc
   refine ⟨u,rescaledValuation_equiv w c hc,?_,?_⟩
