@@ -318,3 +318,107 @@ end PaperIIClean.Module24
 #print axioms PaperIIClean.Module24.ambient_completion_normalized_root
 #print axioms PaperIIClean.Module24.ambient_centre_offset_bound
 #print axioms PaperIIClean.Module24.ambient_centre_distance_bound
+
+/-! Manuscript lem:cyclotomic-local-facts for nondiscrete rational-valued
+p-adic valuations, including the valuation on an algebraic closure.
+Unlike Module24, no discrete value group or finite number-field
+restriction is required. The sign converts the multiplicative value
+to additive valuation. The normalization is exactly v_p(p)=1. -/
+namespace PaperIIClean.Manuscript.CyclotomicLocalFacts.RationalValuation
+open WithZero
+open scoped BigOperators
+noncomputable section
+variable {L : Type*} [Field L]
+variable (w : Valuation L ℚᵐ⁰)
+
+theorem root_value_one {u : L} {n : ℕ} (hn : n ≠ 0) (hu : u^n = 1) :
+    w u = 1 := by
+  have hpow : w u ^ n = 1 := by rw [← map_pow, hu, map_one]
+  have hne : w u ≠ 0 := by
+    intro h
+    rw [h, zero_pow hn] at hpow
+    exact zero_ne_one hpow
+  have hlog := congrArg (WithZero.log : ℚᵐ⁰ → ℚ) hpow
+  rw [WithZero.log_pow, WithZero.log_one, nsmul_eq_mul] at hlog
+  have hn' : (n : ℚ) ≠ 0 := by exact_mod_cast hn
+  have hl : WithZero.log (w u) = 0 := (mul_eq_zero.mp hlog).resolve_left hn'
+  calc
+    w u = WithZero.exp (WithZero.log (w u)) := (WithZero.exp_log hne).symm
+    _ = 1 := by rw [hl, WithZero.exp_zero]
+
+/-- Powers cannot increase the multiplicative valuation of a root difference. -/
+theorem power_difference_le {u : L} (hu : w u = 1) (i : ℕ) :
+    w (1-u^i) ≤ w (1-u) := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    rw [show 1-u^(i+1) = (1-u^i)+u^i*(1-u) by rw [pow_succ]; ring]
+    apply w.map_add_le ih
+    rw [map_mul, map_pow, hu, one_pow, one_mul]
+
+/-- All primitive roots of a given positive order give the same value at 1. -/
+theorem primitive_difference_eq {n : ℕ} (hn : 0 < n) {u v : L}
+    (hu : IsPrimitiveRoot u n) (hv : IsPrimitiveRoot v n) :
+    w (1-u) = w (1-v) := by
+  let : NeZero n := ⟨hn.ne'⟩
+  obtain ⟨i, _, hi⟩ := hu.eq_pow_of_pow_eq_one hv.pow_eq_one
+  obtain ⟨j, _, hj⟩ := hv.eq_pow_of_pow_eq_one hu.pow_eq_one
+  apply le_antisymm
+  · calc
+      w (1-u) = w (1-v^j) := by rw [hj]
+      _ ≤ w (1-v) := power_difference_le w (root_value_one w hn.ne' hv.pow_eq_one) j
+  · calc
+      w (1-v) = w (1-u^i) := by rw [hi]
+      _ ≤ w (1-u) := power_difference_le w (root_value_one w hn.ne' hu.pow_eq_one) i
+
+/-- The prime-power cyclotomic product at 1 is exactly p. -/
+theorem primitive_product_at_one (p s : ℕ) [Fact (Nat.Prime p)] {u : L}
+    (hu : IsPrimitiveRoot u (p^(s+1))) :
+    (∏ z ∈ primitiveRoots (p^(s+1)) L, (1-z)) = (p : L) := by
+  classical
+  have h := Polynomial.eval_one_cyclotomic_prime_pow (R := L) (p := p) s
+  rw [Polynomial.cyclotomic_eq_prod_X_sub_primitiveRoots hu] at h
+  simpa only [Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X,
+    Polynomial.eval_C] using h
+
+/-- Apply the actual valuation to the cyclotomic product. -/
+theorem prime_value_as_root_power (p s : ℕ) [Fact (Nat.Prime p)] {u : L}
+    (hu : IsPrimitiveRoot u (p^(s+1))) :
+    w (p : L) = w (1-u) ^ (p^s*(p-1)) := by
+  classical
+  have hp := (Fact.out : Nat.Prime p).pos
+  have hn : 0 < p^(s+1) := pow_pos hp _
+  calc
+    w (p : L) = w (∏ z ∈ primitiveRoots (p^(s+1)) L, (1-z)) := by
+      rw [primitive_product_at_one p s hu]
+    _ = ∏ z ∈ primitiveRoots (p^(s+1)) L, w (1-z) := map_prod w _ _
+    _ = ∏ _z ∈ primitiveRoots (p^(s+1)) L, w (1-u) := by
+      apply Finset.prod_congr rfl
+      intro z hz
+      exact primitive_difference_eq w hn ((mem_primitiveRoots hn).mp hz) hu
+    _ = w (1-u) ^ (p^s*(p-1)) := by
+      rw [Finset.prod_const, hu.card_primitiveRoots,
+        Nat.totient_prime_pow_succ (Fact.out : Nat.Prime p)]
+
+
+theorem root_unity_normalized_value (p s : ℕ) [Fact (Nat.Prime p)] {u : L}
+    (hu : IsPrimitiveRoot u (p^(s+1)))
+    (hnorm : -WithZero.log (w (p : L)) = 1) :
+    -WithZero.log (w (1-u)) = 1 / ((p^s*(p-1) : ℕ) : ℚ) := by
+  have hlog := congrArg (WithZero.log : ℚᵐ⁰ → ℚ)
+    (prime_value_as_root_power w p s hu)
+  rw [WithZero.log_pow, nsmul_eq_mul] at hlog
+  have hd : (p^s*(p-1) : ℕ) ≠ 0 := by
+    have hp := (Fact.out : Nat.Prime p).two_le
+    exact mul_ne_zero (pow_ne_zero _ (by omega)) (by omega)
+  have hdq : ((p^s*(p-1) : ℕ) : ℚ) ≠ 0 := by exact_mod_cast hd
+  apply (eq_div_iff hdq).2
+  calc
+    -WithZero.log (w (1-u)) * ((p^s*(p-1) : ℕ) : ℚ) =
+        -(((p^s*(p-1) : ℕ) : ℚ) * WithZero.log (w (1-u))) := by ring
+    _ = -WithZero.log (w (p : L)) := by rw [← hlog]
+    _ = 1 := hnorm
+
+end
+end PaperIIClean.Manuscript.CyclotomicLocalFacts.RationalValuation
+#print axioms PaperIIClean.Manuscript.CyclotomicLocalFacts.RationalValuation.root_unity_normalized_value
