@@ -299,7 +299,9 @@ theorem global_removal_compact_image
       (Set.range (phi.comp J.subtype)).Finite ∧
       IsCompact (phi.range : Set Rˣ) ∧ IsClosed (phi.range : Set Rˣ) ∧
       (∀ (N : Subgroup phi.range) [N.Normal],
-        IsOpen (N : Set phi.range) →
+        @IsOpen (↥phi.range)
+          (TopologicalSpace.induced (fun x : ↥phi.range => (x : Rˣ))
+            (inferInstance : TopologicalSpace Rˣ)) (N : Set phi.range) →
         ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j) := by
   let phi : D →* Rˣ := Module14.removeCharacter psi
     ((Module21.teichCharacter (R := R) p chi).comp incl)
@@ -309,7 +311,9 @@ theorem global_removal_compact_image
     (Set.range (phi.comp J.subtype)).Finite ∧
     IsCompact (phi.range : Set Rˣ) ∧ IsClosed (phi.range : Set Rˣ) ∧
     (∀ (N : Subgroup phi.range) [N.Normal],
-      IsOpen (N : Set phi.range) →
+      @IsOpen (↥phi.range)
+          (TopologicalSpace.induced (fun x : ↥phi.range => (x : Rˣ))
+            (inferInstance : TopologicalSpace Rˣ)) (N : Set phi.range) →
       ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j)
   have hl : Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi) =
       (Module21.teichCharacter (R := R) p chi).comp incl := by
