@@ -564,7 +564,11 @@ theorem integral_period_sequence (q : T →+ B) (Y : AddSubgroup T)
   refine ⟨Module87.limitMap_injective (A := A) (B := B') _ _ _ _ hi,?_,?_⟩
   · intro y
     exact Module87.limitMap_exact (A := A) (B := B') (C := C) _ _ _ _ _ _ _ hi he y
-  · exact Module87.limitMap_surjective (A := A) (B := B') (C := C) _ _ _ _ _ _ _ he
+  · exact Module87.limitMap_surjective (A := A) (B := B') (C := C)
+      (torsionTransition T p) (torsionTransition B p) (periodTransition Y p)
+      (fun n => Module56.torsionMap q (p^n))
+      (fun n => Module56.boundaryHom q Y hker hq (p^n))
+      (torsionMap_transition q p) (boundary_transition q Y hker hq p) he
       (fun n => torsionTransition_surjective T p n hdiv)
       (fun n => Module56.boundaryHom_surjective q Y hker hq (p^n) (hroot n))
 
