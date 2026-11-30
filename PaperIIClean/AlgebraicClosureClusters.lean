@@ -1,6 +1,8 @@
 import PaperIIClean.ExtensionClusterParity
 import Mathlib.RingTheory.Valuation.LocalSubring
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
+import Mathlib.NumberTheory.Padics.PadicNumbers
 
 /-! Existence of an extending valuation and transport to the algebraic closure.
 Use the local-ring domination theorem of Mathlib, not an assumed value-group
@@ -435,3 +437,137 @@ theorem exists_normalized_rational_valuation (w : Valuation K ℤᵐ⁰)
 end
 end PaperIIClean.Manuscript.CuspValuationTransport
 #print axioms PaperIIClean.Manuscript.CuspValuationTransport.exists_normalized_rational_valuation
+
+
+/-! Uniqueness of the normalized rational valuation on an algebraic
+extension of the p-adic field. Convert to multiplicative real absolute
+values and apply Mathlib's spectral-norm uniqueness theorem. Only
+agreement on Q_p (the prescribed base valuation) is required. -/
+namespace PaperIIClean.Manuscript.CuspValuationTransport
+open WithZero
+noncomputable section
+
+def realValue (b : ℝ) (x : ℚᵐ⁰) : ℝ :=
+  if x = 0 then 0 else b ^ ((WithZero.log x : ℚ) : ℝ)
+
+theorem realValue_nonneg (b : ℝ) (hb : 1 < b) (x : ℚᵐ⁰) :
+    0 ≤ realValue b x := by
+  unfold realValue
+  split_ifs
+  · exact le_rfl
+  · exact Real.rpow_nonneg (by linarith) _
+
+theorem realValue_strictMono (b : ℝ) (hb : 1 < b) :
+    StrictMono (realValue b) := by
+  intro x y hxy
+  have hy : y ≠ 0 := ne_of_gt (lt_of_le_of_lt (zero_le x) hxy)
+  by_cases hx : x = 0
+  · simp only [realValue,hx,if_true,hy,if_false]
+    exact Real.rpow_pos_of_pos (by linarith) _
+  · simp only [realValue,hx,hy,if_false]
+    apply Real.rpow_lt_rpow_of_exponent_lt hb
+    exact_mod_cast (WithZero.log_lt_log hx hy).mpr hxy
+
+def realValueHom (b : ℝ) (hb : 1 < b) : ℚᵐ⁰ →*₀ ℝ where
+  toFun := realValue b
+  map_zero' := by simp [realValue]
+  map_one' := by simp [realValue]
+  map_mul' x y := by
+    by_cases hx : x = 0
+    · simp [hx,realValue]
+    by_cases hy : y = 0
+    · simp [hy,realValue]
+    rw [realValue,if_neg (mul_ne_zero hx hy),WithZero.log_mul hx hy]
+    push_cast
+    rw [Real.rpow_add (by linarith : 0 < b)]
+    simp [realValue,hx,hy]
+
+def valuationRealAbsoluteValue {M : Type*} [Field M]
+    (v : Valuation M ℚᵐ⁰) (b : ℝ) (hb : 1 < b) : AbsoluteValue M ℝ where
+  toFun x := realValue b (v x)
+  map_mul' x y := by
+    change realValueHom b hb (v (x*y)) = _
+    rw [map_mul,map_mul]
+    rfl
+  nonneg' x := realValue_nonneg b hb (v x)
+  eq_zero' x := by
+    change realValue b (v x) = realValue b 0 ↔ x = 0
+    rw [(realValue_strictMono b hb).injective.eq_iff,v.zero_iff]
+  add_le' x y := by
+    have h := (realValue_strictMono b hb).monotone (v.map_add x y)
+    have hx := realValue_nonneg b hb (v x)
+    have hy := realValue_nonneg b hb (v y)
+    change realValue b (v (x+y)) ≤ realValue b (v x) + realValue b (v y)
+    rcases le_total (v x) (v y) with hxy | hyx
+    · rw [max_eq_right hxy] at h
+      linarith
+    · rw [max_eq_left hyx] at h
+      linarith
+
+variable {p : ℕ} [Fact (Nat.Prime p)]
+variable {M : Type*} [Field M] [Algebra ℚ_[p] M]
+  [Algebra.IsAlgebraic ℚ_[p] M]
+
+theorem normalized_padic_restriction_log
+    (v : Valuation M ℚᵐ⁰)
+    (hbase : (Padic.mulValuation (p := p)).IsEquiv
+      (v.comap (algebraMap ℚ_[p] M)))
+    (hn : -WithZero.log (v (p : M)) = 1)
+    (x : ℚ_[p]) (hx : x ≠ 0) :
+    WithZero.log (v (algebraMap ℚ_[p] M x)) =
+      (WithZero.log (Padic.mulValuation x) : ℤ) := by
+  have hp0 : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : Nat.Prime p).ne_zero
+  have hpv : Padic.mulValuation (p : ℚ_[p]) = WithZero.exp (-1 : ℤ) := by
+    simp [Padic.mulValuation,hp0,Padic.valuation_p]
+  have hpi : Padic.mulValuation ((p : ℚ_[p])⁻¹) = WithZero.exp (1 : ℤ) := by
+    rw [map_inv₀,hpv,← WithZero.exp_neg]
+    norm_num
+  have hlog := log_proportional (Padic.mulValuation (p := p))
+    (algebraMap ℚ_[p] M) v hbase ((p : ℚ_[p])⁻¹) hpi x hx
+  have hunit : WithZero.log (v (algebraMap ℚ_[p] M ((p : ℚ_[p])⁻¹))) = 1 := by
+    rw [map_inv₀,map_natCast,map_inv₀,WithZero.log_inv]
+    exact hn
+  rw [hunit,mul_one] at hlog
+  exact hlog
+
+theorem normalized_padic_absolute_value_extends
+    (v : Valuation M ℚᵐ⁰)
+    (hbase : (Padic.mulValuation (p := p)).IsEquiv
+      (v.comap (algebraMap ℚ_[p] M)))
+    (hn : -WithZero.log (v (p : M)) = 1)
+    (x : ℚ_[p]) :
+    valuationRealAbsoluteValue v (p : ℝ)
+      (by exact_mod_cast (Fact.out : Nat.Prime p).one_lt) (algebraMap ℚ_[p] M x) = ‖x‖ := by
+  by_cases hx : x = 0
+  · simp [hx]
+  have hne : v (algebraMap ℚ_[p] M x) ≠ 0 :=
+    v.ne_zero_iff.mpr (map_ne_zero hx)
+  change realValue (p : ℝ) (v (algebraMap ℚ_[p] M x)) = ‖x‖
+  rw [realValue,if_neg hne,normalized_padic_restriction_log v hbase hn x hx,
+    Rat.cast_intCast,Real.rpow_intCast,Padic.norm_eq_zpow_log_mulValuation hx]
+
+theorem normalized_padic_valuation_unique
+    (v u : Valuation M ℚᵐ⁰)
+    (hv : (Padic.mulValuation (p := p)).IsEquiv
+      (v.comap (algebraMap ℚ_[p] M)))
+    (hu : (Padic.mulValuation (p := p)).IsEquiv
+      (u.comap (algebraMap ℚ_[p] M)))
+    (hnv : -WithZero.log (v (p : M)) = 1)
+    (hnu : -WithZero.log (u (p : M)) = 1) :
+    v = u := by
+  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : Nat.Prime p).one_lt
+  let A := valuationRealAbsoluteValue v (p : ℝ) hp
+  let B := valuationRealAbsoluteValue u (p : ℝ) hp
+  apply Valuation.ext
+  intro x
+  apply (realValue_strictMono (p : ℝ) hp).injective
+  change A x = B x
+  have ha := spectralNorm_unique_field_norm_ext
+    (f := A) (normalized_padic_absolute_value_extends v hv hnv) x
+  have hb := spectralNorm_unique_field_norm_ext
+    (f := B) (normalized_padic_absolute_value_extends u hu hnu) x
+  exact ha.trans hb.symm
+
+end
+end PaperIIClean.Manuscript.CuspValuationTransport
+#print axioms PaperIIClean.Manuscript.CuspValuationTransport.normalized_padic_valuation_unique
