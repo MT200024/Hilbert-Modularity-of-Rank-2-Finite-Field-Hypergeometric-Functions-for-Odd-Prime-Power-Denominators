@@ -409,8 +409,59 @@ theorem ternary_centers (b : ℕ) {z : K} (hz : IsPrimitiveRoot z (3^(b+1)))
     have h := Module25.ternary_indexed_distance_bound w b hz hj hjk hk hpv
     exact ⟨h,(Module25.signed_distance_eq w 3 z j k).trans_le h⟩
 
+
+/-- The complete conjunction of the ternary-centres lemma, in the
+normalized discrete-valued setting. The ordered pair of indices suffices
+since interchanging them negates the differences without changing their
+valuation. Transport to the prescribed algebraic-closure valuation is
+tracked separately. -/
+theorem ternary_centers_assembled (b : ℕ) {z : K}
+    (hz : IsPrimitiveRoot z (3^(b+1)))
+    (hpv : WithZero.log (w (3 : K)) ≠ 0) :
+    (∀ j : ℕ, 0 < j → 2*j < 3^(b+1) →
+      Module25.vnorm w 3 (Module25.centreMinus z j+2) =
+        2*Module25.vnorm w 3 (1-z^j) ∧
+      Module25.vnorm w 3 (Module25.centrePlus z j-2) =
+        2*Module25.vnorm w 3 (1-z^j) ∧
+      0 < 2*Module25.vnorm w 3 (1-z^j) ∧
+      2*Module25.vnorm w 3 (1-z^j) ≤ 1 ∧
+      (2*Module25.vnorm w 3 (1-z^j) = 1 ↔ j = 3^b)) ∧
+    (∀ j k : ℕ, 0 < j → j < k → 2*k < 3^(b+1) →
+      Module25.vnorm w 3 (Module25.centrePlus z k-Module25.centrePlus z j) =
+        Module25.vnorm w 3 (1-z^(k-j)) + Module25.vnorm w 3 (1-z^(j+k)) ∧
+      Module25.vnorm w 3 (Module25.centreMinus z k-Module25.centreMinus z j) =
+        Module25.vnorm w 3 (Module25.centrePlus z k-Module25.centrePlus z j) ∧
+      Module25.vnorm w 3 (Module25.centrePlus z k-Module25.centrePlus z j) ≤ 2/3 ∧
+      Module25.vnorm w 3 (Module25.centreMinus z k-Module25.centreMinus z j) ≤ 2/3) ∧
+    (∀ j : ℕ, 0 < j → 2*j < 3^(b+1) →
+      (∀ H : Polynomial K,
+        Module26.D K (3^(b+1))+C 2 = (X-C (Module25.centreMinus z j))^2*H →
+        Module25.vnorm w 3 (H.eval (Module25.centreMinus z j)) =
+          2*((b+1 : ℕ) : ℚ)-2*Module25.vnorm w 3 (1-z^j)) ∧
+      (∀ H : Polynomial K,
+        Module26.D K (3^(b+1))-C 2 = (X-C (Module25.centrePlus z j))^2*H →
+        Module25.vnorm w 3 (H.eval (Module25.centrePlus z j)) =
+          2*((b+1 : ℕ) : ℚ)-2*Module25.vnorm w 3 (1-z^j))) := by
+  letI : Fact (Nat.Prime 3) := ⟨by decide⟩
+  have hc := center_bounds w 3 (b+1) hz hpv
+  have ht := ternary_centers w b hz hpv
+  refine ⟨?_, ?_, ?_⟩
+  · intro j hj hh
+    obtain ⟨hm,hp,_,_⟩ := hc.1 j hj hh
+    obtain ⟨hpos,hle,heq⟩ := ht.1 j hj hh
+    rw [hm] at hpos hle heq
+    exact ⟨hm,hp,hpos,hle,heq⟩
+  · intro j k hj hjk hk
+    obtain ⟨he,hs,_⟩ := hc.2 j k hj hjk hk
+    obtain ⟨hp,hm⟩ := ht.2 j k hj hjk hk
+    exact ⟨he,hs,hp,hm⟩
+  · intro j hj hh
+    exact quadratic_coeff w 3 (b+1) (by decide) hz hpv j hj hh
+
 end
 end PaperIIClean.Manuscript.CyclotomicCentres
 #print axioms PaperIIClean.Manuscript.CyclotomicCentres.center_bounds
 #print axioms PaperIIClean.Manuscript.CyclotomicCentres.quadratic_coeff
 #print axioms PaperIIClean.Manuscript.CyclotomicCentres.ternary_centers
+
+#print axioms PaperIIClean.Manuscript.CyclotomicCentres.ternary_centers_assembled
