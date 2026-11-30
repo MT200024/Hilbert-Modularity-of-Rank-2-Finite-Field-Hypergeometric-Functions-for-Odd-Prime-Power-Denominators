@@ -307,3 +307,42 @@ end
 end PaperIIClean.Manuscript.Normalization
 #print axioms PaperIIClean.Manuscript.Normalization.change_generator
 #print axioms PaperIIClean.Manuscript.Normalization.change_generator_opposite
+
+
+/-! Combine the two correction factors of GPRV Definition 8.11.
+The Jacobi Frobenius evaluation and Chebotarev density are explicit
+literature inputs. The cyclotomic factor is identified by its kernel
+on the actual doubled root; its triviality is deduced, not assumed. -/
+namespace PaperIIClean.Manuscript.OddCorrection
+noncomputable section
+variable {L E G : Type*} [Field L] [Algebra ℚ L] [Field E]
+  [Group G] [TopologicalSpace G] [TopologicalSpace E] [T2Space E]
+
+theorem both_correction_factors_trivial
+    (b m : ℕ) (u : L) (hu : IsPrimitiveRoot u (2*(2*b+1)))
+    (act : G →* (L ≃ₐ[ℚ] L))
+    (hbase : ∀ g, act g (u^2) = u^2)
+    (jacobi kappa : G →* E) (hc : Continuous jacobi)
+    (D : Set G) (hD : Dense D)
+    (hJacobi : ∀ g ∈ D, jacobi g = 1)
+    (hKappa : ∀ g, kappa g = 1 ↔ act g u = u) :
+    jacobi = 1 ∧ kappa = 1 ∧
+      (∀ g, jacobi g * (kappa g)^m = 1) := by
+  have hj := jacobi_character_trivial jacobi hc D hD hJacobi
+  have hk : kappa = 1 := by
+    apply MonoidHom.ext
+    intro g
+    apply (hKappa g).mpr
+    calc
+      act g u = act g (-((u^2)^(b+1))) :=
+        congrArg (act g) (odd_double_root_identity b u hu)
+      _ = -((u^2)^(b+1)) := by rw [map_neg,map_pow,hbase]
+      _ = u := (odd_double_root_identity b u hu).symm
+  refine ⟨hj,hk,?_⟩
+  intro g
+  rw [hj,hk]
+  simp
+
+end
+end PaperIIClean.Manuscript.OddCorrection
+#print axioms PaperIIClean.Manuscript.OddCorrection.both_correction_factors_trivial
