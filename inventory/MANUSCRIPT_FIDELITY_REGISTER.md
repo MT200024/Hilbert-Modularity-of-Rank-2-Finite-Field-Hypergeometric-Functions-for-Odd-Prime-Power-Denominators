@@ -85,3 +85,22 @@ Initial review: 11 statement entries examined, 45 not yet reviewed. No statement
 
 
 Run #125: Module74 compilation failed on notation field projections and the Laurent exponent normalization; candidate repair preserves all statements. Strict audit and regression checks were skipped. No additional manuscript correspondence is certified; derived sheaf cohomology and geometric genus remain open.
+
+## Statement-driven batch 1
+
+All 56 manuscript labels remain the primary completion targets. Supporting modules are retained. A statement must have a faithful Lean conclusion and all necessary inputs accounted for before certification. The following new declarations are candidates, not certified until their own compilation and strict audit pass.
+
+| Manuscript label | Candidate statement-level declaration | Remaining gap |
+|---|---|---|
+| lem:cyclotomic-local-facts | PaperIIClean.Manuscript.CyclotomicLocalFacts.unique_primes_and_local_degrees | Add away-prime, arbitrary primitive-root valuation and actual residue reduction clauses. |
+| lem:GPRV-applicability | PaperIIClean.Manuscript.GPRVApplicability.arithmetic_and_fixed_field | Link denominator criterion to GPRV (Irr), and identify the unit stabilizer with the Galois subgroup; the existing Parameters interface includes specialization hypotheses not needed for the datum alone. |
+| lem:pair-cluster-parity | PaperIIClean.Manuscript.PairClusterParity.pair_cluster_parity | Verify equivalence of arbitrary separated twin/singleton partition with the partner involution, and valuation convention. |
+| lem:promotion | PaperIIClean.Manuscript.Promotion.promotion_from_external_inputs | Explicit Chebotarev density and Brauer–Nesbitt implication for the target action; instantiate with actual semisimple compatible systems, including the source isomorphism and common coefficient polynomials. |
+
+Code commits: c2b606c, 3f612a5, f77d7e7, 813d9ac. No new axiom or proof placeholder introduced.
+
+### External-input policy
+
+Published theorems (e.g. manuscript thm:input-gprv, thm:input-ddmm, thm:input-raynaud, thm:input-hilbert-galois, thm:input-cft, thm:SWquoted, thm:input-hensel, thm:input-newton, thm:input-CBN, lem:input-index-two, thm:input-poincare-toric, thm:input-rankone-derham, thm:input-rankone-global) are individually tracked by the original labels above. Prefer exact already-formalized library theorems; otherwise express the required mathematical result as an explicit proposition/hypothesis on the actual objects, prove its applicability, and record the literature reference and unproved dependency. An assumed input is not an independently proved Lean theorem. Do not replace a missing mathematical construction by a boolean, arbitrary proposition, or assumed final conclusion. The two external inputs in the promotion candidate are the density statement and the precise characteristic-polynomial-to-intertwiner implication; the actual Galois and semisimplicity instantiation remains open.
+
+For every future statement, record: full manuscript statement and proof dependency mapping, actual Lean declaration, mathematical correspondence, external hypothesis list, exact verification commit and audit result, remaining gaps. Report progress by the 56 manuscript entries, separately from auxiliary declaration counts.
