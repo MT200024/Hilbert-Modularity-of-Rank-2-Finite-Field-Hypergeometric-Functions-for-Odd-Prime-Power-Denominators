@@ -218,26 +218,27 @@ variable {R : Type*} [CommRing R] [IsLocalRing R]
 local notation "M" => maximalIdeal R
 local notation "κ" => (R ⧸ maximalIdeal R)
 variable (p : ℕ) [Fact (Nat.Prime p)]
-variable [CharP κ p] [IsAdicComplete (maximalIdeal R) R] [Fintype κ]
+variable [CharP (R ⧸ maximalIdeal R) p] [IsAdicComplete (maximalIdeal R) R]
+variable [Fintype (R ⧸ maximalIdeal R)]
 variable {D G : Type*} [Group D] [Group G]
 
 theorem global_lift_removal
     (incl : D →* G) (chi : G →* κˣ) (psi : D →* Rˣ)
     (hred : (Module21.residueUnits R).comp psi = chi.comp incl)
     (J : Subgroup D) (hfinite : (Set.range (psi.comp J.subtype)).Finite) :
-    (∀ d : D, ((Module14.removeCharacter psi
-      ((Module21.teichCharacter (R := R) p chi).comp incl) d : Rˣ) : R) - 1 ∈ M) ∧
-    (Set.range ((Module14.removeCharacter psi
-      ((Module21.teichCharacter (R := R) p chi).comp incl)).comp J.subtype)).Finite := by
-  have hl : (Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi)) =
-      (Module21.teichCharacter (R := R) p chi).comp incl := by
+    (∀ d : D, ((Module14.removeCharacter (G := D) (U := Rˣ) psi
+      (MonoidHom.comp (Module21.teichCharacter (R := R) (G := G) p chi) incl) d : Rˣ) : R) - 1 ∈ M) ∧
+    (Set.range ((Module14.removeCharacter (G := D) (U := Rˣ) psi
+      (MonoidHom.comp (Module21.teichCharacter (R := R) (G := G) p chi) incl)).comp J.subtype)).Finite := by
+  have hl : (Module21.teichCharacter (R := R) (G := D) p ((Module21.residueUnits R).comp psi)) =
+      (Module21.teichCharacter (R := R) (G := G) p chi).comp incl := by
     rw [hred]
     rfl
   constructor
   · intro d
     have h := Module21.canonical_removal_congruent_one (R := R) p psi d
-    change ((Module14.removeCharacter psi
-      (Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi)) d : Rˣ) : R)-1 ∈ M at h
+    change ((Module14.removeCharacter (G := D) (U := Rˣ) psi
+      (Module21.teichCharacter (R := R) (G := D) p ((Module21.residueUnits R).comp psi)) d : Rˣ) : R)-1 ∈ M at h
     rw [hl] at h
     exact h
   · rw [← hl]
@@ -248,11 +249,13 @@ actual quotient of the decomposition group, has p-power cardinality. -/
 theorem local_congruence_quotient_card
     (psi : D →* Rˣ) (hp : (p : R) ∈ M) (n : ℕ)
     [Finite (R ⧸ (maximalIdeal R)^(n+1))] :
-    let f := (QuotientGroup.mk' (Module20.principalLayer (maximalIdeal R) n)).comp
-      (Module21.removedToPrincipal (R := R) p psi)
+    let f : D →* (Module20.principalUnits (maximalIdeal R) ⧸ Module20.principalLayer (maximalIdeal R) n) :=
+    (QuotientGroup.mk' (Module20.principalLayer (maximalIdeal R) n)).comp
+      (Module21.removedToPrincipal (R := R) (G := D) p psi)
     ∃ j : ℕ, Nat.card (D ⧸ f.ker) = p^j := by
-  let f := (QuotientGroup.mk' (Module20.principalLayer (maximalIdeal R) n)).comp
-    (Module21.removedToPrincipal (R := R) p psi)
+  let f : D →* (Module20.principalUnits (maximalIdeal R) ⧸ Module20.principalLayer (maximalIdeal R) n) :=
+    (QuotientGroup.mk' (Module20.principalLayer (maximalIdeal R) n)).comp
+    (Module21.removedToPrincipal (R := R) (G := D) p psi)
   change ∃ j : ℕ, Nat.card (D ⧸ f.ker) = p^j
   letI : Finite (Module20.principalUnits (maximalIdeal R) ⧸
       Module20.principalLayer (maximalIdeal R) n) :=
