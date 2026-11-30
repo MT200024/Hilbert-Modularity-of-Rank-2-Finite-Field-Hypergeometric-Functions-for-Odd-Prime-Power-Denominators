@@ -312,7 +312,7 @@ theorem inertia_finite_with_finite_factor
     rw [← hrestriction v,← map_mul]
     congr 1
     change u = r q * (u / r q)
-    group
+    rw [mul_comm (r q) (u / r q), div_eq_mul_inv, mul_assoc, inv_mul_cancel, mul_one]
   exact ⟨chi (r q),⟨q,rfl⟩,eta v,⟨v,rfl⟩,he.symm⟩
 
 end
