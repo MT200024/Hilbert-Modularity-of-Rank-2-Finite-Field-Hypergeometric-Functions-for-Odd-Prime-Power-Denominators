@@ -104,17 +104,19 @@ variable (p a : ℕ) [Fact (Nat.Prime p)]
 variable (F : Type*) [Field F] [NumberField F]
 variable [IsCyclotomicExtension {p^(a+1)} ℚ F]
 
+include a in
 theorem prime_power_finite_decomposition_full
     (P : Ideal.primesOver (Ideal.span ({(p : ℤ)} : Set ℤ)) (𝓞 F)) :
     ∀ sigma : F ≃ₐ[ℚ] F, sigma • P = P := by
   classical
   obtain ⟨Q,hQ⟩ := Set.ncard_eq_one.mp (Module40.cyclotomic_unique_prime p a F)
   intro sigma
-  have h1 := (sigma • P).property
-  have h2 := P.property
-  rw [hQ,Set.mem_singleton_iff] at h1 h2
-  exact Subtype.ext (h1.trans h2.symm)
+  have unique (I : Ideal (𝓞 F))
+      (hI : I ∈ Ideal.primesOver (Ideal.span ({(p : ℤ)} : Set ℤ)) (𝓞 F)) :
+      I = Q := Set.mem_singleton_iff.mp (hQ ▸ hI)
+  exact Subtype.ext ((unique _ (sigma • P).property).trans (unique _ P.property).symm)
 
+include a in
 /-- No additional restriction on the finite Galois automorphism is
 imposed by the decomposition condition at the unique prime. -/
 theorem prime_power_finite_stabilizer_top
