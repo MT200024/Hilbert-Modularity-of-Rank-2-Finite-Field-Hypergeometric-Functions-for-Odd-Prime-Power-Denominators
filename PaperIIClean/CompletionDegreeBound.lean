@@ -3,6 +3,7 @@ import PaperIIClean.PadicBaseCompletion
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.FieldTheory.AlgebraicClosure
 
 /-! The upper bound on the degree of the actual adic completion follows
 from the dense, surjective tensor-product map used in Mathlib's
@@ -856,3 +857,56 @@ theorem absolute_local_modp_nontrivial
 end
 end PaperIIClean.Manuscript.RatioField
 #print axioms PaperIIClean.Manuscript.RatioField.absolute_local_modp_nontrivial
+
+
+/-! Realize the global algebraic closure as the algebraic elements in
+the chosen local algebraic closure. Restriction along this inclusion
+gives the decomposition image, and preserves the action on each
+algebraic element. This uses actual fields, not an abstract subgroup
+with an assumed nontrivial sign. -/
+namespace PaperIIClean.Manuscript.RatioField
+noncomputable section
+variable {R A M : Type*} [Field R] [Field A] [Field M]
+  [Algebra R A] [Algebra R M] [Algebra A M] [IsScalarTower R A M]
+
+def localToGlobalRestriction :
+    (M ≃ₐ[A] M) →* (algebraicClosure R M ≃ₐ[R] algebraicClosure R M) where
+  toFun g := (g.restrictScalars R).algebraicClosure
+  map_one' := by
+    apply AlgEquiv.ext
+    intro x
+    apply Subtype.ext
+    rfl
+  map_mul' g h := by
+    apply AlgEquiv.ext
+    intro x
+    apply Subtype.ext
+    rfl
+
+theorem localToGlobalRestriction_apply (g : M ≃ₐ[A] M)
+    (x : algebraicClosure R M) :
+    ((localToGlobalRestriction (R := R) (A := A) g x : algebraicClosure R M) : M) =
+      g (x : M) := rfl
+
+/-- The decomposition image in an actual global algebraic closure
+contains a nontrivial action on a primitive pth root whenever the
+proved local inversion moves that root. -/
+theorem decomposition_image_contains_inversion
+    (u : algebraicClosure R M) (hu : (u : M) ≠ (u : M)⁻¹)
+    (g : M ≃ₐ[A] M) (hg : g (u : M) = (u : M)⁻¹) :
+    ∃ h : algebraicClosure R M ≃ₐ[R] algebraicClosure R M,
+      h ∈ (localToGlobalRestriction (R := R) (A := A) (M := M)).range ∧
+      h u = u⁻¹ ∧ h u ≠ u := by
+  let h := localToGlobalRestriction (R := R) (A := A) g
+  have he : h u = u⁻¹ := by
+    apply Subtype.ext
+    exact hg
+  refine ⟨h,⟨g,rfl⟩,he,?_⟩
+  intro hh
+  apply hu
+  exact congrArg (fun x : algebraicClosure R M => (x : M)) (hh.symm.trans he)
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.localToGlobalRestriction
+#print axioms PaperIIClean.Manuscript.RatioField.decomposition_image_contains_inversion
