@@ -214,19 +214,23 @@ theorem ordinary_character_removal
     (hI : IsAdic 𝔪) (hp : (p : R) ∈ 𝔪)
     (psi : D →* Rˣ) (chi : D →* κˣ)
     (hred : (Module21.residueUnits R).comp psi = chi)
-    (hpsi : Continuous psi) (hchi : Continuous chi)
+    (hpsi : @Continuous D Rˣ inferInstance
+      (Units.instTopologicalSpaceUnits (M := R)) (psi : D → Rˣ))
+    (hchi : Continuous (chi : D → κˣ))
     (J : Subgroup D) (hJ : (Set.range (psi.comp J.subtype)).Finite) :
-    ∃ phi : D →* Rˣ, Continuous phi ∧
+    ∃ phi : D →* Rˣ, @Continuous D Rˣ inferInstance
+      (Units.instTopologicalSpaceUnits (M := R)) (phi : D → Rˣ) ∧
       (∀ g, phi g * Module21.teichCharacter (R := R) p chi g = psi g) ∧
       (∀ g, phi g ∈ Module20.principalUnits 𝔪) ∧
       (Set.range (phi.comp J.subtype)).Finite ∧
       IsClosed (phi.range : Set Rˣ) ∧
       (∀ (N : Subgroup phi.range) [N.Normal], IsOpen (N : Set phi.range) →
         ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j) := by
-  let phi := Module14.removeCharacter psi
+  let phi : D →* Rˣ := Module14.removeCharacter psi
     (Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi))
-  have hr : Continuous ((Module21.residueUnits R).comp psi) := by rw [hred]; exact hchi
-  have hc : Continuous phi := by
+  have hr : Continuous (((Module21.residueUnits R).comp psi) : D → κˣ) := by rw [hred]; exact hchi
+  have hc : @Continuous D Rˣ inferInstance
+      (Units.instTopologicalSpaceUnits (M := R)) (phi : D → Rˣ) := by
     exact continuous_subtype_val.comp (Module22.continuous_removed_character p psi hpsi hr)
   have hprincipal : ∀ g, phi g ∈ Module20.principalUnits 𝔪 :=
     fun g => (Module21.removedToPrincipal (R := R) p psi g).property
