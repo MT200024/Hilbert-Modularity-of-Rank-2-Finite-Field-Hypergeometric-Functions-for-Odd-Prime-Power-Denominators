@@ -788,3 +788,50 @@ end
 end PaperIIClean.Manuscript.PurityObstruction
 #print axioms PaperIIClean.Manuscript.PurityObstruction.invariant_line_character
 #print axioms PaperIIClean.Manuscript.PurityObstruction.rank_two_irreducible_from_purity
+
+
+/-! Manuscript lem:promotion: allow the comparison set of good primes
+to depend on the target coefficient place, as required when omitting
+the exceptional primes and both coefficient characteristics. This uses
+the existing representation-level promotion theorem at each place. -/
+namespace PaperIIClean.Manuscript.Promotion
+noncomputable section
+variable {I J G E F : Type*} [Group G] [TopologicalSpace G]
+  [Field E] [Field F]
+variable (K : J → Type*) [∀ j, Field (K j)] [∀ j, TopologicalSpace (K j)]
+  [∀ j, IsTopologicalRing (K j)] [∀ j, T2Space (K j)]
+
+theorem promotion_all_coefficient_places
+    (good : J → Set I) (P Q : I → Polynomial E)
+    (f : E →+* F) (g : ∀ j, E →+* K j) (fr : I → G)
+    (rho0 tau0 : Representation F G (F × F))
+    (rho tau : ∀ j, Representation (K j) G (K j × K j))
+    (e0 : (F × F) ≃ₗ[F] (F × F))
+    (hiso : ∀ a x, rho0 a (e0 x) = e0 (tau0 a x))
+    (ha : ∀ j i, i ∈ good j → (rho0 (fr i)).charpoly = (P i).map f)
+    (hb : ∀ j i, i ∈ good j → (tau0 (fr i)).charpoly = (Q i).map f)
+    (hr : ∀ j i, i ∈ good j → (rho j (fr i)).charpoly = (P i).map (g j))
+    (ht : ∀ j i, i ∈ good j → (tau j (fr i)).charpoly = (Q i).map (g j))
+    (hcontR : ∀ j (x : K j × K j), Continuous (fun a : G => rho j a x))
+    (hcontT : ∀ j (x : K j × K j), Continuous (fun a : G => tau j a x))
+    (hssR : ∀ j, Module18.InvariantComplements (fun a : G => rho j a))
+    (hssT : ∀ j, Module18.InvariantComplements (fun a : G => tau j a))
+    (hChebotarev : ∀ j, Dense (Module19.conjugacySaturation (fr '' good j)))
+    (hCBN : ∀ j (r t : Representation (K j) G (K j × K j)) (D : Set G),
+      (∀ x : K j × K j, Continuous (fun a : G => r a x)) →
+      (∀ x : K j × K j, Continuous (fun a : G => t a x)) →
+      Module18.InvariantComplements (fun a : G => r a) →
+      Module18.InvariantComplements (fun a : G => t a) →
+      Dense (Module19.conjugacySaturation D) →
+      (∀ a ∈ D, (r a).charpoly = (t a).charpoly) →
+      ∃ e : (K j × K j) ≃ₗ[K j] (K j × K j), ∀ a x, r a (e x) = e (t a x)) :
+    ∀ j, ∃ e : (K j × K j) ≃ₗ[K j] (K j × K j),
+      ∀ a x, rho j a (e x) = e (tau j a x) := by
+  intro j
+  exact compatible_representations_promotion (good j) P Q f (g j) fr
+    rho0 tau0 (rho j) (tau j) e0 hiso (ha j) (hb j) (hr j) (ht j)
+    (hcontR j) (hcontT j) (hssR j) (hssT j) (hChebotarev j) (hCBN j)
+
+end
+end PaperIIClean.Manuscript.Promotion
+#print axioms PaperIIClean.Manuscript.Promotion.promotion_all_coefficient_places
