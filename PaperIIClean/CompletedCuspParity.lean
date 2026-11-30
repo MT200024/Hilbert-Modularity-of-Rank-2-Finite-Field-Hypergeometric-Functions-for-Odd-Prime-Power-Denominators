@@ -1272,7 +1272,7 @@ def branchEquation (N : ℕ) (xi : ℚ) : Polynomial (Polynomial L) :=
 theorem branchEquation_monic (N : ℕ) (xi : ℚ) :
     (branchEquation L N xi).Monic := by
   unfold branchEquation
-  monicity
+  exact Polynomial.monic_X_pow_sub_C _ (by decide : (2 : ℕ) ≠ 0)
 
 theorem branchEquation_degree (N : ℕ) (xi : ℚ) :
     (branchEquation L N xi).natDegree = 2 := by
@@ -1283,7 +1283,7 @@ abbrev affineCoordinateRing (N : ℕ) (xi : ℚ) :=
   AdjoinRoot (branchEquation L N xi)
 
 def affineDoubleCoverBasis (N : ℕ) (xi : ℚ) :
-    Basis (Fin 2) (Polynomial L) (affineCoordinateRing L N xi) :=
+    Module.Basis (Fin 2) (Polynomial L) (affineCoordinateRing L N xi) :=
   (AdjoinRoot.powerBasisAux' (branchEquation_monic L N xi)).reindex
     (finCongr (branchEquation_degree L N xi))
 
