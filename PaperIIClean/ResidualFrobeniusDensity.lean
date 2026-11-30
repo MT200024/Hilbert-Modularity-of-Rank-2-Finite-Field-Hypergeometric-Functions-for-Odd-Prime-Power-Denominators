@@ -574,13 +574,13 @@ theorem residual_decomposition_from_euler
   apply Module19.residual_equivalence_from_dense_frobenius
     (fun g => rho g) delta hone hmul hcont hvalues hd hss s hs h2 S hD
   intro i hi
-  rw [Module19.coordinate_charpoly,htrace i hi,
-    Module7.reducedEulerSum_eq_two (p := p) (A i) (t i) a
-      (ht i hi) (ht1 i hi) (hzero i hi) (hpow i hi) (hcard i hi),hd]
-  have hker : delta (i : G) = 1 := i.property
-  rw [hker]
-  simp only [Polynomial.C_1]
-  ring
+  apply (Module19.coordinate_unipotent_iff _).mpr
+  constructor
+  · rw [htrace i hi]
+    exact Module7.reducedEulerSum_eq_two (p := p) (A i) (t i) a
+      (ht i hi) (ht1 i hi) (hzero i hi) (hpow i hi) (hcard i hi)
+  · rw [hd]
+    exact i.property
 
 end PaperIIClean.Manuscript.DirectResidual
 #print axioms PaperIIClean.Manuscript.DirectResidual.residual_decomposition_from_euler
