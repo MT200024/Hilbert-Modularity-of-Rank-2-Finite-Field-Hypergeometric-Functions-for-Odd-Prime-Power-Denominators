@@ -910,3 +910,67 @@ end
 end PaperIIClean.Manuscript.RatioField
 #print axioms PaperIIClean.Manuscript.RatioField.localToGlobalRestriction
 #print axioms PaperIIClean.Manuscript.RatioField.decomposition_image_contains_inversion
+
+
+/-! Specialize the restriction construction to the genuine real
+cyclotomic completion tower.  The actual primitive pth root in the
+local closure is algebraic over the global field, and the local
+inversion therefore moves that very root in the global closure. -/
+namespace PaperIIClean.Manuscript.RatioField
+open NumberField IsDedekindDomain
+noncomputable section
+variable (p a : ℕ) [Fact (Nat.Prime p)]
+variable (F : Type*) [Field F] [NumberField F]
+variable [IsCyclotomicExtension {p^(a+1)} ℚ F]
+local instance : NeZero (p^(a+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
+
+theorem cyclotomic_decomposition_moves_global_root
+    (w : HeightOneSpectrum (𝓞 F))
+    [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+    (hp : 2 < p) (hN : 2 < p^(a+1)) :
+    let R := Module44.realCyclotomicField (p^(a+1)) F
+    let v := Module33.restrictedPrime (K := R) w
+    letI := Module33.completionAlgebra v w
+    let A := v.adicCompletion R
+    let C := w.adicCompletion F
+    let M := AlgebraicClosure C
+    letI : Algebra R M := ((algebraMap A M).comp (algebraMap R A)).toAlgebra
+    letI : IsScalarTower R A M := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+    let u := algebraMap C M ((algebraMap F C (IsCyclotomicExtension.zeta (p^(a+1)) ℚ F))^p^a)
+    ∃ t : algebraicClosure R M,
+      (t : M) = u ∧ IsPrimitiveRoot t p ∧
+      ∃ h : algebraicClosure R M ≃ₐ[R] algebraicClosure R M,
+        h ∈ (localToGlobalRestriction (R := R) (A := A) (M := M)).range ∧
+        h t = t⁻¹ ∧ h t ≠ t := by
+  let R := Module44.realCyclotomicField (p^(a+1)) F
+  let v : HeightOneSpectrum (𝓞 R) := Module33.restrictedPrime w
+  letI : w.asIdeal.LiesOver v.asIdeal := Module33.restrictedPrime_liesOver w
+  letI := Module33.completionAlgebra v w
+  let A := v.adicCompletion R
+  let C := w.adicCompletion F
+  let M := AlgebraicClosure C
+  letI : Algebra R M := ((algebraMap A M).comp (algebraMap R A)).toAlgebra
+  letI : IsScalarTower R A M := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+  let z := algebraMap F C (IsCyclotomicExtension.zeta (p^(a+1)) ℚ F)
+  let u := algebraMap C M (z^p^a)
+  have hz : IsPrimitiveRoot z (p^(a+1)) :=
+    (IsCyclotomicExtension.zeta_spec (p^(a+1)) ℚ F).map_of_injective
+      (algebraMap F C).injective
+  have hu : IsPrimitiveRoot u p :=
+    (Module15.prime_root_from_power p a hp hz).map_of_injective
+      (algebraMap C M).injective
+  have hi : IsIntegral R u := by
+    apply IsIntegral.of_pow (show 0 < p by omega)
+    rw [hu.pow_eq_one]
+    exact isIntegral_one
+  let t : algebraicClosure R M := ⟨u,mem_algebraicClosure_iff'.mpr hi⟩
+  have ht : IsPrimitiveRoot t p :=
+    IsPrimitiveRoot.of_map_of_injective (f := (algebraicClosure R M).val) hu
+      (algebraicClosure R M).val.injective
+  obtain ⟨g,hg⟩ := absolute_local_cyclotomic_inversion p a F w hN
+  refine ⟨t,rfl,ht,?_⟩
+  exact decomposition_image_contains_inversion t (Module15.primitive_ne_inverse hu hp) g hg
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.cyclotomic_decomposition_moves_global_root
