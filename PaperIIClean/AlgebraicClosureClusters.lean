@@ -130,8 +130,8 @@ theorem log_proportional (h : w.IsEquiv (u.comap f))
     WithZero.log (u (f x)) =
       ((WithZero.log (w x) : ℤ) : ℚ) * WithZero.log (u (f pi)) := by
   have hw : w (pi ^ WithZero.log (w x)) = w x := by
-    rw [map_zpow₀, hpi, ← WithZero.exp_zsmul, zsmul_eq_mul, mul_one,
-      WithZero.exp_log (w.ne_zero_iff.mpr hx)]
+    rw [map_zpow₀, hpi, ← WithZero.exp_zsmul, zsmul_eq_mul, mul_one]
+    simpa only [Int.cast_id] using (WithZero.exp_log (w.ne_zero_iff.mpr hx))
   have hu : u (f (pi ^ WithZero.log (w x))) = u (f x) := h.eq_iff.mp hw
   rw [map_zpow₀, map_zpow₀] at hu
   have hl := congrArg (WithZero.log : ℚᵐ⁰ → ℚ) hu
