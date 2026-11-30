@@ -1,4 +1,4 @@
-import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 import Mathlib.Tactic
 
 /-! Exact ideal-theoretic cyclotomic facts in the manuscript's
@@ -53,3 +53,40 @@ theorem cyclotomic_residue_degree_away (hq : ¬ q ∣ n) :
 end Away
 end
 end PaperIIClean.Module40
+
+/-! Manuscript local-facts residue statement at the actual prime
+ideal quotient, with the exact residue cardinality. -/
+namespace PaperIIClean.Manuscript.CyclotomicLocalFacts
+open NumberField Ideal
+noncomputable section
+variable (n q : ℕ) [NeZero n] [Fact (Nat.Prime q)]
+variable (F : Type*) [Field F] [NumberField F] [IsCyclotomicExtension {n} ℚ F]
+variable (P : Ideal (𝓞 F)) [P.IsMaximal]
+variable [P.LiesOver (Ideal.span ({(q : ℤ)} : Set ℤ))]
+
+theorem away_prime_ramification_and_reduction
+    (hq : ¬ q ∣ n) :
+    P.ramificationIdx ℤ = 1 ∧
+    IsPrimitiveRoot
+      (Ideal.Quotient.mk P (IsCyclotomicExtension.zeta_spec n ℚ F).toInteger) n ∧
+    n ∣ Nat.card (𝓞 F ⧸ P) - 1 := by
+  classical
+  letI := Ideal.Quotient.field P
+  letI := Fintype.ofFinite (𝓞 F ⧸ P)
+  have hc : Nat.Coprime q n :=
+    (Fact.out : Nat.Prime q).coprime_iff_not_dvd.mpr hq
+  have hz := IsCyclotomicExtension.zeta_spec n ℚ F
+  have hr : IsPrimitiveRoot (Ideal.Quotient.mk P hz.toInteger) n := by
+    refine hz.toInteger_isPrimitiveRoot.idealQuotient_mk
+      (by simpa using IsMaximal.ne_top (inferInstance : P.IsMaximal)) ?_
+    rw [← pow_inertiaDeg q]
+    exact Nat.Coprime.pow_left _ hc
+  have hd := (hr.pow_eq_one_iff_dvd _).mp
+    (FiniteField.pow_card_sub_one_eq_one _ (hr.ne_zero (NeZero.ne n)))
+  refine ⟨Module40.cyclotomic_unramified_away n q F P hq,hr,?_⟩
+  rw [Nat.card_eq_fintype_card]
+  exact hd
+
+end
+end PaperIIClean.Manuscript.CyclotomicLocalFacts
+#print axioms PaperIIClean.Manuscript.CyclotomicLocalFacts.away_prime_ramification_and_reduction
