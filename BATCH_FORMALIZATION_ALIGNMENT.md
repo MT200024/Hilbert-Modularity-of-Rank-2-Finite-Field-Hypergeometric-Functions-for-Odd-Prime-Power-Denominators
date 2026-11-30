@@ -124,3 +124,21 @@ batch. All new declarations are candidates until strict CI succeeds.
 No new nonstandard axioms or sorry placeholders were inserted into the
 source. Compiler-generated sorryAx in failing logs is not accepted.
 No change to LaTeX, existing theorem statements, or main.
+
+
+## Parallel development: Modules 71–100
+
+The next batch starts with three concrete constructions. Run #105 compiled the submitted components of Modules 54–64 and 68–70; the only failing target was PrincipalUnitTopology (Module 65). Run #106 moved that diagnostic to the topology of the image subgroup. Commit 15898da specifies the canonical induced topology, with no new topological hypothesis. The last fully certified baseline remains Run #87 (1849 declarations, zero rejected).
+
+| Module | Candidate contribution | Remaining obligations |
+|---|---|---|
+| 71 | RationalCuspArithmetic: actual additive Cech differential of the two coordinate charts, its coordinate formula, image criterion, and quotient | Laurent band calculation, linear structure and comparison to actual sheaf cohomology |
+| 72–74 | No new completed proof claimed | Affine acyclicity, genus comparison and geometric integrality/connectedness |
+| 75–85 | Existing projector, transfer and cluster algebra are prerequisites | Jacobians, polarizations, Neron models, geometric DDMM, cusp toricity, toric abelian subquotients |
+| 86 | No analytic uniformization claimed | Geometric Raynaud uniformization |
+| 87 | RaynaudTorsionAlgebra: actual groups of compatible families; injectivity and exactness; surjectivity by recursively lifting along surjective kernel transitions | Arithmetic/geometric instantiation |
+| 88 | RaynaudTorsionAlgebra: torsion and period transitions, boundary compatibility, short exact sequence of integral inverse limits under explicit uniformization and divisibility inputs | Actual geometric Tate modules, Z_p-module structure, rationalization and Galois equivariance |
+| 89–93 | Existing finite-image character and rank-one algebra are prerequisites | Geometric real multiplication, labelled scalar extension and p-adic Hodge comparison |
+| 94–100 | Existing residual and Frobenius algebra are prerequisites | Actual compatible systems, arithmetic GPRV comparison, Skinner–Wiles and final automorphy |
+
+Runs #107–110 test the new code and the Module 65 repair. No candidate is certified until compilation, strict audit and manuscript correspondence are checked. No new sorry, custom axioms, or changes to existing mathematical statements or LaTeX; main is untouched.
