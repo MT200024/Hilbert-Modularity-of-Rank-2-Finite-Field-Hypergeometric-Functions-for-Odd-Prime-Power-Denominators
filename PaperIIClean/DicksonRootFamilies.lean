@@ -900,7 +900,8 @@ theorem centre_exists_other_generator {N : ℕ} {z z' : K}
   have hne : c - endpoint K s ≠ 0 :=
     sub_ne_zero.mpr (centre_ne_endpoint hz ho (Finset.mem_range.mpr i.isLt) s)
   have hG : (Module28.G (Finset.range (N/2)) (centre s z')).eval c = 0 :=
-    pow_eq_zero ( (mul_eq_zero.mp hroot).resolve_left hne)
+    by_contra hn
+    exact (pow_ne_zero 2 hn) ((mul_eq_zero.mp hroot).resolve_left hne)
   unfold Module28.G at hG
   rw [Polynomial.eval_prod] at hG
   obtain ⟨j,hj,he⟩ := Finset.prod_eq_zero_iff.mp hG
