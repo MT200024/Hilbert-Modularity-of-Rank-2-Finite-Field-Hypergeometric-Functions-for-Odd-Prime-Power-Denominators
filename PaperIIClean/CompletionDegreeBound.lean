@@ -469,3 +469,54 @@ theorem unique_primes_and_local_degrees
 end
 end PaperIIClean.Manuscript.CyclotomicLocalFacts
 #print axioms PaperIIClean.Manuscript.CyclotomicLocalFacts.unique_primes_and_local_degrees
+
+
+/-! Relative local degree for the actual restricted cyclotomic prime.
+Use the tower of ramification indices and the two independently proved
+bounds on the degree of the completion, rather than assume a local
+quadratic extension. -/
+namespace PaperIIClean.Manuscript.RatioField
+open NumberField IsDedekindDomain
+noncomputable section
+variable (p a : ℕ) [Fact (Nat.Prime p)]
+variable (F : Type*) [Field F] [NumberField F]
+variable [IsCyclotomicExtension {p^(a+1)} ℚ F]
+local instance : NeZero (p^(a+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
+local notation "K" => (Module44.realCyclotomicField (p^(a+1)) F)
+variable (w : HeightOneSpectrum (𝓞 F))
+variable [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+local notation "v" => (Module33.restrictedPrime (K := K) w)
+local notation "Kv" => ((v).adicCompletion K)
+local notation "Fw" => (w.adicCompletion F)
+
+theorem cyclotomic_relative_completion_degree_two (hN : 2 < p^(a+1)) :
+    letI := Module33.completionAlgebra v w
+    Module.finrank Kv Fw = 2 := by
+  letI := Module33.completionAlgebra v w
+  letI : (v).asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ)) :=
+    Module33.restrictedPrime_above p w
+  letI : (v).asIdeal.IsPrime := (v).isPrime
+  letI : w.asIdeal.IsPrime := w.isPrime
+  have hreal : (v).asIdeal.ramificationIdx ℤ = Module.finrank ℚ K :=
+    Module45.unique_prime_ramification p K (v).asIdeal
+      (Module45.real_unique_prime p a F) (Module45.real_inertia_one p a F (v).asIdeal)
+  have hfull : w.asIdeal.ramificationIdx ℤ = Module.finrank ℚ F := by
+    rw [Module40.cyclotomic_ramification_totient p a F w.asIdeal,
+      IsCyclotomicExtension.Rat.finrank (p^(a+1)) F]
+  have ht := Ideal.ramificationIdx_tower (R := ℤ) (v).asIdeal w.asIdeal
+  have hg := Module.finrank_mul_finrank ℚ K F
+  rw [Module44.real_index_two (p^(a+1)) F hN] at hg
+  rw [hreal,hfull,← hg] at ht
+  have he : (v).asIdeal.ramificationIdx' w.asIdeal = 2 := by
+    apply Nat.mul_left_cancel (show 0 < Module.finrank ℚ K from Module.finrank_pos)
+    rw [Ideal.ramificationIdx'_eq_ramificationIdx (v).asIdeal w.asIdeal (v).ne_bot]
+    exact ht.symm
+  have hupper := Module46.completion_finrank_le_global v w
+  have hlower := Module46.completion_ramification_le_finrank v w
+  rw [Module44.real_index_two (p^(a+1)) F hN] at hupper
+  rw [he] at hlower
+  exact le_antisymm hupper hlower
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.cyclotomic_relative_completion_degree_two
