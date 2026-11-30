@@ -174,6 +174,13 @@ local notation "d" => (signedPerturbation (K := K) s x)
 local notation "E" => (Module32.ScaleCompletion (p^a) s z d p)
 local notation "f" => (Module32.scaleEmbedding (p^a) s z d p)
 local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
+local instance : CharZero E := by
+  constructor
+  intro m n h
+  apply (Nat.cast_injective (R := K))
+  apply (f).injective
+  simpa only [map_natCast] using h
+
 
 theorem completed_branch_and_cluster_data
     (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
