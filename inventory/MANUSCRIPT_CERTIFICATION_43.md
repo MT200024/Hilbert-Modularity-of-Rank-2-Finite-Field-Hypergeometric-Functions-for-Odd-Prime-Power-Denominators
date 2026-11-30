@@ -215,6 +215,16 @@ Frozen revision 75cf61ac5dd9b9f4113b16c3f541040792b6637b; [Run 270](https://gith
 
 Ten of 43 internal statements are certified at frozen audited revisions; 33 remain open. No manuscript or main edits.
 
+## Development toward 17/43 after the tenth certificate
+
+- #28/#32: 5d26b2b adds Module31.centres_reindex (actual signed Dickson factorization and finite-index bijection); 5993537 adds Module42.terminal_roots_fixed_generator, transporting all signed root labels through the resulting equivalence and deriving equality of e_j from centre-offset identities. Run 272 reported unknown pow_eq_zero; dd11c0a replaces that call by a contradiction using pow_ne_zero. Await strict audit and check both specializations and fixed-point partition.
+- #25: 4ff0884 adds Module46.completion_aut_eq_one_of_global_fixed using the surjective tensor map from the existing local degree proof; 622a95e adds Manuscript.RatioField.local_cyclotomic_inversion identifying the action on the actual embedded primitive prime-power root and its pth-root power. Await verification. Extension to the absolute local group and comparison with the global decomposition subgroup remain.
+- #30/#33: 1cdbce2 adds Module42.ddmm_prescribed_cusp_arithmetic for the full signed branch equation in the actual prescribed p-adic valuation; root exhaustion, monicity, separability, degree, all closed-disc clusters and every odd-child bound are included. This is the arithmetic prerequisite to DDMM D2, not the geometric genus or Jacobian theorem. Await verification.
+- #34: 5f2f59b adds Manuscript.ToricFactor.character_lattice_finite_splitting_quotient, showing the kernel of a continuous action on a finite-rank discrete integral character lattice is open with finite quotient. The torus/character functor and finite extension realization, and the geometric isogeny/Neron special-fibre interface, remain.
+- #35: the already verified subquotient toric rank and vanishing abelian-part deductions remain reusable. Full Mumford-to-Jacobian and actual B factor comparison require the typed cited Raynaud and Poincare inputs together with the geometric construction.
+
+Do not classify abstract dimension/rank models as actual abelian varieties. The ten certificates are recorded at Run 270 and preceding frozen audits; these new candidates have not passed strict audit yet. No additional certificate is claimed. Main and authoritative manuscript unchanged.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
