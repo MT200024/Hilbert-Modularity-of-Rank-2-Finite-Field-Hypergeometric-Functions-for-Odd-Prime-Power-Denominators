@@ -568,3 +568,51 @@ end PaperIIClean.Module62
 #print axioms PaperIIClean.Module62.ratio_either_order
 #print axioms PaperIIClean.Module62.ratio_kernel_of_either_order
 #print axioms PaperIIClean.Module62.ratio_local_and_odd
+
+/-! Manuscript lem:ratio-field: the exact global ratio field and the
+nontrivial action of the real-subfield fixing group on the p-th root
+of unity. The action has exactly the two values corresponding to +1
+and -1. Surjectivity of absolute and local Galois restriction to this
+finite quotient is a separate arithmetic obligation. -/
+namespace PaperIIClean.Manuscript.RatioField
+noncomputable section
+variable (p b : ℕ) (F : Type*) [Field F] [Algebra ℚ F]
+variable [NeZero (p^(b+1))] [IsCyclotomicExtension {p^(b+1)} ℚ F]
+local notation "z" => IsCyclotomicExtension.zeta (p^(b+1)) ℚ F
+local notation "u" => (z^(p^b))
+local notation "A" => IntermediateField.adjoin ℚ ({z+z⁻¹} : Set F)
+
+/-- The actual fixing subgroup of the real cyclotomic field acts
+on the primitive p-th root with precisely the two distinct values. -/
+theorem ratio_field_and_two_values (hp : 2 < p) :
+    IntermediateField.adjoin ℚ ({z+z⁻¹,u} : Set F) = ⊤ ∧
+    IsPrimitiveRoot u p ∧ u ≠ u⁻¹ ∧
+    (∀ σ : F ≃ₐ[ℚ] F, σ ∈ A.fixingSubgroup →
+      σ u = u ∨ σ u = u⁻¹) ∧
+    (∃ σ : F ≃ₐ[ℚ] F, σ ∈ A.fixingSubgroup ∧ σ u = u⁻¹) := by
+  have hz := IsCyclotomicExtension.zeta_spec (p^(b+1)) ℚ F
+  let c := Step11.cyclotomicInversion (p^(b+1)) F
+  have hc : c z = z⁻¹ := IsCyclotomicExtension.fromZetaAut_spec _ _
+  have hu : IsPrimitiveRoot u p := Module15.prime_root_from_power p b hp hz
+  have hcu : c u = u⁻¹ := Module4.inversion_map_pow c hc (p^b)
+  have hzmem : z+z⁻¹ ∈ A :=
+    IntermediateField.mem_adjoin_of_mem ℚ (Set.mem_singleton_iff.mpr rfl)
+  refine ⟨Module15.prime_power_ratio_field p b hp,hu,
+    Module15.primitive_ne_inverse hu hp,?_,?_⟩
+  · intro σ hσ
+    have hfix := (IntermediateField.mem_fixingSubgroup_iff A σ).mp hσ _ hzmem
+    rcases (Module4.fixes_symmetric_sum_iff hz c hc σ).mp hfix with h | h
+    · left
+      rw [h]
+      rfl
+    · right
+      rw [h]
+      exact hcu
+  · refine ⟨c,?_,hcu⟩
+    rw [← Step11.fixedField_of_inversion hz c hc]
+    exact (IntermediateField.mem_fixingSubgroup_iff _ c).mpr
+      (fun y hy => (IntermediateField.mem_fixedField_iff _ _).mp hy c ⟨1,by simp⟩)
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.ratio_field_and_two_values
