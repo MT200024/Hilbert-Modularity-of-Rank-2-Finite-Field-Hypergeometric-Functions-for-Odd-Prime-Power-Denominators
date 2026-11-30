@@ -3054,7 +3054,8 @@ theorem differential_coordinates (a b c d : K[X]) :
   unfold chartPair overlapPair baseLift reciprocalLift
   rw [Module53.GenusOverlap.finite_restriction_coefficients,
     Module53.GenusOverlap.infinity_restriction_coefficients P g hd,map_sub,map_sub]
-  ring
+  simp only [baseLift, map_mul, map_pow]
+  <;> ring
 
 /-- Exact characterization of the image of the actual differential.
 This reduces the Cech quotient calculation to the two Laurent bands. -/
@@ -3217,8 +3218,7 @@ theorem odd_band_kernel (g : ℕ) (f : LaurentPolynomial K) :
     refine ⟨a.toLaurent.coeff,
       -(LaurentPolynomial.invert b.toLaurent * LaurentPolynomial.T (-(g : ℤ)-1)).coeff,
       ?_,polynomial_negative_coeff a,?_⟩
-    · ext n
-      rfl
+    · rw [sub_eq_add_neg, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_neg]
     · intro n hn
       change -((LaurentPolynomial.invert b.toLaurent *
         LaurentPolynomial.T (-(g : ℤ)-1)).coeff n) = 0
