@@ -568,7 +568,7 @@ end PaperIIClean.Manuscript.RatioField
 valuation, using the integral-ball identification of the rational
 completion and the ramification power identity on all elements. -/
 namespace PaperIIClean.Module38
-open NumberField IsDedekindDomain
+open NumberField IsDedekindDomain WithZero
 noncomputable section
 local instance (p : Nat.Primes) : Fact p.1.Prime := ⟨p.2⟩
 
@@ -616,7 +616,7 @@ theorem padicEmbedding_preserves_valuation_equiv
   rw [Module46.completion_value_all v w]
   have he : v.asIdeal.ramificationIdx' w.asIdeal ≠ 0 :=
     Ideal.IsDedekindDomain.ramificationIdx'_ne_zero_of_liesOver w.asIdeal v.ne_bot
-  rw [pow_le_one_iff_of_nonneg (zero_le _) he]
+  rw [pow_le_one_iff_of_nonneg (by exact zero_le) he]
   exact (rationalCompletionEquiv_unit_ball v p x).symm
 
 end
