@@ -417,3 +417,33 @@ theorem period_rank_one_and_character
 end
 end PaperIIClean.Manuscript.RaynaudPeriod
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.period_rank_one_and_character
+
+
+/-! Batch D: faithful induced field action on a nonzero period quotient. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod
+noncomputable section
+variable {F E Y G Q : Type*} [Field F] [Field E] [Algebra F E]
+  [AddCommGroup Y] [Module F Y] [Module E Y] [IsScalarTower F E Y]
+  [Group G] [Group Q] [Finite Q]
+
+theorem faithful_period_line
+    (hd : 0 < Module.finrank F E)
+    (hy : Module.finrank F Y = Module.finrank F E)
+    (rho : Representation E G Y) (pi : G →* Q)
+    (hp : Function.Surjective pi)
+    (hk : ∀ g, pi g = 1 → ∀ y, rho g y = y) :
+    Module.finrank E Y = 1 ∧
+    (∀ c d : E, (∀ y : Y, c • y = d • y) → c = d) ∧
+    ∃ chi : G →* Eˣ, (∀ g y, rho g y = (chi g : E) • y) ∧
+      (Set.range chi).Finite := by
+  obtain ⟨hr,hchi⟩ := period_rank_one_and_character hd hy rho pi hp hk
+  obtain ⟨e⟩ := Module58.period_line_equivalence hr
+  refine ⟨hr,?_,hchi⟩
+  intro c d h
+  have he := h (e 1)
+  rw [← map_smul, ← map_smul, smul_eq_mul, smul_eq_mul, mul_one, mul_one] at he
+  exact e.injective he
+
+end
+end PaperIIClean.Manuscript.RaynaudPeriod
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.faithful_period_line
