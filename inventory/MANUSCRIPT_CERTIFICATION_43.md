@@ -265,6 +265,18 @@ The current target remains #28, #32, #43, #25, #44, and the four toricity labels
 
 The source inventory and frozen certificates are not changed by these candidate developments. Ten certificates remain recorded until successful strict audit and fidelity review; preserve the original manuscript, existing theorem statements and main.
 
+
+## Manuscript fidelity review after Run 302
+
+Authoritative manuscript: the November 24 source, original labels unchanged. Review of the four requested statements:
+
+- #28 (lemmas/proposition at line 2170, prop:twin-splitting-zero): terminal_roots_fixed_generator supplies injective root labelling, exhaustion of the signed cusp polynomial, both displacement valuations, mutual twin depth, uniqueness in the prescribed disc and the endpoint inequality. The false sign gives D_N+2-4 xi and c_j^- with j=i+1. The index set Fin (N/2) is the manuscript's (N-1)/2 for odd N. The separate primitive root is no longer an existential choice. The normalized valuation and e_j=2v_p(1-zeta^j) match. Final full-branch theorem and exact specialized correspondence must be checked at a clean head.
+- #32 (prop:ternary-twins at line 2447): the same theorem with p=3, a>=2 and k>=2a+2 supplies each pair and the exceptional root at each cusp. B=2/(p-1)=1, and the theorem gives cross-block distances at most B, depth >B, endpoint depth >=2, fixed root 2 separated at cusp zero, and fixed root 2 paired with the endpoint at cusp one. The full-branch exhaustion and exclusion of 2 among the remaining roots are in fixed_generator_full_branch. Check the full compilation, specialization and exact root count before marking certified.
+- #43 (lem:pro-p-removal at line 2865): the manuscript requires the canonical global Teichmuller lift restricted to D, not an arbitrary auxiliary character. global_lift_removal supplies congruence and finite inertia; compact_character_profinite_quotient compiled in Run 302 with permitted axioms and supplies the actual quotient topology. 2630942 refactors the open-normal-quotient predicate into imageOpenQuotients so Lean elaborates the induced topology on a fully typed character; this is definitionally the original property. Verify the remaining combined declaration, the profinite p-group criterion and the standard coefficient-ring and residue-continuity instances.
+- #44 (lem:lattice-ordinary-ordering at line 2894): Run 302 compiled image_lattice_principal, image_lattice_stable and integral_coordinate_quotient with the permitted axioms. The manuscript also requires the restriction of the characteristic-zero quotient to the actual spanning lattice, equivariant reduction and the residual composition series. a9427f3 adds spanning_lattice_restriction_nonzero and spanning_lattice_integral_quotient. e961ae0 / 9ca6ea1 add residual_ordering_from_filtration, proving the unique ordering directly from a two-step residual filtration rather than assuming an upper triangular integral lift. The explicit equivariant quotient identification and assembly of these clauses for the actual coefficient lattice remain to be reviewed and verified.
+
+Run 302 failed before repository-wide audit. None of these four is newly counted. Preserve original LaTeX, existing mathematical statements and main. A clean build, strict axiom audit and full correspondence are required to move from 10 to 14 certified statements.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
