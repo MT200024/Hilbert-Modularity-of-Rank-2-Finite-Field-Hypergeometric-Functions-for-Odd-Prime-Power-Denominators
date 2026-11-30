@@ -205,3 +205,65 @@ end PaperIIClean.Module21
 #print axioms PaperIIClean.Module21.removed_recovers
 #print axioms PaperIIClean.Module21.canonical_removal_finite_inertia
 #print axioms PaperIIClean.Module21.canonical_removal_congruent_one
+
+/-! Manuscript lem:pro-p-removal. The global residual character is
+restricted along the local inclusion before lifting. Every congruence
+quotient of the local group cut out by the removed character is a
+finite p-group. The remaining inverse-limit topology and identification
+of the local coefficient ring must be supplied separately. -/
+namespace PaperIIClean.Manuscript.ProPRemoval
+open IsLocalRing
+noncomputable section
+variable {R : Type*} [CommRing R] [IsLocalRing R]
+local notation "M" => maximalIdeal R
+local notation "κ" => (R ⧸ maximalIdeal R)
+variable (p : ℕ) [Fact (Nat.Prime p)]
+variable [CharP κ p] [IsAdicComplete (maximalIdeal R) R] [Fintype κ]
+variable {D G : Type*} [Group D] [Group G]
+
+theorem global_lift_removal
+    (incl : D →* G) (chi : G →* κˣ) (psi : D →* Rˣ)
+    (hred : (Module21.residueUnits R).comp psi = chi.comp incl)
+    (J : Subgroup D) (hfinite : (Set.range (psi.comp J.subtype)).Finite) :
+    (∀ d : D, ((Module14.removeCharacter psi
+      ((Module21.teichCharacter (R := R) p chi).comp incl) d : Rˣ) : R) - 1 ∈ M) ∧
+    (Set.range ((Module14.removeCharacter psi
+      ((Module21.teichCharacter (R := R) p chi).comp incl)).comp J.subtype)).Finite := by
+  have hl : (Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi)) =
+      (Module21.teichCharacter (R := R) p chi).comp incl := by
+    rw [hred]
+    rfl
+  constructor
+  · intro d
+    have h := Module21.canonical_removal_congruent_one (R := R) p psi d
+    change ((Module14.removeCharacter psi
+      (Module21.teichCharacter (R := R) p ((Module21.residueUnits R).comp psi)) d : Rˣ) : R)-1 ∈ M at h
+    rw [hl] at h
+    exact h
+  · rw [← hl]
+    exact Module21.canonical_removal_finite_inertia (R := R) p psi J hfinite
+
+/-- Every congruence image of the removed character, viewed as an
+actual quotient of the decomposition group, has p-power cardinality. -/
+theorem local_congruence_quotient_card
+    (psi : D →* Rˣ) (hp : (p : R) ∈ M) (n : ℕ)
+    [Finite (R ⧸ (maximalIdeal R)^(n+1))] :
+    let f := (QuotientGroup.mk' (Module20.principalLayer (maximalIdeal R) n)).comp
+      (Module21.removedToPrincipal (R := R) p psi)
+    ∃ j : ℕ, Nat.card (D ⧸ f.ker) = p^j := by
+  let f := (QuotientGroup.mk' (Module20.principalLayer (maximalIdeal R) n)).comp
+    (Module21.removedToPrincipal (R := R) p psi)
+  change ∃ j : ℕ, Nat.card (D ⧸ f.ker) = p^j
+  letI : Finite (Module20.principalUnits (maximalIdeal R) ⧸
+      Module20.principalLayer (maximalIdeal R) n) :=
+    Module20.congruence_quotient_finite (maximalIdeal R) n
+  letI : Finite (D ⧸ f.ker) :=
+    Finite.of_injective (QuotientGroup.kerLift f) (QuotientGroup.kerLift_injective f)
+  exact IsPGroup.iff_card.mp
+    ((Module20.congruence_quotient_pgroup (maximalIdeal R) p hp n).of_injective
+      (QuotientGroup.kerLift f) (QuotientGroup.kerLift_injective f))
+
+end
+end PaperIIClean.Manuscript.ProPRemoval
+#print axioms PaperIIClean.Manuscript.ProPRemoval.global_lift_removal
+#print axioms PaperIIClean.Manuscript.ProPRemoval.local_congruence_quotient_card
