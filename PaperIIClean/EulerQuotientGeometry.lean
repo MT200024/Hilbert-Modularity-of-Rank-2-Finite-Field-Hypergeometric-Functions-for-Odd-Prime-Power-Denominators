@@ -203,7 +203,7 @@ theorem quotient_adjoin_u_top (xi : F) (u x : L) (k : ℕ)
   have huB : u ∈ B := IntermediateField.mem_adjoin_of_mem A (by simp)
   have hV : eulerV xi u x k ∈ B := by
     have h : quotientW xi u x k * u^(k+1 : ℕ) / (u-1) ∈ B :=
-      B.div_mem (B.mul_mem hWB (B.pow_mem huB (k+1 : ℕ)))
+      B.div_mem (B.mul_mem hWB ((pow_mem huB (k+1 : ℕ))))
       (B.sub_mem huB B.one_mem)
     rw [quotientW,Module5.recover_v u (eulerV xi u x k) k hu hu1] at h
     exact h
@@ -211,7 +211,7 @@ theorem quotient_adjoin_u_top (xi : F) (u x : L) (k : ℕ)
     (B.restrictScalars F).algebraMap_mem xi
   have hxB : x ∈ B := by
     have h : (eulerV xi u x k+1+u^(2*k+1 : ℕ))/(2*algebraMap F L xi) ∈ B :=
-      B.div_mem (B.add_mem (B.add_mem hV B.one_mem) (B.pow_mem huB (2*k+1 : ℕ)))
+      B.div_mem (B.add_mem (B.add_mem hV B.one_mem) ((pow_mem huB (2*k+1 : ℕ))))
         (B.mul_mem (B.natCast_mem 2) hxiB)
     rw [eulerV,Module5.recover_x _ _ _ h2
       (fun hzero => hxi ((algebraMap F L).injective (hzero.trans (map_zero _).symm)))] at h
