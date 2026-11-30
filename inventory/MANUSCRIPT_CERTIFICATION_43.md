@@ -251,6 +251,20 @@ Do not count supporting declarations or modules as additional manuscript certifi
 
 No new certificate is recorded without successful full verification and complete manuscript correspondence; the ten frozen certificates remain the baseline. Original manuscript and main unchanged.
 
+
+## Reuse-first proof assembly and repairs after Run 290
+
+The current target remains #28, #32, #43, #25, #44, and the four toricity labels #30/#33/#34/#35. No new module is introduced; the following candidates extend the existing modules and are pending full verification and fidelity review.
+
+- #28/#32: 3d844a0 repairs the Run 286 branch-root exhaustion rewrite in CompletedCuspParity by exposing the signed perturbation definition before applying the previously compiled fixed-generator root theorem.
+- #43: 96e9039, 774afcb, fdef1b3 repair the continuous character coercions and the total disconnectedness of the multiplicative opposite space using the existing Mathlib embedding criterion. These address the Run 290–292 errors in PrincipalUnitTopology. The exact coefficient-ring instantiation and complete manuscript review remain required.
+- #25: 2a72347 adds the actual restriction homomorphism from the local absolute group to the automorphism group of the relative algebraic closure of the global base inside the local algebraic closure, and derives inversion in its image. It reuses the pinned Mathlib algebraicClosure construction. The specialized compatible global/completion tower, primitive-root embedding, and equality with the manuscript decomposition group still need to be checked. No nontriviality is assumed as a substitute for the local inversion proof.
+- #44: da70981 and a20ca5e construct a nonzero principal fractional ideal from the finite actual image of the integral quotient, using Mathlib's fractional ideal theory for a PID fraction field. 072d796 constructs the surjective integral coordinate quotient and applies the existing Module64 reduction theorem. Stability of the actual image is proved by equivariance. The full scalar-restriction lattice and residual composition-series correspondence remain required. Run 293 exposed a reversed principal-ideal equality, now repaired.
+- #30/#33: 2ebdacd constructs the actual affine coordinate ring of W^2=P(Z) over the polynomial base, with a rank-two basis and the branch equation, reusing the existing manuscriptBranch. This does not yet establish the smooth projective normalization, geometric genus, Jacobian or DDMM application.
+- #34/#35: reuse the existing toric rank, finite splitting quotient and branch parity results; the genuine geometric semistable reduction, Neron special fibre, Poincare isogeny and Mumford-Jacobian comparison are still open.
+
+The source inventory and frozen certificates are not changed by these candidate developments. Ten certificates remain recorded until successful strict audit and fidelity review; preserve the original manuscript, existing theorem statements and main.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
