@@ -289,9 +289,9 @@ theorem global_removal_compact_image
     (hI : IsAdic 𝔪) (hp : (p : R) ∈ 𝔪)
     (incl : D →* G) (chi : G →* κˣ) (psi : D →* Rˣ)
     (hred : (Module21.residueUnits R).comp psi = chi.comp incl)
-    (hpsi : Continuous psi) (hchi : Continuous (chi.comp incl))
+    (hpsi : Continuous (psi : D → Rˣ)) (hchi : Continuous (chi.comp incl : D → κˣ))
     (J : Subgroup D) (hJ : (Set.range (psi.comp J.subtype)).Finite) :
-    let phi := Module14.removeCharacter psi
+    let phi : D →* Rˣ := Module14.removeCharacter psi
       ((Module21.teichCharacter (R := R) p chi).comp incl)
     Continuous phi ∧
       (∀ d, phi d * Module21.teichCharacter (R := R) p chi (incl d) = psi d) ∧
@@ -301,7 +301,7 @@ theorem global_removal_compact_image
       (∀ (N : Subgroup phi.range) [N.Normal],
         IsOpen (N : Set phi.range) →
         ∃ j : ℕ, Nat.card (phi.range ⧸ N) = p^j) := by
-  let phi := Module14.removeCharacter psi
+  let phi : D →* Rˣ := Module14.removeCharacter psi
     ((Module21.teichCharacter (R := R) p chi).comp incl)
   change Continuous phi ∧
     (∀ d, phi d * Module21.teichCharacter (R := R) p chi (incl d) = psi d) ∧
@@ -349,6 +349,8 @@ theorem compact_character_profinite_quotient
     (phi : D →* Rˣ) (hc : Continuous phi) :
     CompactSpace phi.range ∧ TotallyDisconnectedSpace phi.range ∧
       IsQuotientMap (fun d : D => (⟨phi d, ⟨d,rfl⟩⟩ : phi.range)) := by
+  letI : TotallyDisconnectedSpace Rᵐᵒᵖ :=
+    MulOpposite.opHomeomorph.symm.isEmbedding.totallyDisconnectedSpace
   letI : TotallyDisconnectedSpace Rˣ :=
     (Units.isEmbedding_embedProduct (M := R)).isTotallyDisconnected_range.mp
       (isTotallyDisconnected_of_totallyDisconnectedSpace _)
