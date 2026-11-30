@@ -236,45 +236,45 @@ local instance : CharZero E := by
   apply (f).injective
   simpa only [map_natCast] using h
 
-variable (g : E →+* T) (u : Valuation T ℚᵐ⁰)
-local notation "ord" => (fun t : T => -WithZero.log (u t))
+variable (targetEmbedding : E →+* T) (targetValuation : Valuation T ℚᵐ⁰)
+local notation "ord" => (fun t : T => -WithZero.log (targetValuation t))
 local notation "k" => (padicValRat p x : ℚ)
 local notation "B" => (2/((p : ℚ)-1))
 local notation "Q" => (Module31.cuspPolynomial (p^a) s (f d))
 
-include g u in
+include targetEmbedding targetValuation in
 /-- Every root is accounted for in the signed polynomial at either
 cusp, with exact normalized depths in the target valuation, exact
 disc membership, strict separation and the extra fixed branch point. -/
 theorem normalized_completed_cusp_family
-    (heq : (w).IsEquiv (u.comap g))
-    (hn : ord (g (p : E)) = 1)
+    (heq : (w).IsEquiv (targetValuation.comap targetEmbedding))
+    (hn : ord (targetEmbedding (p : E)) = 1)
     (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
     (hk : 2*B ≤ k-2*(a : ℚ)) :
     ∃ F : Module31.CuspRootFamily w p a s (f z) (f d),
-      (∀ t : T, ((Q).map g).eval t = 0 ↔ ∃ l : Module31.RootLabel (p^a/2), g (F.roots l) = t) ∧
+      (∀ t : T, ((Q).map targetEmbedding).eval t = 0 ↔ ∃ l : Module31.RootLabel (p^a/2), targetEmbedding (F.roots l) = t) ∧
       (∀ i : Fin (p^a/2), ∀ b : Bool,
-        ord (g (F.roots (some (i,b)))-Module31.centre s (g (f z)) i.val) =
-          (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 ∧
-        B < ord (g (F.roots (some (i,b)))-Module31.centre s (g (f z)) i.val)) ∧
+        ord (targetEmbedding (F.roots (some (i,b)))-Module31.centre s (targetEmbedding (f z)) i.val) =
+          (k-2*(a : ℚ)+2*ord (1-(targetEmbedding (f z))^(i.val+1)))/2 ∧
+        B < ord (targetEmbedding (F.roots (some (i,b)))-Module31.centre s (targetEmbedding (f z)) i.val)) ∧
       (∀ i : Fin (p^a/2),
-        ord (g (F.roots (some (i,true)))-g (F.roots (some (i,false)))) =
-          (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 ∧
-        B < ord (g (F.roots (some (i,true)))-g (F.roots (some (i,false))))) ∧
-      ord (g (F.roots none)-Module31.endpoint T s) = k-2*(a : ℚ) ∧
-      B < ord (g (F.roots none)-Module31.endpoint T s) ∧
-      (∀ i : Fin (p^a/2), ∀ t : T, ((Q).map g).eval t = 0 →
-        (u (t-Module31.centre s (g (f z)) i.val) ≤
-          u (g (F.roots (some (i,true)))-Module31.centre s (g (f z)) i.val) ↔
-          t = g (F.roots (some (i,true))) ∨ t = g (F.roots (some (i,false))))) ∧
+        ord (targetEmbedding (F.roots (some (i,true)))-targetEmbedding (F.roots (some (i,false)))) =
+          (k-2*(a : ℚ)+2*ord (1-(targetEmbedding (f z))^(i.val+1)))/2 ∧
+        B < ord (targetEmbedding (F.roots (some (i,true)))-targetEmbedding (F.roots (some (i,false))))) ∧
+      ord (targetEmbedding (F.roots none)-Module31.endpoint T s) = k-2*(a : ℚ) ∧
+      B < ord (targetEmbedding (F.roots none)-Module31.endpoint T s) ∧
+      (∀ i : Fin (p^a/2), ∀ t : T, ((Q).map targetEmbedding).eval t = 0 →
+        (targetValuation (t-Module31.centre s (targetEmbedding (f z)) i.val) ≤
+          targetValuation (targetEmbedding (F.roots (some (i,true)))-Module31.centre s (targetEmbedding (f z)) i.val) ↔
+          t = targetEmbedding (F.roots (some (i,true))) ∨ t = targetEmbedding (F.roots (some (i,false))))) ∧
       (∀ l l' : Module31.RootLabel (p^a/2), Module31.rootBlock l ≠ Module31.rootBlock l' →
-        ord (g (F.roots l)-g (F.roots l')) ≤ B) ∧
-      (∀ l : Module31.RootLabel (p^a/2), g (F.roots l) ≠ (2 : T)) ∧
-      (s = false → ∀ l : Module31.RootLabel (p^a/2), ord (g (F.roots l)-2) = 0) ∧
-      (s = true → ord (g (F.roots none)-2) = k-2*(a : ℚ) ∧
+        ord (targetEmbedding (F.roots l)-targetEmbedding (F.roots l')) ≤ B) ∧
+      (∀ l : Module31.RootLabel (p^a/2), targetEmbedding (F.roots l) ≠ (2 : T)) ∧
+      (s = false → ∀ l : Module31.RootLabel (p^a/2), ord (targetEmbedding (F.roots l)-2) = 0) ∧
+      (s = true → ord (targetEmbedding (F.roots none)-2) = k-2*(a : ℚ) ∧
         ∀ i : Fin (p^a/2), ∀ b : Bool,
-          ord (g (F.roots (some (i,b)))-2) = 2*ord (1-(g (f z))^(i.val+1)) ∧
-          ord (g (F.roots (some (i,b)))-2) ≤ B) := by
+          ord (targetEmbedding (F.roots (some (i,b)))-2) = 2*ord (1-(targetEmbedding (f z))^(i.val+1)) ∧
+          ord (targetEmbedding (F.roots (some (i,b)))-2) ≤ B) := by
   classical
   have hfamily : Nonempty (Module31.CuspRootFamily w p a s (f z) (f d)) :=
     Module32.completed_cusp_family p a s z x hz ho hx hk
@@ -304,66 +304,66 @@ theorem normalized_completed_cusp_family
     cases s
     · exact mul_ne_zero (by norm_num) (Rat.cast_ne_zero.mpr hx)
     · exact neg_ne_zero.mpr (mul_ne_zero (by norm_num) (Rat.cast_ne_zero.mpr hx))
-  have hd' : ord (g (f d)) = k :=
-    (normalized_depth_transport w g u heq hs (p : E) (f d) h0 hp0 hpv hn).trans hd
+  have hd' : ord (targetEmbedding (f d)) = k :=
+    (normalized_depth_transport w targetEmbedding targetValuation heq hs (p : E) (f d) h0 hp0 hpv hn).trans hd
   have hC (i : Fin (p^a/2)) :
-      2*ord (1-(g (f z))^(i.val+1)) = Module31.centreDepth w p (f z) i.val := by
+      2*ord (1-(targetEmbedding (f z))^(i.val+1)) = Module31.centreDepth w p (f z) i.val := by
     obtain ⟨hi,hh⟩ := Module28.half_index (ho.pow : Odd (p^a))
       (Finset.mem_range.mpr i.isLt)
     have hne : (1-(f z)^(i.val+1) : E) ≠ 0 :=
       sub_ne_zero.mpr (Module25.indexed_root_ne_one hz' hi hh).symm
-    have ht := normalized_depth_transport w g u heq hs (p : E)
+    have ht := normalized_depth_transport w targetEmbedding targetValuation heq hs (p : E)
       (1-(f z)^(i.val+1)) hne hp0 hpv hn
     have h := congrArg (fun t : ℚ => 2*t) ht
     simpa only [Module31.centreDepth,Module25.vnorm,map_sub,map_one,map_pow] using h
   have h2 := (Module35.fixed_root_data w p a s (f z) (f d) F hz' ho hpv).1
-  have ht := root_family_depths w g u p a s (f z) (f d) F hz' ho h0 heq hs hpv hn
-  have hf := root_family_fixed_depth w g u p a s (f z) (f d) F hz' ho heq hs hpv hn
+  have ht := root_family_depths w targetEmbedding targetValuation p a s (f z) (f d) F hz' ho h0 heq hs hpv hn
+  have hf := root_family_fixed_depth w targetEmbedding targetValuation p a s (f z) (f d) F hz' ho heq hs hpv hn
   have hdeep (i : Fin (p^a/2)) (b : Bool) :
-      B < (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 := by
+      B < (k-2*(a : ℚ)+2*ord (1-(targetEmbedding (f z))^(i.val+1)))/2 := by
     rw [hC]
     have h := F.deep (some (i,b))
     change B < Module25.vnorm w p (F.roots (some (i,b))-Module31.centre s (f z) i.val) at h
     rw [F.twin_depth i b,hd] at h
     exact h
   have hexhaust (t : T) :
-      ((Q).map g).eval t = 0 ↔ ∃ l : Module31.RootLabel (p^a/2), g (F.roots l) = t :=
-    root_family_extension_exhaustion w g p a s (f z) (f d) F ho.pow h2 t
+      ((Q).map targetEmbedding).eval t = 0 ↔ ∃ l : Module31.RootLabel (p^a/2), targetEmbedding (F.roots l) = t :=
+    root_family_extension_exhaustion w targetEmbedding p a s (f z) (f d) F ho.pow h2 t
   have htwin (i : Fin (p^a/2)) (b : Bool) :
-      ord (g (F.roots (some (i,b)))-Module31.centre s (g (f z)) i.val) =
-        (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 := by
+      ord (targetEmbedding (F.roots (some (i,b)))-Module31.centre s (targetEmbedding (f z)) i.val) =
+        (k-2*(a : ℚ)+2*ord (1-(targetEmbedding (f z))^(i.val+1)))/2 := by
     simpa only [hd'] using ht.1 i b
   have hpair (i : Fin (p^a/2)) :
-      ord (g (F.roots (some (i,true)))-g (F.roots (some (i,false)))) =
-        (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 := by
+      ord (targetEmbedding (F.roots (some (i,true)))-targetEmbedding (F.roots (some (i,false)))) =
+        (k-2*(a : ℚ)+2*ord (1-(targetEmbedding (f z))^(i.val+1)))/2 := by
     simpa only [hd'] using ht.2.1 i
-  have hsimple : ord (g (F.roots none)-Module31.endpoint T s) = k-2*(a : ℚ) := by
+  have hsimple : ord (targetEmbedding (F.roots none)-Module31.endpoint T s) = k-2*(a : ℚ) := by
     simpa only [hd'] using ht.2.2
-  have hsimpledeep : B < ord (g (F.roots none)-Module31.endpoint T s) := by
+  have hsimpledeep : B < ord (targetEmbedding (F.roots none)-Module31.endpoint T s) := by
     have h := F.deep none
     change B < Module25.vnorm w p (F.roots none-Module31.endpoint E s) at h
     rw [F.simple_depth,hd] at h
     rw [hsimple]
     exact h
-  have hdisc (i : Fin (p^a/2)) (t : T) (hroot : ((Q).map g).eval t = 0) :
-      u (t-Module31.centre s (g (f z)) i.val) ≤
-        u (g (F.roots (some (i,true)))-Module31.centre s (g (f z)) i.val) ↔
-        t = g (F.roots (some (i,true))) ∨ t = g (F.roots (some (i,false))) := by
+  have hdisc (i : Fin (p^a/2)) (t : T) (hroot : ((Q).map targetEmbedding).eval t = 0) :
+      targetValuation (t-Module31.centre s (targetEmbedding (f z)) i.val) ≤
+        targetValuation (targetEmbedding (F.roots (some (i,true)))-Module31.centre s (targetEmbedding (f z)) i.val) ↔
+        t = targetEmbedding (F.roots (some (i,true))) ∨ t = targetEmbedding (F.roots (some (i,false))) := by
     constructor
     · exact fun h =>
-        root_family_twin_disc w g u p a s (f z) (f d) F ho.pow h2 heq i t hroot h
+        root_family_twin_disc w targetEmbedding targetValuation p a s (f z) (f d) F ho.pow h2 heq i t hroot h
     · intro h
       rcases h with he | he
       · rw [he]
       · rw [he]
   have hcross (l l' : Module31.RootLabel (p^a/2)) (hl : Module31.rootBlock l ≠ Module31.rootBlock l') :
-      ord (g (F.roots l)-g (F.roots l')) ≤ B :=
-    root_family_cross_depth w g u p a s (f z) (f d) F heq hs hpv hn l l' hl
+      ord (targetEmbedding (F.roots l)-targetEmbedding (F.roots l')) ≤ B :=
+    root_family_cross_depth w targetEmbedding targetValuation p a s (f z) (f d) F heq hs hpv hn l l' hl
   have hpos (hsign : s = true) :
-      ord (g (F.roots none)-2) = k-2*(a : ℚ) ∧
+      ord (targetEmbedding (F.roots none)-2) = k-2*(a : ℚ) ∧
       ∀ i : Fin (p^a/2), ∀ b : Bool,
-        ord (g (F.roots (some (i,b)))-2) = 2*ord (1-(g (f z))^(i.val+1)) ∧
-        ord (g (F.roots (some (i,b)))-2) ≤ B := by
+        ord (targetEmbedding (F.roots (some (i,b)))-2) = 2*ord (1-(targetEmbedding (f z))^(i.val+1)) ∧
+        ord (targetEmbedding (F.roots (some (i,b)))-2) ≤ B := by
     obtain ⟨hfirst,hrest⟩ := hf.2.2 hsign
     refine ⟨hfirst.trans (by rw [hd]),?_⟩
     intro i b
@@ -547,40 +547,40 @@ local notation "d" => (signedPerturbation (K := K) s x)
 local notation "E" => (Module32.ScaleCompletion (p^a) s z d p)
 local notation "f" => (Module32.scaleEmbedding (p^a) s z d p)
 local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
-variable (g : E →+* T) (u : Valuation T ℚᵐ⁰)
-local notation "ord" => (fun t : T => -WithZero.log (u t))
+variable (targetEmbedding : E →+* T) (targetValuation : Valuation T ℚᵐ⁰)
+local notation "ord" => (fun t : T => -WithZero.log (targetValuation t))
 local notation "k" => (padicValRat p x : ℚ)
 local notation "B" => (2/((p : ℚ)-1))
 local notation "Q" => (Module31.cuspPolynomial (p^a) s (f d))
 
-include g u in
+include targetEmbedding targetValuation in
 /-- Both terminal depth conditions, with the exact depths of the
 constructed roots rather than just formal rational inequalities.
 Distinctness, exhaustion, the twin-disc criterion and separation of
 all blocks are proved using the common normalized family. -/
 theorem signed_terminal_root_audit
-    (heq : (w).IsEquiv (u.comap g)) (hn : ord (g (p : E)) = 1)
+    (heq : (w).IsEquiv (targetValuation.comap targetEmbedding)) (hn : ord (targetEmbedding (p : E)) = 1)
     (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
     (hcase : (5 ≤ p ∧ 2*(a : ℚ)+1 ≤ k) ∨
       (p = 3 ∧ 2 ≤ a ∧ 2*(a : ℚ)+2 ≤ k)) :
     ∃ r : Module31.RootLabel (p^a/2) → T,
       Function.Injective r ∧
-      (∀ t : T, ((Q).map g).eval t = 0 ↔ ∃ l, r l = t) ∧
+      (∀ t : T, ((Q).map targetEmbedding).eval t = 0 ↔ ∃ l, r l = t) ∧
       (∀ i : Fin (p^a/2), ∀ b : Bool,
-        ord (r (some (i,b))-Module31.centre s (g (f z)) i.val) =
-          (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 ∧
-        B < ord (r (some (i,b))-Module31.centre s (g (f z)) i.val)) ∧
+        ord (r (some (i,b))-Module31.centre s (targetEmbedding (f z)) i.val) =
+          (k-2*(a : ℚ)+2*ord (1-(targetEmbedding (f z))^(i.val+1)))/2 ∧
+        B < ord (r (some (i,b))-Module31.centre s (targetEmbedding (f z)) i.val)) ∧
       (∀ i : Fin (p^a/2),
         ord (r (some (i,true))-r (some (i,false))) =
-          (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 ∧
+          (k-2*(a : ℚ)+2*ord (1-(targetEmbedding (f z))^(i.val+1)))/2 ∧
         B < ord (r (some (i,true))-r (some (i,false)))) ∧
       ord (r none-Module31.endpoint T s) = k-2*(a : ℚ) ∧
       1 ≤ ord (r none-Module31.endpoint T s) ∧
       B < ord (r none-Module31.endpoint T s) ∧
       (p = 3 → 2 ≤ ord (r none-Module31.endpoint T s)) ∧
-      (∀ i : Fin (p^a/2), ∀ t : T, ((Q).map g).eval t = 0 →
-        (u (t-Module31.centre s (g (f z)) i.val) ≤
-          u (r (some (i,true))-Module31.centre s (g (f z)) i.val) ↔
+      (∀ i : Fin (p^a/2), ∀ t : T, ((Q).map targetEmbedding).eval t = 0 →
+        (targetValuation (t-Module31.centre s (targetEmbedding (f z)) i.val) ≤
+          targetValuation (r (some (i,true))-Module31.centre s (targetEmbedding (f z)) i.val) ↔
           t = r (some (i,true)) ∨ t = r (some (i,false)))) ∧
       (∀ l l' : Module31.RootLabel (p^a/2), Module31.rootBlock l ≠ Module31.rootBlock l' →
         ord (r l-r l') ≤ B) ∧
@@ -588,7 +588,7 @@ theorem signed_terminal_root_audit
       (s = false → ∀ l : Module31.RootLabel (p^a/2), ord (r l-2) = 0) ∧
       (s = true → ord (r none-2) = k-2*(a : ℚ) ∧
         ∀ i : Fin (p^a/2), ∀ b : Bool,
-          ord (r (some (i,b))-2) = 2*ord (1-(g (f z))^(i.val+1)) ∧
+          ord (r (some (i,b))-2) = 2*ord (1-(targetEmbedding (f z))^(i.val+1)) ∧
           ord (r (some (i,b))-2) ≤ B) := by
   have hk : 2*B ≤ k-2*(a : ℚ) := by
     rcases hcase with ⟨hp,h⟩ | ⟨hp,_,h⟩
@@ -604,8 +604,8 @@ theorem signed_terminal_root_audit
     · omega
     · linarith
   obtain ⟨F,hr,ht,hpair,hs,hd,hdisc,hcross,hne,hneg,hpos⟩ :=
-    normalized_completed_cusp_family p a s z x g u heq hn hz ho hx hk
-  refine ⟨fun l => g (F.roots l),g.injective.comp F.injective,hr,ht,hpair,hs,?_,hd,?_,
+    normalized_completed_cusp_family p a s z x targetEmbedding targetValuation heq hn hz ho hx hk
+  refine ⟨fun l => targetEmbedding (F.roots l),targetEmbedding.injective.comp F.injective,hr,ht,hpair,hs,?_,hd,?_,
     hdisc,hcross,hne,hneg,hpos⟩
   · rw [hs]
     exact h1
