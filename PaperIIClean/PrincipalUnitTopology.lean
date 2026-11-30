@@ -207,11 +207,11 @@ local notation "κ" => (R ⧸ maximalIdeal R)
 local notation "𝔪" => maximalIdeal R
 variable [tκ : TopologicalSpace κˣ] [DiscreteTopology κˣ]
 
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 4096 in
 /-- Construct a continuous correction character with finite inertia
 and p-power open normal quotients of its compact image. The given
 residual character must be the reduction of the ordinary quotient. -/
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 theorem ordinary_character_removal
     (hI : IsAdic 𝔪) (hp : (p : R) ∈ 𝔪)
     (psi : D →* Rˣ) (chi : D →* κˣ)
