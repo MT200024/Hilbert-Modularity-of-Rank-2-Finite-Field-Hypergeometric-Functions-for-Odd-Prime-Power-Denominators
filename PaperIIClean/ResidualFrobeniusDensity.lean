@@ -661,9 +661,9 @@ theorem quadratic_twist_residual_equivalence
   intro g x
   change tau g (e (x.2,x.1)) = e (delta g*x.2,x.1)
   rw [ht,he,← e.map_smul]
-  apply e.injective
-  change (delta g*x.2,delta g*(delta g*x.1)) = (delta g*x.2,x.1)
-  rw [← mul_assoc,Module15.sign_character_square delta hdelta g,one_mul]
+  have hpair : (delta g*x.2,delta g*(delta g*x.1)) = (delta g*x.2,x.1) := by
+    rw [← mul_assoc,Module15.sign_character_square delta hdelta g,one_mul]
+  exact congrArg (fun y : k × k => e y) hpair
 
 end PaperIIClean.Manuscript.IntroResidual
 #print axioms PaperIIClean.Manuscript.IntroResidual.quadratic_twist_residual_equivalence
