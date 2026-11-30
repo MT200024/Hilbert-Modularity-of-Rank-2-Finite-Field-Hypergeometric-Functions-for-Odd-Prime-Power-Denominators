@@ -634,3 +634,47 @@ theorem residual_ordering_from_filtration
 
 end PaperIIClean.Manuscript.LatticeOrdering
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.residual_ordering_from_filtration
+
+
+/-! Restrict the characteristic-zero surjection to the actual spanning
+lattice. Nonzeroness of the restricted quotient follows from spanning,
+so the existing principal-image theorem applies. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+noncomputable section
+variable {R E V : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+  [Field E] [Algebra R E] [IsFractionRing R E]
+  [AddCommGroup V] [Module E V] [Module R V] [IsScalarTower R E V]
+
+theorem spanning_lattice_restriction_nonzero
+    (L : Submodule R V) (hspan : Submodule.span E (L : Set V) = ⊤)
+    (q : V →ₗ[E] E) (hq : Function.Surjective q) :
+    (q.restrictScalars R).comp L.subtype ≠ 0 := by
+  intro h
+  have hle : Submodule.span E (L : Set V) ≤ q.ker := by
+    apply Submodule.span_le.mpr
+    intro x hx
+    change q x = 0
+    have hh := LinearMap.congr_fun h (⟨x,hx⟩ : L)
+    exact hh
+  obtain ⟨v,hv⟩ := hq 1
+  have hm : v ∈ Submodule.span E (L : Set V) := by
+    rw [hspan]
+    exact Submodule.mem_top
+  have hz : q v = 0 := hle hm
+  exact one_ne_zero (hv.symm.trans hz)
+
+theorem spanning_lattice_integral_quotient
+    (L : Submodule R V) [Module.Finite R L]
+    (hspan : Submodule.span E (L : Set V) = ⊤)
+    (q : V →ₗ[E] E) (hq : Function.Surjective q) :
+    ∃ (c : E) (q₀ : L →ₗ[R] R),
+      c ≠ 0 ∧ Function.Surjective q₀ ∧
+      (∀ x : L, q (x : V) = (q₀ x) • c) ∧
+      ∀ I : Ideal R, Function.Surjective (Module64.reducedMap I q₀) := by
+  exact integral_coordinate_quotient ((q.restrictScalars R).comp L.subtype)
+    (spanning_lattice_restriction_nonzero L hspan q hq)
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.spanning_lattice_restriction_nonzero
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.spanning_lattice_integral_quotient
