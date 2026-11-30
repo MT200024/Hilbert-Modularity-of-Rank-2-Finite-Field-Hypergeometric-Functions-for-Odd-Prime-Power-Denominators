@@ -528,3 +528,89 @@ theorem manuscript_branch_ddmm_data
 end
 end PaperIIClean.Module42
 #print axioms PaperIIClean.Module42.manuscript_branch_ddmm_data
+
+
+/-! The three remaining cusp manuscript statements share one
+normalized root family. Specialize its strict depth bounds to the
+large prime and ternary hypotheses, for either signed cusp.
+The target valuation and its equivalence to the completed valuation
+are explicit; a prescribed embedding into the local algebraic closure
+still needs its valuation compatibility checked. -/
+namespace PaperIIClean.Module42
+open Polynomial WithZero NumberField IsDedekindDomain
+open PaperIIClean.Manuscript.CuspValuationTransport
+noncomputable section
+variable {K T : Type*} [Field K] [NumberField K] [Field T]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
+local notation "d" => (signedPerturbation (K := K) s x)
+local notation "E" => (Module32.ScaleCompletion (p^a) s z d p)
+local notation "f" => (Module32.scaleEmbedding (p^a) s z d p)
+local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
+variable (g : E →+* T) (u : Valuation T ℚᵐ⁰)
+local notation "ord" => (fun t : T => -WithZero.log (u t))
+local notation "k" => (padicValRat p x : ℚ)
+local notation "B" => (2/((p : ℚ)-1))
+local notation "Q" => (Module31.cuspPolynomial (p^a) s (f d))
+
+/-- Both terminal depth conditions, with the exact depths of the
+constructed roots rather than just formal rational inequalities.
+Distinctness, exhaustion, the twin-disc criterion and separation of
+all blocks are proved using the common normalized family. -/
+theorem signed_terminal_root_audit
+    (heq : (w).IsEquiv (u.comap g)) (hn : ord (g (p : E)) = 1)
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
+    (hcase : (5 ≤ p ∧ 2*(a : ℚ)+1 ≤ k) ∨
+      (p = 3 ∧ 2 ≤ a ∧ 2*(a : ℚ)+2 ≤ k)) :
+    ∃ r : Module31.RootLabel (p^a/2) → T,
+      Function.Injective r ∧
+      (∀ t : T, ((Q).map g).eval t = 0 ↔ ∃ l, r l = t) ∧
+      (∀ i : Fin (p^a/2), ∀ b : Bool,
+        ord (r (some (i,b))-Module31.centre s (g (f z)) i.val) =
+          (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 ∧
+        B < ord (r (some (i,b))-Module31.centre s (g (f z)) i.val)) ∧
+      (∀ i : Fin (p^a/2),
+        ord (r (some (i,true))-r (some (i,false))) =
+          (k-2*(a : ℚ)+2*ord (1-(g (f z))^(i.val+1)))/2 ∧
+        B < ord (r (some (i,true))-r (some (i,false)))) ∧
+      ord (r none-Module31.endpoint T s) = k-2*(a : ℚ) ∧
+      1 ≤ ord (r none-Module31.endpoint T s) ∧
+      B < ord (r none-Module31.endpoint T s) ∧
+      (p = 3 → 2 ≤ ord (r none-Module31.endpoint T s)) ∧
+      (∀ i : Fin (p^a/2), ∀ t : T, ((Q).map g).eval t = 0 →
+        (u (t-Module31.centre s (g (f z)) i.val) ≤
+          u (r (some (i,true))-Module31.centre s (g (f z)) i.val) ↔
+          t = r (some (i,true)) ∨ t = r (some (i,false)))) ∧
+      (∀ l l' : Module31.RootLabel (p^a/2), Module31.rootBlock l ≠ Module31.rootBlock l' →
+        ord (r l-r l') ≤ B) ∧
+      (∀ l : Module31.RootLabel (p^a/2), r l ≠ (2 : T)) ∧
+      (s = false → ∀ l : Module31.RootLabel (p^a/2), ord (r l-2) = 0) ∧
+      (s = true → ord (r none-2) = k-2*(a : ℚ) ∧
+        ∀ i : Fin (p^a/2), ∀ b : Bool,
+          ord (r (some (i,b))-2) = 2*ord (1-(g (f z))^(i.val+1)) ∧
+          ord (r (some (i,b))-2) ≤ B) := by
+  have hk : 2*B ≤ k-2*(a : ℚ) := by
+    rcases hcase with ⟨hp,h⟩ | ⟨hp,_,h⟩
+    · exact Module31.deep_general (p := p) a k hp h
+    · have hb : B = 1 := by rw [hp]; norm_num
+      rw [hb]
+      linarith
+  have h1 : 1 ≤ k-2*(a : ℚ) := by
+    rcases hcase with ⟨_,h⟩ | ⟨_,_,h⟩ <;> linarith
+  have h3 : p = 3 → 2 ≤ k-2*(a : ℚ) := by
+    intro hp
+    rcases hcase with ⟨hp5,_⟩ | ⟨_,_,h⟩
+    · omega
+    · linarith
+  obtain ⟨F,hr,ht,hpair,hs,hd,hdisc,hcross,hne,hneg,hpos⟩ :=
+    normalized_completed_cusp_family p a s z x g u heq hn hz ho hx hk
+  refine ⟨fun l => g (F.roots l),g.injective.comp F.injective,hr,ht,hpair,hs,?_,hd,?_,
+    hdisc,hcross,hne,hneg,hpos⟩
+  · rw [hs]
+    exact h1
+  · intro hp
+    rw [hs]
+    exact h3 hp
+
+end
+end PaperIIClean.Module42
+#print axioms PaperIIClean.Module42.signed_terminal_root_audit
