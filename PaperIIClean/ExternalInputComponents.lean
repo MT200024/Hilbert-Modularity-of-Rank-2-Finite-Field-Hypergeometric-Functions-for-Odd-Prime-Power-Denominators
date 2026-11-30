@@ -17,6 +17,7 @@ between checked deductions and remaining external results.
 -/
 namespace PaperIIClean.Manuscript.ExternalInputs
 open scoped BigOperators
+noncomputable section
 
 section Hensel
 variable {R : Type*} [CommRing R] [IsLocalRing R]
@@ -119,7 +120,7 @@ theorem power_divisible (p : ℕ) (hdiv : ∀ t : T, ∃ s : T, p • s = t)
     obtain ⟨s,hs⟩ := hdiv y
     obtain ⟨t,ht⟩ := ih s
     refine ⟨t,?_⟩
-    rw [pow_succ,Nat.mul_comm (p^n) p,mul_nsmul,ht,hs]
+    rw [pow_succ,mul_nsmul,ht,hs]
 
 /-- Exact integral period sequence with no separate p-power root
 hypothesis. Analytic uniformization is still an explicit input. -/
@@ -302,14 +303,14 @@ theorem gprv_good_specialization (w : Valuation K Γ) (x : K) :
       have hp : w x ≤ w x*w (x-1) := by
         calc
           w x = w x*1 := by rw [mul_one]
-          _ ≤ w x*w (x-1) := mul_le_mul_left' hy.le _
+          _ ≤ w x*w (x-1) := mul_le_mul_of_nonneg_left hy.le (zero_le _)
       rw [h] at hp
       exact hn hp
     have hy : w (x-1) ≤ 1 := w.map_sub_le hx (by simp)
     have hx1 : 1 ≤ w x := by
       calc
         1 = w x*w (x-1) := h.symm
-        _ ≤ w x*1 := mul_le_mul_left' hy _
+        _ ≤ w x*1 := mul_le_mul_of_nonneg_left hy (zero_le _)
         _ = w x := mul_one _
     have hxeq : w x = 1 := le_antisymm hx hx1
     rw [hxeq,one_mul] at h
