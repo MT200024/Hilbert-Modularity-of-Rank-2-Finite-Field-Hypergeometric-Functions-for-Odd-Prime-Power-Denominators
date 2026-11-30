@@ -151,7 +151,7 @@ theorem generic_labelled_euler_irreducible (d : Parameters) :
           RatFunc.X) / (1 - RatFunc.X))^d.m)) := by
   exact labelled_euler_irreducible (AlgebraicClosure (RatFunc ℚ))
     (algebraMap (RatFunc ℚ) (AlgebraicClosure (RatFunc ℚ)) RatFunc.X)
-    d.p d.a d.m d.p_prime d.p_ne_two (by omega) d.m_coprime_p
+    d.p d.a d.m d.p_prime d.p_ne_two (by have h := d.a_positive; omega) d.m_coprime_p
 
 end PaperIIClean.Manuscript.GPRVApplicability
 #print axioms PaperIIClean.Manuscript.GPRVApplicability.labelled_euler_nonpower
