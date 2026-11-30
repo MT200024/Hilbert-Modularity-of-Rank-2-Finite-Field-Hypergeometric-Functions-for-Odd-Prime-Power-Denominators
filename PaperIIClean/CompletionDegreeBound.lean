@@ -654,3 +654,71 @@ end PaperIIClean.Module38
 #print axioms PaperIIClean.Module38.padicEmbedding_preserves_valuation_equiv
 
 #print axioms PaperIIClean.Module46.completion_aut_eq_one_of_global_fixed
+
+
+/-! The nonidentity local automorphism is inversion on the actual
+embedded cyclotomic root, hence on its primitive pth power. -/
+namespace PaperIIClean.Manuscript.RatioField
+open NumberField IsDedekindDomain
+noncomputable section
+variable (p a : ℕ) [Fact (Nat.Prime p)]
+variable (F : Type*) [Field F] [NumberField F]
+variable [IsCyclotomicExtension {p^(a+1)} ℚ F]
+local instance : NeZero (p^(a+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
+
+theorem local_cyclotomic_inversion
+    (w : HeightOneSpectrum (𝓞 F))
+    [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+    (hN : 2 < p^(a+1)) :
+    let v := Module33.restrictedPrime (K := Module44.realCyclotomicField (p^(a+1)) F) w
+    letI := Module33.completionAlgebra v w
+    let z := algebraMap F (w.adicCompletion F) (IsCyclotomicExtension.zeta (p^(a+1)) ℚ F)
+    ∃ sigma : (w.adicCompletion F) ≃ₐ[v.adicCompletion (Module44.realCyclotomicField (p^(a+1)) F)] (w.adicCompletion F),
+      sigma z = z⁻¹ ∧ sigma (z^p^a) = (z^p^a)⁻¹ ∧ sigma ≠ 1 := by
+  let R := Module44.realCyclotomicField (p^(a+1)) F
+  let v : HeightOneSpectrum (𝓞 R) := Module33.restrictedPrime w
+  letI : w.asIdeal.LiesOver v.asIdeal := Module33.restrictedPrime_liesOver w
+  letI := Module33.completionAlgebra v w
+  let A := v.adicCompletion R
+  let C := w.adicCompletion F
+  let z₀ := IsCyclotomicExtension.zeta (p^(a+1)) ℚ F
+  let z := algebraMap F C z₀
+  change ∃ sigma : C ≃ₐ[A] C, sigma z = z⁻¹ ∧ sigma (z^p^a) = (z^p^a)⁻¹ ∧ sigma ≠ 1
+  have hz₀ : IsPrimitiveRoot z₀ (p^(a+1)) := IsCyclotomicExtension.zeta_spec _ _ _
+  have hz : IsPrimitiveRoot z (p^(a+1)) := hz₀.map_of_injective (algebraMap F C).injective
+  have hz0 := hz.ne_zero (NeZero.ne (p^(a+1)))
+  obtain ⟨sigma,hs⟩ := cyclotomic_completion_has_involution p a F w hN
+  let t : R := ⟨z₀+z₀⁻¹, IntermediateField.mem_adjoin_of_mem ℚ (Set.mem_singleton_iff.mpr rfl)⟩
+  have hsum : algebraMap A C (algebraMap R A t) = z+z⁻¹ := by
+    change Module33.completionMap v w (algebraMap R A t) = _
+    rw [Module33.completionMap_algebraMap]
+    change algebraMap F C (z₀+z₀⁻¹) = _
+    rw [map_add,map_inv₀]
+  have hf : sigma (z+z⁻¹) = z+z⁻¹ := by
+    rw [← hsum,sigma.commutes]
+  rw [map_add,map_inv₀] at hf
+  rcases Step11.eq_or_eq_inv_of_add_inv_eq (fun h => hz0 (sigma.injective (h.trans (map_zero sigma).symm))) hz0 hf with h | h
+  · exfalso
+    let i : F →ₐ[ℚ] C := IsScalarTower.toAlgHom ℚ F C
+    let j : F →ₐ[ℚ] C :=
+      { toRingHom := sigma.toRingHom.comp (algebraMap F C)
+        commutes' := by
+          intro r
+          change sigma (algebraMap F C (algebraMap ℚ F r)) = algebraMap ℚ C r
+          rw [← IsScalarTower.algebraMap_apply ℚ F C]
+          simp only [Rat.algebraMap_eq, map_ratCast] }
+    have hji : j = i := by
+      apply AlgHom.ext_of_adjoin_eq_top (IsCyclotomicExtension.adjoin_primitive_root_eq_top hz₀)
+      intro y hy
+      rw [Set.mem_singleton_iff] at hy
+      subst y
+      exact h
+    apply hs
+    apply Module46.completion_aut_eq_one_of_global_fixed v w sigma
+    intro y
+    exact DFunLike.congr_fun hji y
+  · exact ⟨sigma,h,by rw [map_pow,h,inv_pow],hs⟩
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.local_cyclotomic_inversion
