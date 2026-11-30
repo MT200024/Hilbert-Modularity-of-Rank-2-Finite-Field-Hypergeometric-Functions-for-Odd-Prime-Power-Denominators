@@ -109,3 +109,70 @@ theorem completion_valuation_surjective :
 end Completion
 end
 end PaperIIClean.Module39
+
+
+/-! Exact normalized depth transport to a rational-valued extension.
+This strengthens the existing order-only transport and is applicable
+to the actual surjective completion valuations. -/
+namespace PaperIIClean.Manuscript.CuspValuationTransport
+open WithZero
+noncomputable section
+variable {K E : Type*} [Field K] [Field E]
+variable (w : Valuation K ℤᵐ⁰) (f : K →+* E)
+variable (u : Valuation E ℚᵐ⁰)
+
+/-- On a discrete valued field every nonzero element has a value which
+is an integral power of the value of a chosen generator. An equivalent
+rational valuation therefore has proportional logarithms. -/
+theorem log_proportional (h : w.IsEquiv (u.comap f))
+    (pi : K) (hpi : w pi = WithZero.exp (1 : ℤ))
+    (x : K) (hx : x ≠ 0) :
+    WithZero.log (u (f x)) =
+      ((WithZero.log (w x) : ℤ) : ℚ) * WithZero.log (u (f pi)) := by
+  have hw : w (pi ^ WithZero.log (w x)) = w x := by
+    rw [map_zpow₀, hpi, ← WithZero.exp_zsmul, zsmul_eq_mul, mul_one,
+      WithZero.exp_log (w.ne_zero_iff.mpr hx)]
+  have hu : u (f (pi ^ WithZero.log (w x))) = u (f x) := h.eq_iff.mp hw
+  rw [map_zpow₀, map_zpow₀] at hu
+  have hl := congrArg (WithZero.log : ℚᵐ⁰ → ℚ) hu
+  rw [WithZero.log_zpow, zsmul_eq_mul] at hl
+  exact hl.symm
+
+/-- Exact comparison of the normalized additive orders on nonzero
+elements. No assumption of equality of the two value groups is used. -/
+theorem normalized_depth_transport (h : w.IsEquiv (u.comap f))
+    (hs : Function.Surjective w) (p x : K) (hx : x ≠ 0) (hp : p ≠ 0)
+    (hpv : WithZero.log (w p) ≠ 0)
+    (hn : -WithZero.log (u (f p)) = 1) :
+    -WithZero.log (u (f x)) = Module23.normalizedOrder (w p) (w x) := by
+  obtain ⟨pi,hpi⟩ := hs (WithZero.exp (1 : ℤ))
+  have hxlog := log_proportional w f u h pi hpi x hx
+  have hplog := log_proportional w f u h pi hpi p hp
+  have hpq : ((WithZero.log (w p) : ℤ) : ℚ) ≠ 0 := by exact_mod_cast hpv
+  unfold Module23.normalizedOrder
+  apply (eq_div_iff hpq).2
+  rw [hxlog]
+  calc
+    -(((WithZero.log (w x) : ℤ) : ℚ) * WithZero.log (u (f pi))) *
+        ((WithZero.log (w p) : ℤ) : ℚ) =
+      ((WithZero.log (w x) : ℤ) : ℚ) *
+        -(((WithZero.log (w p) : ℤ) : ℚ) * WithZero.log (u (f pi))) := by ring
+    _ = ((WithZero.log (w x) : ℤ) : ℚ) := by rw [← hplog, hn, mul_one]
+
+/-- Transport the exact order of a difference, as required by the twin
+and singleton depth identities. -/
+theorem difference_depth_transport (h : w.IsEquiv (u.comap f))
+    (hs : Function.Surjective w) (p x y : K) (hxy : x ≠ y) (hp : p ≠ 0)
+    (hpv : WithZero.log (w p) ≠ 0)
+    (hn : -WithZero.log (u (f p)) = 1) :
+    -WithZero.log (u (f x - f y)) =
+      Module23.normalizedOrder (w p) (w (x-y)) := by
+  rw [← map_sub]
+  exact normalized_depth_transport w f u h hs p (x-y) (sub_ne_zero.mpr hxy) hp hpv hn
+
+end
+end PaperIIClean.Manuscript.CuspValuationTransport
+
+#print axioms PaperIIClean.Manuscript.CuspValuationTransport.log_proportional
+#print axioms PaperIIClean.Manuscript.CuspValuationTransport.normalized_depth_transport
+#print axioms PaperIIClean.Manuscript.CuspValuationTransport.difference_depth_transport
