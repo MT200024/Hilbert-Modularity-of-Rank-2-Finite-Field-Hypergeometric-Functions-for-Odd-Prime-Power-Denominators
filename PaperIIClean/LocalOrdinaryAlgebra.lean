@@ -447,3 +447,55 @@ end PaperIIClean.Module64
 #print axioms PaperIIClean.Module64.reducedMap_comp
 #print axioms PaperIIClean.Module64.reducedMap_section
 #print axioms PaperIIClean.Module64.reducedMap_exact_of_section
+
+/-! lem:lattice-ordinary-ordering. The image of a genuine integral
+linear map is a finitely generated module when its source is finite.
+For a rank-one image with a chosen generator, construct the splitting,
+reduce it modulo the ideal, and prove the residual ordering from an
+upper-triangular coordinate realization of the composition series.
+The DVR freeness and arithmetic lattice construction remain inputs. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N]
+
+theorem image_finite [Module.Finite R M] (q : M →ₗ[R] N) :
+    Module.Finite R q.range :=
+  Module.Finite.of_surjective q.rangeRestrict q.rangeRestrict_surjective
+
+theorem reduced_rank_one_quotient (I : Ideal R) (q : M →ₗ[R] R)
+    (hq : Function.Surjective q) :
+    ∃ s : R →ₗ[R] M, (∀ a, q (s a) = a) ∧
+      Function.Surjective (Module64.reducedMap I q) ∧
+      (∀ y, Module64.reducedMap I q (Module64.reducedMap I s y) = y) ∧
+      (∀ x : M ⧸ (I • (⊤ : Submodule R M)),
+        Module64.reducedMap I q x = 0 ↔
+          ∃ u : M, q u = 0 ∧ Submodule.Quotient.mk u = x) := by
+  obtain ⟨v,hv⟩ := hq 1
+  let s : R →ₗ[R] M :=
+    { toFun := fun a => a • v
+      map_add' := fun a b => add_smul a b v
+      map_smul' := fun a b => by change (a*b) • v = a • (b • v); rw [mul_smul] }
+  have hs : ∀ a, q (s a) = a := by
+    intro a
+    change q (a • v) = a
+    rw [map_smul,hv,smul_eq_mul,mul_one]
+  exact ⟨s,hs,Module64.reducedMap_surjective I q hq,
+    Module64.reducedMap_section I q s hs,
+    Module64.reducedMap_exact_of_section I q s hs⟩
+
+theorem residual_ordering_from_integral_quotient {k G : Type*} [Field k]
+    (f : R →+* k) (a b x y : R) (u v w psi : G → R)
+    (hs : a*x+b*y = 1) (h1 : ∀ g, a*u g = psi g*a)
+    (h2 : ∀ g, a*v g+b*w g = psi g*b)
+    (hd : (fun g => f (u g)) ≠ (fun g => f (w g))) :
+    ((fun g => f (psi g)) = (fun g => f (u g)) ∧
+      (fun g => f (psi g)) ≠ (fun g => f (w g))) ∨
+    ((fun g => f (psi g)) = (fun g => f (w g)) ∧
+      (fun g => f (psi g)) ≠ (fun g => f (u g))) :=
+  Module14.residual_ordering_unique _ _ _ hd
+    (Module14.integral_residual_ordering f a b x y u v w psi hs h1 h2)
+
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.image_finite
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.reduced_rank_one_quotient
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residual_ordering_from_integral_quotient
