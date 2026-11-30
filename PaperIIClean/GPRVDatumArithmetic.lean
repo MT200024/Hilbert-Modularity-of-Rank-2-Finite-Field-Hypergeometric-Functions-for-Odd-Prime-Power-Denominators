@@ -1,5 +1,6 @@
 import PaperIIClean.GPRVGenericity
 import PaperIIClean.CyclotomicDescent
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 
 /-!
 # Paper II: assembly of the arithmetic conditions for GPRV applicability
@@ -62,3 +63,59 @@ theorem arithmetic_and_fixed_field (d : Parameters) [NeZero d.N]
 
 end PaperIIClean.Manuscript.GPRVApplicability
 #print axioms PaperIIClean.Manuscript.GPRVApplicability.arithmetic_and_fixed_field
+
+/-! Identify the actual Galois action with the arithmetic stabilizer
+of the shifted parameter pair. This is independent of specialization.
+The conductor n+2 covers every manuscript conductor N > 2. -/
+namespace PaperIIClean.Manuscript.GPRVApplicability
+open NumberField
+noncomputable section
+variable (n : ℕ) (F : Type*) [Field F] [NumberField F]
+variable [IsCyclotomicExtension {n+2} ℚ F]
+local instance : NeZero (n+2) := ⟨by omega⟩
+
+theorem inversion_galois_coordinate :
+    IsCyclotomicExtension.Rat.galEquivZMod (n+2) F
+      (Step11.cyclotomicInversion (n+2) F) = -1 := by
+  let e := IsCyclotomicExtension.Rat.galEquivZMod (n+2) F
+  let z := IsCyclotomicExtension.zeta (n+2) ℚ F
+  have hz : IsPrimitiveRoot z (n+2) :=
+    IsCyclotomicExtension.zeta_spec (n+2) ℚ F
+  let c := Step11.cyclotomicInversion (n+2) F
+  have hc : c z = z⁻¹ := IsCyclotomicExtension.fromZetaAut_spec _ _
+  let s := e.symm (-1)
+  have hs : e s = -1 := e.apply_symm_apply _
+  have hsroot := IsCyclotomicExtension.Rat.galEquivZMod_apply_of_pow_eq
+    (n+2) F s hz.pow_eq_one
+  change s z = z ^ (e s).val.val at hsroot
+  rw [hs] at hsroot
+  have hv : (((-1 : (ZMod (n+2))ˣ) : ZMod (n+2))).val = n+1 := by
+    change (-1 : ZMod (n+2)).val = n+1
+    exact ZMod.val_neg_one (n+1)
+  rw [hv] at hsroot
+  have hz0 : z ≠ 0 := hz.ne_zero (by omega)
+  have hzpow : z^(n+1) = z⁻¹ := by
+    apply mul_right_cancel₀ hz0
+    rw [← pow_succ, inv_mul_cancel₀ hz0]
+    exact hz.pow_eq_one
+  have hsc : s = c := Step11.cyclotomic_aut_ext hz (hsroot.trans (hzpow.trans hc.symm))
+  change e c = -1
+  rw [← hsc]
+  exact hs
+
+/-- The inverse image of the arithmetic parameter stabilizer consists
+exactly of the identity and the actual cyclotomic inversion. -/
+theorem galois_stabilizer_iff (m : (ZMod (n+2))ˣ) (s : F ≃ₐ[ℚ] F) :
+    IsCyclotomicExtension.Rat.galEquivZMod (n+2) F s ∈ shiftedTopStabilizer m ↔
+      s = 1 ∨ s = Step11.cyclotomicInversion (n+2) F := by
+  let e := IsCyclotomicExtension.Rat.galEquivZMod (n+2) F
+  let c := Step11.cyclotomicInversion (n+2) F
+  have hc : e c = -1 := inversion_galois_coordinate n F
+  rw [shiftedTopStabilizer_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+  change (e s = 1 ∨ e s = -1) ↔ s = 1 ∨ s = c
+  rw [← e.map_one, ← hc, e.injective.eq_iff, e.injective.eq_iff]
+
+end
+end PaperIIClean.Manuscript.GPRVApplicability
+#print axioms PaperIIClean.Manuscript.GPRVApplicability.inversion_galois_coordinate
+#print axioms PaperIIClean.Manuscript.GPRVApplicability.galois_stabilizer_iff
