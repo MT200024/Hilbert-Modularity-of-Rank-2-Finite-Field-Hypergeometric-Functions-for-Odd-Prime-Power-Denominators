@@ -358,8 +358,7 @@ theorem normalized_completed_cusp_family
           apply sub_ne_zero.mpr
           intro he
           apply hb
-          apply g.injective
-          exact he.trans (Module31.centre_map g s (f z) i.val).symm
+          exact g.injective (he.trans (Module31.centre_map g s (f z) i.val).symm)
         have hnt := hne true
         have hnf := hne false
         have hv := congrArg (WithZero.exp : ℚ → ℚᵐ⁰) hlog
