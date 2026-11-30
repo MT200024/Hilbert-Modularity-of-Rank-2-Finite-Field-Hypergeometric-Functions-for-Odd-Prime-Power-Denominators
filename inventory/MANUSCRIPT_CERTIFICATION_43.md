@@ -4,7 +4,7 @@
 
 Authoritative source: November 24, 2026 LaTeX manuscript, Pasted text.txt, file_00000000c908822f96b7172b66e7e522, 4634 lines, 188853 bytes. Preserve its statements, existing Lean theorem statements and main. This tracker supplements [MANUSCRIPT_FIDELITY_REGISTER.md](MANUSCRIPT_FIDELITY_REGISTER.md); it is not itself a proof certificate.
 
-Target: 43 internal manuscript statements (including definitions), relative to the 13 explicitly tracked cited inputs. All 43 have supporting development or review. One historical complete certificate is recorded for lem:pair-cluster-parity at successful Run 151; 42 remain open. This is not a certificate for the present branch head. Last successful full audit recorded in the register: Run 162 (2135 declarations, zero rejected). Runs 190–192 failed with unavailable diagnostic logs at last inspection. Do not promote any new certificate until the required evidence is available.
+Target: 43 internal manuscript statements (including definitions), relative to the 13 explicitly tracked cited inputs. All 43 have supporting development or review. Four manuscript statements are certified at frozen commit bbc5c3a94795f535b47f97da8b488a23d9c33b80 (Run 200): pair-cluster-parity, center-bounds, quadratic-coeff and ternary-centers. 39 remain open. Run 200: 8988 build jobs, 2318 project audit rows, zero rejected project declarations, strict audit PASS and regression step successful. The intentional negative-test fixture is excluded from project audit counts. These certificates concern the frozen revision, not an as-yet-unverified later head. The immediate target is 7/43; the other 36 are developed in parallel.
 
 ## Acceptance criteria (each internal label)
 
@@ -20,15 +20,15 @@ Target: 43 internal manuscript statements (including definitions), relative to t
 
 - [ ] #3, line 375, lemma, `lem:cyclotomic-local-facts` — Close all normalized valuation, residue and ramification clauses on the manuscript fields.
 - [ ] #25, line 2019, lemma, `lem:ratio-field` — Identify the ratio character on the actual global and local Galois groups.
-- [ ] #26, line 2077, lemma, `lem:center-bounds` — Transport both centre identities and inequalities to the normalized closure valuation.
-- [ ] #27, line 2123, lemma, `lem:quadratic-coeff` — Transport the complementary Dickson factor valuation; check signs and normalization.
-- [ ] #31, line 2378, lemma, `lem:ternary-centers` — Verify the assembled ternary statement and the same valuation transport.
+- [x] #26, line 2077, lemma, `lem:center-bounds` — Transport both centre identities and inequalities to the normalized closure valuation.
+- [x] #27, line 2123, lemma, `lem:quadratic-coeff` — Transport the complementary Dickson factor valuation; check signs and normalization.
+- [x] #31, line 2378, lemma, `lem:ternary-centers` — Verify the assembled ternary statement and the same valuation transport.
 
 ### B. Cusp splitting and cluster theory
 
 - [ ] #9, line 844, definition, `def:input-clusters` — Identify actual root sets, clusters, additive depths and maximal proper subclusters.
 - [ ] #28, line 2170, proposition, `prop:twin-splitting-zero` — Prove complete root family, exact twin and endpoint depths, exhaustion and separation in the specified closure.
-- [x] #29, line 2254, lemma, `lem:pair-cluster-parity` — Recheck the existing partition certificate at the final revision. Historical certificate: Run 151; current-head recertification pending.
+- [x] #29, line 2254, lemma, `lem:pair-cluster-parity` — Recheck the existing partition certificate at the final revision. Historical certificate: Run 151; recertified at frozen Run 200; final-head recertification pending.
 - [ ] #32, line 2447, proposition, `prop:ternary-twins` — Assemble the ternary splitting result, exceptional centre and all separation clauses.
 - [ ] #56, line 3608, proposition, `prop:terminal-strict-audit` — Check every terminal arithmetic clause, not only the depth inequalities.
 
@@ -76,6 +76,20 @@ Target: 43 internal manuscript statements (including definitions), relative to t
 - [ ] #48, line 3092, proposition, `prop:full-auto` — Construct the automorphic twist and full compatible-system comparison.
 - [ ] #1, line 215, theorem, `thm:intro-finitefield` — Assemble the complete finite-field modularity theorem with exact normalization and all quantifiers.
 - [ ] #2, line 275, theorem, `thm:intro-residual` — Assemble the complete residual theorem with precise local and global hypotheses.
+
+## Run 200 correspondence and completion review
+
+Frozen evidence: commit bbc5c3a94795f535b47f97da8b488a23d9c33b80; [Run 200](https://github.com/MT200024/Hilbert-Modularity-of-Rank-2-Finite-Field-Hypergeometric-Functions-for-Odd-Prime-Power-Denominators/actions/runs/46386732773); job 141738825648, artifact 15361103249. All cited Lean declarations below were individually present as PASS rows in the project audit, using only propext, Classical.choice and Quot.sound (or a subset). No external hypotheses beyond the mathematical hypotheses of these four statements. The valuation is a given rational-valued valuation on the ambient field, exactly as in the manuscript (specialize to the stated algebraic closure and normalization); the existence of the manuscript's local fields and their valuations is not asserted by these three arithmetic lemmas.
+
+- #26 lem:center-bounds (lines 2077–2121): PaperIIClean/DicksonCoefficientValuations.lean, namespace PaperIIClean.Manuscript.CyclotomicCentres.RationalValuation, center_bounds, vnorm_eq_additive, indexed_inverse_difference, normalized_neg. K is the ambient characteristic-zero field; z is a primitive p^a-th root, p prime (odd in manuscript). 0<j and 2*j<p^a is exactly the half-range; j<k suffices because reversing indices negates the difference, and 1-z to a negative exponent has the same valuation by the root-of-unity inverse identity. The first conjunct gives both signed offsets, their equality to twice the root difference, positivity and upper bound; the second gives the exact separation and both sign bounds. vnorm_eq_additive identifies the normalized convention under -log(w p)=1, which implies the nonzero log hypothesis. No additional original statement assumed.
+- #27 lem:quadratic-coeff (lines 2123–2159): same file and namespace, quadratic_coeff, positive_factor_order, negative_factor_order, vnorm_eq_additive. p odd and prime, characteristic zero, primitive z, half-range j. Quantified complementary factors H satisfy exactly the stated polynomial equality. Existence is proved by Module26.positive_centre_factor and negative_centre_factor in DicksonQuadraticCoefficient.lean. Module26.D_eval identifies the polynomial with the manuscript's Dickson defining identity. Both valuations equal 2*a minus twice the root difference valuation. The normalization and e_j match #26. No additional original statement assumed.
+- #31 lem:ternary-centers (lines 2378–2420): same file and namespace, ternary_centers_assembled, vnorm_eq_additive, indexed_inverse_difference, normalized_neg. Exponent b+1 parametrizes exactly a>=1. Both offset formulas, positivity and upper bound 1, iff for equality j=3^b, both sign distance identities and bounds 2/3, and both complementary-factor identities are assembled. For a=1 distinct pairs do not occur, so the stronger quantified distance bound is harmless. The order-three index is primitive of order 3 by the prime-power root identity; the equality and factor conventions agree with #26–27. No additional original statement assumed.
+- #29 lem:pair-cluster-parity (lines 2254–2277): FullBranchClosureParity.lean, PaperIIClean.Manuscript.PairClusterParity.pair_cluster_parity_of_partition. The label fibers give blocks of size at most two, singleton count <=2, strictly smaller multiplicative distances within each twin and greater-or-equal distances across blocks; these are precisely the reversed additive inequalities. The conclusion quantifies every cluster and counts all maximal proper odd children. Audit PASS at Run 200 revalidates the historical certificate.
+
+Still open among the six recent candidates:
+- #28 and #32: root_family_depths and root_family_extension_exhaustion in AlgebraicClosureClusters.lean passed Run 200. The new commit 2fe8883cbe512b41457560de09f2538341f696dc adds root_family_twin_disc, root_family_cross_depth, root_family_fixed_depth. Verification and final assembly into the actual completed root construction, with normalized rational parameter, prescribed extension and exact full-branch blocks, remain necessary.
+- #56: terminal_depth_large and terminal_depth_ternary passed Run 200. These prove both numerical inequalities but not alone the assertion that these quantities are the depths of the actual roots. Close the dependency on #28 and #32 before marking complete.
+- Parallel work on the other 36: #9 def:input-clusters now has additiveDepth, depthRadius_attained, additiveDepth_is_min and mem_polynomialRootSet candidates in FullBranchClosureParity.lean at commit 46ff99cc9df494be9005c7e50e8f6a5ee19b5acb. These remain unverified until the next successful run. The other 35 retain their existing open obligations; no claim of completion.
 
 ## Cited inputs excluded from the independent proof target
 
