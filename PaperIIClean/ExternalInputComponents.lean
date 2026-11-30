@@ -264,6 +264,7 @@ theorem ordinary_diagonal_factorization (psi1 psi2 lift1 lift2 : G →* U) :
     Module14.removal_recovers psi1 lift1,Module14.removal_recovers psi2 lift2⟩
 end RankOne
 
+end
 end PaperIIClean.Manuscript.ExternalInputs
 
 #print axioms PaperIIClean.Manuscript.ExternalInputs.monic_hensel_residue
@@ -303,14 +304,14 @@ theorem gprv_good_specialization (w : Valuation K Γ) (x : K) :
       have hp : w x ≤ w x*w (x-1) := by
         calc
           w x = w x*1 := by rw [mul_one]
-          _ ≤ w x*w (x-1) := mul_le_mul_of_nonneg_left hy.le (zero_le _)
+          _ ≤ w x*w (x-1) := mul_le_mul_of_nonneg_left hy.le (show 0 ≤ w x from zero_le)
       rw [h] at hp
       exact hn hp
     have hy : w (x-1) ≤ 1 := w.map_sub_le hx (by simp)
     have hx1 : 1 ≤ w x := by
       calc
         1 = w x*w (x-1) := h.symm
-        _ ≤ w x*1 := mul_le_mul_of_nonneg_left hy (zero_le _)
+        _ ≤ w x*1 := mul_le_mul_of_nonneg_left hy (show 0 ≤ w x from zero_le)
         _ = w x := mul_one _
     have hxeq : w x = 1 := le_antisymm hx hx1
     rw [hxeq,one_mul] at h
