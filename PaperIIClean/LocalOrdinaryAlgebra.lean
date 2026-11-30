@@ -597,3 +597,40 @@ theorem integral_coordinate_quotient (q : M →ₗ[R] E) (hq : q ≠ 0) :
 end
 end PaperIIClean.Manuscript.LatticeOrdering
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.integral_coordinate_quotient
+
+
+/-! The residual ordering is proved on the actual reduced module from
+its two-step stable filtration, not by assuming an upper triangular
+integral lift of that filtration. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+variable {k G W : Type*} [Field k] [Group G] [AddCommGroup W] [Module k W]
+
+theorem residual_ordering_from_filtration
+    (rho : Representation k G W) (S : Submodule k W)
+    (chi1 chi2 psi : G → k) (q : W →ₗ[k] k)
+    (hq : Function.Surjective q)
+    (heq : ∀ g x, q (rho g x) = psi g * q x)
+    (hsub : ∀ g (x : W), x ∈ S → rho g x = chi1 g • x)
+    (hquot : ∀ g (x : W), rho g x - chi2 g • x ∈ S)
+    (hd : chi1 ≠ chi2) :
+    (psi = chi1 ∧ psi ≠ chi2) ∨ (psi = chi2 ∧ psi ≠ chi1) := by
+  classical
+  by_cases h : ∀ x : W, x ∈ S → q x = 0
+  · have he : psi = chi2 := by
+      funext g
+      obtain ⟨x,hx⟩ := hq 1
+      have hh := h (rho g x - chi2 g • x) (hquot g x)
+      rw [map_sub,heq,map_smul,smul_eq_mul,hx,mul_one,mul_one] at hh
+      exact sub_eq_zero.mp hh
+    exact Or.inr ⟨he,fun hh => hd (hh.symm.trans he)⟩
+  · push_neg at h
+    obtain ⟨x,hx,hq0⟩ := h
+    have he : psi = chi1 := by
+      funext g
+      have hh := heq g x
+      rw [hsub g x hx,map_smul,smul_eq_mul] at hh
+      exact (mul_right_cancel₀ hq0 hh).symm
+    exact Or.inl ⟨he,fun hh => hd (he.symm.trans hh)⟩
+
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residual_ordering_from_filtration
