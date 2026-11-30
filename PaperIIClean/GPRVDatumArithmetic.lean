@@ -119,3 +119,48 @@ end
 end PaperIIClean.Manuscript.GPRVApplicability
 #print axioms PaperIIClean.Manuscript.GPRVApplicability.inversion_galois_coordinate
 #print axioms PaperIIClean.Manuscript.GPRVApplicability.galois_stabilizer_iff
+
+/-! Actual subgroup correspondence for arbitrary conductor N >= 2.
+The fixed field is that of the arithmetic parameter stabilizer,
+not merely the fixed field of an unrelated involution. -/
+namespace PaperIIClean.Manuscript.GPRVApplicability
+open NumberField
+noncomputable section
+
+theorem galois_stabilizer_iff_general (N : ℕ) [NeZero N] (hN : 2 ≤ N)
+    (F : Type*) [Field F] [NumberField F] [IsCyclotomicExtension {N} ℚ F]
+    (m : (ZMod N)ˣ) (s : F ≃ₐ[ℚ] F) :
+    IsCyclotomicExtension.Rat.galEquivZMod N F s ∈ shiftedTopStabilizer m ↔
+      s = 1 ∨ s = Step11.cyclotomicInversion N F := by
+  cases N with
+  | zero => omega
+  | succ N =>
+    cases N with
+    | zero => omega
+    | succ n => exact galois_stabilizer_iff n F m s
+
+theorem galois_stabilizer_fixed_field (N : ℕ) [NeZero N] (hN : 2 ≤ N)
+    (F : Type*) [Field F] [NumberField F] [IsCyclotomicExtension {N} ℚ F]
+    (m : (ZMod N)ˣ) :
+    ∃ H : Subgroup (F ≃ₐ[ℚ] F),
+      (∀ s : F ≃ₐ[ℚ] F, s ∈ H ↔
+        IsCyclotomicExtension.Rat.galEquivZMod N F s ∈ shiftedTopStabilizer m) ∧
+      IntermediateField.fixedField H =
+        IntermediateField.adjoin ℚ
+          ({IsCyclotomicExtension.zeta N ℚ F +
+            (IsCyclotomicExtension.zeta N ℚ F)⁻¹} : Set F) := by
+  let z := IsCyclotomicExtension.zeta N ℚ F
+  let c := Step11.cyclotomicInversion N F
+  have hz : IsPrimitiveRoot z N := IsCyclotomicExtension.zeta_spec N ℚ F
+  have hc : c z = z⁻¹ := IsCyclotomicExtension.fromZetaAut_spec _ _
+  refine ⟨Subgroup.zpowers c, ?_, Step11.cyclotomic_fixedField N F⟩
+  intro s
+  rw [← Module4.symmetric_sum_stabilizer hz c hc]
+  change s (z + z⁻¹) = z + z⁻¹ ↔
+    IsCyclotomicExtension.Rat.galEquivZMod N F s ∈ shiftedTopStabilizer m
+  rw [Module4.fixes_symmetric_sum_iff hz c hc s,
+    galois_stabilizer_iff_general N hN F m s]
+
+end
+end PaperIIClean.Manuscript.GPRVApplicability
+#print axioms PaperIIClean.Manuscript.GPRVApplicability.galois_stabilizer_fixed_field
