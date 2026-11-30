@@ -608,3 +608,55 @@ theorem subquotient_totally_toric {A : Type*}
 
 end PaperIIClean.Manuscript.ToricFactor
 #print axioms PaperIIClean.Manuscript.ToricFactor.subquotient_totally_toric
+
+
+/-! Naturality of the finite-level Raynaud period boundary, for the
+actual quotient homomorphisms used in the integral Tate sequence.
+The geometric uniformization and descent still have to be instantiated. -/
+namespace PaperIIClean.Manuscript.RaynaudNaturality
+open PaperIIClean.Module56
+variable {T B : Type*} [AddCommGroup T] [AddCommGroup B]
+
+def torsionAction (f : B →+ B) (n : ℕ) (b : torsion B n) : torsion B n :=
+  ⟨f b, by change n • f (b : B) = 0; rw [← map_nsmul,b.property,map_zero]⟩
+
+def latticeAction (Y : AddSubgroup T) (f : T →+ T)
+    (hf : ∀ y ∈ Y, f y ∈ Y) : Y →+ Y where
+  toFun y := ⟨f y,hf y y.property⟩
+  map_zero' := Subtype.ext (map_zero f)
+  map_add' x y := Subtype.ext (map_add f x y)
+
+def periodAction (Y : AddSubgroup T) (f : T →+ T)
+    (hf : ∀ y ∈ Y, f y ∈ Y) (n : ℕ) :
+    (Y ⧸ multiples Y n) →+ (Y ⧸ multiples Y n) :=
+  QuotientAddGroup.map _ _ (latticeAction Y f hf) (by
+    rintro y ⟨z,hz⟩
+    refine ⟨latticeAction Y f hf z,?_⟩
+    rw [← map_nsmul,hz])
+
+/-- Equivariance is a consequence of the defining lift, not an
+additional assertion about the period boundary. -/
+theorem boundary_natural (q : T →+ B) (Y : AddSubgroup T)
+    (hker : ∀ t, q t = 0 ↔ t ∈ Y) (hq : Function.Surjective q)
+    (f : T →+ T) (g : B →+ B)
+    (hf : ∀ y ∈ Y, f y ∈ Y) (hc : ∀ t, q (f t) = g (q t))
+    (n : ℕ) (b : torsion B n) :
+    periodAction Y f hf n (boundaryHom q Y hker hq n b) =
+      boundaryHom q Y hker hq n (torsionAction g n b) := by
+  obtain ⟨t,ht⟩ := hq (b : B)
+  have ht' : q (f t) = (torsionAction g n b : B) := by
+    change q (f t) = g (b : B)
+    rw [hc,ht]
+  change periodAction Y f hf n (boundary q Y hker hq n b) =
+    boundary q Y hker hq n (torsionAction g n b)
+  rw [boundary_lift q Y hker hq n b t ht,
+    boundary_lift q Y hker hq n (torsionAction g n b) (f t) ht']
+  change ((latticeAction Y f hf (period q Y hker n t _)) : Y ⧸ multiples Y n) =
+    (period q Y hker n (f t) _ : Y ⧸ multiples Y n)
+  congr 1
+  apply Subtype.ext
+  change f (n • t) = n • f t
+  exact map_nsmul f t n
+
+end PaperIIClean.Manuscript.RaynaudNaturality
+#print axioms PaperIIClean.Manuscript.RaynaudNaturality.boundary_natural
