@@ -976,3 +976,136 @@ theorem ddmm_prescribed_cusp_arithmetic
 end
 end PaperIIClean.Module42
 #print axioms PaperIIClean.Module42.ddmm_prescribed_cusp_arithmetic
+
+
+/-! Relabel the full root family for any primitive generator fixed in advance. -/
+namespace PaperIIClean.Module42
+open Polynomial WithZero NumberField IsDedekindDomain
+open PaperIIClean.Manuscript.CuspValuationTransport
+noncomputable section
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
+local notation "d" => (signedPerturbation (K := K) s x)
+local notation "L" => (Module32.ScaleField (p^a) s z d)
+local notation "q" => (Module32.primeAbove L p)
+local notation "E" => (Module32.ScaleCompletion (p^a) s z d p)
+local notation "f" => (Module32.scaleEmbedding (p^a) s z d p)
+local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
+local notation "T" => (AlgebraicClosure ℚ_[p])
+local notation "ord" => (fun (v : Valuation T ℚᵐ⁰) (t : T) => -WithZero.log (v t))
+local notation "k" => (padicValRat p x : ℚ)
+local notation "B" => (2/((p : ℚ)-1))
+local notation "Q" => (Module31.cuspPolynomial (p^a) s (f d))
+
+theorem terminal_roots_fixed_generator
+    (u : Valuation T ℚᵐ⁰)
+    (hbase : (Padic.mulValuation (p := p)).IsEquiv
+      (u.comap (algebraMap ℚ_[p] T)))
+    (hn : ord u (p : T) = 1)
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hx : x ≠ 0)
+    (zeta : T) (hzet : IsPrimitiveRoot zeta (p^a))
+    (hcase : (5 ≤ p ∧ 2*(a : ℚ)+1 ≤ k) ∨
+      (p = 3 ∧ 2 ≤ a ∧ 2*(a : ℚ)+2 ≤ k)) :
+    ∃ r : Module31.RootLabel (p^a/2) → T,
+      Function.Injective r ∧
+      (∀ t : T, (Module31.cuspPolynomial (p^a) s
+        (if s then -(4*(x : T)) else 4*(x : T))).eval t = 0 ↔ ∃ l, r l = t) ∧
+      (∀ i : Fin (p^a/2), ∀ b : Bool,
+        ord u (r (some (i,b))-Module31.centre s zeta i.val) =
+          (k-2*(a : ℚ)+2*ord u (1-zeta^(i.val+1)))/2 ∧
+        B < ord u (r (some (i,b))-Module31.centre s zeta i.val)) ∧
+      (∀ i : Fin (p^a/2),
+        ord u (r (some (i,true))-r (some (i,false))) =
+          (k-2*(a : ℚ)+2*ord u (1-zeta^(i.val+1)))/2 ∧
+        B < ord u (r (some (i,true))-r (some (i,false)))) ∧
+      ord u (r none-Module31.endpoint T s) = k-2*(a : ℚ) ∧
+      1 ≤ ord u (r none-Module31.endpoint T s) ∧
+      B < ord u (r none-Module31.endpoint T s) ∧
+      (p = 3 → 2 ≤ ord u (r none-Module31.endpoint T s)) ∧
+      (∀ i : Fin (p^a/2), ∀ t : T, (Module31.cuspPolynomial (p^a) s
+        (if s then -(4*(x : T)) else 4*(x : T))).eval t = 0 →
+        (u (t-Module31.centre s zeta i.val) ≤
+          u (r (some (i,true))-Module31.centre s zeta i.val) ↔
+          t = r (some (i,true)) ∨ t = r (some (i,false)))) ∧
+      (∀ l l' : Module31.RootLabel (p^a/2), Module31.rootBlock l ≠ Module31.rootBlock l' →
+        ord u (r l-r l') ≤ B) ∧
+      (∀ l : Module31.RootLabel (p^a/2), r l ≠ (2 : T)) ∧
+      (s = false → ∀ l : Module31.RootLabel (p^a/2), ord u (r l-2) = 0) ∧
+      (s = true → ord u (r none-2) = k-2*(a : ℚ) ∧
+        ∀ i : Fin (p^a/2), ∀ b : Bool,
+          ord u (r (some (i,b))-2) = 2*ord u (1-zeta^(i.val+1)) ∧
+          ord u (r (some (i,b))-2) ≤ B) := by
+  classical
+  obtain ⟨zz,r,hzz,hi,hr,ht,hpair,hs,h1,hB,h3,hdisc,hcross,hne,hneg,hpos⟩ :=
+    terminal_roots_prescribed_closure p a s z x u hbase hn hz ho hx hcase
+  obtain ⟨e,he⟩ := Module31.centres_reindex hzet hzz ho.pow s
+  let ec : Module31.RootLabel (p^a/2) ≃ Module31.RootLabel (p^a/2) :=
+    Equiv.optionCongr (Equiv.prodCongr e (Equiv.refl Bool))
+  let rr : Module31.RootLabel (p^a/2) → T := r ∘ ec
+  have hrnone : rr none = r none := rfl
+  have hrsome (i : Fin (p^a/2)) (b : Bool) : rr (some (i,b)) = r (some (e i,b)) := rfl
+  have hpv : WithZero.log (u (p : T)) ≠ 0 := by
+    intro h
+    rw [h,neg_zero] at hn
+    norm_num at hn
+  have hoff (v : T) (hv : IsPrimitiveRoot v (p^a)) (i : Fin (p^a/2)) :
+      ord u (Module31.centre s v i.val - Module31.endpoint T s) =
+        2*ord u (1-v^(i.val+1)) := by
+    obtain ⟨hj,hh⟩ := Module28.half_index (ho.pow : Odd (p^a)) (Finset.mem_range.mpr i.isLt)
+    have h := (PaperIIClean.Manuscript.CyclotomicCentres.RationalValuation.center_bounds u p a hv hpv).1
+      (i.val+1) hj hh
+    simp only [PaperIIClean.Manuscript.CyclotomicCentres.RationalValuation.vnorm_eq_additive u p _ hn] at h
+    cases s
+    · simpa [Module31.centre,Module31.endpoint,sub_neg_eq_add] using h.1
+    · simpa [Module31.centre,Module31.endpoint] using h.2.1
+  have hdep (i : Fin (p^a/2)) :
+      2*ord u (1-zeta^(i.val+1)) = 2*ord u (1-zz^((e i).val+1)) := by
+    rw [← hoff zeta hzet i, ← hoff zz hzz (e i), he i]
+  refine ⟨rr,hi.comp ec.injective,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+  · intro t
+    constructor
+    · intro h
+      obtain ⟨l,hl⟩ := (hr t).mp h
+      obtain ⟨l',rfl⟩ := ec.surjective l
+      exact ⟨l',hl⟩
+    · rintro ⟨l,hl⟩
+      exact (hr t).mpr ⟨ec l,hl⟩
+  · intro i b
+    rw [hrsome,he i,hdep i]
+    exact ht (e i) b
+  · intro i
+    rw [hrsome,hrsome,hdep i]
+    exact hpair (e i)
+  · simpa only [hrnone] using hs
+  · simpa only [hrnone] using h1
+  · simpa only [hrnone] using hB
+  · simpa only [hrnone] using h3
+  · intro i t h
+    rw [hrsome,hrsome,he i]
+    exact hdisc (e i) t h
+  · intro l l' hl
+    have hblock (l : Module31.RootLabel (p^a/2)) :
+        Module31.rootBlock (ec l) = e.optionCongr (Module31.rootBlock l) := by
+      cases l with
+      | none => rfl
+      | some v => obtain ⟨i,b⟩ := v; rfl
+    apply hcross (ec l) (ec l')
+    intro h
+    apply hl
+    apply e.optionCongr.injective
+    simpa only [hblock] using h
+  · intro l
+    exact hne (ec l)
+  · intro h l
+    exact hneg h (ec l)
+  · intro h
+    obtain ⟨h0,htw⟩ := hpos h
+    refine ⟨?_,?_⟩
+    · simpa only [hrnone] using h0
+    · intro i b
+      rw [hrsome,hdep i]
+      exact htw (e i) b
+
+end
+end PaperIIClean.Module42
+#print axioms PaperIIClean.Module42.terminal_roots_fixed_generator
