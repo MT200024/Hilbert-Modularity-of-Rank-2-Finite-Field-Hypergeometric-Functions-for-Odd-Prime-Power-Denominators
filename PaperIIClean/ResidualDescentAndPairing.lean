@@ -616,3 +616,70 @@ theorem ratio_field_and_two_values (hp : 2 < p) :
 end
 end PaperIIClean.Manuscript.RatioField
 #print axioms PaperIIClean.Manuscript.RatioField.ratio_field_and_two_values
+
+/-! lem:B-det: the actual bilinear form on a two-dimensional
+coefficient space determines the determinant. The geometric existence
+and nondegeneracy of the restricted Weil pairing remain inputs. -/
+namespace PaperIIClean.Manuscript.BDet
+variable {k : Type*} [Field k]
+
+theorem alternating_coordinate_formula
+    (B : (k × k) →ₗ[k] (k × k) →ₗ[k] k)
+    (ha : ∀ x, B x x = 0) (x y : k × k) :
+    B x y = B (1,0) (0,1) * (x.1*y.2-x.2*y.1) := by
+  let e : k × k := (1,0)
+  let f : k × k := (0,1)
+  have hsum := ha (e+f)
+  simp only [map_add,LinearMap.add_apply,ha,zero_add,add_zero] at hsum
+  have hskew : B f e = -B e f := by linear_combination hsum
+  have hx : x = x.1 • e + x.2 • f := by ext <;> simp [e,f]
+  have hy : y = y.1 • e + y.2 • f := by ext <;> simp [e,f]
+  calc
+    B x y = B (x.1 • e + x.2 • f) (y.1 • e + y.2 • f) :=
+      congrArg₂ (fun a b => B a b) hx hy
+    _ = B e f * (x.1*y.2-x.2*y.1) := by
+      simp only [map_add,map_smul,LinearMap.add_apply,LinearMap.smul_apply,
+        smul_eq_mul,ha,hskew]
+      ring
+    _ = _ := rfl
+
+theorem determinant_of_alternating_pairing
+    (B : (k × k) →ₗ[k] (k × k) →ₗ[k] k)
+    (ha : ∀ x, B x x = 0)
+    (hnd : ∀ x, (∀ y, B x y = 0) → x = 0)
+    (a b c d eps : k)
+    (h : ∀ x y, B (Module8.action a b c d x) (Module8.action a b c d y) = eps * B x y) :
+    a*d-b*c = eps := by
+  have hn : B (1,0) (0,1) ≠ 0 := by
+    intro hz
+    have hzero : (1,0 : k × k) = 0 := hnd (1,0) (fun y => by
+      rw [alternating_coordinate_formula B ha,hz,zero_mul])
+    have h1 := congrArg Prod.fst hzero
+    exact one_ne_zero h1
+  have he := h (1,0) (0,1)
+  rw [alternating_coordinate_formula B ha (Module8.action a b c d (1,0))
+    (Module8.action a b c d (0,1))] at he
+  have he' : B (1,0) (0,1) * (a*d-b*c) = B (1,0) (0,1) * eps := by
+    simpa [Module8.action,mul_comm eps] using he
+  exact mul_left_cancel₀ hn he'
+
+theorem determinant_dual_and_odd
+    (B : (k × k) →ₗ[k] (k × k) →ₗ[k] k)
+    (ha : ∀ x, B x x = 0)
+    (hnd : ∀ x, (∀ y, B x y = 0) → x = 0)
+    (a b c d eps : k) (heps : eps ≠ 0)
+    (h : ∀ x y, B (Module8.action a b c d x) (Module8.action a b c d y) = eps * B x y) :
+    a*d-b*c = eps ∧
+    (d/(a*d-b*c))*(a/(a*d-b*c))-(-c/(a*d-b*c))*(-b/(a*d-b*c)) = eps⁻¹ ∧
+    (eps = -1 → a*d-b*c = -1 ∧ eps⁻¹ = -1) := by
+  have hd := determinant_of_alternating_pairing B ha hnd a b c d eps h
+  refine ⟨hd,?_,?_⟩
+  · have hne : a*d-b*c ≠ 0 := hd ▸ heps
+    rw [Module15.dual_determinant a b c d hne,hd]
+  · intro hh
+    rw [hd,hh]
+    simp
+
+end PaperIIClean.Manuscript.BDet
+#print axioms PaperIIClean.Manuscript.BDet.alternating_coordinate_formula
+#print axioms PaperIIClean.Manuscript.BDet.determinant_dual_and_odd
