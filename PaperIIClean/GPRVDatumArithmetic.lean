@@ -113,7 +113,13 @@ theorem galois_stabilizer_iff (m : (ZMod (n+2))ˣ) (s : F ≃ₐ[ℚ] F) :
   have hc : e c = -1 := inversion_galois_coordinate n F
   rw [shiftedTopStabilizer_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
   change (e s = 1 ∨ e s = -1) ↔ s = 1 ∨ s = c
-  rw [← e.map_one, ← hc, e.injective.eq_iff, e.injective.eq_iff]
+  constructor
+  · rintro (h | h)
+    · exact Or.inl (e.injective (h.trans e.map_one.symm))
+    · exact Or.inr (e.injective (h.trans hc.symm))
+  · rintro (h | h)
+    · exact Or.inl ((congrArg e h).trans e.map_one)
+    · exact Or.inr ((congrArg e h).trans hc)
 
 end
 end PaperIIClean.Manuscript.GPRVApplicability
