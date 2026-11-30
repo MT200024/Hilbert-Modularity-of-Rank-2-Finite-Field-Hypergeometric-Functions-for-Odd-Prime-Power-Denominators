@@ -4,7 +4,7 @@
 
 Authoritative source: November 24, 2026 LaTeX manuscript, Pasted text.txt, file_00000000c908822f96b7172b66e7e522, 4634 lines, 188853 bytes. Preserve its statements, existing Lean theorem statements and main. This tracker supplements [MANUSCRIPT_FIDELITY_REGISTER.md](MANUSCRIPT_FIDELITY_REGISTER.md); it is not itself a proof certificate.
 
-Target: 43 internal manuscript statements (including definitions), relative to the 13 explicitly tracked cited inputs. All 43 have supporting development or review. Four manuscript statements are certified at frozen commit bbc5c3a94795f535b47f97da8b488a23d9c33b80 (Run 200): pair-cluster-parity, center-bounds, quadratic-coeff and ternary-centers. 39 remain open. Run 200: 8988 build jobs, 2318 project audit rows, zero rejected project declarations, strict audit PASS and regression step successful. The intentional negative-test fixture is excluded from project audit counts. These certificates concern the frozen revision, not an as-yet-unverified later head. The immediate target is 7/43; the other 36 are developed in parallel.
+Target: 43 internal manuscript statements (including definitions), relative to the 13 explicitly tracked cited inputs. All 43 have supporting development or review. Six manuscript statements are certified at frozen revisions: four at bbc5c3a94795f535b47f97da8b488a23d9c33b80 (Run 200), revalidated at Run 203, and two additional statements at 44a80fd7312d8b2515750d3cf1822c54d210a817 (Run 203). 37 remain open. Run 200: 8988 build jobs, 2318 project audit rows, zero rejected project declarations, strict audit PASS and regression step successful. The intentional negative-test fixture is excluded from project audit counts. These certificates concern the frozen revision, not an as-yet-unverified later head. The immediate target is 7/43; the other 36 are developed in parallel.
 
 ## Acceptance criteria (each internal label)
 
@@ -18,7 +18,7 @@ Target: 43 internal manuscript statements (including definitions), relative to t
 
 ### A. Local cyclotomic arithmetic
 
-- [ ] #3, line 375, lemma, `lem:cyclotomic-local-facts` — Close all normalized valuation, residue and ramification clauses on the manuscript fields.
+- [x] #3, line 375, lemma, `lem:cyclotomic-local-facts` — Close all normalized valuation, residue and ramification clauses on the manuscript fields.
 - [ ] #25, line 2019, lemma, `lem:ratio-field` — Identify the ratio character on the actual global and local Galois groups.
 - [x] #26, line 2077, lemma, `lem:center-bounds` — Transport both centre identities and inequalities to the normalized closure valuation.
 - [x] #27, line 2123, lemma, `lem:quadratic-coeff` — Transport the complementary Dickson factor valuation; check signs and normalization.
@@ -26,7 +26,7 @@ Target: 43 internal manuscript statements (including definitions), relative to t
 
 ### B. Cusp splitting and cluster theory
 
-- [ ] #9, line 844, definition, `def:input-clusters` — Identify actual root sets, clusters, additive depths and maximal proper subclusters.
+- [x] #9, line 844, definition, `def:input-clusters` — Identify actual root sets, clusters, additive depths and maximal proper subclusters.
 - [ ] #28, line 2170, proposition, `prop:twin-splitting-zero` — Prove complete root family, exact twin and endpoint depths, exhaustion and separation in the specified closure.
 - [x] #29, line 2254, lemma, `lem:pair-cluster-parity` — Recheck the existing partition certificate at the final revision. Historical certificate: Run 151; recertified at frozen Run 200; final-head recertification pending.
 - [ ] #32, line 2447, proposition, `prop:ternary-twins` — Assemble the ternary splitting result, exceptional centre and all separation clauses.
@@ -90,6 +90,26 @@ Still open among the six recent candidates:
 - #28 and #32: root_family_depths and root_family_extension_exhaustion in AlgebraicClosureClusters.lean passed Run 200. The new commit 2fe8883cbe512b41457560de09f2538341f696dc adds root_family_twin_disc, root_family_cross_depth, root_family_fixed_depth. Verification and final assembly into the actual completed root construction, with normalized rational parameter, prescribed extension and exact full-branch blocks, remain necessary.
 - #56: terminal_depth_large and terminal_depth_ternary passed Run 200. These prove both numerical inequalities but not alone the assertion that these quantities are the depths of the actual roots. Close the dependency on #28 and #32 before marking complete.
 - Parallel work on the other 36: #9 def:input-clusters now has additiveDepth, depthRadius_attained, additiveDepth_is_min and mem_polynomialRootSet candidates in FullBranchClosureParity.lean at commit 46ff99cc9df494be9005c7e50e8f6a5ee19b5acb. These remain unverified until the next successful run. The other 35 retain their existing open obligations; no claim of completion.
+
+## Run 203 correspondence review and parallel development A–E
+
+Frozen revision 44a80fd7312d8b2515750d3cf1822c54d210a817, [Run 203](https://github.com/MT200024/Hilbert-Modularity-of-Rank-2-Finite-Field-Hypergeometric-Functions-for-Odd-Prime-Power-Denominators/actions/runs/46389648281), job 141748594265: 8988 build jobs, 2331 project audit rows, 0 rejected project declarations; strict audit and regression tests passed. Four prior certificates revalidated at this revision. Two new certificates recorded:
+
+- #3 lem:cyclotomic-local-facts (lines 375–430): `PaperIIClean.Manuscript.CyclotomicLocalFacts.unique_primes_and_local_degrees` in CompletionDegreeBound.lean gives the unique full and real primes above p, residue degrees one, full and real ramification indices and exact Q_p completion degrees. The exponent a in that declaration is manuscript exponent minus one. The full field is the cyclotomic extension of Q; the real field is the symmetric-sum field defined in RealCyclotomicDegree.lean and identified with the inversion fixed field by the prior fixed-field theorem. The manuscript's odd prime and positive exponent imply the conductor >2. `RationalValuation.root_unity_normalized_value` in CyclotomicRootValuations.lean gives the exact valuation at every primitive p-power root, with exponent s+1 instead of s, for the given rational valuation normalized at p. `reduction_at_prime_above_p` in CyclotomicRamification.lean applies to every p-power root in the integer ring; roots of unity are integral (IsPrimitiveRoot.toInteger for a root of exact order). `away_prime_ramification_and_reduction` in CyclotomicPrimeRamification.lean proves unramifiedness, preserved order of the primitive root and divisibility of residue cardinality minus one, for every prime above a rational prime q not dividing the conductor. This is exactly the away-p condition for prime-power conductor. No additional original conclusion is assumed. Each of the four principal declarations passed the Run 203 strict audit.
+- #9 def:input-clusters (lines 844–856): Module34.IsCluster and IsChild in ClosedDiscParity.lean give precisely nonempty closed-disc intersections and maximal proper subclusters; Module41.allChildren and mem_allChildren in FullBranchClosureParity.lean enumerate all children. In the same file, Manuscript.ClusterDefinition.isUberEven, isTwin, depthRadius, additiveDepth, additiveDepth_is_min and polynomialRootSet/mem_polynomialRootSet give the exact parity, twin, attained additive minimum for at least two roots and actual root set of the mapped polynomial. In the separable-polynomial setting specialize E to the algebraic closure, use the given normalized rational-valued valuation, and use the nonzero polynomial hypothesis (automatic for a separable polynomial). All declarations passed Run 203. No geometric conclusion or additional cited theorem is assumed.
+
+#28 and #32: root_family_twin_disc, root_family_cross_depth and root_family_fixed_depth passed Run 203. The remaining work is the actual completion/embedding assembly with the specified normalized valuation, exact rational parameter and root-family existence. #56 depends on that assembly. Do not mark those three complete on the basis of the transport components alone.
+
+Parallel proof-development commits after Run 203 (pending strict verification):
+| Batch | Manuscript obligations advanced | Lean declarations and file | Commit |
+|---|---|---|---|
+| A | #25 lem:ratio-field | CyclotomicQuadraticCharacter.lean: lifted_relative_sign, sign_identified_by_prime_root. Actual normal-overfield sign and its kernel; actual local decomposition restriction and cyclotomic-character identification still needed. | 5c039b7 |
+| B | #19 lem:B-irreducible | ResidualFrobeniusDensity.lean: integral_power_not_weight_one, finite_factor_purity_contradiction, no_invariant_eigenline. Purity contradiction for a simultaneous eigenvector, relative to the cited classification/purity hypotheses; geometric application, arbitrary coefficient extension, and dual argument remain. | bc83aaf |
+| C | #30, #33 arithmetic prerequisites | CompletedCuspParity.lean: completed_branch_and_cluster_data. Same branch polynomial is monic, correct degree, split with distinct roots, and has complete cluster bound. Genus, geometric DDMM application and factor comparison remain. | 5d16ec8, 0e7fd4b |
+| D | #37, #38 lem:Y-rankone and lem:Y-HT0 | RaynaudDescent.lean: faithful_period_line. Actual scalar action is faithful on the rank-one period quotient, with finite image; geometric field action and de Rham descent still required. | f501a3f |
+| E | #48 prop:full-auto | Batch9Candidates.lean: twist, twist_trace_det, twist_twice, twist_restrict_kernel. Genuine matrix representation twist and its arithmetic identities; automorphic twisting and all-place comparison remain to be instantiated. | cdc4a2e |
+
+All 43 internal statements retain their original hypotheses and conclusions. These five batches advance independent obligations, not all 35 complete proofs. Further development remains required. Main, authoritative LaTeX and prior theorem statements are unchanged.
 
 ## Cited inputs excluded from the independent proof target
 
