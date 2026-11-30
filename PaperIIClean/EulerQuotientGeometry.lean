@@ -138,3 +138,32 @@ end PaperIIClean.Module5
 #print axioms PaperIIClean.Module5.quotient_w_square
 #print axioms PaperIIClean.Module5.recover_v
 #print axioms PaperIIClean.Module5.recover_x
+
+/-! prop:euler. The Kummer equation on the nonzero fibre carries an
+actual action by roots of unity. Multiplication is free and transitive
+on each nonempty fibre; the unique quotient of any two roots lies in
+the root group. The geometric normalization, ramification and
+cohomological comparison remain separate. -/
+namespace PaperIIClean.Manuscript.EulerCover
+variable {K : Type*} [Field K]
+
+def Fibre (N : ℕ) (r : K) := {u : K // u^N = r}
+
+def deck (N : ℕ) (r : K) (z : K) (hz : z^N = 1)
+    (u : Fibre (K := K) N r) : Fibre (K := K) N r :=
+  ⟨z*u.val,by rw [mul_pow,hz,u.property,one_mul]⟩
+
+theorem deck_transitive_unique (N : ℕ) (hN : N ≠ 0) (r : K) (hr : r ≠ 0)
+    (u v : Fibre (K := K) N r) :
+    ∃! z : K, z^N = 1 ∧ z*u.val = v.val := by
+  have hu : u.val ≠ 0 := by
+    intro h
+    apply hr
+    rw [← u.property,h,zero_pow hN]
+  refine ⟨v.val/u.val,⟨?_,div_mul_cancel₀ _ hu⟩,?_⟩
+  · rw [div_pow,v.property,u.property,div_self hr]
+  · intro z hz
+    exact (eq_div_iff hu).mpr hz.2
+
+end PaperIIClean.Manuscript.EulerCover
+#print axioms PaperIIClean.Manuscript.EulerCover.deck_transitive_unique
