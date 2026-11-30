@@ -356,22 +356,6 @@ theorem normalized_completed_cusp_family
       rcases h with he | he
       · rw [he]
       · rw [he]
-        let y₀ : T := g (F.roots (some (i,false))) - Module31.centre s (g (f z)) i.val
-        let y₁ : T := g (F.roots (some (i,true))) - Module31.centre s (g (f z)) i.val
-        have hne (b : Bool) :
-            (g (F.roots (some (i,b))) - Module31.centre s (g (f z)) i.val : T) ≠ 0 :=
-          sub_ne_zero.mpr (fun he =>
-            (show F.roots (some (i,b)) ≠ Module31.centre s (f z) i.val from
-              F.displacement_ne (some (i,b)))
-                (g.injective (he.trans (Module31.centre_map g s (f z) i.val).symm)))
-        have hlog : WithZero.log (u y₀) = WithZero.log (u y₁) :=
-          neg_injective ((htwin i false).trans (htwin i true).symm)
-        have hval : u y₀ = u y₁ := calc
-          _ = WithZero.exp (WithZero.log (u y₀)) :=
-            (WithZero.exp_log (u.ne_zero_iff.mpr (hne false))).symm
-          _ = WithZero.exp (WithZero.log (u y₁)) := congrArg WithZero.exp hlog
-          _ = _ := WithZero.exp_log (u.ne_zero_iff.mpr (hne true))
-        exact le_of_eq hval
   have hcross (l l' : Module31.RootLabel (p^a/2)) (hl : Module31.rootBlock l ≠ Module31.rootBlock l') :
       ord (g (F.roots l)-g (F.roots l')) ≤ B :=
     root_family_cross_depth w g u p a s (f z) (f d) F heq hs hpv hn l l' hl
