@@ -106,3 +106,54 @@ theorem irreducible_of_scalar_twist (rho tau : Representation k G V)
 end PaperIIClean.Module63
 #print axioms PaperIIClean.Module63.irreducible_of_restriction
 #print axioms PaperIIClean.Module63.irreducible_of_scalar_twist
+
+/-! The actual labelled Euler Kummer equation has radicand R(x)^m,
+not merely R(x). Its x-adic order is m, which is prime to p.
+This proves irreducibility over any constant field, in particular
+over the algebraic closure of the generic parameter field. -/
+namespace PaperIIClean.Manuscript.GPRVApplicability
+
+theorem labelled_euler_nonpower (K : Type*) [Field K] (xi : K)
+    (p m : ℕ) (hp : Nat.Prime p) (hm : Nat.Coprime m p)
+    (g : RatFunc K) :
+    g^p ≠ (RatFunc.X * (1 - RatFunc.C xi * RatFunc.X) / (1 - RatFunc.X))^m := by
+  intro h
+  let v := RatFunc.polynomialValuationX K
+  have hv := congrArg (fun t : RatFunc K => v t) h
+  rw [map_pow, map_pow] at hv
+  have hR : v (RatFunc.X * (1 - RatFunc.C xi * RatFunc.X) / (1 - RatFunc.X)) =
+      WithZero.exp (-1 : ℤ) := Step9.euler_value K xi
+  rw [hR] at hv
+  have hlog := congrArg (WithZero.log : WithZero (Multiplicative ℤ) → ℤ) hv
+  rw [WithZero.log_pow, WithZero.log_pow, WithZero.log_exp] at hlog
+  simp only [nsmul_eq_mul, mul_neg, mul_one] at hlog
+  have hd : (p : ℤ) ∣ (m : ℤ) := by
+    refine ⟨- WithZero.log (v g), ?_⟩
+    rw [mul_neg,hlog,neg_neg]
+  have hdn : p ∣ m := by exact_mod_cast hd
+  exact (hp.coprime_iff_not_dvd.mp hm.symm) hdn
+
+theorem labelled_euler_irreducible (K : Type*) [Field K] (xi : K)
+    (p a m : ℕ) (hp : Nat.Prime p) (hp2 : p ≠ 2)
+    (ha : a ≠ 0) (hm : Nat.Coprime m p) :
+    Irreducible ((Polynomial.X : Polynomial (RatFunc K))^(p^a) -
+      Polynomial.C ((RatFunc.X * (1 - RatFunc.C xi * RatFunc.X) / (1 - RatFunc.X))^m)) := by
+  apply (X_pow_sub_C_irreducible_iff_of_prime_pow_of_ne_two hp hp2 ha).2
+  exact labelled_euler_nonpower K xi p m hp hm
+
+/-- Generic specialization parameter z, with algebraically closed
+constant field over Q(z), and the labelled normalized Euler equation. -/
+theorem generic_labelled_euler_irreducible (d : Parameters) :
+    Irreducible
+      ((Polynomial.X : Polynomial (RatFunc (AlgebraicClosure (RatFunc ℚ))))^d.N -
+        Polynomial.C ((RatFunc.X * (1 -
+          RatFunc.C (algebraMap (RatFunc ℚ) (AlgebraicClosure (RatFunc ℚ)) RatFunc.X) *
+          RatFunc.X) / (1 - RatFunc.X))^d.m)) := by
+  exact labelled_euler_irreducible (AlgebraicClosure (RatFunc ℚ))
+    (algebraMap (RatFunc ℚ) (AlgebraicClosure (RatFunc ℚ)) RatFunc.X)
+    d.p d.a d.m d.p_prime d.p_ne_two (by omega) d.m_coprime_p
+
+end PaperIIClean.Manuscript.GPRVApplicability
+#print axioms PaperIIClean.Manuscript.GPRVApplicability.labelled_euler_nonpower
+#print axioms PaperIIClean.Manuscript.GPRVApplicability.labelled_euler_irreducible
+#print axioms PaperIIClean.Manuscript.GPRVApplicability.generic_labelled_euler_irreducible
