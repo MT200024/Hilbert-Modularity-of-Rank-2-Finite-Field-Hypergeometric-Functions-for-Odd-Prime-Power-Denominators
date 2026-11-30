@@ -170,3 +170,74 @@ theorem galois_stabilizer_fixed_field (N : ℕ) [NeZero N] (hN : 2 ≤ N)
 end
 end PaperIIClean.Manuscript.GPRVApplicability
 #print axioms PaperIIClean.Manuscript.GPRVApplicability.galois_stabilizer_fixed_field
+
+/-! lem:odd-N-correction: prove the odd-conductor cyclotomic field
+identity inside an arbitrary characteristic-zero extension of Q.
+For the Jacobi character the published Frobenius evaluation and
+Chebotarev density are kept as explicit inputs. -/
+namespace PaperIIClean.Manuscript.OddCorrection
+noncomputable section
+variable {L : Type*} [Field L] [Algebra ℚ L]
+
+theorem odd_double_root_identity (b : ℕ) (u : L)
+    (hu : IsPrimitiveRoot u (2*(2*b+1))) :
+    u = -((u^2)^(b+1)) := by
+  have hsq : (u^(2*b+1))^2 = 1 := by
+    rw [← pow_mul, Nat.mul_comm (2*b+1) 2]
+    exact hu.pow_eq_one
+  have hn : u^(2*b+1) ≠ 1 :=
+    hu.pow_ne_one_of_pos_of_lt (by omega) (by omega)
+  have hneg : u^(2*b+1) = -1 :=
+    (sq_eq_one_iff.mp hsq).resolve_left hn
+  have hpow : (u^2)^(b+1) = -u := by
+    rw [← pow_mul,show 2*(b+1) = (2*b+1)+1 by omega,pow_succ,hneg,neg_one_mul]
+  rw [hpow,neg_neg]
+
+theorem odd_double_cyclotomic_field (b : ℕ) (u : L)
+    (hu : IsPrimitiveRoot u (2*(2*b+1))) :
+    IntermediateField.adjoin ℚ ({u} : Set L) =
+      IntermediateField.adjoin ℚ ({u^2} : Set L) := by
+  apply le_antisymm
+  · apply IntermediateField.adjoin_le_iff.mpr
+    intro x hx
+    rw [Set.mem_singleton_iff] at hx
+    subst x
+    have hm : u^2 ∈ IntermediateField.adjoin ℚ ({u^2} : Set L) :=
+      IntermediateField.mem_adjoin_of_mem ℚ (Set.mem_singleton_iff.mpr rfl)
+    rw [odd_double_root_identity b u hu]
+    exact neg_mem (pow_mem hm _)
+  · apply IntermediateField.adjoin_le_iff.mpr
+    intro x hx
+    rw [Set.mem_singleton_iff] at hx
+    subst x
+    exact pow_mem (IntermediateField.mem_adjoin_of_mem ℚ (Set.mem_singleton_iff.mpr rfl)) _
+
+/-- The actual exponent in the correction factor equals m. -/
+theorem correction_exponent (N m : ℕ) (hN : N ≠ 0) :
+    ((0 : ℚ) - (-(m : ℚ)/(N : ℚ)))*(N : ℚ) = (m : ℚ) := by
+  have h : (N : ℚ) ≠ 0 := by exact_mod_cast hN
+  field_simp
+  <;> ring
+
+/-- Continuous Jacobi characters with the published trivial
+Frobenius values are trivial on the dense group of comparison.
+The density assertion is the explicit Chebotarev input. -/
+theorem jacobi_character_trivial {G E : Type*} [Group G] [TopologicalSpace G]
+    [Field E] [TopologicalSpace E] [T2Space E]
+    (chi : G →* E) (hc : Continuous chi)
+    (D : Set G) (hD : Dense D)
+    (hF : ∀ g ∈ D, chi g = 1) : chi = 1 := by
+  apply MonoidHom.ext
+  intro g
+  have hclosed : IsClosed {x : G | chi x = 1} :=
+    isClosed_eq hc continuous_const
+  have hsub : D ⊆ {x : G | chi x = 1} := hF
+  have hcl := closure_minimal hsub hclosed
+  have hg : g ∈ closure D := by rw [hD.closure_eq]; trivial
+  exact hcl hg
+
+end
+end PaperIIClean.Manuscript.OddCorrection
+#print axioms PaperIIClean.Manuscript.OddCorrection.odd_double_cyclotomic_field
+#print axioms PaperIIClean.Manuscript.OddCorrection.correction_exponent
+#print axioms PaperIIClean.Manuscript.OddCorrection.jacobi_character_trivial
