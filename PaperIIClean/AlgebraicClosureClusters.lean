@@ -170,9 +170,104 @@ theorem difference_depth_transport (h : w.IsEquiv (u.comap f))
   rw [← map_sub]
   exact normalized_depth_transport w f u h hs p (x-y) (sub_ne_zero.mpr hxy) hp hpv hn
 
+
+/-- Every exact twin and simple-root depth in the constructed family
+survives in any rational-valued extension with the same valuation
+preorder and the manuscript normalization. Centre depths and the
+perturbation are evaluated by the extension valuation itself. -/
+theorem root_family_depths [CharZero K] (p a : ℕ) [Fact (Nat.Prime p)]
+    (s : Bool) (z d : K) (F : Module31.CuspRootFamily w p a s z d)
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p) (hd : d ≠ 0)
+    (h : w.IsEquiv (u.comap f)) (hs : Function.Surjective w)
+    (hpv : WithZero.log (w (p : K)) ≠ 0)
+    (hn : -WithZero.log (u (f (p : K))) = 1) :
+    (∀ i : Fin (p^a/2), ∀ b : Bool,
+      -WithZero.log (u (f (F.roots (some (i,b))) - Module31.centre s (f z) i.val)) =
+        (-WithZero.log (u (f d))-2*(a : ℚ)+
+          2*(-WithZero.log (u (1-(f z)^(i.val+1)))))/2) ∧
+    (∀ i : Fin (p^a/2),
+      -WithZero.log (u (f (F.roots (some (i,true))) - f (F.roots (some (i,false))))) =
+        (-WithZero.log (u (f d))-2*(a : ℚ)+
+          2*(-WithZero.log (u (1-(f z)^(i.val+1)))))/2) ∧
+    -WithZero.log (u (f (F.roots none) - Module31.endpoint E s)) =
+      -WithZero.log (u (f d))-2*(a : ℚ) := by
+  have hp0 : (p : K) ≠ 0 := by exact_mod_cast (Fact.out : Nat.Prime p).ne_zero
+  have hD := normalized_depth_transport w f u h hs (p : K) d hd hp0 hpv hn
+  have hC (i : Fin (p^a/2)) :
+      -WithZero.log (u (1-(f z)^(i.val+1))) =
+        Module25.vnorm w p (1-z^(i.val+1)) := by
+    obtain ⟨hi,hh⟩ := Module28.half_index (ho.pow : Odd (p^a))
+      (Finset.mem_range.mpr i.isLt)
+    have hne := Module25.indexed_root_ne_one hz hi hh
+    have he : (1-z^(i.val+1) : K) ≠ 0 := sub_ne_zero.mpr hne.symm
+    have ht := normalized_depth_transport w f u h hs (p : K)
+      (1-z^(i.val+1)) he hp0 hpv hn
+    simpa only [map_sub,map_one,map_pow,Module25.vnorm] using ht
+  refine ⟨?_,?_,?_⟩
+  · intro i b
+    rw [← Module31.centre_map f s z i.val]
+    have hne : F.roots (some (i,b)) ≠ Module31.centre s z i.val :=
+      F.displacement_ne (some (i,b))
+    rw [difference_depth_transport w f u h hs (p : K) _ _ hne hp0 hpv hn,
+      hD,hC]
+    change Module25.vnorm w p (F.roots (some (i,b))-Module31.centre s z i.val) = _
+    exact F.twin_depth i b
+  · intro i
+    have hne : F.roots (some (i,true)) ≠ F.roots (some (i,false)) := by
+      intro he
+      have hb := F.injective he
+      simp at hb
+    rw [difference_depth_transport w f u h hs (p : K) _ _ hne hp0 hpv hn,
+      hD,hC]
+    change Module25.vnorm w p (F.roots (some (i,true))-F.roots (some (i,false))) = _
+    exact F.pair_depth i
+  · rw [← Module31.endpoint_map f s]
+    have hne : F.roots none ≠ Module31.endpoint K s := F.displacement_ne none
+    rw [difference_depth_transport w f u h hs (p : K) _ _ hne hp0 hpv hn,hD]
+    exact F.simple_depth
+
+/-- The complete labelled root set is still exhaustive after mapping
+to an arbitrary extension. The fixed root is kept separate. -/
+theorem root_family_extension_exhaustion [CharZero K]
+    (p a : ℕ) (s : Bool) (z d : K)
+    (F : Module31.CuspRootFamily w p a s z d)
+    (ho : Odd (p^a)) (h2 : ∀ l, F.roots l ≠ 2) (x : E) :
+    ((Module31.cuspPolynomial (p^a) s d).map f).eval x = 0 ↔
+      ∃ l, f (F.roots l) = x := by
+  classical
+  let Q := Module31.cuspPolynomial (p^a) s d
+  have hfull : ((Module35.fullBranchPolynomial p a s d).map f).eval x = 0 ↔
+      ∃ y ∈ Module35.branchRoots w p a s z d F, f y = x :=
+    Module35.full_branch_extension_exhaustion w p a s z d F f ho h2 x
+  constructor
+  · intro hx
+    have hne : x ≠ f 2 := by
+      intro he
+      subst x
+      have hQ : Q.eval 2 = 0 := by
+        apply f.injective
+        rw [← Polynomial.eval_map, map_zero]
+        exact hx
+      obtain ⟨l,hl⟩ := (F.exhaust 2).mp hQ
+      exact h2 l hl
+    have hf : ((Module35.fullBranchPolynomial p a s d).map f).eval x = 0 := by
+      rw [Module35.fullBranchPolynomial,Polynomial.map_mul,Polynomial.eval_mul,hx,mul_zero]
+    obtain ⟨y,hy,hfx⟩ := hfull.mp hf
+    unfold Module35.branchRoots at hy
+    rcases Finset.mem_insert.mp hy with he | he
+    · exact (hne (hfx.symm.trans (congrArg f he))).elim
+    · obtain ⟨l,_,hl⟩ := Finset.mem_image.mp he
+      exact ⟨l,(congrArg f hl).trans hfx⟩
+  · rintro ⟨l,rfl⟩
+    have hQ := (F.exhaust (F.roots l)).mpr ⟨l,rfl⟩
+    rw [Polynomial.eval_map,hQ,map_zero]
+
 end
 end PaperIIClean.Manuscript.CuspValuationTransport
 
 #print axioms PaperIIClean.Manuscript.CuspValuationTransport.log_proportional
 #print axioms PaperIIClean.Manuscript.CuspValuationTransport.normalized_depth_transport
 #print axioms PaperIIClean.Manuscript.CuspValuationTransport.difference_depth_transport
+
+#print axioms PaperIIClean.Manuscript.CuspValuationTransport.root_family_depths
+#print axioms PaperIIClean.Manuscript.CuspValuationTransport.root_family_extension_exhaustion
