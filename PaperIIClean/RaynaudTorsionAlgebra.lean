@@ -304,3 +304,145 @@ end PaperIIClean.Module56
 #print axioms PaperIIClean.Module56.boundaryHom
 #print axioms PaperIIClean.Module56.boundaryHom_surjective
 #print axioms PaperIIClean.Module56.boundaryHom_exact
+
+/-! Module 87: actual countable inverse-limit groups and exactness.
+This proves the inverse-limit step of Raynaud's Tate sequence once
+the finite-level geometric exact sequences and commuting transition
+maps are supplied. No analytic uniformization is asserted. -/
+namespace PaperIIClean.Module87
+
+variable {A B C : ℕ → Type*}
+variable [∀ n, AddCommGroup (A n)] [∀ n, AddCommGroup (B n)]
+    [∀ n, AddCommGroup (C n)]
+
+def compatible (t : ∀ n, A (n+1) →+ A n) : AddSubgroup (∀ n, A n) where
+  carrier := {x | ∀ n, t n (x (n+1)) = x n}
+  zero_mem' := by intro n; exact map_zero (t n)
+  add_mem' := by
+    intro x y hx hy n
+    change t n (x (n+1)+y (n+1)) = x n + y n
+    rw [map_add,hx n,hy n]
+  neg_mem' := by
+    intro x hx n
+    change t n (-(x (n+1))) = -(x n)
+    rw [map_neg,hx n]
+
+def limitMap (a : ∀ n, A (n+1) →+ A n) (b : ∀ n, B (n+1) →+ B n)
+    (f : ∀ n, A n →+ B n)
+    (hf : ∀ n x, b n (f (n+1) x) = f n (a n x)) :
+    compatible a →+ compatible b where
+  toFun x := ⟨fun n => f n (x.val n), by
+    intro n
+    change b n (f (n+1) (x.val (n+1))) = f n (x.val n)
+    rw [hf,x.property n]⟩
+  map_zero' := by
+    apply Subtype.ext
+    funext n
+    exact map_zero (f n)
+  map_add' x y := by
+    apply Subtype.ext
+    funext n
+    exact map_add (f n) (x.val n) (y.val n)
+
+theorem limitMap_injective
+    (a : ∀ n, A (n+1) →+ A n) (b : ∀ n, B (n+1) →+ B n)
+    (f : ∀ n, A n →+ B n)
+    (hf : ∀ n x, b n (f (n+1) x) = f n (a n x))
+    (hi : ∀ n, Function.Injective (f n)) :
+    Function.Injective (limitMap a b f hf) := by
+  intro x y h
+  apply Subtype.ext
+  funext n
+  apply hi n
+  exact congrArg (fun z : compatible b => z.val n) h
+
+/-- Exactness at the middle inverse limit follows from uniqueness
+of the pointwise lifts along the injective left maps. -/
+theorem limitMap_exact
+    (a : ∀ n, A (n+1) →+ A n) (b : ∀ n, B (n+1) →+ B n)
+    (c : ∀ n, C (n+1) →+ C n)
+    (f : ∀ n, A n →+ B n) (q : ∀ n, B n →+ C n)
+    (hf : ∀ n x, b n (f (n+1) x) = f n (a n x))
+    (hq : ∀ n x, c n (q (n+1) x) = q n (b n x))
+    (hi : ∀ n, Function.Injective (f n))
+    (he : ∀ n y, q n y = 0 ↔ ∃ x, f n x = y)
+    (y : compatible b) :
+    limitMap b c q hq y = 0 ↔ ∃ x, limitMap a b f hf x = y := by
+  classical
+  constructor
+  · intro hy
+    have hz (n : ℕ) : q n (y.val n) = 0 :=
+      congrArg (fun z : compatible c => z.val n) hy
+    let x : ∀ n, A n := fun n => Classical.choose ((he n _).mp (hz n))
+    have hx (n : ℕ) : f n (x n) = y.val n :=
+      Classical.choose_spec ((he n _).mp (hz n))
+    have hc : x ∈ compatible a := by
+      intro n
+      apply hi n
+      rw [← hf,hx,hx,y.property n]
+    refine ⟨⟨x,hc⟩,?_⟩
+    apply Subtype.ext
+    funext n
+    exact hx n
+  · rintro ⟨x,rfl⟩
+    apply Subtype.ext
+    funext n
+    exact (he n _).mpr ⟨x.val n,rfl⟩
+
+/-- Lift a prescribed compatible pair one level further, using the
+surjectivity of the transition maps of the kernel system. -/
+theorem lift_next
+    (a : ∀ n, A (n+1) →+ A n) (b : ∀ n, B (n+1) →+ B n)
+    (c : ∀ n, C (n+1) →+ C n)
+    (f : ∀ n, A n →+ B n) (q : ∀ n, B n →+ C n)
+    (hf : ∀ n x, b n (f (n+1) x) = f n (a n x))
+    (hq : ∀ n x, c n (q (n+1) x) = q n (b n x))
+    (he : ∀ n y, q n y = 0 ↔ ∃ x, f n x = y)
+    (ha : ∀ n, Function.Surjective (a n)) (hs : ∀ n, Function.Surjective (q n))
+    (z : compatible c) (n : ℕ) (y : B n) (hy : q n y = z.val n) :
+    ∃ u : B (n+1), q (n+1) u = z.val (n+1) ∧ b n u = y := by
+  obtain ⟨v,hv⟩ := hs (n+1) (z.val (n+1))
+  have hd : q n (y-b n v) = 0 := by
+    rw [map_sub,hy,← hq,hv,z.property n,sub_self]
+  obtain ⟨w,hw⟩ := (he n _).mp hd
+  obtain ⟨w',hw'⟩ := ha n w
+  have hfzero : q (n+1) (f (n+1) w') = 0 :=
+    (he (n+1) _).mpr ⟨w',rfl⟩
+  refine ⟨v+f (n+1) w',?_,?_⟩
+  · rw [map_add,hv,hfzero,add_zero]
+  · rw [map_add,hf,hw',hw]
+    abel
+
+/-- The countable inverse limit of these short exact sequences
+is right exact when the kernel transitions are surjective. -/
+theorem limitMap_surjective
+    (a : ∀ n, A (n+1) →+ A n) (b : ∀ n, B (n+1) →+ B n)
+    (c : ∀ n, C (n+1) →+ C n)
+    (f : ∀ n, A n →+ B n) (q : ∀ n, B n →+ C n)
+    (hf : ∀ n x, b n (f (n+1) x) = f n (a n x))
+    (hq : ∀ n x, c n (q (n+1) x) = q n (b n x))
+    (he : ∀ n y, q n y = 0 ↔ ∃ x, f n x = y)
+    (ha : ∀ n, Function.Surjective (a n)) (hs : ∀ n, Function.Surjective (q n)) :
+    Function.Surjective (limitMap b c q hq) := by
+  classical
+  intro z
+  let step (n : ℕ) (y : {u : B n // q n u = z.val n}) :
+      {u : B (n+1) // q (n+1) u = z.val (n+1)} :=
+    ⟨Classical.choose (lift_next a b c f q hf hq he ha hs z n y.val y.property),
+      (Classical.choose_spec (lift_next a b c f q hf hq he ha hs z n y.val y.property)).1⟩
+  let y : ∀ n, {u : B n // q n u = z.val n} :=
+    Nat.rec (⟨Classical.choose (hs 0 (z.val 0)), Classical.choose_spec (hs 0 (z.val 0))⟩)
+      (fun n u => step n u)
+  have hy (n : ℕ) : b n (y (n+1)).val = (y n).val := by
+    change b n (step n (y n)).val = (y n).val
+    exact (Classical.choose_spec (lift_next a b c f q hf hq he ha hs z n
+      (y n).val (y n).property)).2
+  refine ⟨⟨fun n => (y n).val,hy⟩,?_⟩
+  apply Subtype.ext
+  funext n
+  exact (y n).property
+
+end PaperIIClean.Module87
+#print axioms PaperIIClean.Module87.limitMap_injective
+#print axioms PaperIIClean.Module87.limitMap_exact
+#print axioms PaperIIClean.Module87.limitMap_surjective
