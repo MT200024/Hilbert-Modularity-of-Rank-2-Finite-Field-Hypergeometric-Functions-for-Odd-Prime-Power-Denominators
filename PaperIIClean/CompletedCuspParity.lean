@@ -4486,3 +4486,214 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.affine_open_sections_restriction
 #print axioms PaperIIClean.Manuscript.ToricGeometry.curve_common_overlap_spec_map
 #print axioms PaperIIClean.Manuscript.ToricGeometry.curve_affine_section_restriction
+
+/-! Finish the identification of the actual two-open structure-sheaf
+Cech complex. The field-module structures below are transported along
+the canonical Spec section isomorphisms. Both linear restriction maps
+are proved to be the corresponding structure-sheaf maps, not merely
+chosen maps with the required dimensions. Derived cohomology remains
+a separate comparison theorem. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+noncomputable section
+universe uCechSections
+
+section Transport
+variable {R S : CommRingCat.{uCechSections}} {X : Scheme.{uCechSections}}
+
+set_option backward.isDefEq.respectTransparency false in
+theorem affine_open_sections_restriction_of_comp_eq (a : R ⟶ S)
+    (f : Spec R ⟶ X) (k : Spec S ⟶ X)
+    [IsOpenImmersion f] [IsOpenImmersion k] [IsOpenImmersion (Spec.map a)]
+    (h : k = Spec.map a ≫ f) (e : k ''ᵁ ⊤ ≤ f ''ᵁ ⊤) :
+    X.presheaf.map (homOfLE e).op ≫ (affineOpenSectionIso k).hom =
+      (affineOpenSectionIso f).hom ≫ a := by
+  subst k
+  exact affine_open_sections_restriction a f
+
+variable (L : Type uCechSections) [Field L]
+variable (e : S ≅ R) [Algebra L R]
+
+def transportedSectionAlgebra : Algebra L S :=
+  (e.inv.hom.comp (algebraMap L R)).toAlgebra
+
+def transportedSectionLinearEquiv :
+    letI : Algebra L S := transportedSectionAlgebra L e
+    S ≃ₗ[L] R := by
+  letI : Algebra L S := transportedSectionAlgebra L e
+  refine { e.commRingCatIsoToRingEquiv with map_smul' := ?_ }
+  intro c x
+  change e.hom (c • x) = c • e.hom x
+  rw [Algebra.smul_def,Algebra.smul_def,map_mul]
+  change e.hom (e.inv (algebraMap L R c)) * e.hom x =
+    algebraMap L R c * e.hom x
+  rw [Iso.inv_hom_id_apply]
+
+end Transport
+
+variable (L : Type uCechSections) [Field L]
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+local notation "A0" => affineCoordinateRing L N xi
+local notation "A1" => infinityCoordinateRing L N xi
+local notation "A" => affineOverlapRing L N xi
+local notation "Xc" => gluedQuotientCurve L N g xi hd
+local notation "i0" => curveAffineChartInclusion L N g xi hd
+local notation "i1" => curveInfinityChartInclusion L N g xi hd
+local notation "i01" => affineOverlapInclusion L N xi ≫ i0
+local notation "U0" => i0 ''ᵁ ⊤
+local notation "U1" => i1 ''ᵁ ⊤
+local notation "U01" => i01 ''ᵁ ⊤
+local notation "S0" => Γ(Xc,U0)
+local notation "S1" => Γ(Xc,U1)
+local notation "S01" => Γ(Xc,U01)
+local notation "e0" => curveAffineSectionIso L N g xi hd
+local notation "e1" => curveInfinitySectionIso L N g xi hd
+local notation "e01" => curveOverlapSectionIso L N g xi hd
+
+theorem curve_actual_open_cover :
+    U0 ⊔ U1 = ⊤ := by
+  rw [Scheme.Hom.image_top_eq_opensRange,Scheme.Hom.image_top_eq_opensRange]
+  exact curve_affine_open_cover L N g xi hd
+
+theorem curve_actual_open_intersection :
+    U01 = U0 ⊓ U1 := by
+  rw [Scheme.Hom.image_top_eq_opensRange,Scheme.Hom.image_top_eq_opensRange,
+    Scheme.Hom.image_top_eq_opensRange]
+  exact curve_affine_open_intersection L N g xi hd
+
+theorem curve_infinity_section_subset : U01 ≤ U1 := by
+  rw [curve_actual_open_intersection]
+  exact inf_le_right
+
+set_option backward.isDefEq.respectTransparency false in
+theorem curve_infinity_section_restriction :
+    (Xc).presheaf.map (homOfLE (curve_infinity_section_subset L N g xi hd)).op ≫
+        (e01).hom =
+      (e1).hom ≫ CommRingCat.ofHom (infinityToAffineOverlap L N g xi hd) := by
+  let a := CommRingCat.ofHom (infinityToAffineOverlap L N g xi hd)
+  have h : i01 = Spec.map a ≫ i1 := by
+    rw [curve_overlap_glue,curve_common_overlap_spec_map]
+  letI : IsOpenImmersion (Spec.map a) := by
+    change IsOpenImmersion (Spec.map (CommRingCat.ofHom (infinityToAffineOverlap L N g xi hd)))
+    rw [← curve_common_overlap_spec_map]
+    infer_instance
+  exact affine_open_sections_restriction_of_comp_eq a i1 i01 h
+    (curve_infinity_section_subset L N g xi hd)
+
+local instance section0Algebra : Algebra L S0 :=
+  transportedSectionAlgebra L e0
+local instance section1Algebra : Algebra L S1 :=
+  transportedSectionAlgebra L e1
+local instance section01Algebra : Algebra L S01 :=
+  transportedSectionAlgebra L e01
+
+def curveAffineSectionLinearEquiv : S0 ≃ₗ[L] A0 :=
+  transportedSectionLinearEquiv L e0
+def curveInfinitySectionLinearEquiv : S1 ≃ₗ[L] A1 :=
+  transportedSectionLinearEquiv L e1
+def curveOverlapSectionLinearEquiv : S01 ≃ₗ[L] A :=
+  transportedSectionLinearEquiv L e01
+
+local notation "E0" => curveAffineSectionLinearEquiv L N g xi hd
+local notation "E1" => curveInfinitySectionLinearEquiv L N g xi hd
+local notation "E01" => curveOverlapSectionLinearEquiv L N g xi hd
+
+def sheafAffineRestriction : S0 →ₗ[L] S01 :=
+  (E01).symm.toLinearMap.comp ((actualAffineRestriction L N xi).comp (E0).toLinearMap)
+def sheafInfinityRestriction : S1 →ₗ[L] S01 :=
+  (E01).symm.toLinearMap.comp ((actualInfinityRestriction L N xi g hd).comp (E1).toLinearMap)
+
+theorem sheaf_affine_restriction_is_actual (x : S0) :
+    sheafAffineRestriction L N g xi hd x =
+      (Xc).presheaf.map (homOfLE (affine_image_top_subset
+        (affineOverlapInclusion L N xi) i0)).op x := by
+  apply (E01).injective
+  change (E01) ((E01).symm (actualAffineRestriction L N xi ((E0) x))) = _
+  rw [LinearEquiv.apply_symm_apply]
+  have h := curve_affine_section_restriction L N g xi hd
+  have hh := congrArg (fun k : S0 ⟶ CommRingCat.of A => k x) h
+  exact hh.symm
+
+theorem sheaf_infinity_restriction_is_actual (x : S1) :
+    sheafInfinityRestriction L N g xi hd x =
+      (Xc).presheaf.map (homOfLE (curve_infinity_section_subset L N g xi hd)).op x := by
+  apply (E01).injective
+  change (E01) ((E01).symm (actualInfinityRestriction L N xi g hd ((E1) x))) = _
+  rw [LinearEquiv.apply_symm_apply]
+  have h := curve_infinity_section_restriction L N g xi hd
+  have hh := congrArg (fun k : S1 ⟶ CommRingCat.of A => k x) h
+  exact hh.symm
+
+def sheafCechImage : Submodule L S01 :=
+  LinearMap.range (sheafAffineRestriction L N g xi hd) ⊔
+    LinearMap.range (sheafInfinityRestriction L N g xi hd)
+
+def sheafCechGapProjection :
+    S01 →ₗ[L] Finsupp.supported L L (cechLaurentGap g) :=
+  (actualCechGapProjection L N xi g).comp (E01).toLinearMap
+
+theorem sheaf_cech_gap_surjective :
+    Function.Surjective (sheafCechGapProjection L N g xi hd) :=
+  (actual_cech_gap_surjective L N xi g).comp (E01).surjective
+
+theorem sheaf_cech_gap_kernel :
+    LinearMap.ker (sheafCechGapProjection L N g xi hd) =
+      sheafCechImage L N g xi hd := by
+  ext x
+  constructor
+  · intro hx
+    have h : (E01) x ∈ actualCechImage L N xi g hd := by
+      rw [← actual_cech_gap_kernel]
+      exact hx
+    obtain ⟨a,⟨y,rfl⟩,b,⟨z,rfl⟩,he⟩ := Submodule.mem_sup.mp h
+    apply Submodule.mem_sup.mpr
+    let y' := (E0).symm y
+    let z' := (E1).symm z
+    refine ⟨sheafAffineRestriction L N g xi hd y',⟨y',rfl⟩,
+      sheafInfinityRestriction L N g xi hd z',⟨z',rfl⟩,?_⟩
+    apply (E01).injective
+    rw [map_add]
+    change (E01) ((E01).symm (actualAffineRestriction L N xi ((E0) y'))) +
+      (E01) ((E01).symm (actualInfinityRestriction L N xi g hd ((E1) z'))) = (E01) x
+    simp only [LinearEquiv.apply_symm_apply,y',z']
+    exact he
+  · intro hx
+    obtain ⟨a,⟨y,rfl⟩,b,⟨z,rfl⟩,he⟩ := Submodule.mem_sup.mp hx
+    have h : (E01) x ∈ actualCechImage L N xi g hd := by
+      rw [← he,map_add]
+      change (E01) ((E01).symm (actualAffineRestriction L N xi ((E0) y))) +
+        (E01) ((E01).symm (actualInfinityRestriction L N xi g hd ((E1) z))) ∈ _
+      simp only [LinearEquiv.apply_symm_apply]
+      exact Submodule.add_mem_sup ⟨(E0) y,rfl⟩ ⟨(E1) z,rfl⟩
+    rw [← actual_cech_gap_kernel] at h
+    exact h
+
+set_option maxHeartbeats 10000000 in
+def sheafCechCokernelEquiv :
+    (S01 ⧸ sheafCechImage L N g xi hd) ≃ₗ[L] (Fin g →₀ L) := by
+  have h := @cech_quotient_equiv_nonempty L S01
+    (↥(Finsupp.supported L L (cechLaurentGap g)))
+    inferInstance inferInstance inferInstance inferInstance inferInstance
+    (sheafCechImage L N g xi hd) (sheafCechGapProjection L N g xi hd)
+    (sheaf_cech_gap_surjective L N g xi hd) (sheaf_cech_gap_kernel L N g xi hd)
+  let e : (S01 ⧸ sheafCechImage L N g xi hd) ≃ₗ[L]
+      ↥(Finsupp.supported L L (cechLaurentGap g)) := Classical.choice h
+  exact e.trans ((cechGapSupportedEquiv L g).trans (cechGapIndexEquiv L g))
+
+/-- Dimension of the actual two-open structure-sheaf Cech cokernel. -/
+theorem sheaf_cech_cokernel_dimension :
+    Module.finrank L (S01 ⧸ sheafCechImage L N g xi hd) = g := by
+  calc
+    Module.finrank L (S01 ⧸ sheafCechImage L N g xi hd) =
+        Module.finrank L (Fin g →₀ L) := LinearEquiv.finrank_eq
+          (sheafCechCokernelEquiv L N g xi hd)
+    _ = g := by simp
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curve_infinity_section_restriction
+#print axioms PaperIIClean.Manuscript.ToricGeometry.sheaf_affine_restriction_is_actual
+#print axioms PaperIIClean.Manuscript.ToricGeometry.sheaf_infinity_restriction_is_actual
+#print axioms PaperIIClean.Manuscript.ToricGeometry.sheaf_cech_gap_kernel
+#print axioms PaperIIClean.Manuscript.ToricGeometry.sheaf_cech_cokernel_dimension
