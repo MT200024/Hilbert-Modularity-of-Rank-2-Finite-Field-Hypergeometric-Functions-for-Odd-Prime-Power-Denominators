@@ -9,6 +9,7 @@ import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Proper
 import Mathlib.AlgebraicGeometry.ValuativeCriterion
 import Mathlib.AlgebraicGeometry.Gluing
 import Mathlib.Topology.Sheaves.MayerVietoris
+import Mathlib.CategoryTheory.Adjunction.Whiskering
 import Mathlib.CategoryTheory.Sites.SheafCohomology.MayerVietoris
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
@@ -4765,3 +4766,123 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.curveMayerVietorisSquare
 #print axioms PaperIIClean.Manuscript.ToricGeometry.curveAdditiveStructureSheaf
 #print axioms PaperIIClean.Manuscript.ToricGeometry.curve_mayer_vietoris_exact
+
+
+/-! Degree-zero cohomology is represented by the actual free
+abelian sheaf on the Yoneda presheaf. The equivalence below is
+constructed using the sheafification adjunction, the free abelian
+group adjunction, and Yoneda, and is natural in the open set.
+No cohomology-vanishing assertion is built into the equivalence. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open CategoryTheory CategoryTheory.Limits Opposite
+open CategoryTheory.Abelian
+noncomputable section
+universe uZero
+
+section DegreeZero
+variable {C : Type uZero} [Category.{uZero} C]
+variable (J : GrothendieckTopology C)
+variable [HasSheafify J AddCommGrpCat.{uZero}]
+variable [HasExt.{uZero} (Sheaf J AddCommGrpCat.{uZero})]
+variable (F : Sheaf J AddCommGrpCat.{uZero})
+
+def freeYonedaPresheaf (U : C) : Cᵒᵖ ⥤ AddCommGrpCat.{uZero} :=
+  yoneda.obj U ⋙ AddCommGrpCat.free
+
+def freeYonedaSheaf (U : C) : Sheaf J AddCommGrpCat.{uZero} :=
+  (presheafToSheaf J AddCommGrpCat).obj (freeYonedaPresheaf U)
+
+def freeYonedaMap {U V : C} (r : U ⟶ V) :
+    freeYonedaSheaf J U ⟶ freeYonedaSheaf J V :=
+  (presheafToSheaf J AddCommGrpCat).map (whiskerRight (yoneda.map r) AddCommGrpCat.free)
+
+/-- The composite of the two adjunctions and the Yoneda equivalence. -/
+def freeYonedaSectionEquiv (U : C) :
+    (freeYonedaSheaf J U ⟶ F) ≃ F.obj.obj (op U) :=
+  ((sheafificationAdjunction J AddCommGrpCat).homEquiv _ F).trans
+    (((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv
+      (yoneda.obj U) F.obj).trans yonedaEquiv)
+
+def degreeZeroSectionEquiv (U : C) :
+    F.H' 0 U ≃ F.obj.obj (op U) :=
+  Ext.addEquiv₀.toEquiv.trans (freeYonedaSectionEquiv J F U)
+
+theorem free_yoneda_section_natural {U V : C} (r : U ⟶ V)
+    (a : freeYonedaSheaf J V ⟶ F) :
+    freeYonedaSectionEquiv J F U (freeYonedaMap J r ≫ a) =
+      F.obj.map r.op (freeYonedaSectionEquiv J F V a) := by
+  unfold freeYonedaSectionEquiv freeYonedaMap
+  simp only [Equiv.trans_apply]
+  rw [Adjunction.homEquiv_naturality_left,Adjunction.homEquiv_naturality_left]
+  exact (yonedaEquiv_naturality _ r).symm
+
+theorem degree_zero_section_natural {U V : C} (r : U ⟶ V)
+    (x : F.H' 0 V) :
+    degreeZeroSectionEquiv J F U ((F.cohomologyPresheaf 0).map r.op x) =
+      F.obj.map r.op (degreeZeroSectionEquiv J F V x) := by
+  have h : Ext.addEquiv₀ ((F.cohomologyPresheaf 0).map r.op x) =
+      freeYonedaMap J r ≫ Ext.addEquiv₀ x := by
+    apply (Ext.mk₀_bijective _ F).1
+    rw [Ext.mk₀_addEquiv₀_apply,← Ext.mk₀_comp_mk₀,
+      Ext.mk₀_addEquiv₀_apply]
+    rfl
+  change freeYonedaSectionEquiv J F U
+      (Ext.addEquiv₀ ((F.cohomologyPresheaf 0).map r.op x)) =
+    F.obj.map r.op (freeYonedaSectionEquiv J F V (Ext.addEquiv₀ x))
+  rw [h,free_yoneda_section_natural]
+
+end DegreeZero
+
+/-! Extract the exactness and surjectivity conclusions from the actual
+Mayer--Vietoris sequence. Affine vanishing is deliberately an explicit
+unproved mathematical obligation here; the theorem does not claim it. -/
+section Derived
+variable (L : Type uZero) [Field L]
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (PaperIIClean.Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+local notation "Xc" => gluedQuotientCurve L N g xi hd
+local notation "Jc" => Opens.grothendieckTopology (Xc)
+local notation "F" => curveAdditiveStructureSheaf L N g xi hd
+local notation "S" => curveMayerVietorisSquare L N g xi hd
+local instance derivedHasExt : HasExt.{uZero} (Sheaf Jc AddCommGrpCat.{uZero}) :=
+  hasExt_of_enoughInjectives _
+
+theorem curve_mayer_vietoris_boundary_exact :
+    Function.Exact ((S).fromBiprod F 0) ((S).δ F 0 1 (by decide)) := by
+  have h := curve_mayer_vietoris_exact L N g xi hd
+  have h' := h.exact' 1 2 3
+  exact (ShortComplex.ab_exact_iff_function_exact _).mp h'
+
+theorem curve_mayer_vietoris_next_exact :
+    Function.Exact ((S).δ F 0 1 (by decide)) ((S).toBiprod F 1) := by
+  have h := curve_mayer_vietoris_exact L N g xi hd
+  have h' := h.exact' 2 3 4
+  exact (ShortComplex.ab_exact_iff_function_exact _).mp h'
+
+/-- Surjectivity is the actual consequence of vanishing on the two
+affine opens. This hypothesis remains to be proved in the intended
+geometry, rather than assumed as a new global axiom. -/
+theorem curve_boundary_surjective_of_affine_vanishing
+    (h0 : Subsingleton ((F).H' 1 (S).X₂))
+    (h1 : Subsingleton ((F).H' 1 (S).X₃)) :
+    Function.Surjective ((S).δ F 0 1 (by decide)) := by
+  intro y
+  apply (curve_mayer_vietoris_next_exact L N g xi hd y).1
+  letI := h0
+  letI := h1
+  rw [GrothendieckTopology.MayerVietorisSquare.toBiprod_apply]
+  have ha : ((F).cohomologyPresheaf 1).map (S).f₂₄.op y = 0 :=
+    Subsingleton.elim _ _
+  have hb : ((F).cohomologyPresheaf 1).map (S).f₃₄.op y = 0 :=
+    Subsingleton.elim _ _
+  rw [ha,hb]
+  change (AddCommGrpCat.biprodIsoProd _ _).inv 0 = 0
+  exact map_zero _
+
+end Derived
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.degreeZeroSectionEquiv
+#print axioms PaperIIClean.Manuscript.ToricGeometry.degree_zero_section_natural
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curve_mayer_vietoris_boundary_exact
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curve_boundary_surjective_of_affine_vanishing
