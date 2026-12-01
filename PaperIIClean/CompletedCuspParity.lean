@@ -4274,3 +4274,215 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_infinity_restriction_coordinates
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_cech_gap_kernel
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_cech_cokernel_dimension
+
+/-! The affine cover on the actual glued scheme, including the
+intersection as an affine open. The structure-sheaf section rings
+on these opens are canonically the chart coordinate rings.
+No derived sheaf cohomology or Jacobian theorem is assumed. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+noncomputable section
+universe uSections
+
+section TwoChartSections
+variable {X Y O : Scheme.{uSections}} (i : O ⟶ X) (j : O ⟶ Y)
+variable [IsOpenImmersion i] [IsOpenImmersion j]
+local notation "D" => twoOpenGlueData i j
+
+def twoChartLeft : X ⟶ D.glued := D.ι (ULift.up false)
+def twoChartRight : Y ⟶ D.glued := D.ι (ULift.up true)
+
+set_option backward.isDefEq.respectTransparency false in
+instance twoChartLeft_open : IsOpenImmersion (twoChartLeft i j) :=
+  D.ι_isOpenImmersion (ULift.up false)
+
+set_option backward.isDefEq.respectTransparency false in
+instance twoChartRight_open : IsOpenImmersion (twoChartRight i j) :=
+  D.ι_isOpenImmersion (ULift.up true)
+
+theorem two_chart_glue :
+    i ≫ twoChartLeft i j = j ≫ twoChartRight i j :=
+  twoOpenGlue_condition i j
+
+theorem two_chart_jointly_surjective (z : D.glued) :
+    z ∈ Set.range (twoChartLeft i j) ∪ Set.range (twoChartRight i j) := by
+  obtain ⟨a,w,hw⟩ := D.ι_jointly_surjective z
+  rcases a with ⟨b⟩
+  cases b
+  · exact Or.inl ⟨w,hw⟩
+  · exact Or.inr ⟨w,hw⟩
+
+set_option backward.isDefEq.respectTransparency false in
+theorem two_chart_overlap_membership (w : X) :
+    twoChartLeft i j w ∈ Set.range (twoChartRight i j) ↔ w ∈ Set.range i := by
+  let a : D.J := ULift.up false
+  let b : D.J := ULift.up true
+  have hn : a ≠ b := by
+    intro h
+    have he := congrArg (fun k : D.J => k.down) h
+    change false = true at he
+    exact Bool.noConfusion he
+  have hr : Set.range (D.f a b) = Set.range i :=
+    glueData'_overlap_range (twoOpenGlueData' i j) a b hn
+  change D.ι a w ∈ Set.range (D.ι b) ↔ _
+  exact (glue_chart_membership D b a w).trans
+    (Iff.of_eq (congrArg (fun U : Set X => w ∈ U) hr))
+
+set_option backward.isDefEq.respectTransparency false in
+theorem two_chart_overlap_range :
+    Set.range (i ≫ twoChartLeft i j) =
+      Set.range (twoChartLeft i j) ∩ Set.range (twoChartRight i j) := by
+  ext z
+  constructor
+  · rintro ⟨w,rfl⟩
+    rw [Scheme.Hom.comp_apply]
+    exact ⟨⟨i w,rfl⟩,(two_chart_overlap_membership i j _).2 ⟨w,rfl⟩⟩
+  · rintro ⟨⟨w,rfl⟩,hw⟩
+    obtain ⟨v,hv⟩ := (two_chart_overlap_membership i j w).1 hw
+    exact ⟨v,by rw [Scheme.Hom.comp_apply,hv]⟩
+
+theorem two_chart_open_cover :
+    (twoChartLeft i j).opensRange ⊔ (twoChartRight i j).opensRange = ⊤ := by
+  apply le_antisymm le_top
+  intro z _
+  exact two_chart_jointly_surjective i j z
+
+theorem two_chart_open_intersection :
+    (i ≫ twoChartLeft i j).opensRange =
+      (twoChartLeft i j).opensRange ⊓ (twoChartRight i j).opensRange :=
+  TopologicalSpace.Opens.ext (two_chart_overlap_range i j)
+
+/-- Affineness is proved on the actual opens, not on abstract
+substitute objects. These are the hypotheses for the affine-cover
+Cech-to-derived-cohomology comparison. -/
+theorem two_chart_affine_cover [IsAffine X] [IsAffine Y] [IsAffine O] :
+    IsAffineOpen (twoChartLeft i j).opensRange ∧
+      IsAffineOpen (twoChartRight i j).opensRange ∧
+      IsAffineOpen ((twoChartLeft i j).opensRange ⊓ (twoChartRight i j).opensRange) := by
+  refine ⟨isAffineOpen_opensRange _,isAffineOpen_opensRange _,?_⟩
+  rw [← two_chart_open_intersection]
+  exact isAffineOpen_opensRange _
+
+end TwoChartSections
+
+section SectionNaturality
+variable {R S : CommRingCat.{uSections}} {C : Scheme.{uSections}}
+
+/-- Canonical structure-sheaf section comparison for an affine
+open immersion, using the actual Spec-global sections adjunction. -/
+def affineOpenSectionIso (f : Spec R ⟶ C) [IsOpenImmersion f] :
+    Γ(C, f ''ᵁ ⊤) ≅ R :=
+  f.appIso ⊤ ≪≫ Scheme.ΓSpecIso R
+
+theorem affine_open_section_hom (f : Spec R ⟶ C) [IsOpenImmersion f] :
+    (affineOpenSectionIso f).hom =
+      f.appLE (f ''ᵁ ⊤) ⊤ (f.preimage_image_eq ⊤).ge ≫ (Scheme.ΓSpecIso R).hom := by
+  change (f.appIso ⊤).hom ≫ _ = _
+  rw [Scheme.Hom.appIso_hom']
+
+theorem affine_image_top_subset (r : Spec S ⟶ Spec R) (f : Spec R ⟶ C)
+    [IsOpenImmersion f] [IsOpenImmersion r] :
+    (r ≫ f) ''ᵁ ⊤ ≤ f ''ᵁ ⊤ := by
+  rw [Scheme.Hom.image_top_eq_opensRange,Scheme.Hom.image_top_eq_opensRange]
+  rintro z ⟨w,rfl⟩
+  exact ⟨r w,rfl⟩
+
+set_option backward.isDefEq.respectTransparency false in
+theorem affine_open_sections_restriction (a : R ⟶ S) (f : Spec R ⟶ C)
+    [IsOpenImmersion f] [IsOpenImmersion (Spec.map a)] :
+    C.presheaf.map (homOfLE (affine_image_top_subset (Spec.map a) f)).op ≫
+        (affineOpenSectionIso (Spec.map a ≫ f)).hom =
+      (affineOpenSectionIso f).hom ≫ a := by
+  rw [affine_open_section_hom,affine_open_section_hom]
+  rw [← Category.assoc,Scheme.Hom.map_appLE,Category.assoc]
+  rw [← Scheme.ΓSpecIso_naturality a,← Category.assoc]
+  have htop : (Spec.map a).appTop = (Spec.map a).appLE ⊤ ⊤ (by simp) := by
+    simp [Scheme.Hom.appLE]
+  rw [htop,Scheme.Hom.appLE_comp_appLE]
+
+end SectionNaturality
+
+variable (L : Type uSections) [Field L]
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+local notation "A0" => affineCoordinateRing L N xi
+local notation "A1" => infinityCoordinateRing L N xi
+local notation "A" => affineOverlapRing L N xi
+local notation "i" => affineOverlapInclusion L N xi
+local notation "j" => commonOverlapInfinity L N g xi hd
+local notation "C" => gluedQuotientCurve L N g xi hd
+
+def curveAffineChartInclusion : Spec (CommRingCat.of A0) ⟶ C :=
+  twoChartLeft i j
+
+def curveInfinityChartInclusion : Spec (CommRingCat.of A1) ⟶ C :=
+  twoChartRight i j
+
+instance curveAffineChartInclusion_open :
+    IsOpenImmersion (curveAffineChartInclusion L N g xi hd) :=
+  twoChartLeft_open i j
+
+instance curveInfinityChartInclusion_open :
+    IsOpenImmersion (curveInfinityChartInclusion L N g xi hd) :=
+  twoChartRight_open i j
+
+theorem curve_affine_open_cover :
+    (curveAffineChartInclusion L N g xi hd).opensRange ⊔
+      (curveInfinityChartInclusion L N g xi hd).opensRange = ⊤ :=
+  two_chart_open_cover i j
+
+theorem curve_affine_open_intersection :
+    (i ≫ curveAffineChartInclusion L N g xi hd).opensRange =
+      (curveAffineChartInclusion L N g xi hd).opensRange ⊓
+        (curveInfinityChartInclusion L N g xi hd).opensRange :=
+  two_chart_open_intersection i j
+
+theorem curve_affine_cover_acyclic_prerequisites :
+    IsAffineOpen (curveAffineChartInclusion L N g xi hd).opensRange ∧
+      IsAffineOpen (curveInfinityChartInclusion L N g xi hd).opensRange ∧
+      IsAffineOpen ((curveAffineChartInclusion L N g xi hd).opensRange ⊓
+        (curveInfinityChartInclusion L N g xi hd).opensRange) :=
+  two_chart_affine_cover i j
+
+theorem curve_overlap_glue :
+    i ≫ curveAffineChartInclusion L N g xi hd =
+      j ≫ curveInfinityChartInclusion L N g xi hd :=
+  two_chart_glue i j
+
+theorem curve_common_overlap_spec_map :
+    j = Spec.map (CommRingCat.ofHom (infinityToAffineOverlap L N g xi hd)) := by
+  change Spec.map (CommRingCat.ofHom (infinityOverlapToAffineOverlap L N g xi hd)) ≫
+    Spec.map (CommRingCat.ofHom (algebraMap A1 (infinityOverlapRing L N xi))) = _
+  rw [← Spec.map_comp,← CommRingCat.ofHom_comp]
+  congr 1
+  apply RingHom.ext
+  intro x
+  exact infinity_overlap_map_lift L N g xi hd x
+
+def curveAffineSectionIso :
+    Γ(C, (curveAffineChartInclusion L N g xi hd) ''ᵁ ⊤) ≅ CommRingCat.of A0 :=
+  affineOpenSectionIso (curveAffineChartInclusion L N g xi hd)
+
+def curveInfinitySectionIso :
+    Γ(C, (curveInfinityChartInclusion L N g xi hd) ''ᵁ ⊤) ≅ CommRingCat.of A1 :=
+  affineOpenSectionIso (curveInfinityChartInclusion L N g xi hd)
+
+def curveOverlapSectionIso :
+    Γ(C, (i ≫ curveAffineChartInclusion L N g xi hd) ''ᵁ ⊤) ≅ CommRingCat.of A :=
+  affineOpenSectionIso (i ≫ curveAffineChartInclusion L N g xi hd)
+
+theorem curve_affine_section_restriction :
+    C.presheaf.map (homOfLE (affine_image_top_subset i
+      (curveAffineChartInclusion L N g xi hd))).op ≫
+        (curveOverlapSectionIso L N g xi hd).hom =
+      (curveAffineSectionIso L N g xi hd).hom ≫
+        CommRingCat.ofHom (algebraMap A0 A) :=
+  affine_open_sections_restriction (CommRingCat.ofHom (algebraMap A0 A))
+    (curveAffineChartInclusion L N g xi hd)
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curve_affine_cover_acyclic_prerequisites
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_open_sections_restriction
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curve_common_overlap_spec_map
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curve_affine_section_restriction
