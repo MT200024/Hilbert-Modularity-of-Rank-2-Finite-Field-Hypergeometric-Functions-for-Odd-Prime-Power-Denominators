@@ -1027,3 +1027,84 @@ theorem restricted_modp_character
 end
 end PaperIIClean.Manuscript.RatioField
 #print axioms PaperIIClean.Manuscript.RatioField.restricted_modp_character
+
+
+/-! The two-value character assertion is proved on the actual
+automorphism group and its decomposition subgroup. The input is the
+fixed symmetric sum of the primitive generator (the defining real
+cyclotomic field condition), not a hypothesized two-value character. -/
+namespace PaperIIClean.Manuscript.RatioField
+noncomputable section
+variable {R M : Type*} [Field R] [Field M] [Algebra R M]
+variable (p a : ℕ) [Fact (Nat.Prime p)]
+local instance : NeZero p := ⟨(Fact.out : Nat.Prime p).ne_zero⟩
+
+theorem cyclotomic_sign_on_decomposition
+    (hp : 2 < p) (z : M) (hz : IsPrimitiveRoot z (p^(a+1)))
+    (hsum : ∃ r : R, algebraMap R M r = z+z⁻¹)
+    (D : Subgroup (M ≃ₐ[R] M))
+    (hinv : ∃ g : M ≃ₐ[R] M, g ∈ D ∧ g (z^p^a) = (z^p^a)⁻¹) :
+    let ht := Module15.prime_root_from_power p a hp hz
+    (Set.range (fun g : M ≃ₐ[R] M => (ht.autToPow R g : ZMod p)) =
+      {1,-1}) ∧
+    (Set.range (fun g : D => (ht.autToPow R (g : M ≃ₐ[R] M) : ZMod p)) =
+      {1,-1}) := by
+  dsimp only
+  let u := z^p^a
+  let ht : IsPrimitiveRoot u p := Module15.prime_root_from_power p a hp hz
+  have hu0 := ht.ne_zero (NeZero.ne p)
+  have hz0 : z ≠ 0 := hz.ne_zero (pow_ne_zero _ (NeZero.ne p))
+  have hpow : u^(p-1) = u⁻¹ := by
+    have hm : u^(p-1)*u = 1 := by
+      rw [← pow_succ, show p-1+1=p by omega]
+      exact ht.pow_eq_one
+    calc
+      u^(p-1) = (u^(p-1)*u)*u⁻¹ := by rw [mul_assoc,mul_inv_cancel₀ hu0,mul_one]
+      _ = u⁻¹ := by rw [hm,one_mul]
+  have hvalneg : (-1 : ZMod p).val = p-1 := by
+    obtain ⟨n,rfl⟩ : ∃ n, p = n+1 := ⟨p-1,by omega⟩
+    exact ZMod.val_neg_one n
+  have hvalone : (1 : ZMod p).val = 1 := ZMod.val_one'' (by omega)
+  have hone (g : M ≃ₐ[R] M) (hg : g u = u) :
+      (ht.autToPow R g : ZMod p) = 1 := by
+    apply ZMod.val_injective
+    apply ht.pow_inj (ZMod.val_lt _) (ZMod.val_lt _)
+    rw [ht.autToPow_spec R g,hvalone,pow_one,hg]
+  have hneg (g : M ≃ₐ[R] M) (hg : g u = u⁻¹) :
+      (ht.autToPow R g : ZMod p) = -1 := by
+    apply ZMod.val_injective
+    apply ht.pow_inj (ZMod.val_lt _) (ZMod.val_lt _)
+    rw [ht.autToPow_spec R g,hvalneg,hpow,hg]
+  obtain ⟨r,hr⟩ := hsum
+  have hvals (g : M ≃ₐ[R] M) :
+      (ht.autToPow R g : ZMod p) = 1 ∨ (ht.autToPow R g : ZMod p) = -1 := by
+    have hf : g (z+z⁻¹) = z+z⁻¹ := by rw [← hr,g.commutes]
+    rw [map_add,map_inv₀] at hf
+    rcases Step11.eq_or_eq_inv_of_add_inv_eq
+      (fun h => hz0 (g.injective (h.trans (map_zero g).symm))) hz0 hf with h | h
+    · exact Or.inl (hone g (by change g (z^p^a) = z^p^a; rw [map_pow,h]))
+    · exact Or.inr (hneg g (by change g (z^p^a) = (z^p^a)⁻¹; rw [map_pow,h,inv_pow]))
+  obtain ⟨g,hg,hgu⟩ := hinv
+  have h1 := hone 1 (by rfl)
+  have hm := hneg g hgu
+  constructor
+  · ext x
+    constructor
+    · rintro ⟨h,rfl⟩
+      simpa only [Set.mem_insert_iff,Set.mem_singleton_iff] using hvals h
+    · intro hx
+      rcases (show x=1 ∨ x=-1 by simpa only [Set.mem_insert_iff,Set.mem_singleton_iff] using hx) with h|h
+      · exact ⟨1,h1.trans h.symm⟩
+      · exact ⟨g,hm.trans h.symm⟩
+  · ext x
+    constructor
+    · rintro ⟨h,rfl⟩
+      simpa only [Set.mem_insert_iff,Set.mem_singleton_iff] using hvals (h : M ≃ₐ[R] M)
+    · intro hx
+      rcases (show x=1 ∨ x=-1 by simpa only [Set.mem_insert_iff,Set.mem_singleton_iff] using hx) with h|h
+      · exact ⟨⟨1,D.one_mem⟩,h1.trans h.symm⟩
+      · exact ⟨⟨g,hg⟩,hm.trans h.symm⟩
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.cyclotomic_sign_on_decomposition
