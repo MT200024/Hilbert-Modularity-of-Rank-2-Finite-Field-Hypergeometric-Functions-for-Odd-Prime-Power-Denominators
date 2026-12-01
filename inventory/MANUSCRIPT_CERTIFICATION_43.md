@@ -323,6 +323,36 @@ Run 319 (46543462638, f759408) compiled adic_totally_disconnected, residue_units
 
 The existing twelve frozen certificates remain valid at their recorded revisions. Do not increase the certification count on the basis of individual compilation or pending new declarations.
 
+
+## Run 333 and follow-up: clause-level review of #44 and final local assemblies
+
+Run 333 (46556501244, 8ef01b8) confirms the individual lattice_quotient_character_integral and residueCoordinate_ordering declarations with only propext, Classical.choice, Quot.sound. The complete build failed on the coefficient-field metric-instance mismatch, before strict audit. Commit 6ae7000 replaces the properness transport with the actual compact closed unit ball in the original norm.
+
+### #44 lem:lattice-ordinary-ordering — correspondence review of the full assembly
+
+The manuscript lemma assumes a stable spanning finite lattice in a two-dimensional E-representation, a characteristic-zero D-equivariant quotient, and distinct residual Jordan–Hölder characters after restriction to D. In manuscript_lattice_ordering (405d945, LocalOrdinaryAlgebra.lean), L is the original lattice, rho the restricted integral action and q the original E-linear quotient. The theorem works for a general finite spanning lattice, so it applies in particular to dimension two. The ring R is a local PID with fraction field E, as for the coefficient DVR. The semisimplification hypothesis is represented by S and the two lifted scalars a,b on the actual reduction, not by a presumed conclusion about the quotient character. A global composition series restricts to this D-invariant filtration; lifting each residue scalar to R is possible by residue surjectivity. Either order is allowed. 
+
+* Finite image: image_finite applies to the actual restricted linear map, and image_lattice_principal produces a nonzero generator for that very image (not an auxiliary module).
+* Spanning and stability: spanning_lattice_restriction_nonzero derives nonzero image from spanning and q surjectivity; image_lattice_stable gives D-stability. Since the target is a line and R is a domain, its nonzero principal image is free rank one.
+* Integral character: lattice_quotient_character_integral derives the unit-valued lift of Psi from stability, by evaluating at a lift of a generator and its inverse action. No extra character integrality assumption.
+* Actual reduction: spanning_lattice_equivariant_reduction supplies q₀ with q(x)=q₀(x)c and equivariance, plus surjectivity; residueCoordinate_mk identifies reduction on representatives; residueCoordinate_surjective and residueCoordinate_equivariant prove the actual reduced quotient to the residue ring. The split sequence argument is covered by reducedMap_section and reducedMap_exact_of_section (choose a lift of 1).
+* Character: residueCoordinate_ordering proves equality to exactly one of the two residual characters on D by whether the quotient kills the first filtration submodule. Distinctness implies uniqueness.
+* Final assembly: manuscript_lattice_ordering puts all of these data on the same L, q, psi and S. The arithmetic DVR properties and the translation from the manuscript residual semisimplification to its lifted two-step filtration must be retained explicitly in the correspondence. The assembly is submitted, not yet strictly audited. No checkbox change until verified.
+
+### #43
+
+coefficient_integer_removal (5df82a6) specializes canonical_global_removal_pro_p to the actual normed coefficient integer ring using its adic topology, finite residue and adic completeness theorems. Residue characteristic p and the standard finite local field structures are explicit. Verification of these structures and of the assembled declaration is pending.
+
+### #25
+
+cyclotomic_sign_on_decomposition (bfae82a) derives both exact character images {1,-1} from the fixed symmetric sum of a primitive prime-power generator and a subgroup element inverting the primitive pth root. It is to be specialized to the actual closure/decomposition restriction map, with the prior verified global field identity and uniqueness of the prime. This is not yet a certificate of the specialized statement.
+
+### #30/#33
+
+affine_double_cover_finite and chart_transition_inverse (464306a) establish finiteness of the actual coordinate algebra and the inverse coordinate transition. These support the scheme construction but are not a proof of smooth projective gluing, geometric genus, Jacobian existence or the DDMM application. The latter remain open.
+
+Preserve the 12 frozen certificates; no new declaration is counted solely on the basis of submission or an individual axiom print.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
