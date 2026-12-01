@@ -536,13 +536,18 @@ noncomputable section
 variable {E : Type*} [NontriviallyNormedField E] [IsUltrametricDist E]
   [ProperSpace E] [IsDiscreteValuationRing 𝒪[E]]
 
-theorem coefficient_integer_compact : CompactSpace 𝒪[E] :=
-  Valued.integer.properSpace_iff_compactSpace_integer.mp inferInstance
+theorem coefficient_integer_compact : CompactSpace 𝒪[E] := by
+  letI : (Valued.v (R := E) (Γ₀ := NNReal)).RankOne :=
+    inferInstanceAs (NormedField.valuation (K := E)).RankOne
+  exact (Valued.integer.properSpace_iff_compactSpace_integer (K := E) (Γ₀ := NNReal)).mp
+    (inferInstance : ProperSpace E)
 
 theorem coefficient_integer_residue_finite : Finite (𝒪[E] ⧸ maximalIdeal 𝒪[E]) := by
+  letI : (Valued.v (R := E) (Γ₀ := NNReal)).RankOne :=
+    inferInstanceAs (NormedField.valuation (K := E)).RankOne
   letI : CompactSpace 𝒪[E] := coefficient_integer_compact
-  exact (Valued.integer.compactSpace_iff_completeSpace_and_isDiscreteValuationRing_and_finite_residueField.mp
-    (inferInstance : CompactSpace 𝒪[E])).2.2
+  exact ((Valued.integer.compactSpace_iff_completeSpace_and_isDiscreteValuationRing_and_finite_residueField
+    (K := E) (Γ₀ := NNReal)).mp (inferInstance : CompactSpace 𝒪[E])).2.2
 
 theorem coefficient_integer_adic_complete : IsAdicComplete (maximalIdeal 𝒪[E]) 𝒪[E] := by
   letI : CompactSpace 𝒪[E] := coefficient_integer_compact
