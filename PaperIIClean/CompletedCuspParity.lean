@@ -3615,7 +3615,7 @@ set_option backward.isDefEq.respectTransparency false in
 theorem glued_base_quasiSeparatedSpace : QuasiSeparatedSpace (gluedProjectiveLine L) := by
   let U : Bool → (gluedProjectiveLine L).Opens := fun b => (baseChartInclusion L b).opensRange
   have hU : TopologicalSpace.IsOpenCover U := by
-    constructor
+    apply TopologicalSpace.IsOpenCover.mk
     apply le_antisymm le_top
     intro z _
     obtain ⟨b,w,hw⟩ := base_chart_jointly_surjective L z
