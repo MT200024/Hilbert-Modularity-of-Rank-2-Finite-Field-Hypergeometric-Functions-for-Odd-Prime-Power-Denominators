@@ -2629,7 +2629,21 @@ open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 noncomputable section
 universe uGlue
 
+theorem scheme_range_iso_precomp {X Y Z : Scheme.{uGlue}}
+    (e : X ≅ Y) (f : Y ⟶ Z) :
+    Set.range (e.hom ≫ f) = Set.range f := by
+  ext z
+  constructor
+  · rintro ⟨x,hx⟩
+    exact ⟨e.hom x,(Scheme.Hom.comp_apply e.hom f x).symm.trans hx⟩
+  · rintro ⟨y,hy⟩
+    obtain ⟨x,hx⟩ := e.hom.homeomorph.surjective y
+    refine ⟨x,?_⟩
+    exact (Scheme.Hom.comp_apply e.hom f x).trans
+      ((congrArg (fun w : Y => f w) hx).trans hy)
+
 set_option maxHeartbeats 2000000 in
+set_option backward.isDefEq.respectTransparency false in
 /-- Off-diagonal overlap maps of GlueData and GlueData' have identical
 ranges, since the additional source transport is an isomorphism. -/
 theorem glueData'_overlap_range (D' : CategoryTheory.GlueData' Scheme.{uGlue})
@@ -2644,18 +2658,10 @@ theorem glueData'_overlap_range (D' : CategoryTheory.GlueData' Scheme.{uGlue})
     simp only [D,e,CategoryTheory.GlueData.ofGlueData',
       CategoryTheory.GlueData'.f',dite_eq_right hab,eqToIso.hom]
   change Set.range (D.f a b) = _
-  rw [hf]
-  ext x
-  constructor
-  · rintro ⟨y,rfl⟩
-    exact ⟨e.hom y,(Scheme.Hom.comp_apply _ _ _).symm⟩
-  · rintro ⟨y,rfl⟩
-    refine ⟨e.inv y,?_⟩
-    rw [Scheme.Hom.comp_apply]
-    have hh : e.hom (e.inv y) = y := by
-      simpa only [Scheme.Hom.comp_apply] using
-        congrArg (fun k : D'.V a b hab ⟶ D'.V a b hab => k y) e.inv_hom_id
-    rw [hh]
+  calc
+    Set.range (D.f a b) = Set.range (e.hom ≫ D'.f a b hab) :=
+      congrArg (fun k : D.V (a,b) ⟶ D.U a => Set.range k) hf
+    _ = Set.range (D'.f a b hab) := scheme_range_iso_precomp e (D'.f a b hab)
 
 theorem overlap_membership_of_preimage {X Y O P : Scheme.{uGlue}}
     (f : X ⟶ Y) (i : O ⟶ X) (j : P ⟶ Y)
@@ -2671,17 +2677,17 @@ variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
 local notation "D" => quotientCurveGlueData L N g xi hd
 local notation "E" => projectiveLineGlueData L
 
-def doubleCoverChartIndex : D.J ≃ E.J :=
+def doubleCoverChartIndex : (D).J ≃ (E).J :=
   Equiv.refl _
 
-def doubleCoverChartMap (a : D.J) :
-    D.U a ⟶ E.U (doubleCoverChartIndex L N g xi hd a) := by
+def doubleCoverChartMap (a : (D).J) :
+    (D).U a ⟶ (E).U (doubleCoverChartIndex L N g xi hd a) := by
   rcases a with ⟨b⟩
   cases b
   · exact affineCoverMap L N xi
   · exact infinityCoverMap L N xi
 
-theorem double_cover_chart_commutes (a : D.J) :
+theorem double_cover_chart_commutes (a : (D).J) :
     D.ι a ≫ gluedDoubleCoverMap L N g xi hd =
       doubleCoverChartMap L N g xi hd a ≫ E.ι (doubleCoverChartIndex L N g xi hd a) := by
   rcases a with ⟨b⟩
@@ -2689,7 +2695,7 @@ theorem double_cover_chart_commutes (a : D.J) :
   · exact glued_double_cover_left L N g xi hd
   · exact glued_double_cover_right L N g xi hd
 
-theorem double_cover_chart_finite (a : D.J) :
+theorem double_cover_chart_finite (a : (D).J) :
     IsFinite (doubleCoverChartMap L N g xi hd a) := by
   rcases a with ⟨b⟩
   cases b
@@ -2697,10 +2703,11 @@ theorem double_cover_chart_finite (a : D.J) :
   · exact infinity_cover_map_finite L N xi
 
 set_option maxHeartbeats 3000000 in
-theorem double_cover_overlap_membership (a b : D.J) (hab : a ≠ b) (x : D.U a) :
+set_option backward.isDefEq.respectTransparency false in
+theorem double_cover_overlap_membership (a b : (D).J) (hab : a ≠ b) (x : (D).U a) :
     doubleCoverChartMap L N g xi hd a x ∈
-      Set.range (E.f (doubleCoverChartIndex L N g xi hd a)
-        (doubleCoverChartIndex L N g xi hd b)) ↔ x ∈ Set.range (D.f a b) := by
+      Set.range ((E).f (doubleCoverChartIndex L N g xi hd a)
+        (doubleCoverChartIndex L N g xi hd b)) ↔ x ∈ Set.range ((D).f a b) := by
   have hn : doubleCoverChartIndex L N g xi hd a ≠
       doubleCoverChartIndex L N g xi hd b :=
     fun h => hab ((doubleCoverChartIndex L N g xi hd).injective h)
@@ -2720,7 +2727,7 @@ theorem double_cover_overlap_membership (a b : D.J) (hab : a ≠ b) (x : D.U a) 
       (infinity_cover_overlap_preimage L N g xi hd) x
   · exact (hab rfl).elim
 
-theorem double_cover_cartesian_chart (a : D.J) :
+theorem double_cover_cartesian_chart (a : (D).J) :
     IsPullback (doubleCoverChartMap L N g xi hd a) (D.ι a)
       (E.ι (doubleCoverChartIndex L N g xi hd a)) (gluedDoubleCoverMap L N g xi hd) :=
   glued_chart_isPullback D E (doubleCoverChartIndex L N g xi hd)
