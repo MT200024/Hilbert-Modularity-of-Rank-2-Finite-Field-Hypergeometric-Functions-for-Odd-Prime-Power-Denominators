@@ -1908,30 +1908,41 @@ universe uGlue
 def twoOpenGlueData' {X Y O : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
     [IsOpenImmersion i] [IsOpenImmersion j] :
     CategoryTheory.GlueData' Scheme.{uGlue} where
-  J := Bool
-  U := fun b => if b then Y else X
+  J := ULift.{uGlue} Bool
+  U := fun b => if b.down then Y else X
   V := fun _ _ _ => O
   f := fun b _ _ => by
+    rcases b with ⟨b⟩
     cases b
     · exact i
     · exact j
   f_mono := by
     intro b c h
+    rcases b with ⟨b⟩
     cases b <;> infer_instance
   f_hasPullback := by intros; infer_instance
   t := fun _ _ _ => 𝟙 O
   t' := by
     intro a b c hab hac hbc
     exfalso
+    rcases a with ⟨a⟩
+    rcases b with ⟨b⟩
+    rcases c with ⟨c⟩
     cases a <;> cases b <;> cases c <;> simp_all
   t_fac := by
     intro a b c hab hac hbc
     exfalso
+    rcases a with ⟨a⟩
+    rcases b with ⟨b⟩
+    rcases c with ⟨c⟩
     cases a <;> cases b <;> cases c <;> simp_all
   t_inv := by intros; simp
   cocycle := by
     intro a b c hab hac hbc
     exfalso
+    rcases a with ⟨a⟩
+    rcases b with ⟨b⟩
+    rcases c with ⟨c⟩
     cases a <;> cases b <;> cases c <;> simp_all
 
 def twoOpenGlueData {X Y O : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
@@ -1939,10 +1950,11 @@ def twoOpenGlueData {X Y O : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
   toGlueData := CategoryTheory.GlueData.ofGlueData' (twoOpenGlueData' i j)
   f_open := by
     intro a b
+    rcases a with ⟨a⟩
+    rcases b with ⟨b⟩
     cases a <;> cases b <;>
-      simp only [CategoryTheory.GlueData.ofGlueData',CategoryTheory.GlueData'.f',
-        twoOpenGlueData',Bool.false_eq_true,Bool.true_eq_false,ne_eq,
-        dite_false,dite_true,eqToHom_refl,Category.id_comp] <;> infer_instance
+      simp [CategoryTheory.GlueData.ofGlueData',CategoryTheory.GlueData'.f',
+        twoOpenGlueData'] <;> infer_instance
 
 variable (L : Type*) [Field L]
 variable (N g : ℕ) (xi : ℚ)
@@ -2078,6 +2090,14 @@ theorem cech_gap_projection_kernel (g : ℕ) :
       simp [cechGapProjection,Finsupp.restrictDom_apply,Finsupp.filter_apply,hn,hh]
     · simp [cechGapProjection,Finsupp.restrictDom_apply,Finsupp.filter_apply,hn]
 
+def cechGapSupportedEquiv (g : ℕ) :
+    Finsupp.supported L L (cechLaurentGap g) ≃ₗ[L] (↥(cechLaurentGap g) →₀ L) :=
+  Finsupp.supportedEquivFinsupp (M := L) (R := L) (cechLaurentGap g)
+
+def cechGapIndexEquiv (g : ℕ) :
+    (↥(cechLaurentGap g) →₀ L) ≃ₗ[L] (Fin g →₀ L) :=
+  Finsupp.domLCongr (M := L) (R := L) (cechLaurentGapIndex g)
+
 set_option maxHeartbeats 2000000 in
 def cechOddCokernelEquiv (g : ℕ) :
     ((ℤ →₀ L) ⧸ cechOddImage L g) ≃ₗ[L] (Fin g →₀ L) := by
@@ -2085,14 +2105,10 @@ def cechOddCokernelEquiv (g : ℕ) :
   let e₁ : ((ℤ →₀ L) ⧸ LinearMap.ker (cechGapProjection L g)) ≃ₗ[L]
       Finsupp.supported L L (cechLaurentGap g) :=
     (cechGapProjection L g).quotKerEquivOfSurjective (cech_gap_projection_surjective L g)
-  let e₂ : Finsupp.supported L L (cechLaurentGap g) ≃ₗ[L] (cechLaurentGap g →₀ L) :=
-    Finsupp.supportedEquivFinsupp (cechLaurentGap g)
-  let e₃ : (cechLaurentGap g →₀ L) ≃ₗ[L] (Fin g →₀ L) :=
-    Finsupp.domLCongr (cechLaurentGapIndex g)
-  have he : ((ℤ →₀ L) ⧸ LinearMap.ker (cechGapProjection L g)) ≃ₗ[L] (Fin g →₀ L) :=
-    e₁.trans (e₂.trans e₃)
-  rw [cech_gap_projection_kernel L g] at he
-  exact he
+  let e₀ : ((ℤ →₀ L) ⧸ cechOddImage L g) ≃ₗ[L]
+      ((ℤ →₀ L) ⧸ LinearMap.ker (cechGapProjection L g)) :=
+    Submodule.quotEquivOfEq _ _ (cech_gap_projection_kernel L g).symm
+  exact e₀.trans (e₁.trans ((cechGapSupportedEquiv L g).trans (cechGapIndexEquiv L g)))
 
 theorem cech_odd_cokernel_dimension (g : ℕ) :
     Module.finrank L ((ℤ →₀ L) ⧸ cechOddImage L g) = g := by
@@ -2225,16 +2241,18 @@ namespace PaperIIClean.Manuscript.ToricGeometry
 open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 noncomputable section
 
+universe uGlue
+
 def twoOpenGlueMap {X Y O Z : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
     [IsOpenImmersion i] [IsOpenImmersion j]
     (f : X ⟶ Z) (h : Y ⟶ Z) (hc : i ≫ f = j ≫ h) :
     (twoOpenGlueData i j).glued ⟶ Z := by
   fapply Multicoequalizer.desc
-  · intro b
+  · rintro ⟨b⟩
     cases b
     · exact f
     · exact h
-  rintro ⟨a,b⟩
+  rintro ⟨⟨a⟩,⟨b⟩⟩
   cases a <;> cases b <;>
     simp [CategoryTheory.GlueData.diagram, MultispanShape.prod, twoOpenGlueData, twoOpenGlueData',
       CategoryTheory.GlueData.ofGlueData', CategoryTheory.GlueData'.f', hc, hc.symm]
@@ -2330,11 +2348,11 @@ theorem infinity_base_overlap_commutes :
 def gluedDoubleCoverMap :
     gluedQuotientCurve L N g xi hd ⟶ gluedProjectiveLine L :=
   twoOpenGlueMap (affineOverlapInclusion L N xi) (commonOverlapInfinity L N g xi hd)
-    (affineCoverMap L N xi ≫ (projectiveLineGlueData L).ι false)
-    (infinityCoverMap L N xi ≫ (projectiveLineGlueData L).ι true) (by
-      have hbase : baseOverlapInclusion L ≫ (projectiveLineGlueData L).ι false =
-          baseOverlapInclusionInfinity L ≫ (projectiveLineGlueData L).ι true := by
-        have h := (projectiveLineGlueData L).glue_condition false true
+    (affineCoverMap L N xi ≫ (projectiveLineGlueData L).ι (ULift.up false))
+    (infinityCoverMap L N xi ≫ (projectiveLineGlueData L).ι (ULift.up true)) (by
+      have hbase : baseOverlapInclusion L ≫ (projectiveLineGlueData L).ι (ULift.up false) =
+          baseOverlapInclusionInfinity L ≫ (projectiveLineGlueData L).ι (ULift.up true) := by
+        have h := (projectiveLineGlueData L).glue_condition (ULift.up false) (ULift.up true)
         simpa [projectiveLineGlueData,twoOpenGlueData,twoOpenGlueData',
           CategoryTheory.GlueData.ofGlueData',CategoryTheory.GlueData'.f'] using h.symm
       rw [← Category.assoc,affine_base_overlap_commutes,Category.assoc,hbase,
