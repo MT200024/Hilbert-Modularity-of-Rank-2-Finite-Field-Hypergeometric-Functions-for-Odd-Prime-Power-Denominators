@@ -1,4 +1,5 @@
 import Mathlib.Algebra.Polynomial.Reverse
+import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.AlgebraicGeometry.Morphisms.Smooth
@@ -5084,3 +5085,160 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.old_branch_comp
 #print axioms PaperIIClean.Manuscript.ToricGeometry.old_affine_ring_map_coordinates
 #print axioms PaperIIClean.Manuscript.ToricGeometry.oldAffineCurveMap
+
+
+/-! The additive degree-zero comparison and the image of the actual
+Mayer--Vietoris boundary. This is a comparison of the genuine
+Ext-defined cohomology with the computed structure-sheaf sections,
+not a new definition of geometric cohomology. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open CategoryTheory CategoryTheory.Limits Opposite CategoryTheory.Abelian
+open AlgebraicGeometry Polynomial
+noncomputable section
+universe uComparison
+
+section DegreeZeroAdditive
+variable {C : Type uComparison} [Category.{uComparison} C]
+variable (J : GrothendieckTopology C)
+variable [HasSheafify J AddCommGrpCat.{uComparison}]
+variable [HasExt.{uComparison} (Sheaf J AddCommGrpCat.{uComparison})]
+variable (F : Sheaf J AddCommGrpCat.{uComparison})
+
+/-- The free-abelian Yoneda evaluation is evaluation at a single
+generator, so it preserves addition of natural transformations. -/
+set_option backward.isDefEq.respectTransparency false in
+theorem free_yoneda_evaluation_add (U : C)
+    (a b : freeYonedaPresheaf U ⟶ F.obj) :
+    yonedaEquiv ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv
+      (yoneda.obj U) F.obj (a+b)) =
+    yonedaEquiv ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv
+      (yoneda.obj U) F.obj a) +
+    yonedaEquiv ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv
+      (yoneda.obj U) F.obj b) := by
+  let z := ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).unit.app
+    (yoneda.obj U)).app (op U) (𝟙 U)
+  simp only [yonedaEquiv_apply,Adjunction.homEquiv_unit]
+  change (a+b).app (op U) z = a.app (op U) z + b.app (op U) z
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+def freeYonedaSectionAddEquiv (U : C) :
+    (freeYonedaSheaf J U ⟶ F) ≃+ F.obj.obj (op U) where
+  toEquiv := freeYonedaSectionEquiv J F U
+  map_add' a b := by
+    have h := (sheafificationAdjunction J AddCommGrpCat).homAddEquiv_add
+      (freeYonedaPresheaf U) F a b
+    unfold freeYonedaSectionEquiv
+    simp only [Equiv.trans_apply]
+    rw [h]
+    exact free_yoneda_evaluation_add J F U _ _
+
+def degreeZeroSectionAddEquiv (U : C) :
+    F.H' 0 U ≃+ F.obj.obj (op U) :=
+  Ext.addEquiv₀.trans (freeYonedaSectionAddEquiv J F U)
+
+theorem degree_zero_additive_natural {U V : C} (r : U ⟶ V)
+    (x : F.H' 0 V) :
+    degreeZeroSectionAddEquiv J F U ((F.cohomologyPresheaf 0).map r.op x) =
+      F.obj.map r.op (degreeZeroSectionAddEquiv J F V x) :=
+  degree_zero_section_natural J F r x
+
+end DegreeZeroAdditive
+
+variable (L : Type uComparison) [Field L]
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+local notation "Xc" => gluedQuotientCurve L N g xi hd
+local notation "Jc" => Opens.grothendieckTopology (Xc)
+local notation "F" => curveAdditiveStructureSheaf L N g xi hd
+local notation "S" => curveMayerVietorisSquare L N g xi hd
+local notation "i0" => curveAffineChartInclusion L N g xi hd
+local notation "i1" => curveInfinityChartInclusion L N g xi hd
+local notation "i01" => affineOverlapInclusion L N xi ≫ i0
+local notation "U0" => i0 ''ᵁ ⊤
+local notation "U1" => i1 ''ᵁ ⊤
+local notation "U01" => i01 ''ᵁ ⊤
+local notation "R0" => Γ(Xc,U0)
+local notation "R1" => Γ(Xc,U1)
+local notation "R01" => Γ(Xc,U01)
+local instance comparisonHasExt : HasExt.{uComparison} (Sheaf Jc AddCommGrpCat.{uComparison}) :=
+  hasExt_of_enoughInjectives _
+local instance comparisonSection0Algebra : Algebra L R0 :=
+  transportedSectionAlgebra L (curveAffineSectionIso L N g xi hd)
+local instance comparisonSection1Algebra : Algebra L R1 :=
+  transportedSectionAlgebra L (curveInfinitySectionIso L N g xi hd)
+local instance comparisonSection01Algebra : Algebra L R01 :=
+  transportedSectionAlgebra L (curveOverlapSectionIso L N g xi hd)
+local notation "E0" => degreeZeroSectionAddEquiv Jc F (S).X₂
+local notation "E1" => degreeZeroSectionAddEquiv Jc F (S).X₃
+local notation "E01" => degreeZeroSectionAddEquiv Jc F (S).X₁
+local notation "d" => (S).δ F 0 1 (by decide)
+
+/-- The actual connecting homomorphism on overlap sections. -/
+def curveSectionBoundary : R01 →+ (F).H' 1 (S).X₄ :=
+  (d).hom.comp (E01).symm.toAddMonoidHom
+
+theorem curve_section_boundary_surjective
+    (h0 : Subsingleton ((F).H' 1 (S).X₂))
+    (h1 : Subsingleton ((F).H' 1 (S).X₃)) :
+    Function.Surjective (curveSectionBoundary L N g xi hd) :=
+  (curve_boundary_surjective_of_affine_vanishing L N g xi hd h0 h1).comp
+    (E01).symm.surjective
+
+/-- The transported degree-zero differential is precisely the
+difference of the two actual structure-sheaf restrictions. -/
+set_option backward.isDefEq.respectTransparency false in
+theorem curve_degree_zero_differential
+    (x : (F).H' 0 (S).X₂) (y : (F).H' 0 (S).X₃) :
+    (E01) ((S).fromBiprod F 0 ((AddCommGrpCat.biprodIsoProd _ _).inv ⟨x,y⟩)) =
+      sheafAffineRestriction L N g xi hd ((E0) x) -
+      sheafInfinityRestriction L N g xi hd ((E1) y) := by
+  rw [GrothendieckTopology.MayerVietorisSquare.fromBiprod_biprodIsoProd_inv_apply,
+    map_sub,degree_zero_additive_natural,degree_zero_additive_natural]
+  rw [sheaf_affine_restriction_is_actual,sheaf_infinity_restriction_is_actual]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+theorem curve_section_boundary_kernel :
+    (curveSectionBoundary L N g xi hd).ker =
+      (sheafCechImage L N g xi hd).toAddSubgroup := by
+  ext x
+  change curveSectionBoundary L N g xi hd x = 0 ↔ x ∈ sheafCechImage L N g xi hd
+  have h := curve_mayer_vietoris_boundary_exact L N g xi hd ((E01).symm x)
+  constructor
+  · intro hx
+    obtain ⟨a,ha⟩ := h.1 hx
+    obtain ⟨⟨b,c⟩,rfl⟩ :=
+      (AddCommGrpCat.biprodIsoProd _ _).symm.addCommGroupIsoToAddEquiv.surjective a
+    have he := curve_degree_zero_differential L N g xi hd b c
+    rw [ha,AddEquiv.apply_symm_apply] at he
+    apply Submodule.mem_sup.mpr
+    refine ⟨sheafAffineRestriction L N g xi hd ((E0) b),⟨_,rfl⟩,
+      sheafInfinityRestriction L N g xi hd (-((E1) c)),⟨_,rfl⟩,?_⟩
+    rw [map_neg,← sub_eq_add_neg,← he]
+  · intro hx
+    obtain ⟨a,⟨b,rfl⟩,c,⟨e,rfl⟩,he⟩ := Submodule.mem_sup.mp hx
+    apply h.2
+    refine ⟨(AddCommGrpCat.biprodIsoProd _ _).inv
+      ⟨(E0).symm b,(E1).symm (-e)⟩,?_⟩
+    apply (E01).injective
+    rw [curve_degree_zero_differential,AddEquiv.apply_symm_apply,
+      AddEquiv.apply_symm_apply,AddEquiv.apply_symm_apply,map_neg,sub_neg_eq_add]
+    exact he
+
+/-- Conditional derived comparison; the two affine vanishing
+hypotheses are exposed and are not established by this declaration. -/
+def curveCechDerivedAddEquiv
+    (h0 : Subsingleton ((F).H' 1 (S).X₂))
+    (h1 : Subsingleton ((F).H' 1 (S).X₃)) :
+    R01 ⧸ (sheafCechImage L N g xi hd).toAddSubgroup ≃+ (F).H' 1 (S).X₄ :=
+  (QuotientAddGroup.quotientAddEquivOfEq (curve_section_boundary_kernel L N g xi hd).symm).trans
+    (QuotientAddGroup.quotientKerEquivOfSurjective _
+      (curve_section_boundary_surjective L N g xi hd h0 h1))
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.degreeZeroSectionAddEquiv
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curve_degree_zero_differential
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curve_section_boundary_kernel
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curveCechDerivedAddEquiv
