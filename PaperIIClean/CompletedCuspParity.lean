@@ -4057,9 +4057,20 @@ local notation "J" => baseLaurentToAffineOverlap L N xi
 local notation "W" => affineOverlapRoot L N xi
 local notation "M" => (ℤ →₀ L)
 
+-- Prove L-linearity directly using the already verified comparison
+-- on constants. This avoids requiring a compatibleSMul instance
+-- between the two different constructions of the Laurent algebra.
+def baseLaurentFieldLinearEquiv : B ≃ₗ[L] LaurentPolynomial L where
+  toEquiv := (baseLaurentComparison L).toEquiv
+  map_add' x y := map_add (baseLaurentComparison L) x y
+  map_smul' c x := by
+    change baseLaurentComparison L (c • x) = c • baseLaurentComparison L x
+    have hc : baseLaurentComparison L (algebraMap L B c) =
+        LaurentPolynomial.C c := base_laurent_comparison_constant L c
+    rw [Algebra.smul_def,map_mul,hc,LaurentPolynomial.smul_eq_C_mul]
+
 def baseLaurentCoefficientEquiv : B ≃ₗ[L] M :=
-  ((baseLaurentComparison L).toLinearEquiv.restrictScalars L).trans
-    (laurentCoefficientEquiv L)
+  (baseLaurentFieldLinearEquiv L).trans (laurentCoefficientEquiv L)
 
 theorem base_laurent_coefficient_equiv_apply (x : B) :
     baseLaurentCoefficientEquiv L x = (baseLaurentComparison L x).coeff := rfl
@@ -4163,7 +4174,11 @@ theorem actual_infinity_restriction_coordinates (a b : P) :
   apply Prod.ext
   · have h := base_laurent_comparison_shifted_inversion L 0 a
     simpa only [base_laurent_coefficient_equiv_apply,pow_zero,mul_one] using h
-  · exact base_laurent_comparison_shifted_inversion L (g+1) b
+  · change baseLaurentCoefficientEquiv L (baseLaurentInversion L (algebraMap P B b) *
+        (↑(baseLaurentUnit L)⁻¹ : B)^(g+1)) =
+        shiftedNegativeLaurentRestriction L (g+1) b
+    rw [base_laurent_coefficient_equiv_apply]
+    exact base_laurent_comparison_shifted_inversion L (g+1) b
 
 def actualCechImage : Submodule L A :=
   LinearMap.range (actualAffineRestriction L N xi) ⊔
@@ -4232,12 +4247,17 @@ theorem actual_cech_gap_kernel :
     rw [cech_gap_projection_kernel,← actual_laurent_odd_image]
     exact Submodule.add_mem_sup ⟨b0,rfl⟩ ⟨b1,rfl⟩
 
+set_option maxHeartbeats 10000000 in
 def actualCechCokernelEquiv :
-    (A ⧸ actualCechImage L N xi g hd) ≃ₗ[L] (Fin g →₀ L) :=
-  (Classical.choice (cech_quotient_equiv_nonempty
+    (A ⧸ actualCechImage L N xi g hd) ≃ₗ[L] (Fin g →₀ L) := by
+  have h := @cech_quotient_equiv_nonempty L A
+    (↥(Finsupp.supported L L (cechLaurentGap g)))
+    inferInstance inferInstance inferInstance inferInstance inferInstance
     (actualCechImage L N xi g hd) (actualCechGapProjection L N xi g)
-    (actual_cech_gap_surjective L N xi g) (actual_cech_gap_kernel L N xi g hd))).trans
-    ((cechGapSupportedEquiv L g).trans (cechGapIndexEquiv L g))
+    (actual_cech_gap_surjective L N xi g) (actual_cech_gap_kernel L N xi g hd)
+  let e : (A ⧸ actualCechImage L N xi g hd) ≃ₗ[L]
+      ↥(Finsupp.supported L L (cechLaurentGap g)) := Classical.choice h
+  exact e.trans ((cechGapSupportedEquiv L g).trans (cechGapIndexEquiv L g))
 
 theorem actual_cech_cokernel_dimension :
     Module.finrank L (A ⧸ actualCechImage L N xi g hd) = g := by
