@@ -781,3 +781,58 @@ end PaperIIClean.Manuscript.LatticeOrdering
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.residueCoordinate
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.residueCoordinate_surjective
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.residueCoordinate_equivariant
+
+
+/-! The characteristic-zero character takes integral unit values as
+a consequence of stability of the spanning lattice.  No integral
+unit-valued quotient character is assumed in this construction. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+noncomputable section
+variable {R E V G : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+  [Field E] [Algebra R E] [IsFractionRing R E]
+  [AddCommGroup V] [Module E V] [Module R V] [IsScalarTower R E V] [Group G]
+
+theorem lattice_quotient_character_integral
+    (L : Submodule R V) [Module.Finite R L]
+    (hspan : Submodule.span E (L : Set V) = ⊤)
+    (rho : Representation R G L) (q : V →ₗ[E] E)
+    (hq : Function.Surjective q) (psi : G →* Eˣ)
+    (heq : ∀ g (x : L), q (rho g x : V) = (psi g : E) * q (x : V)) :
+    ∃ psiR : G →* Rˣ, ∀ g, algebraMap R E (psiR g : R) = (psi g : E) := by
+  classical
+  obtain ⟨c,q₀,hc,hq₀,hcoords,_⟩ := spanning_lattice_integral_quotient L hspan q hq
+  obtain ⟨x,hx⟩ := hq₀ 1
+  have hvalues : ∀ g : G, ∃ a : R, algebraMap R E a = (psi g : E) := by
+    intro g
+    refine ⟨q₀ (rho g x),?_⟩
+    have h := heq g x
+    rw [hcoords,hcoords,hx,one_smul,Algebra.smul_def] at h
+    exact mul_right_cancel₀ hc h
+  choose a ha using hvalues
+  have hinv : ∀ g, a g * a g⁻¹ = 1 := by
+    intro g
+    apply IsFractionRing.injective R E
+    rw [map_mul,ha,ha,map_one,map_inv]
+    exact Units.mul_inv (psi g)
+  let u : G → Rˣ := fun g => Units.mkOfMulEqOne (a g) (a g⁻¹) (hinv g)
+  have hu : ∀ g, algebraMap R E (u g : R) = (psi g : E) := ha
+  let psiR : G →* Rˣ :=
+    { toFun := u
+      map_one' := by
+        apply Units.ext
+        apply IsFractionRing.injective R E
+        rw [hu,map_one,map_one]
+        rfl
+      map_mul' := by
+        intro g h
+        apply Units.ext
+        apply IsFractionRing.injective R E
+        change algebraMap R E (u (g*h) : R) =
+          algebraMap R E ((u g : R)*(u h : R))
+        rw [map_mul,hu,hu,hu,map_mul]
+        rfl }
+  exact ⟨psiR,hu⟩
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.lattice_quotient_character_integral
