@@ -805,3 +805,76 @@ theorem character_lattice_finite_galois_field
 end
 end PaperIIClean.Manuscript.ToricFactor
 #print axioms PaperIIClean.Manuscript.ToricFactor.character_lattice_finite_galois_field
+
+
+/-! Pullback and norm for a finite cover, or inclusion and an
+isogeny retraction, give a factor on geometric points when their
+composite is multiplication by n. We prove the decomposition and
+finite-kernel argument for the actual homomorphisms. This is not
+a construction of a Picard variety or a scheme-theoretic isogeny. -/
+namespace PaperIIClean.Manuscript.ToricFactor
+noncomputable section
+variable {J B : Type*} [AddCommGroup J] [AddCommGroup B]
+
+def factorSum (pull : B →+ J) (push : J →+ B) :
+    (B × push.ker) →+ J where
+  toFun x := pull x.1 + x.2
+  map_zero' := by simp
+  map_add' x y := by
+    change pull (x.1+y.1) + ((x.2 : J)+(y.2 : J)) =
+      (pull x.1+(x.2 : J))+(pull y.1+(y.2 : J))
+    rw [map_add]
+    abel
+
+theorem factor_sum_surjective (pull : B →+ J) (push : J →+ B) (n : ℕ)
+    (hcomp : ∀ b, push (pull b) = n • b)
+    (hdiv : Function.Surjective (fun b : B => n • b)) :
+    Function.Surjective (factorSum pull push) := by
+  intro j
+  obtain ⟨b,hb⟩ := hdiv (push j)
+  have hc : j-pull b ∈ push.ker := by
+    change push (j-pull b) = 0
+    rw [map_sub,hcomp,hb,sub_self]
+  refine ⟨(b,⟨j-pull b,hc⟩),?_⟩
+  change pull b+(j-pull b)=j
+  abel
+
+theorem factor_sum_finite_kernel (pull : B →+ J) (push : J →+ B) (n : ℕ)
+    (hcomp : ∀ b, push (pull b) = n • b)
+    [Finite {b : B // n • b = 0}] :
+    Finite (factorSum pull push).ker := by
+  let f : (factorSum pull push).ker → {b : B // n • b = 0} := fun x =>
+    ⟨x.val.1,by
+      have h : pull x.val.1+(x.val.2 : J)=0 := x.property
+      have hh := congrArg push h
+      rw [map_add,map_zero,hcomp] at hh
+      have hzero : push (x.val.2 : J)=0 := x.val.2.property
+      simpa only [hzero,add_zero] using hh⟩
+  apply Finite.of_injective f
+  intro x y h
+  have he : x.val.1 = y.val.1 := congrArg Subtype.val h
+  have hx : pull x.val.1+(x.val.2 : J)=0 := x.property
+  have hy : pull y.val.1+(y.val.2 : J)=0 := y.property
+  rw [he] at hx
+  apply Subtype.ext
+  apply Prod.ext he
+  apply Subtype.ext
+  exact add_left_cancel (hx.trans hy.symm)
+
+theorem pull_push_factor_on_points
+    (pull : B →+ J) (push : J →+ B) (n : ℕ)
+    (hcomp : ∀ b, push (pull b) = n • b)
+    (hdiv : Function.Surjective (fun b : B => n • b))
+    [Finite {b : B // n • b = 0}] :
+    Function.Surjective push ∧
+      Function.Surjective (factorSum pull push) ∧
+      Finite (factorSum pull push).ker := by
+  refine ⟨?_,factor_sum_surjective pull push n hcomp hdiv,
+    factor_sum_finite_kernel pull push n hcomp⟩
+  intro b
+  obtain ⟨c,hc⟩ := hdiv b
+  exact ⟨pull c,(hcomp c).trans hc⟩
+
+end
+end PaperIIClean.Manuscript.ToricFactor
+#print axioms PaperIIClean.Manuscript.ToricFactor.pull_push_factor_on_points
