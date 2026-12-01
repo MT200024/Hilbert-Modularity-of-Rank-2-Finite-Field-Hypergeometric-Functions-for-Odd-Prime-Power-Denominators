@@ -994,3 +994,36 @@ theorem cyclotomic_decomposition_moves_global_root
 end
 end PaperIIClean.Manuscript.RatioField
 #print axioms PaperIIClean.Manuscript.RatioField.cyclotomic_decomposition_moves_global_root
+
+
+/-! Restriction to the embedded global closure is compatible with
+the actual cyclotomic character, not just with an abstract sign. -/
+namespace PaperIIClean.Manuscript.RatioField
+noncomputable section
+variable {R A M : Type*} [Field R] [Field A] [Field M]
+  [Algebra R A] [Algebra R M] [Algebra A M] [IsScalarTower R A M]
+variable (p : ℕ) [Fact (Nat.Prime p)]
+local instance : NeZero p := ⟨(Fact.out : Nat.Prime p).ne_zero⟩
+
+theorem restricted_modp_character
+    (t : algebraicClosure R M) (ht : IsPrimitiveRoot t p)
+    (g : M ≃ₐ[A] M) :
+    let hu := ht.map_of_injective (algebraicClosure R M).val.injective
+    (ht.autToPow R (localToGlobalRestriction (R := R) (A := A) g) : ZMod p) =
+      (hu.autToPow A g : ZMod p) := by
+  dsimp only
+  let h := localToGlobalRestriction (R := R) (A := A) g
+  let hu : IsPrimitiveRoot (t : M) p :=
+    ht.map_of_injective (algebraicClosure R M).val.injective
+  change (ht.autToPow R h : ZMod p) = (hu.autToPow A g : ZMod p)
+  apply ZMod.val_injective
+  apply hu.pow_inj (ZMod.val_lt _) (ZMod.val_lt _)
+  have hs := ht.autToPow_spec R h
+  have hs' := congrArg (fun x : algebraicClosure R M => (x : M)) hs
+  change (t : M)^((ht.autToPow R h : ZMod p).val) = (h t : M) at hs'
+  rw [hs', hu.autToPow_spec A g]
+  exact localToGlobalRestriction_apply g t
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.restricted_modp_character
