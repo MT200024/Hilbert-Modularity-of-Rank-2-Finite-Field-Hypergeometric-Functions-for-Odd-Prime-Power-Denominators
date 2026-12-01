@@ -1,6 +1,7 @@
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.RingTheory.Localization.Away.Basic
 import PaperIIClean.FullBranchClosureParity
 import PaperIIClean.CuspValuedCompletion
 import PaperIIClean.PadicBaseCompletion
@@ -1534,3 +1535,78 @@ end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.reverse_equation_on_unit_overlap
 #print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_overlap_hom_coordinates
+
+
+/-! Apply the test-ring transition to the actual localization of
+the affine coordinate algebra at Z. The resulting morphism is from
+the infinity chart to the overlap ring; the inverted infinity
+coordinate is a unit there. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial
+noncomputable section
+variable (L : Type*) [Field L]
+
+def affineBaseCoordinate (N : ℕ) (xi : ℚ) : affineCoordinateRing L N xi :=
+  AdjoinRoot.of (branchEquation L N xi) X
+
+abbrev affineOverlapRing (N : ℕ) (xi : ℚ) :=
+  Localization.Away (affineBaseCoordinate L N xi)
+
+def affineOverlapUnit (N : ℕ) (xi : ℚ) : (affineOverlapRing L N xi)ˣ :=
+  Units.mkOfMulEqOne
+    (algebraMap (affineCoordinateRing L N xi) (affineOverlapRing L N xi)
+      (affineBaseCoordinate L N xi))
+    (IsLocalization.Away.invSelf (affineBaseCoordinate L N xi))
+    (IsLocalization.Away.mul_invSelf (affineBaseCoordinate L N xi))
+
+def affineOverlapCoeff (N : ℕ) (xi : ℚ) : L →+* affineOverlapRing L N xi :=
+  ((algebraMap (affineCoordinateRing L N xi) (affineOverlapRing L N xi)).comp
+    (AdjoinRoot.of (branchEquation L N xi))).comp C
+
+def affineOverlapRoot (N : ℕ) (xi : ℚ) : affineOverlapRing L N xi :=
+  algebraMap (affineCoordinateRing L N xi) (affineOverlapRing L N xi)
+    (AdjoinRoot.root (branchEquation L N xi))
+
+theorem affine_overlap_relation (N : ℕ) (xi : ℚ) :
+    (affineOverlapRoot L N xi)^2 =
+      (Module42.manuscriptBranch L N xi).eval₂ (affineOverlapCoeff L N xi)
+        (affineOverlapUnit L N xi : affineOverlapRing L N xi) := by
+  let S := affineOverlapRing L N xi
+  let j : Polynomial L →+* S :=
+    (algebraMap (affineCoordinateRing L N xi) S).comp
+      (AdjoinRoot.of (branchEquation L N xi))
+  have he : j = Polynomial.eval₂RingHom (affineOverlapCoeff L N xi)
+      (affineOverlapUnit L N xi : S) := by
+    apply Polynomial.ringHom_ext
+    · intro c
+      change j (C c) = (Polynomial.eval₂RingHom (affineOverlapCoeff L N xi)
+        (affineOverlapUnit L N xi : S)) (C c)
+      rw [Polynomial.coe_eval₂RingHom,Polynomial.eval₂_C]
+      rfl
+    · rw [Polynomial.coe_eval₂RingHom,Polynomial.eval₂_X]
+      rfl
+  have h := congrArg (algebraMap (affineCoordinateRing L N xi) S)
+    (affine_branch_relation L N xi)
+  rw [map_pow,AdjoinRoot.algebraMap_eq] at h
+  change (affineOverlapRoot L N xi)^2 = j (Module42.manuscriptBranch L N xi) at h
+  rw [he] at h
+  exact h
+
+def infinityToAffineOverlap (N g : ℕ) (xi : ℚ)
+    (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2) :
+    infinityCoordinateRing L N xi →+* affineOverlapRing L N xi :=
+  infinity_overlap_hom (affineOverlapCoeff L N xi) N g xi hd
+    (affineOverlapUnit L N xi) (affineOverlapRoot L N xi) (affine_overlap_relation L N xi)
+
+theorem infinity_coordinate_isUnit_on_overlap (N g : ℕ) (xi : ℚ)
+    (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2) :
+    IsUnit (infinityToAffineOverlap L N g xi hd
+      (AdjoinRoot.of (infinityEquation L N xi) X)) := by
+  unfold infinityToAffineOverlap
+  rw [(infinity_overlap_hom_coordinates _ N g xi hd _ _ _).2]
+  exact (affineOverlapUnit L N xi)⁻¹ |>.isUnit
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_overlap_relation
+#print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_coordinate_isUnit_on_overlap
