@@ -836,3 +836,62 @@ theorem lattice_quotient_character_integral
 end
 end PaperIIClean.Manuscript.LatticeOrdering
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.lattice_quotient_character_integral
+
+
+/-! Residual ordering directly on the actual quotient module.
+A composition series with the two given characters can be expressed
+over R by lifting residue-field scalars; the resulting order is
+independent of these lifts. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+open IsLocalRing
+noncomputable section
+variable {R M G : Type*} [CommRing R] [IsLocalRing R]
+  [AddCommGroup M] [Module R M] [Group G]
+local notation "I" => maximalIdeal R
+local notation "W" => (M ⧸ (I • (⊤ : Submodule R M)))
+local notation "k" => (R ⧸ I)
+
+theorem residueCoordinate_ordering
+    (q : M →ₗ[R] R) (hq : Function.Surjective q)
+    (rho : Representation R G M) (psi : G →* Rˣ)
+    (heq : ∀ g x, q (rho g x) = (psi g : R) * q x)
+    (S : Submodule R W) (a b : G → R)
+    (hsub : ∀ g (x : W), x ∈ S → Module64.reducedMap I (rho g) x = a g • x)
+    (hquot : ∀ g (x : W), Module64.reducedMap I (rho g) x - b g • x ∈ S)
+    (hd : (fun g => Ideal.Quotient.mk I (a g)) ≠ (fun g => Ideal.Quotient.mk I (b g))) :
+    let c : G → k := fun g => Ideal.Quotient.mk I (psi g : R)
+    let c₁ : G → k := fun g => Ideal.Quotient.mk I (a g)
+    let c₂ : G → k := fun g => Ideal.Quotient.mk I (b g)
+    (c = c₁ ∧ c ≠ c₂) ∨ (c = c₂ ∧ c ≠ c₁) := by
+  let qbar := residueCoordinate I q
+  have hsurj : Function.Surjective qbar := residueCoordinate_surjective I q hq
+  have hact : ∀ g (x : W), qbar (Module64.reducedMap I (rho g) x) =
+      Ideal.Quotient.mk I (psi g : R) * qbar x :=
+    residueCoordinate_equivariant I q rho psi heq
+  have hscalar : ∀ (r : R) (x : W), qbar (r • x) =
+      Ideal.Quotient.mk I r * qbar x := by
+    intro r x
+    rw [map_smul]
+    rfl
+  by_cases h : ∀ x : W, x ∈ S → qbar x = 0
+  · have he : (fun g => Ideal.Quotient.mk I (psi g : R)) =
+        (fun g => Ideal.Quotient.mk I (b g)) := by
+      funext g
+      obtain ⟨x,hx⟩ := hsurj 1
+      have hh := h _ (hquot g x)
+      rw [map_sub,hact,hscalar,hx,mul_one,mul_one] at hh
+      exact sub_eq_zero.mp hh
+    exact Or.inr ⟨he,fun hh => hd (hh.symm.trans he)⟩
+  · push_neg at h
+    obtain ⟨x,hx,hne⟩ := h
+    have he : (fun g => Ideal.Quotient.mk I (psi g : R)) =
+        (fun g => Ideal.Quotient.mk I (a g)) := by
+      funext g
+      have hh := hact g x
+      rw [hsub g x hx,hscalar] at hh
+      exact (mul_right_cancel₀ hne hh).symm
+    exact Or.inl ⟨he,fun hh => hd (he.symm.trans hh)⟩
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residueCoordinate_ordering
