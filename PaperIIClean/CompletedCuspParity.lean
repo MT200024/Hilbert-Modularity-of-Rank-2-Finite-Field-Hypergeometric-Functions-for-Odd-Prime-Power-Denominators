@@ -2100,3 +2100,104 @@ end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.cech_odd_cokernel_dimension
 #print axioms PaperIIClean.Manuscript.ToricGeometry.cech_even_image_top
+
+
+/-! Construct the base projective-line charts by the same gluing
+method, with Laurent base coordinate inverted on their intersection.
+This gives the target scheme for the finite double-cover morphism.
+The identification with Mathlib's projective spectrum and the
+glued finite-cover morphism are not asserted in this section. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory
+noncomputable section
+variable (L : Type*) [Field L]
+
+abbrev baseLaurentRing := Localization.Away (X : Polynomial L)
+
+def baseLaurentUnit : (baseLaurentRing L)ˣ :=
+  Units.mkOfMulEqOne
+    (algebraMap (Polynomial L) (baseLaurentRing L) X)
+    (IsLocalization.Away.invSelf (X : Polynomial L))
+    (IsLocalization.Away.mul_invSelf (X : Polynomial L))
+
+def baseLaurentCoeff : L →+* baseLaurentRing L :=
+  (algebraMap (Polynomial L) (baseLaurentRing L)).comp C
+
+def baseInversionPolynomial : Polynomial L →+* baseLaurentRing L :=
+  Polynomial.eval₂RingHom (baseLaurentCoeff L) (↑(baseLaurentUnit L)⁻¹)
+
+theorem baseInversionPolynomial_X :
+    baseInversionPolynomial L X = (↑(baseLaurentUnit L)⁻¹ : baseLaurentRing L) := by
+  simp [baseInversionPolynomial]
+
+def baseLaurentInversion : baseLaurentRing L →+* baseLaurentRing L :=
+  IsLocalization.Away.lift (X : Polynomial L) (g := baseInversionPolynomial L)
+    (by rw [baseInversionPolynomial_X]; exact (baseLaurentUnit L)⁻¹ |>.isUnit)
+
+theorem baseLaurentInversion_coeff (c : L) :
+    baseLaurentInversion L (baseLaurentCoeff L c) = baseLaurentCoeff L c := by
+  change baseLaurentInversion L (algebraMap _ _ (C c)) = _
+  unfold baseLaurentInversion
+  rw [IsLocalization.Away.lift_eq]
+  simp [baseInversionPolynomial]
+
+theorem baseLaurentInversion_unit :
+    baseLaurentInversion L (baseLaurentUnit L : baseLaurentRing L) =
+      (↑(baseLaurentUnit L)⁻¹ : baseLaurentRing L) := by
+  change baseLaurentInversion L (algebraMap _ _ X) = _
+  unfold baseLaurentInversion
+  rw [IsLocalization.Away.lift_eq,baseInversionPolynomial_X]
+
+theorem baseLaurentInversion_square :
+    (baseLaurentInversion L).comp (baseLaurentInversion L) =
+      RingHom.id (baseLaurentRing L) := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (X : Polynomial L))
+  apply Polynomial.ringHom_ext
+  · intro c
+    change baseLaurentInversion L (baseLaurentInversion L (baseLaurentCoeff L c)) =
+      baseLaurentCoeff L c
+    rw [baseLaurentInversion_coeff,baseLaurentInversion_coeff]
+  · change baseLaurentInversion L
+      (baseLaurentInversion L (baseLaurentUnit L : baseLaurentRing L)) =
+      (baseLaurentUnit L : baseLaurentRing L)
+    rw [baseLaurentInversion_unit]
+    exact ringHom_maps_inverse_unit (baseLaurentInversion L) (baseLaurentUnit L)
+      (baseLaurentUnit L) (baseLaurentInversion_unit L)
+
+def baseLaurentInversionEquiv : baseLaurentRing L ≃+* baseLaurentRing L where
+  toFun := baseLaurentInversion L
+  invFun := baseLaurentInversion L
+  left_inv := fun x => RingHom.congr_fun (baseLaurentInversion_square L) x
+  right_inv := fun x => RingHom.congr_fun (baseLaurentInversion_square L) x
+  map_mul' := map_mul (baseLaurentInversion L)
+  map_add' := map_add (baseLaurentInversion L)
+
+def baseOverlapInclusion :
+    Spec (CommRingCat.of (baseLaurentRing L)) ⟶ Spec (CommRingCat.of (Polynomial L)) :=
+  Spec.map (CommRingCat.ofHom (algebraMap (Polynomial L) (baseLaurentRing L)))
+
+instance baseOverlapInclusion_open : IsOpenImmersion (baseOverlapInclusion L) :=
+  IsOpenImmersion.of_isLocalization (X : Polynomial L)
+
+def baseOverlapInversionIso :
+    Spec (CommRingCat.of (baseLaurentRing L)) ≅ Spec (CommRingCat.of (baseLaurentRing L)) :=
+  Scheme.Spec.mapIso (baseLaurentInversionEquiv L).toCommRingCatIso.op
+
+def baseOverlapInclusionInfinity :
+    Spec (CommRingCat.of (baseLaurentRing L)) ⟶ Spec (CommRingCat.of (Polynomial L)) :=
+  (baseOverlapInversionIso L).hom ≫ baseOverlapInclusion L
+
+instance baseOverlapInclusionInfinity_open :
+    IsOpenImmersion (baseOverlapInclusionInfinity L) := by
+  unfold baseOverlapInclusionInfinity
+  infer_instance
+
+def projectiveLineGlueData : Scheme.GlueData :=
+  twoOpenGlueData (baseOverlapInclusion L) (baseOverlapInclusionInfinity L)
+
+def gluedProjectiveLine : Scheme := (projectiveLineGlueData L).glued
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.baseLaurentInversion_square
+#print axioms PaperIIClean.Manuscript.ToricGeometry.gluedProjectiveLine
