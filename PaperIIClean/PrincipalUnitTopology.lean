@@ -574,3 +574,47 @@ end PaperIIClean.Manuscript.ProPRemoval
 #print axioms PaperIIClean.Manuscript.ProPRemoval.coefficient_integer_compact
 #print axioms PaperIIClean.Manuscript.ProPRemoval.coefficient_integer_residue_finite
 #print axioms PaperIIClean.Manuscript.ProPRemoval.coefficient_integer_adic_complete
+
+
+/-! Specialization of the removal lemma to the actual coefficient
+integer ring. Properness and the DVR structure are standard local-field
+properties; the finite residue and complete adic structures are obtained
+from the preceding proofs, not assumptions on the character image. -/
+namespace PaperIIClean.Manuscript.ProPRemoval
+open Topology IsLocalRing
+open scoped NormedField Valued
+noncomputable section
+variable {E : Type*} [NontriviallyNormedField E] [IsUltrametricDist E]
+  [ProperSpace E] [IsDiscreteValuationRing 𝒪[E]]
+variable {D G : Type*} [Group D] [Group G] [TopologicalSpace D] [CompactSpace D]
+variable (p : ℕ) [Fact (Nat.Prime p)]
+local notation "R" => (↥𝒪[E])
+local notation "I" => maximalIdeal R
+local notation "k" => (R ⧸ I)
+
+theorem coefficient_integer_removal
+    [CharP (↥𝒪[E] ⧸ maximalIdeal (↥𝒪[E])) p]
+    [TopologicalSpace kˣ] [DiscreteTopology kˣ]
+    (incl : D →* G) (chi : G →* kˣ) (psi : D →* Rˣ)
+    (hred : (Module21.residueUnits R).comp psi = chi.comp incl)
+    (hpsi : Continuous psi)
+    (J : Subgroup D) (hJ : (Set.range (psi.comp J.subtype)).Finite) :
+    letI : Finite k := coefficient_integer_residue_finite (E := E)
+    letI : Fintype k := Fintype.ofFinite k
+    letI : IsAdicComplete I R := coefficient_integer_adic_complete (E := E)
+    let phi : D →* Rˣ := Module14.removeCharacter psi
+      ((Module21.teichCharacter (R := R) p chi).comp incl)
+    Continuous phi ∧
+      (∀ d, phi d * Module21.teichCharacter (R := R) p chi (incl d) = psi d) ∧
+      (∀ d, ((phi d : Rˣ) : R)-1 ∈ I) ∧
+      (Set.range (phi.comp J.subtype)).Finite ∧
+      IsClosed (phi.range : Set Rˣ) ∧ IsProPQuotientImage (R := R) p phi := by
+  letI : Finite k := coefficient_integer_residue_finite (E := E)
+  letI : Fintype k := Fintype.ofFinite k
+  letI : IsAdicComplete I R := coefficient_integer_adic_complete (E := E)
+  exact canonical_global_removal_pro_p p (coefficient_integer_isAdic (E := E))
+    incl chi psi hred hpsi J hJ
+
+end
+end PaperIIClean.Manuscript.ProPRemoval
+#print axioms PaperIIClean.Manuscript.ProPRemoval.coefficient_integer_removal
