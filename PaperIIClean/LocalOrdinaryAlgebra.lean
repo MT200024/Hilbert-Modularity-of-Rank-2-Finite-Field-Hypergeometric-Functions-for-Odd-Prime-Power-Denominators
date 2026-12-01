@@ -821,8 +821,8 @@ theorem lattice_quotient_character_integral
       map_one' := by
         apply Units.ext
         apply IsFractionRing.injective R E
-        rw [hu,map_one,map_one]
-        rfl
+        change algebraMap R E (u 1 : R) = algebraMap R E (1 : R)
+        simpa only [hu, map_one, Units.val_one]
       map_mul' := by
         intro g h
         apply Units.ext
