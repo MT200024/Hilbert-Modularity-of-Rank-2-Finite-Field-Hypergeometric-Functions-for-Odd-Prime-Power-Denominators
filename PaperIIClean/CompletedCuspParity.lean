@@ -2688,8 +2688,8 @@ def doubleCoverChartMap (a : (D).J) :
   · exact infinityCoverMap L N xi
 
 theorem double_cover_chart_commutes (a : (D).J) :
-    D.ι a ≫ gluedDoubleCoverMap L N g xi hd =
-      doubleCoverChartMap L N g xi hd a ≫ E.ι (doubleCoverChartIndex L N g xi hd a) := by
+    (D).ι a ≫ gluedDoubleCoverMap L N g xi hd =
+      doubleCoverChartMap L N g xi hd a ≫ (E).ι (doubleCoverChartIndex L N g xi hd a) := by
   rcases a with ⟨b⟩
   cases b
   · exact glued_double_cover_left L N g xi hd
@@ -2711,10 +2711,18 @@ theorem double_cover_overlap_membership (a b : (D).J) (hab : a ≠ b) (x : (D).U
   have hn : doubleCoverChartIndex L N g xi hd a ≠
       doubleCoverChartIndex L N g xi hd b :=
     fun h => hab ((doubleCoverChartIndex L N g xi hd).injective h)
-  rw [glueData'_overlap_range (twoOpenGlueData' (baseOverlapInclusion L)
-    (baseOverlapInclusionInfinity L)) _ _ hn,
+  have hrE : Set.range ((E).f (doubleCoverChartIndex L N g xi hd a)
+        (doubleCoverChartIndex L N g xi hd b)) =
+      Set.range ((twoOpenGlueData' (baseOverlapInclusion L)
+        (baseOverlapInclusionInfinity L)).f _ _ hn) :=
+    glueData'_overlap_range (twoOpenGlueData' (baseOverlapInclusion L)
+      (baseOverlapInclusionInfinity L)) _ _ hn
+  have hrD : Set.range ((D).f a b) =
+      Set.range ((twoOpenGlueData' (affineOverlapInclusion L N xi)
+        (commonOverlapInfinity L N g xi hd)).f a b hab) :=
     glueData'_overlap_range (twoOpenGlueData' (affineOverlapInclusion L N xi)
-      (commonOverlapInfinity L N g xi hd)) a b hab]
+      (commonOverlapInfinity L N g xi hd)) a b hab
+  rw [hrE,hrD]
   rcases a with ⟨a⟩
   rcases b with ⟨b⟩
   cases a <;> cases b
@@ -2728,8 +2736,8 @@ theorem double_cover_overlap_membership (a b : (D).J) (hab : a ≠ b) (x : (D).U
   · exact (hab rfl).elim
 
 theorem double_cover_cartesian_chart (a : (D).J) :
-    IsPullback (doubleCoverChartMap L N g xi hd a) (D.ι a)
-      (E.ι (doubleCoverChartIndex L N g xi hd a)) (gluedDoubleCoverMap L N g xi hd) :=
+    IsPullback (doubleCoverChartMap L N g xi hd a) ((D).ι a)
+      ((E).ι (doubleCoverChartIndex L N g xi hd a)) (gluedDoubleCoverMap L N g xi hd) :=
   glued_chart_isPullback D E (doubleCoverChartIndex L N g xi hd)
     (gluedDoubleCoverMap L N g xi hd) (doubleCoverChartMap L N g xi hd)
     (double_cover_chart_commutes L N g xi hd)
