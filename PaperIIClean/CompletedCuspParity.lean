@@ -1334,7 +1334,8 @@ def infinityBranch (N : ℕ) (xi : ℚ) : Polynomial L :=
 theorem infinity_branch_at_zero (N : ℕ) (xi : ℚ)
     (hm : (Module42.manuscriptBranch L N xi).Monic) :
     (infinityBranch (L := L) N xi).eval 0 = 1 := by
-  rw [infinityBranch,Polynomial.eval_zero,Polynomial.coeff_zero_reverse]
+  change (Module42.manuscriptBranch L N xi).reverse.eval 0 = 1
+  rw [Polynomial.eval_zero,Polynomial.coeff_zero_reverse]
   exact hm
 
 theorem infinity_points (N : ℕ) (xi : ℚ)
