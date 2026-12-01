@@ -447,3 +447,29 @@ theorem faithful_period_line
 end
 end PaperIIClean.Manuscript.RaynaudPeriod
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.faithful_period_line
+
+
+/-! Identify the actual quotient by the normal cyclotomic eigenspace
+with the supplied period space. This is the algebraic comparison
+required before the rank-one and ordinary arguments; the supplied
+surjective map and its action on the kernel come from Raynaud. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod
+noncomputable section
+variable {K G V W : Type*} [Field K] [Group G]
+  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+
+theorem actual_period_quotient_equivalence
+    (rho : G → V →ₗ[K] V) (H : Subgroup G) (chi : G →* K)
+    (q : V →ₗ[K] W) (hq : Function.Surjective q)
+    (hker : ∀ v, q v = 0 → ∀ h ∈ H, rho h v = chi h • v)
+    (hquot : ∀ h ∈ H, ∀ v, q (rho h v) = q v)
+    (hnt : ∃ h ∈ H, chi h ≠ 1) :
+    Nonempty ((V ⧸ Module13.characterSubspace rho (H : Set G) chi) ≃ₗ[K] W) := by
+  have he := Module13.kernel_eq_characterSubspace rho (H : Set G) chi q hker hquot hnt
+  have e : Nonempty ((V ⧸ q.ker) ≃ₗ[K] W) := ⟨q.quotKerEquivOfSurjective hq⟩
+  rw [he] at e
+  exact e
+
+end
+end PaperIIClean.Manuscript.RaynaudPeriod
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.actual_period_quotient_equivalence
