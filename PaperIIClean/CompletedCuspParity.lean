@@ -3860,3 +3860,179 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.affine_overlap_decomposition_unique
 #print axioms PaperIIClean.Manuscript.ToricGeometry.affine_restriction_pair
 #print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_restriction_pair
+
+/-! The images of the actual polynomial restrictions in Laurent
+coefficient space. Both inclusions are proved, including a polynomial
+preimage for every allowed monomial. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial
+noncomputable section
+
+variable (L : Type*) [Field L]
+
+def laurentCoefficientEquiv : LaurentPolynomial L ≃ₗ[L] (ℤ →₀ L) where
+  toFun := AddMonoidAlgebra.coeff
+  invFun := AddMonoidAlgebra.ofCoeff
+  left_inv := fun _ => rfl
+  right_inv := fun _ => rfl
+  map_add' := fun _ _ => rfl
+  map_smul' := fun _ _ => rfl
+
+def positiveLaurentRestriction : Polynomial L →ₗ[L] (ℤ →₀ L) :=
+  (laurentCoefficientEquiv L).toLinearMap.comp (Polynomial.toLaurentAlg (R := L)).toLinearMap
+
+def shiftedNegativeLaurentRestriction (k : ℕ) : Polynomial L →ₗ[L] (ℤ →₀ L) where
+  toFun p := (LaurentPolynomial.invert (Polynomial.toLaurent p) *
+    LaurentPolynomial.T (-(k : ℤ))).coeff
+  map_add' p q := by
+    rw [map_add,map_add,add_mul,AddMonoidAlgebra.coeff_add]
+  map_smul' c p := by
+    change (LaurentPolynomial.invert (Polynomial.toLaurentAlg (R := L) (c • p)) *
+      LaurentPolynomial.T (-(k : ℤ))).coeff = _
+    rw [map_smul,map_smul,smul_mul_assoc,AddMonoidAlgebra.coeff_smul]
+    rfl
+
+theorem positive_laurent_restriction_monomial (n : ℕ) (c : L) :
+    positiveLaurentRestriction L (Polynomial.monomial n c) = Finsupp.single (n : ℤ) c := by
+  change (Polynomial.toLaurent (Polynomial.monomial n c)).coeff = _
+  rw [Polynomial.toLaurent_C_mul_T,← LaurentPolynomial.single_eq_C_mul_T]
+  rfl
+
+theorem shifted_negative_laurent_restriction_monomial (k n : ℕ) (c : L) :
+    shiftedNegativeLaurentRestriction L k (Polynomial.monomial n c) =
+      Finsupp.single (-(n : ℤ)-(k : ℤ)) c := by
+  change (LaurentPolynomial.invert (Polynomial.toLaurent (Polynomial.monomial n c)) *
+    LaurentPolynomial.T (-(k : ℤ))).coeff = _
+  rw [Polynomial.toLaurent_C_mul_T,map_mul,LaurentPolynomial.invert_C,
+    LaurentPolynomial.invert_T,mul_assoc,← LaurentPolynomial.T_add]
+  rw [← LaurentPolynomial.single_eq_C_mul_T]
+  rfl
+
+theorem positive_laurent_restriction_range :
+    LinearMap.range (positiveLaurentRestriction L) =
+      Finsupp.supported L L {n : ℤ | 0 ≤ n} := by
+  apply le_antisymm
+  · rintro x ⟨p,rfl⟩
+    induction p using Polynomial.induction_on' with
+    | add p q hp hq =>
+      rw [map_add]
+      exact Submodule.add_mem _ hp hq
+    | monomial n c =>
+      rw [positive_laurent_restriction_monomial]
+      exact Finsupp.single_mem_supported L c (by change 0 ≤ (n : ℤ); omega)
+  · rw [Finsupp.supported_eq_span_single]
+    apply Submodule.span_le.mpr
+    rintro _ ⟨n,hn,rfl⟩
+    change 0 ≤ n at hn
+    refine ⟨Polynomial.monomial n.toNat 1,?_⟩
+    rw [positive_laurent_restriction_monomial,Int.toNat_of_nonneg hn]
+
+theorem shifted_negative_laurent_restriction_range (k : ℕ) :
+    LinearMap.range (shiftedNegativeLaurentRestriction L k) =
+      Finsupp.supported L L {n : ℤ | n ≤ -(k : ℤ)} := by
+  apply le_antisymm
+  · rintro x ⟨p,rfl⟩
+    induction p using Polynomial.induction_on' with
+    | add p q hp hq =>
+      rw [map_add]
+      exact Submodule.add_mem _ hp hq
+    | monomial n c =>
+      rw [shifted_negative_laurent_restriction_monomial]
+      exact Finsupp.single_mem_supported L c (by
+        change -(n : ℤ)-(k : ℤ) ≤ -(k : ℤ)
+        omega)
+  · rw [Finsupp.supported_eq_span_single]
+    apply Submodule.span_le.mpr
+    rintro _ ⟨n,hn,rfl⟩
+    change n ≤ -(k : ℤ) at hn
+    let m := (-(k : ℤ)-n).toNat
+    have hm : -(m : ℤ)-(k : ℤ) = n := by
+      dsimp [m]
+      omega
+    refine ⟨Polynomial.monomial m 1,?_⟩
+    rw [shifted_negative_laurent_restriction_monomial,hm]
+
+/-- The sum of the genuine polynomial restriction images gives the
+previously audited abstract odd Čech image. -/
+theorem actual_laurent_odd_image (g : ℕ) :
+    LinearMap.range (positiveLaurentRestriction L) ⊔
+      LinearMap.range (shiftedNegativeLaurentRestriction L (g+1)) =
+        cechOddImage L g := by
+  rw [positive_laurent_restriction_range,shifted_negative_laurent_restriction_range]
+  unfold cechOddImage
+  have h : {n : ℤ | n ≤ -((g+1 : ℕ) : ℤ)} =
+      {n : ℤ | n ≤ -(g : ℤ)-1} := by
+    ext n
+    change (n ≤ -((g+1 : ℕ) : ℤ)) ↔ (n ≤ -(g : ℤ)-1)
+    omega
+  rw [h]
+
+theorem actual_laurent_even_image :
+    LinearMap.range (positiveLaurentRestriction L) ⊔
+      LinearMap.range (shiftedNegativeLaurentRestriction L 0) = ⊤ := by
+  rw [positive_laurent_restriction_range,shifted_negative_laurent_restriction_range]
+  simpa using cech_even_image_top L
+
+theorem actual_laurent_odd_cokernel_dimension (g : ℕ) :
+    Module.finrank L ((ℤ →₀ L) ⧸
+      (LinearMap.range (positiveLaurentRestriction L) ⊔
+        LinearMap.range (shiftedNegativeLaurentRestriction L (g+1)))) = g := by
+  rw [actual_laurent_odd_image]
+  exact cech_odd_cokernel_dimension L g
+
+/-- The inverse of the coordinate in the actual localized base is
+the Laurent monomial of exponent -1. -/
+theorem base_laurent_comparison_inverse_coordinate :
+    baseLaurentComparison L (↑(baseLaurentUnit L)⁻¹ : baseLaurentRing L) =
+      LaurentPolynomial.T (-1) := by
+  have h : baseLaurentComparison L (↑(baseLaurentUnit L)⁻¹ : baseLaurentRing L) *
+      LaurentPolynomial.T 1 = 1 := by
+    rw [← base_laurent_comparison_coordinate L,← map_mul,Units.inv_mul,map_one]
+  calc
+    baseLaurentComparison L (↑(baseLaurentUnit L)⁻¹ : baseLaurentRing L) =
+        baseLaurentComparison L (↑(baseLaurentUnit L)⁻¹ : baseLaurentRing L) *
+          (LaurentPolynomial.T 1 * LaurentPolynomial.T (-1)) := by
+      rw [← LaurentPolynomial.T_add]
+      simp
+    _ = LaurentPolynomial.T (-1) := by rw [← mul_assoc,h,one_mul]
+
+theorem base_laurent_comparison_inversion (x : baseLaurentRing L) :
+    baseLaurentComparison L (baseLaurentInversion L x) =
+      LaurentPolynomial.invert (baseLaurentComparison L x) := by
+  have h : (baseLaurentComparison L).toRingHom.comp (baseLaurentInversion L) =
+      (LaurentPolynomial.invert (R := L)).toRingHom.comp
+        (baseLaurentComparison L).toRingHom := by
+    apply IsLocalization.ringHom_ext (Submonoid.powers (X : Polynomial L))
+    apply Polynomial.ringHom_ext
+    · intro c
+      change baseLaurentComparison L (baseLaurentInversion L (baseLaurentCoeff L c)) =
+        LaurentPolynomial.invert (baseLaurentComparison L (baseLaurentCoeff L c))
+      rw [baseLaurentInversion_coeff,base_laurent_comparison_constant,LaurentPolynomial.invert_C]
+    · change baseLaurentComparison L (baseLaurentInversion L (baseLaurentUnit L :
+        baseLaurentRing L)) = LaurentPolynomial.invert
+          (baseLaurentComparison L (baseLaurentUnit L : baseLaurentRing L))
+      rw [baseLaurentInversion_unit,base_laurent_comparison_inverse_coordinate,
+        base_laurent_comparison_coordinate,LaurentPolynomial.invert_T]
+  exact RingHom.congr_fun h x
+
+theorem base_laurent_comparison_shifted_inversion (k : ℕ) (p : Polynomial L) :
+    (baseLaurentComparison L (baseLaurentInversion L
+      (algebraMap (Polynomial L) (baseLaurentRing L) p) *
+      (↑(baseLaurentUnit L)⁻¹ : baseLaurentRing L)^k)).coeff =
+        shiftedNegativeLaurentRestriction L k p := by
+  rw [map_mul,map_pow,base_laurent_comparison_inverse_coordinate,
+    base_laurent_comparison_inversion,base_laurent_comparison_polynomial,
+    LaurentPolynomial.T_pow]
+  change (LaurentPolynomial.invert (Polynomial.toLaurent p) *
+    LaurentPolynomial.T ((k : ℤ)*(-1))).coeff =
+      (LaurentPolynomial.invert (Polynomial.toLaurent p) *
+        LaurentPolynomial.T (-(k : ℤ))).coeff
+  rw [mul_neg_one]
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.positive_laurent_restriction_range
+#print axioms PaperIIClean.Manuscript.ToricGeometry.shifted_negative_laurent_restriction_range
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_laurent_odd_cokernel_dimension
+#print axioms PaperIIClean.Manuscript.ToricGeometry.base_laurent_comparison_inversion
+#print axioms PaperIIClean.Manuscript.ToricGeometry.base_laurent_comparison_shifted_inversion
