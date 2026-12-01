@@ -540,6 +540,7 @@ theorem coefficient_integer_compact : CompactSpace 𝒪[E] := by
   apply isCompact_iff_compactSpace.mp
   have he : (𝒪[E] : Set E) = Metric.closedBall 0 1 := by
     ext x
+    change x ∈ 𝒪[E] ↔ x ∈ Metric.closedBall (0 : E) 1
     simpa only [Metric.mem_closedBall,dist_zero_right] using
       (Valued.integer.mem_iff (K := E) (x := x))
   rw [he]
