@@ -1395,3 +1395,27 @@ theorem infinity_chart_transition (N g : ℕ) (xi : ℚ)
 end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_chart_transition
+
+
+/-! Finite rank-two coordinate algebra and inverse chart transition.
+These are the algebraic prerequisites for gluing the double cover
+over the two affine lines of the projective line. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial
+noncomputable section
+variable {L : Type*} [Field L]
+
+theorem affine_double_cover_finite (N : ℕ) (xi : ℚ) :
+    Module.Finite (Polynomial L) (affineCoordinateRing L N xi) :=
+  Module.Finite.of_basis (affineDoubleCoverBasis L N xi)
+
+theorem chart_transition_inverse (g : ℕ) (z w : L) (hz : z ≠ 0) :
+    (z⁻¹)⁻¹ = z ∧ (w*(z⁻¹)^(g+1))*((z⁻¹)⁻¹)^(g+1) = w := by
+  constructor
+  · exact inv_inv z
+  · rw [inv_inv,mul_assoc,← mul_pow,inv_mul_cancel₀ hz,one_pow,mul_one]
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_double_cover_finite
+#print axioms PaperIIClean.Manuscript.ToricGeometry.chart_transition_inverse
