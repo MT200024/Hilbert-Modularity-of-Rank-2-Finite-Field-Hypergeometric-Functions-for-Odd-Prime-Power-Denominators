@@ -2468,3 +2468,148 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.affine_base_overlap_commutes
 #print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_base_overlap_commutes
 #print axioms PaperIIClean.Manuscript.ToricGeometry.gluedDoubleCoverMap
+
+/-! The actual chart restrictions of the glued morphism, the inverse-image
+identities on the localized affine charts, and the Zariski-local
+finiteness argument. The overlap identities use the coordinate rings of
+the already constructed double cover, not an abstract curve hypothesis. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+noncomputable section
+universe uGlue
+
+set_option maxHeartbeats 2000000 in
+theorem twoOpenGlueMap_left {X Y O Z : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
+    [IsOpenImmersion i] [IsOpenImmersion j]
+    (f : X ⟶ Z) (h : Y ⟶ Z) (hc : i ≫ f = j ≫ h) :
+    (twoOpenGlueData i j).ι (ULift.up false) ≫ twoOpenGlueMap i j f h hc = f := by
+  unfold twoOpenGlueMap
+  apply Multicoequalizer.π_desc
+
+set_option maxHeartbeats 2000000 in
+theorem twoOpenGlueMap_right {X Y O Z : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
+    [IsOpenImmersion i] [IsOpenImmersion j]
+    (f : X ⟶ Z) (h : Y ⟶ Z) (hc : i ≫ f = j ≫ h) :
+    (twoOpenGlueData i j).ι (ULift.up true) ≫ twoOpenGlueMap i j f h hc = h := by
+  unfold twoOpenGlueMap
+  apply Multicoequalizer.π_desc
+
+/-- Localization away from the base coordinate commutes with preimage of
+the corresponding principal open. -/
+theorem localization_chart_preimage {R S : CommRingCat.{uGlue}} (f : R ⟶ S) (z : R) :
+    (Spec.map f) ⁻¹ᵁ
+        (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away z)))).opensRange =
+      (Spec.map (CommRingCat.ofHom
+        (algebraMap S (Localization.Away (f.hom z))))).opensRange := by
+  rw [Scheme.Hom.opensRange_localizationAway, Scheme.Hom.opensRange_localizationAway]
+  exact PrimeSpectrum.comap_basicOpen f.hom z
+
+/-- The image of a chart in a glued scheme intersects a second chart
+precisely in the range of their specified overlap map. -/
+theorem glue_chart_membership (D : Scheme.GlueData.{uGlue}) (i j : D.J)
+    (y : D.U j) :
+    D.ι j y ∈ Set.range (D.ι i) ↔ y ∈ Set.range (D.f j i) := by
+  constructor
+  · rintro ⟨x,hx⟩
+    obtain ⟨z,hz,_⟩ := (D.ι_eq_iff j i y x).1 hx.symm
+    exact ⟨z,hz⟩
+  · rintro ⟨z,rfl⟩
+    refine ⟨(D.t j i ≫ D.f i j) z,?_⟩
+    exact ((D.ι_eq_iff j i _ _).2 ⟨z,rfl,rfl⟩).symm
+
+/-- The chart inverse-image equality follows from the actual overlap
+inverse-image equalities and the joint surjectivity of the charts. -/
+theorem glued_chart_preimage_of_overlap (D E : Scheme.GlueData.{uGlue})
+    (e : D.J ≃ E.J) (F : D.glued ⟶ E.glued)
+    (m : ∀ a : D.J, D.U a ⟶ E.U (e a))
+    (hm : ∀ a, D.ι a ≫ F = m a ≫ E.ι (e a))
+    (hpre : ∀ j i : D.J, j ≠ i → ∀ y : D.U j,
+      m j y ∈ Set.range (E.f (e j) (e i)) ↔ y ∈ Set.range (D.f j i))
+    (i : D.J) :
+    F ⁻¹ᵁ (E.ι (e i)).opensRange = (D.ι i).opensRange := by
+  ext x
+  change F x ∈ Set.range (E.ι (e i)) ↔ x ∈ Set.range (D.ι i)
+  obtain ⟨j,y,rfl⟩ := D.ι_jointly_surjective x
+  have he : F (D.ι j y) = E.ι (e j) (m j y) := by
+    simpa only [Scheme.Hom.comp_apply] using
+      congrArg (fun k : D.U j ⟶ E.glued => k y) (hm j)
+  rw [he]
+  by_cases hj : j = i
+  · subst j
+    constructor
+    · intro _
+      exact ⟨y,rfl⟩
+    · intro _
+      exact ⟨m i y,rfl⟩
+  · rw [glue_chart_membership E (e i) (e j),
+      glue_chart_membership D i j]
+    exact hpre j i hj y
+
+/-- The corresponding chart squares are Cartesian, by the actual
+open-immersion criterion. This does not assume a global finite map. -/
+theorem glued_chart_isPullback (D E : Scheme.GlueData.{uGlue})
+    (e : D.J ≃ E.J) (F : D.glued ⟶ E.glued)
+    (m : ∀ a : D.J, D.U a ⟶ E.U (e a))
+    (hm : ∀ a, D.ι a ≫ F = m a ≫ E.ι (e a))
+    (hpre : ∀ j i : D.J, j ≠ i → ∀ y : D.U j,
+      m j y ∈ Set.range (E.f (e j) (e i)) ↔ y ∈ Set.range (D.f j i))
+    (i : D.J) : IsPullback (m i) (D.ι i) (E.ι (e i)) F :=
+  IsOpenImmersion.isPullback (m i) (D.ι i) (E.ι (e i)) F (hm i)
+    (glued_chart_preimage_of_overlap D E e F m hm hpre i)
+
+/-- Finiteness descends from the Cartesian chart squares, rather than
+from a source cover alone. -/
+theorem glued_map_finite_of_cartesian_charts (D E : Scheme.GlueData.{uGlue})
+    (e : D.J ≃ E.J) (F : D.glued ⟶ E.glued)
+    (m : ∀ a : D.J, D.U a ⟶ E.U (e a))
+    (hp : ∀ i, IsPullback (D.ι i) (m i) F (E.ι (e i)))
+    (hf : ∀ i, IsFinite (m i)) : IsFinite F := by
+  apply IsZariskiLocalAtTarget.of_openCover (P := @IsFinite) E.openCover
+  intro a
+  obtain ⟨i,rfl⟩ := e.surjective a
+  change IsFinite (pullback.snd F (E.ι (e i)))
+  rw [← (hp i).isoPullback_inv_snd]
+  letI : IsFinite (m i) := hf i
+  infer_instance
+
+variable (L : Type*) [Field L] (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+
+set_option maxHeartbeats 2000000 in
+theorem glued_double_cover_left :
+    (quotientCurveGlueData L N g xi hd).ι (ULift.up false) ≫
+        gluedDoubleCoverMap L N g xi hd =
+      affineCoverMap L N xi ≫ (projectiveLineGlueData L).ι (ULift.up false) := by
+  unfold gluedDoubleCoverMap
+  apply twoOpenGlueMap_left
+
+set_option maxHeartbeats 2000000 in
+theorem glued_double_cover_right :
+    (quotientCurveGlueData L N g xi hd).ι (ULift.up true) ≫
+        gluedDoubleCoverMap L N g xi hd =
+      infinityCoverMap L N xi ≫ (projectiveLineGlueData L).ι (ULift.up true) := by
+  unfold gluedDoubleCoverMap
+  apply twoOpenGlueMap_right
+
+theorem affine_cover_overlap_preimage :
+    (affineCoverMap L N xi) ⁻¹ᵁ (baseOverlapInclusion L).opensRange =
+      (affineOverlapInclusion L N xi).opensRange := by
+  exact localization_chart_preimage
+    (CommRingCat.ofHom (algebraMap (Polynomial L) (affineCoordinateRing L N xi))) X
+
+theorem infinity_cover_overlap_preimage :
+    (infinityCoverMap L N xi) ⁻¹ᵁ (baseOverlapInclusionInfinity L).opensRange =
+      (commonOverlapInfinity L N g xi hd).opensRange := by
+  unfold baseOverlapInclusionInfinity commonOverlapInfinity
+  rw [Scheme.Hom.opensRange_comp_of_isIso, Scheme.Hom.opensRange_comp_of_isIso]
+  exact localization_chart_preimage
+    (CommRingCat.ofHom (algebraMap (Polynomial L) (infinityCoordinateRing L N xi))) X
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_double_cover_left
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_double_cover_right
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_cover_overlap_preimage
+#print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_cover_overlap_preimage
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_chart_isPullback
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_map_finite_of_cartesian_charts
