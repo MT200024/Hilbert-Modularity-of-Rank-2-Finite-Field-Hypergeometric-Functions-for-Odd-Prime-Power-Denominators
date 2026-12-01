@@ -3422,7 +3422,11 @@ theorem base_chart_overlap_membership
   let D := projectiveLineGlueData L
   let a : D.J := ULift.up false
   let b : D.J := ULift.up true
-  have hn : a ≠ b := by decide
+  have hn : a ≠ b := by
+    intro h
+    have he := congrArg (fun j : D.J => j.down) h
+    change false = true at he
+    exact Bool.noConfusion he
   have hr : Set.range (D.f a b) = Set.range (baseOverlapInclusion L) :=
     glueData'_overlap_range (twoOpenGlueData' (baseOverlapInclusion L)
       (baseOverlapInclusionInfinity L)) a b hn
@@ -3514,14 +3518,17 @@ theorem base_chart_point_cross_product (c d : L →+* R) (x y : R)
   let k : baseLaurentRing L →+* R := φ.hom
   have hf : Spec.map (CommRingCat.ofHom
       (k.comp (algebraMap (Polynomial L) (baseLaurentRing L)))) = f := by
-    simpa only [k,CommRingCat.ofHom_comp,Spec.map_comp,baseOverlapInclusion,hφ] using hl
+    have hφ' : Spec.map (CommRingCat.ofHom k) = l := hφ
+    rw [CommRingCat.ofHom_comp,Spec.map_comp,hφ']
+    exact hl
   have hg : Spec.map (CommRingCat.ofHom
       ((k.comp (baseLaurentInversion L)).comp
         (algebraMap (Polynomial L) (baseLaurentRing L)))) = g := by
     change l ≫ (Spec.map (CommRingCat.ofHom (baseLaurentInversion L)) ≫
       baseOverlapInclusion L) = g at hr
-    simpa only [k,CommRingCat.ofHom_comp,Spec.map_comp,baseOverlapInclusion,
-      Category.assoc,hφ] using hr
+    have hφ' : Spec.map (CommRingCat.ofHom k) = l := hφ
+    rw [CommRingCat.ofHom_comp,Spec.map_comp,CommRingCat.ofHom_comp,Spec.map_comp,hφ']
+    simpa only [Category.assoc,baseOverlapInclusion] using hr
   have hx : k (baseLaurentUnit L : baseLaurentRing L) = x := by
     have h' := congrArg (fun m : CommRingCat.of (Polynomial L) ⟶ CommRingCat.of R =>
       m.hom X) (Spec.map_injective hf)
@@ -3607,7 +3614,7 @@ theorem glued_base_quasiCompact : QuasiCompact (gluedBaseStructure L) :=
 set_option backward.isDefEq.respectTransparency false in
 theorem glued_base_quasiSeparatedSpace : QuasiSeparatedSpace (gluedProjectiveLine L) := by
   let U : Bool → (gluedProjectiveLine L).Opens := fun b => (baseChartInclusion L b).opensRange
-  have hU : IsOpenCover U := by
+  have hU : TopologicalSpace.IsOpenCover U := by
     constructor
     apply le_antisymm le_top
     intro z _
@@ -3656,7 +3663,7 @@ theorem glued_base_proper : IsProper (gluedBaseStructure L) := by
   letI : QuasiSeparated (gluedBaseStructure L) := glued_base_quasiSeparated L
   letI : LocallyOfFiniteType (gluedBaseStructure L) := glued_base_finite_type L
   apply IsProper.of_valuativeCriterion
-  exact ValuativeCriterion.iff.mpr ⟨glued_base_valuative_existence L,
+  exact ValuativeCriterion.iff.mpr ⟨glued_base_valuative_existence (L := L),
     glued_base_valuative_uniqueness L⟩
 
 theorem glued_curve_absolute_proper (N g : ℕ) (xi : ℚ)
