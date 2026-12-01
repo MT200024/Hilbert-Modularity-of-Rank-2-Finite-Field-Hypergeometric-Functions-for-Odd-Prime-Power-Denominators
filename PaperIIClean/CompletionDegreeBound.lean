@@ -924,6 +924,28 @@ variable (F : Type*) [Field F] [NumberField F]
 variable [IsCyclotomicExtension {p^(a+1)} ℚ F]
 local instance : NeZero (p^(a+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
 
+/-- The canonical scalar action through the global field agrees with
+the action through its real completion, by the commuting completion square. -/
+theorem cyclotomic_closure_scalar_tower
+    (w : HeightOneSpectrum (𝓞 F)) :
+    let R := Module44.realCyclotomicField (p^(a+1)) F
+    let v := Module33.restrictedPrime (K := R) w
+    letI := Module33.completionAlgebra v w
+    let A := v.adicCompletion R
+    let C := w.adicCompletion F
+    IsScalarTower R A (AlgebraicClosure C) := by
+  let R := Module44.realCyclotomicField (p^(a+1)) F
+  let v : HeightOneSpectrum (𝓞 R) := Module33.restrictedPrime w
+  letI : w.asIdeal.LiesOver v.asIdeal := Module33.restrictedPrime_liesOver w
+  letI := Module33.completionAlgebra v w
+  let A := v.adicCompletion R
+  let C := w.adicCompletion F
+  apply IsScalarTower.of_algebraMap_eq
+  intro x
+  change algebraMap C (AlgebraicClosure C) (algebraMap F C (algebraMap R F x)) =
+    algebraMap C (AlgebraicClosure C) (Module33.completionMap v w (algebraMap R A x))
+  rw [Module33.completionMap_algebraMap]
+
 theorem cyclotomic_decomposition_moves_global_root
     (w : HeightOneSpectrum (𝓞 F))
     [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
@@ -934,8 +956,7 @@ theorem cyclotomic_decomposition_moves_global_root
     let A := v.adicCompletion R
     let C := w.adicCompletion F
     let M := AlgebraicClosure C
-    letI : Algebra R M := ((algebraMap A M).comp (algebraMap R A)).toAlgebra
-    letI : IsScalarTower R A M := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+        letI : IsScalarTower R A M := cyclotomic_closure_scalar_tower p a F w
     let u := algebraMap C M ((algebraMap F C (IsCyclotomicExtension.zeta (p^(a+1)) ℚ F))^p^a)
     ∃ t : algebraicClosure R M,
       (t : M) = u ∧ IsPrimitiveRoot t p ∧
@@ -949,8 +970,7 @@ theorem cyclotomic_decomposition_moves_global_root
   let A := v.adicCompletion R
   let C := w.adicCompletion F
   let M := AlgebraicClosure C
-  letI : Algebra R M := ((algebraMap A M).comp (algebraMap R A)).toAlgebra
-  letI : IsScalarTower R A M := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+    letI : IsScalarTower R A M := cyclotomic_closure_scalar_tower p a F w
   let z := algebraMap F C (IsCyclotomicExtension.zeta (p^(a+1)) ℚ F)
   let u := algebraMap C M (z^p^a)
   have hz : IsPrimitiveRoot z (p^(a+1)) :=
