@@ -3,6 +3,9 @@ import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import Mathlib.AlgebraicGeometry.Gluing
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
+import Mathlib.LinearAlgebra.Finsupp.Supported
+import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import PaperIIClean.FullBranchClosureParity
 import PaperIIClean.CuspValuedCompletion
 import PaperIIClean.PadicBaseCompletion
@@ -1991,3 +1994,109 @@ end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.gluedQuotientCurve
 #print axioms PaperIIClean.Manuscript.ToricGeometry.glued_quotient_chart_cover
+
+
+/-! Compute the Laurent-coefficient cokernel of the odd summand
+of the two-chart Cech differential. The affine summand has
+exponents >=0 and the infinity summand <=-(g+1). Their quotient
+has precisely the g remaining coefficients. The comparison with
+the actual sheaf cohomology is a separate geometric obligation. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+noncomputable section
+variable (L : Type*) [Field L]
+
+def cechLaurentGap (g : ℕ) : Set ℤ :=
+  {n | -(g : ℤ) ≤ n ∧ n < 0}
+
+def cechLaurentGapIndex (g : ℕ) : cechLaurentGap g ≃ Fin g where
+  toFun n := ⟨Int.toNat (-n.val-1),by
+    have hn := n.property
+    change -(g : ℤ) ≤ n.val ∧ n.val < 0 at hn
+    omega⟩
+  invFun i := ⟨-(i.val : ℤ)-1,by
+    change -(g : ℤ) ≤ -(i.val : ℤ)-1 ∧ -(i.val : ℤ)-1 < 0
+    have hi := i.isLt
+    omega⟩
+  left_inv n := by
+    apply Subtype.ext
+    have hn := n.property
+    change -(g : ℤ) ≤ n.val ∧ n.val < 0 at hn
+    change -((Int.toNat (-n.val-1) : ℕ) : ℤ)-1 = n.val
+    omega
+  right_inv i := by
+    apply Fin.ext
+    change Int.toNat (-(-(i.val : ℤ)-1)-1) = i.val
+    omega
+
+def cechOddImage (g : ℕ) : Submodule L (ℤ →₀ L) :=
+  Finsupp.supported L L {n : ℤ | 0 ≤ n} ⊔
+    Finsupp.supported L L {n : ℤ | n ≤ -(g : ℤ)-1}
+
+def cechGapProjection (g : ℕ) :
+    (ℤ →₀ L) →ₗ[L] Finsupp.supported L L (cechLaurentGap g) :=
+  by classical exact Finsupp.restrictDom L L (cechLaurentGap g)
+
+theorem cech_gap_projection_surjective (g : ℕ) :
+    Function.Surjective (cechGapProjection L g) := by
+  classical
+  intro y
+  refine ⟨y.val,?_⟩
+  exact LinearMap.congr_fun (Finsupp.restrictDom_comp_subtype L L
+    (cechLaurentGap g)) y
+
+theorem cech_gap_projection_kernel (g : ℕ) :
+    LinearMap.ker (cechGapProjection L g) = cechOddImage L g := by
+  classical
+  unfold cechOddImage
+  rw [← Finsupp.supported_union]
+  have hset : {n : ℤ | 0 ≤ n} ∪ {n : ℤ | n ≤ -(g : ℤ)-1} =
+      (cechLaurentGap g)ᶜ := by
+    ext n
+    change (0 ≤ n ∨ n ≤ -(g : ℤ)-1) ↔ ¬ (-(g : ℤ) ≤ n ∧ n < 0)
+    omega
+  rw [hset]
+  ext x
+  rw [LinearMap.mem_ker,Finsupp.mem_supported']
+  change cechGapProjection L g x = 0 ↔ ∀ n ∉ (cechLaurentGap g)ᶜ, x n = 0
+  constructor
+  · intro hx n hn
+    have hm : n ∈ cechLaurentGap g := by simpa using hn
+    have h := congrArg (fun y : Finsupp.supported L L (cechLaurentGap g) =>
+      (y.val : ℤ →₀ L) n) hx
+    simpa [cechGapProjection,Finsupp.restrictDom_apply,Finsupp.filter_apply,hm] using h
+  · intro hx
+    apply Subtype.ext
+    ext n
+    by_cases hn : n ∈ cechLaurentGap g
+    · have hh := hx n (by simpa using hn)
+      simp [cechGapProjection,Finsupp.restrictDom_apply,Finsupp.filter_apply,hn,hh]
+    · simp [cechGapProjection,Finsupp.restrictDom_apply,Finsupp.filter_apply,hn]
+
+def cechOddCokernelEquiv (g : ℕ) :
+    ((ℤ →₀ L) ⧸ cechOddImage L g) ≃ₗ[L] (Fin g →₀ L) := by
+  classical
+  rw [← cech_gap_projection_kernel L g]
+  exact (cechGapProjection L g).quotKerEquivOfSurjective
+    (cech_gap_projection_surjective L g) ≪≫ₗ
+      Finsupp.supportedEquivFinsupp (cechLaurentGap g) ≪≫ₗ
+      Finsupp.domLCongr (cechLaurentGapIndex g)
+
+theorem cech_odd_cokernel_dimension (g : ℕ) :
+    Module.finrank L ((ℤ →₀ L) ⧸ cechOddImage L g) = g := by
+  rw [(cechOddCokernelEquiv L g).finrank_eq]
+  simp
+
+theorem cech_even_image_top :
+    Finsupp.supported L L {n : ℤ | 0 ≤ n} ⊔
+      Finsupp.supported L L {n : ℤ | n ≤ 0} = ⊤ := by
+  rw [← Finsupp.supported_union]
+  have h : {n : ℤ | 0 ≤ n} ∪ {n : ℤ | n ≤ 0} = Set.univ := by
+    ext n
+    simp only [Set.mem_union,Set.mem_setOf_eq,Set.mem_univ,iff_true]
+    omega
+  rw [h,Finsupp.supported_univ]
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.cech_odd_cokernel_dimension
+#print axioms PaperIIClean.Manuscript.ToricGeometry.cech_even_image_top
