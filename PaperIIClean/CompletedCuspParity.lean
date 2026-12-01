@@ -2101,20 +2101,20 @@ def cechGapIndexEquiv (g : ℕ) :
 /-- Isolate the generic first isomorphism theorem before specializing
 to the computationally large Finsupp submodule. -/
 theorem cech_quotient_equiv_nonempty {K M W : Type*} [Field K]
-    [AddCommMonoid M] [Module K M] [AddCommMonoid W] [Module K W]
+    [AddCommGroup M] [Module K M] [AddCommGroup W] [Module K W]
     (P : Submodule K M) (f : M →ₗ[K] W)
     (hf : Function.Surjective f) (hk : LinearMap.ker f = P) :
     Nonempty ((M ⧸ P) ≃ₗ[K] W) := by
   subst P
   exact ⟨f.quotKerEquivOfSurjective hf⟩
 
+set_option maxHeartbeats 1000000 in
 theorem cech_gap_quotient_nonempty (g : ℕ) :
     Nonempty (((ℤ →₀ L) ⧸ cechOddImage L g) ≃ₗ[L]
-      Finsupp.supported L L (cechLaurentGap g)) :=
-  cech_quotient_equiv_nonempty (K := L) (M := ℤ →₀ L)
-    (W := ↥(Finsupp.supported L L (cechLaurentGap g)))
-    (cechOddImage L g) (cechGapProjection L g)
-    (cech_gap_projection_surjective L g) (cech_gap_projection_kernel L g)
+      Finsupp.supported L L (cechLaurentGap g)) := by
+  rw [← cech_gap_projection_kernel L g]
+  exact ⟨(cechGapProjection L g).quotKerEquivOfSurjective
+    (cech_gap_projection_surjective L g)⟩
 
 def cechOddCokernelEquiv (g : ℕ) :
     ((ℤ →₀ L) ⧸ cechOddImage L g) ≃ₗ[L] (Fin g →₀ L) :=
@@ -2254,36 +2254,78 @@ noncomputable section
 
 universe uGlue
 
+/-- For distinct indices the ordinary compatibility equation of GlueData'
+is equivalent to that of GlueData. Keep the two source transports as
+explicit isomorphisms instead of relying on definitional reduction of
+the classical decidability instance in ofGlueData'. -/
+set_option maxHeartbeats 1000000 in
+theorem glueData'_compat_iff {Z : Scheme.{uGlue}}
+    (D' : CategoryTheory.GlueData' Scheme.{uGlue})
+    (k : ∀ a : D'.J, D'.U a ⟶ Z) (a b : D'.J) (hab : a ≠ b) :
+    let D := CategoryTheory.GlueData.ofGlueData' D'
+    D.f a b ≫ k a = D.t a b ≫ D.f b a ≫ k b ↔
+      D'.f a b hab ≫ k a = D'.t a b hab ≫ D'.f b a hab.symm ≫ k b := by
+  classical
+  let D := CategoryTheory.GlueData.ofGlueData' D'
+  change D.f a b ≫ k a = D.t a b ≫ D.f b a ≫ k b ↔ _
+  let e : D.V (a,b) ≅ D'.V a b hab :=
+    eqToIso (by exact dite_eq_right hab)
+  let e' : D.V (b,a) ≅ D'.V b a hab.symm :=
+    eqToIso (by exact dite_eq_right hab.symm)
+  have hf : D.f a b = e.hom ≫ D'.f a b hab := by
+    simp only [D,e,CategoryTheory.GlueData.ofGlueData',
+      CategoryTheory.GlueData'.f',dif_neg hab,eqToIso.hom]
+  have hf' : D.f b a = e'.hom ≫ D'.f b a hab.symm := by
+    simp only [D,e',CategoryTheory.GlueData.ofGlueData',
+      CategoryTheory.GlueData'.f',dif_neg hab.symm,eqToIso.hom]
+  have ht : D.t a b = e.hom ≫ D'.t a b hab ≫ e'.inv := by
+    simp only [D,e,e',CategoryTheory.GlueData.ofGlueData',
+      dif_neg hab,eqToIso.hom,eqToIso.inv]
+  rw [hf,hf',ht]
+  simp only [Category.assoc,Iso.inv_hom_id_assoc,cancel_epi]
+
+set_option maxHeartbeats 1000000 in
 def twoOpenGlueMap {X Y O Z : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
     [IsOpenImmersion i] [IsOpenImmersion j]
     (f : X ⟶ Z) (h : Y ⟶ Z) (hc : i ≫ f = j ≫ h) :
     (twoOpenGlueData i j).glued ⟶ Z := by
-  fapply Multicoequalizer.desc
-  · rintro ⟨b⟩
+  let D := twoOpenGlueData i j
+  let k : ∀ a : D.J, D.U a ⟶ Z := by
+    rintro ⟨b⟩
     cases b
     · exact f
     · exact h
-  rintro ⟨⟨a⟩,⟨b⟩⟩
-  cases a <;> cases b <;>
-    simp only [CategoryTheory.GlueData.diagram_fst,CategoryTheory.GlueData.diagram_snd,
-      MultispanShape.prod,twoOpenGlueData,CategoryTheory.GlueData.ofGlueData',
-      CategoryTheory.GlueData'.f',twoOpenGlueData',ULift.up.injEq,
-      Bool.false_eq_true,Bool.true_eq_false,dite_true,dite_false,
-      eqToHom_refl,Category.id_comp,Category.comp_id]
-  all_goals first | rfl | exact hc | exact hc.symm
+  refine Multicoequalizer.desc D.toGlueData.diagram Z k ?_
+  rintro ⟨a,b⟩
+  change D.f a b ≫ k a = (D.t a b ≫ D.f b a) ≫ k b
+  rw [Category.assoc]
+  by_cases hab : a = b
+  · subst b
+    rw [D.toGlueData.t_id,Category.id_comp]
+  · apply (glueData'_compat_iff (twoOpenGlueData' i j) k a b hab).2
+    rcases a with ⟨a⟩
+    rcases b with ⟨b⟩
+    cases a <;> cases b
+    · exact (hab rfl).elim
+    · change i ≫ f = (𝟙 O) ≫ j ≫ h
+      simpa only [Category.id_comp] using hc
+    · change j ≫ h = (𝟙 O) ≫ i ≫ f
+      simpa only [Category.id_comp] using hc.symm
+    · exact (hab rfl).elim
 
-/-- Compatibility of the two actual open inclusions into the glued scheme.
-Keep the glue data fixed on both sides and simplify only transition maps. -/
+/-- Compatibility of the two actual open inclusions into the glued scheme. -/
 theorem twoOpenGlue_condition {X Y O : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
     [IsOpenImmersion i] [IsOpenImmersion j] :
     i ≫ (twoOpenGlueData i j).ι (ULift.up false) =
       j ≫ (twoOpenGlueData i j).ι (ULift.up true) := by
-  have hh := (twoOpenGlueData i j).glue_condition (ULift.up false) (ULift.up true)
-  simp only [twoOpenGlueData,CategoryTheory.GlueData.ofGlueData',
-    CategoryTheory.GlueData'.f',twoOpenGlueData',ULift.up.injEq,
-    Bool.false_eq_true,Bool.true_eq_false,dite_true,dite_false,
-    eqToHom_refl,Category.id_comp,Category.comp_id] at hh ⊢
-  exact hh.symm
+  let D := twoOpenGlueData i j
+  have hn : (ULift.up false : D.J) ≠ ULift.up true := by decide
+  have hh := (D.glue_condition (ULift.up false) (ULift.up true)).symm
+  have h' := (glueData'_compat_iff (twoOpenGlueData' i j)
+    (fun a => D.ι a) (ULift.up false) (ULift.up true) hn).1 hh
+  change i ≫ D.ι (ULift.up false) =
+    (𝟙 O) ≫ j ≫ D.ι (ULift.up true) at h'
+  simpa only [Category.id_comp] using h'
 
 
 variable (L : Type*) [Field L]
