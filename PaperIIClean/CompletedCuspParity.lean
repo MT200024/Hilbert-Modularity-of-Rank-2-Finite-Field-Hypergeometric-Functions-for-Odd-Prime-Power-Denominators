@@ -4786,15 +4786,15 @@ variable [HasSheafify J AddCommGrpCat.{uZero}]
 variable [HasExt.{uZero} (Sheaf J AddCommGrpCat.{uZero})]
 variable (F : Sheaf J AddCommGrpCat.{uZero})
 
-def freeYonedaPresheaf (U : C) : Cᵒᵖ ⥤ AddCommGrpCat.{uZero} :=
+abbrev freeYonedaPresheaf (U : C) : Cᵒᵖ ⥤ AddCommGrpCat.{uZero} :=
   yoneda.obj U ⋙ AddCommGrpCat.free
 
-def freeYonedaSheaf (U : C) : Sheaf J AddCommGrpCat.{uZero} :=
+abbrev freeYonedaSheaf (U : C) : Sheaf J AddCommGrpCat.{uZero} :=
   (presheafToSheaf J AddCommGrpCat).obj (freeYonedaPresheaf U)
 
-def freeYonedaMap {U V : C} (r : U ⟶ V) :
+abbrev freeYonedaMap {U V : C} (r : U ⟶ V) :
     freeYonedaSheaf J U ⟶ freeYonedaSheaf J V :=
-  (presheafToSheaf J AddCommGrpCat).map (whiskerRight (yoneda.map r) AddCommGrpCat.free)
+  (presheafToSheaf J AddCommGrpCat).map (Functor.whiskerRight (yoneda.map r) AddCommGrpCat.free)
 
 /-- The composite of the two adjunctions and the Yoneda equivalence. -/
 def freeYonedaSectionEquiv (U : C) :
@@ -4807,29 +4807,39 @@ def degreeZeroSectionEquiv (U : C) :
     F.H' 0 U ≃ F.obj.obj (op U) :=
   Ext.addEquiv₀.toEquiv.trans (freeYonedaSectionEquiv J F U)
 
+set_option backward.isDefEq.respectTransparency false in
 theorem free_yoneda_section_natural {U V : C} (r : U ⟶ V)
     (a : freeYonedaSheaf J V ⟶ F) :
     freeYonedaSectionEquiv J F U (freeYonedaMap J r ≫ a) =
       F.obj.map r.op (freeYonedaSectionEquiv J F V a) := by
-  unfold freeYonedaSectionEquiv freeYonedaMap
+  unfold freeYonedaSectionEquiv
   simp only [Equiv.trans_apply]
-  rw [Adjunction.homEquiv_naturality_left,Adjunction.homEquiv_naturality_left]
+  change yonedaEquiv ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv _ _
+      ((sheafificationAdjunction J AddCommGrpCat).homEquiv _ _
+        ((presheafToSheaf J AddCommGrpCat).map
+          (Functor.whiskerRight (yoneda.map r) AddCommGrpCat.free) ≫ a))) = _
+  rw [Adjunction.homEquiv_naturality_left]
+  change yonedaEquiv ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv _ _
+    (((Functor.whiskeringRight Cᵒᵖ (Type uZero) AddCommGrpCat).obj
+      AddCommGrpCat.free).map (yoneda.map r) ≫ _)) = _
+  rw [Adjunction.homEquiv_naturality_left]
   exact (yonedaEquiv_naturality _ r).symm
 
+set_option backward.isDefEq.respectTransparency false in
 theorem degree_zero_section_natural {U V : C} (r : U ⟶ V)
     (x : F.H' 0 V) :
     degreeZeroSectionEquiv J F U ((F.cohomologyPresheaf 0).map r.op x) =
       F.obj.map r.op (degreeZeroSectionEquiv J F V x) := by
-  have h : Ext.addEquiv₀ ((F.cohomologyPresheaf 0).map r.op x) =
+  change Ext (freeYonedaSheaf J V) F 0 at x
+  change freeYonedaSectionEquiv J F U
+    (Ext.addEquiv₀ ((Ext.mk₀ (freeYonedaMap J r)).comp x (zero_add 0))) =
+    F.obj.map r.op (freeYonedaSectionEquiv J F V (Ext.addEquiv₀ x))
+  have h : Ext.addEquiv₀ ((Ext.mk₀ (freeYonedaMap J r)).comp x (zero_add 0)) =
       freeYonedaMap J r ≫ Ext.addEquiv₀ x := by
     apply (Ext.mk₀_bijective _ F).1
-    rw [Ext.mk₀_addEquiv₀_apply,← Ext.mk₀_comp_mk₀,
-      Ext.mk₀_addEquiv₀_apply]
-    rfl
-  change freeYonedaSectionEquiv J F U
-      (Ext.addEquiv₀ ((F.cohomologyPresheaf 0).map r.op x)) =
-    F.obj.map r.op (freeYonedaSectionEquiv J F V (Ext.addEquiv₀ x))
-  rw [h,free_yoneda_section_natural]
+    rw [Ext.mk₀_addEquiv₀_apply, ← Ext.mk₀_comp_mk₀, Ext.mk₀_addEquiv₀_apply]
+  exact (congrArg (freeYonedaSectionEquiv J F U) h).trans
+    (free_yoneda_section_natural J F r (Ext.addEquiv₀ x))
 
 end DegreeZero
 
@@ -4870,14 +4880,19 @@ theorem curve_boundary_surjective_of_affine_vanishing
   apply (curve_mayer_vietoris_next_exact L N g xi hd y).1
   letI := h0
   letI := h1
-  rw [GrothendieckTopology.MayerVietorisSquare.toBiprod_apply]
   have ha : ((F).cohomologyPresheaf 1).map (S).f₂₄.op y = 0 :=
     Subsingleton.elim _ _
   have hb : ((F).cohomologyPresheaf 1).map (S).f₃₄.op y = 0 :=
     Subsingleton.elim _ _
-  rw [ha,hb]
-  change (AddCommGrpCat.biprodIsoProd _ _).inv 0 = 0
-  exact map_zero _
+  calc
+    (S).toBiprod F 1 y =
+      (AddCommGrpCat.biprodIsoProd _ _).inv
+        ⟨((F).cohomologyPresheaf 1).map (S).f₂₄.op y,
+          ((F).cohomologyPresheaf 1).map (S).f₃₄.op y⟩ :=
+      GrothendieckTopology.MayerVietorisSquare.toBiprod_apply (S) (F) y
+    _ = 0 := by
+      rw [ha,hb]
+      exact map_zero _
 
 end Derived
 end
