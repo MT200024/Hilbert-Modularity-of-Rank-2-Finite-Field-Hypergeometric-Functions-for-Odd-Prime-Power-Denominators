@@ -1,5 +1,6 @@
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
+import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.AlgebraicGeometry.Gluing
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
@@ -2557,6 +2558,7 @@ theorem glued_chart_isPullback (D E : Scheme.GlueData.{uGlue})
   IsOpenImmersion.isPullback (m i) (D.ι i) (E.ι (e i)) F (hm i)
     (glued_chart_preimage_of_overlap D E e F m hm hpre i)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Finiteness descends from the Cartesian chart squares, rather than
 from a source cover alone. -/
 theorem glued_map_finite_of_cartesian_charts (D E : Scheme.GlueData.{uGlue})
@@ -2564,13 +2566,18 @@ theorem glued_map_finite_of_cartesian_charts (D E : Scheme.GlueData.{uGlue})
     (m : ∀ a : D.J, D.U a ⟶ E.U (e a))
     (hp : ∀ i, IsPullback (D.ι i) (m i) F (E.ι (e i)))
     (hf : ∀ i, IsFinite (m i)) : IsFinite F := by
-  apply IsZariskiLocalAtTarget.of_openCover (P := @IsFinite) E.openCover
+  letI : HasAffineProperty (@IsFinite.{uGlue})
+      (fun X _ f _ => IsAffine X ∧ RingHom.Finite (f.appTop).hom) :=
+    inferInstance
+  letI : IsZariskiLocalAtTarget (@IsFinite.{uGlue}) := inferInstance
+  refine (IsZariskiLocalAtTarget.iff_of_openCover
+    (P := @IsFinite.{uGlue}) E.openCover).2 ?_
   intro a
   obtain ⟨i,rfl⟩ := e.surjective a
   change IsFinite (pullback.snd F (E.ι (e i)))
   rw [← (hp i).isoPullback_inv_snd]
-  letI : IsFinite (m i) := hf i
-  infer_instance
+  exact MorphismProperty.RespectsIso.precomp (@IsFinite.{uGlue})
+    (hp i).isoPullback.inv (m i) (hf i)
 
 variable (L : Type*) [Field L] (N g : ℕ) (xi : ℚ)
 variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
@@ -2613,3 +2620,132 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_cover_overlap_preimage
 #print axioms PaperIIClean.Manuscript.ToricGeometry.glued_chart_isPullback
 #print axioms PaperIIClean.Manuscript.ToricGeometry.glued_map_finite_of_cartesian_charts
+
+/-! Specialize the verified two-chart pullback construction to the actual
+Dickson double cover. All preimage conditions are discharged by the
+localization identities on the specific coordinate rings. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+noncomputable section
+universe uGlue
+
+set_option maxHeartbeats 2000000 in
+/-- Off-diagonal overlap maps of GlueData and GlueData' have identical
+ranges, since the additional source transport is an isomorphism. -/
+theorem glueData'_overlap_range (D' : CategoryTheory.GlueData' Scheme.{uGlue})
+    (a b : D'.J) (hab : a ≠ b) :
+    Set.range ((CategoryTheory.GlueData.ofGlueData' D').f a b) =
+      Set.range (D'.f a b hab) := by
+  classical
+  let D := CategoryTheory.GlueData.ofGlueData' D'
+  let e : D.V (a,b) ≅ D'.V a b hab :=
+    eqToIso (by exact dite_eq_right hab)
+  have hf : D.f a b = e.hom ≫ D'.f a b hab := by
+    simp only [D,e,CategoryTheory.GlueData.ofGlueData',
+      CategoryTheory.GlueData'.f',dite_eq_right hab,eqToIso.hom]
+  change Set.range (D.f a b) = _
+  rw [hf]
+  ext x
+  constructor
+  · rintro ⟨y,rfl⟩
+    exact ⟨e.hom y,(Scheme.Hom.comp_apply _ _ _).symm⟩
+  · rintro ⟨y,rfl⟩
+    refine ⟨e.inv y,?_⟩
+    rw [Scheme.Hom.comp_apply]
+    have hh : e.hom (e.inv y) = y := by
+      simpa only [Scheme.Hom.comp_apply] using
+        congrArg (fun k : D'.V a b hab ⟶ D'.V a b hab => k y) e.inv_hom_id
+    rw [hh]
+
+theorem overlap_membership_of_preimage {X Y O P : Scheme.{uGlue}}
+    (f : X ⟶ Y) (i : O ⟶ X) (j : P ⟶ Y)
+    [IsOpenImmersion i] [IsOpenImmersion j]
+    (h : f ⁻¹ᵁ j.opensRange = i.opensRange) (x : X) :
+    f x ∈ Set.range j ↔ x ∈ Set.range i := by
+  have he := congrArg (fun U : X.Opens => x ∈ U) h
+  exact Iff.of_eq he
+
+variable (L : Type*) [Field L] (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+
+local notation "D" => quotientCurveGlueData L N g xi hd
+local notation "E" => projectiveLineGlueData L
+
+def doubleCoverChartIndex : D.J ≃ E.J :=
+  Equiv.refl _
+
+def doubleCoverChartMap (a : D.J) :
+    D.U a ⟶ E.U (doubleCoverChartIndex L N g xi hd a) := by
+  rcases a with ⟨b⟩
+  cases b
+  · exact affineCoverMap L N xi
+  · exact infinityCoverMap L N xi
+
+theorem double_cover_chart_commutes (a : D.J) :
+    D.ι a ≫ gluedDoubleCoverMap L N g xi hd =
+      doubleCoverChartMap L N g xi hd a ≫ E.ι (doubleCoverChartIndex L N g xi hd a) := by
+  rcases a with ⟨b⟩
+  cases b
+  · exact glued_double_cover_left L N g xi hd
+  · exact glued_double_cover_right L N g xi hd
+
+theorem double_cover_chart_finite (a : D.J) :
+    IsFinite (doubleCoverChartMap L N g xi hd a) := by
+  rcases a with ⟨b⟩
+  cases b
+  · exact affine_cover_map_finite L N xi
+  · exact infinity_cover_map_finite L N xi
+
+set_option maxHeartbeats 3000000 in
+theorem double_cover_overlap_membership (a b : D.J) (hab : a ≠ b) (x : D.U a) :
+    doubleCoverChartMap L N g xi hd a x ∈
+      Set.range (E.f (doubleCoverChartIndex L N g xi hd a)
+        (doubleCoverChartIndex L N g xi hd b)) ↔ x ∈ Set.range (D.f a b) := by
+  have hn : doubleCoverChartIndex L N g xi hd a ≠
+      doubleCoverChartIndex L N g xi hd b :=
+    fun h => hab ((doubleCoverChartIndex L N g xi hd).injective h)
+  rw [glueData'_overlap_range (twoOpenGlueData' (baseOverlapInclusion L)
+    (baseOverlapInclusionInfinity L)) _ _ hn,
+    glueData'_overlap_range (twoOpenGlueData' (affineOverlapInclusion L N xi)
+      (commonOverlapInfinity L N g xi hd)) a b hab]
+  rcases a with ⟨a⟩
+  rcases b with ⟨b⟩
+  cases a <;> cases b
+  · exact (hab rfl).elim
+  · exact overlap_membership_of_preimage (affineCoverMap L N xi)
+      (affineOverlapInclusion L N xi) (baseOverlapInclusion L)
+      (affine_cover_overlap_preimage L N xi) x
+  · exact overlap_membership_of_preimage (infinityCoverMap L N xi)
+      (commonOverlapInfinity L N g xi hd) (baseOverlapInclusionInfinity L)
+      (infinity_cover_overlap_preimage L N g xi hd) x
+  · exact (hab rfl).elim
+
+theorem double_cover_cartesian_chart (a : D.J) :
+    IsPullback (doubleCoverChartMap L N g xi hd a) (D.ι a)
+      (E.ι (doubleCoverChartIndex L N g xi hd a)) (gluedDoubleCoverMap L N g xi hd) :=
+  glued_chart_isPullback D E (doubleCoverChartIndex L N g xi hd)
+    (gluedDoubleCoverMap L N g xi hd) (doubleCoverChartMap L N g xi hd)
+    (double_cover_chart_commutes L N g xi hd)
+    (double_cover_overlap_membership L N g xi hd) a
+
+theorem glued_double_cover_finite :
+    IsFinite (gluedDoubleCoverMap L N g xi hd) :=
+  glued_map_finite_of_cartesian_charts D E (doubleCoverChartIndex L N g xi hd)
+    (gluedDoubleCoverMap L N g xi hd) (doubleCoverChartMap L N g xi hd)
+    (fun a => (double_cover_cartesian_chart L N g xi hd a).flip)
+    (double_cover_chart_finite L N g xi hd)
+
+/-- Relative properness over the glued base follows from finiteness.
+Absolute properness over L still requires the base projective-line
+identification and structural morphism. -/
+theorem glued_double_cover_proper :
+    IsProper (gluedDoubleCoverMap L N g xi hd) := by
+  letI : IsFinite (gluedDoubleCoverMap L N g xi hd) :=
+    glued_double_cover_finite L N g xi hd
+  infer_instance
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.double_cover_cartesian_chart
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_double_cover_finite
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_double_cover_proper
