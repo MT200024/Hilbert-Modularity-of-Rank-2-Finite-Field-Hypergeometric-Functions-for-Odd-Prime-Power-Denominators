@@ -2923,7 +2923,7 @@ theorem hyperelliptic_coordinate_formallySmooth (F : Polynomial L) (hF : F.Separ
     change q (y'-y) = 0 at h
     rw [map_sub,sub_eq_zero,hy] at h
     exact h
-  have hroot : P.eval₂ (Polynomial.aeval x' : Polynomial L →ₐ[L] S).toRingHom y' = 0 := by
+  have hroot : P.eval₂ (↑(Polynomial.aeval x' : Polynomial L →ₐ[L] S) : Polynomial L →+* S) y' = 0 := by
     change (X^2-C F : Polynomial (Polynomial L)).eval₂
       (Polynomial.aeval x' : Polynomial L →ₐ[L] S).toRingHom y' = 0
     simp only [Polynomial.eval₂_sub,Polynomial.eval₂_pow,Polynomial.eval₂_X,Polynomial.eval₂_C]
