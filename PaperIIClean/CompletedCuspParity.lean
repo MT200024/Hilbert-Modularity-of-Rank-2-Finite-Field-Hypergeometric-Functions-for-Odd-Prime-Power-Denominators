@@ -2098,17 +2098,26 @@ def cechGapIndexEquiv (g : ℕ) :
     (↥(cechLaurentGap g) →₀ L) ≃ₗ[L] (Fin g →₀ L) :=
   Finsupp.domLCongr (M := L) (R := L) (cechLaurentGapIndex g)
 
-set_option maxHeartbeats 2000000 in
+/-- Isolate the generic first isomorphism theorem before specializing
+to the computationally large Finsupp submodule. -/
+theorem cech_quotient_equiv_nonempty {K M W : Type*} [Field K]
+    [AddCommGroup M] [Module K M] [AddCommGroup W] [Module K W]
+    (P : Submodule K M) (f : M →ₗ[K] W)
+    (hf : Function.Surjective f) (hk : LinearMap.ker f = P) :
+    Nonempty ((M ⧸ P) ≃ₗ[K] W) := by
+  subst P
+  exact ⟨f.quotKerEquivOfSurjective hf⟩
+
+theorem cech_gap_quotient_nonempty (g : ℕ) :
+    Nonempty (((ℤ →₀ L) ⧸ cechOddImage L g) ≃ₗ[L]
+      Finsupp.supported L L (cechLaurentGap g)) :=
+  cech_quotient_equiv_nonempty (cechOddImage L g) (cechGapProjection L g)
+    (cech_gap_projection_surjective L g) (cech_gap_projection_kernel L g)
+
 def cechOddCokernelEquiv (g : ℕ) :
-    ((ℤ →₀ L) ⧸ cechOddImage L g) ≃ₗ[L] (Fin g →₀ L) := by
-  classical
-  let e₁ : ((ℤ →₀ L) ⧸ LinearMap.ker (cechGapProjection L g)) ≃ₗ[L]
-      Finsupp.supported L L (cechLaurentGap g) :=
-    (cechGapProjection L g).quotKerEquivOfSurjective (cech_gap_projection_surjective L g)
-  let e₀ : ((ℤ →₀ L) ⧸ cechOddImage L g) ≃ₗ[L]
-      ((ℤ →₀ L) ⧸ LinearMap.ker (cechGapProjection L g)) :=
-    Submodule.quotEquivOfEq _ _ (cech_gap_projection_kernel L g).symm
-  exact e₀.trans (e₁.trans ((cechGapSupportedEquiv L g).trans (cechGapIndexEquiv L g)))
+    ((ℤ →₀ L) ⧸ cechOddImage L g) ≃ₗ[L] (Fin g →₀ L) :=
+  (Classical.choice (cech_gap_quotient_nonempty L g)).trans
+    ((cechGapSupportedEquiv L g).trans (cechGapIndexEquiv L g))
 
 theorem cech_odd_cokernel_dimension (g : ℕ) :
     Module.finrank L ((ℤ →₀ L) ⧸ cechOddImage L g) = g := by
@@ -2253,9 +2262,16 @@ def twoOpenGlueMap {X Y O Z : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
     · exact f
     · exact h
   rintro ⟨⟨a⟩,⟨b⟩⟩
-  cases a <;> cases b <;>
-    simp [CategoryTheory.GlueData.diagram, MultispanShape.prod, twoOpenGlueData, twoOpenGlueData',
-      CategoryTheory.GlueData.ofGlueData', CategoryTheory.GlueData'.f', hc, hc.symm]
+  cases a <;> cases b
+  · change (𝟙 X) ≫ f = ((𝟙 X) ≫ (𝟙 X)) ≫ f
+    simp only [Category.id_comp]
+  · change i ≫ f = ((𝟙 O) ≫ j) ≫ h
+    simpa only [Category.id_comp] using hc
+  · change j ≫ h = ((𝟙 O) ≫ i) ≫ f
+    simpa only [Category.id_comp] using hc.symm
+  · change (𝟙 Y) ≫ h = ((𝟙 Y) ≫ (𝟙 Y)) ≫ h
+    simp only [Category.id_comp]
+
 
 variable (L : Type*) [Field L]
 variable (N g : ℕ) (xi : ℚ)
@@ -2353,10 +2369,23 @@ def gluedDoubleCoverMap :
       have hbase : baseOverlapInclusion L ≫ (projectiveLineGlueData L).ι (ULift.up false) =
           baseOverlapInclusionInfinity L ≫ (projectiveLineGlueData L).ι (ULift.up true) := by
         have h := (projectiveLineGlueData L).glue_condition (ULift.up false) (ULift.up true)
-        simpa [projectiveLineGlueData,twoOpenGlueData,twoOpenGlueData',
-          CategoryTheory.GlueData.ofGlueData',CategoryTheory.GlueData'.f'] using h.symm
-      rw [← Category.assoc,affine_base_overlap_commutes,Category.assoc,hbase,
-        ← Category.assoc,← infinity_base_overlap_commutes,Category.assoc])
+        change (𝟙 _) ≫ baseOverlapInclusionInfinity L ≫
+          (projectiveLineGlueData L).ι (ULift.up true) =
+          baseOverlapInclusion L ≫ (projectiveLineGlueData L).ι (ULift.up false) at h
+        simpa only [Category.id_comp] using h.symm
+      calc
+        affineOverlapInclusion L N xi ≫
+            (affineCoverMap L N xi ≫ (projectiveLineGlueData L).ι (ULift.up false)) =
+          (overlapCoverMap L N xi ≫ baseOverlapInclusion L) ≫
+            (projectiveLineGlueData L).ι (ULift.up false) := by
+              rw [← Category.assoc,affine_base_overlap_commutes]
+        _ = overlapCoverMap L N xi ≫
+            (baseOverlapInclusionInfinity L ≫ (projectiveLineGlueData L).ι (ULift.up true)) := by
+              rw [Category.assoc,hbase]
+        _ = commonOverlapInfinity L N g xi hd ≫
+            (infinityCoverMap L N xi ≫ (projectiveLineGlueData L).ι (ULift.up true)) := by
+              rw [← Category.assoc,← infinity_base_overlap_commutes,Category.assoc])
+
 
 end
 end PaperIIClean.Manuscript.ToricGeometry
