@@ -5017,7 +5017,8 @@ theorem old_multiplier_square [CharZero L] (k : ℕ) :
   simp only [Polynomial.map_sub,Polynomial.map_C,map_ofNat,Polynomial.map_X,
     Polynomial.map_mul,Polynomial.map_pow,old_dickson_map,old_multiplier_map]
   have htwo : (Polynomial.map (algebraMap L E) (2 : Polynomial L)) = (C 2 : Polynomial E) := by
-    rw [← Polynomial.C_eq_natCast, Polynomial.map_C, map_ofNat]
+    rw [Polynomial.map_ofNat]
+    simp
   rw [htwo]
   exact old_multiplier_square_closed E k
 
@@ -5051,20 +5052,25 @@ theorem old_affine_root_relation (n k : ℕ) (xi : ℚ) :
 /-- The actual old-denominator morphism on affine Dickson models. -/
 def oldAffineRingMap (n k : ℕ) (xi : ℚ) : (affineCoordinateRing L n xi) →+* (affineCoordinateRing L (n*(2*k+1)) xi) :=
   AdjoinRoot.lift (oldAffineBaseMap L n k xi) (oldAffineRoot L n k xi) (by
-    unfold branchEquation
+    change (X^2 - C (Module42.manuscriptBranch L n xi)).eval₂
+      (oldAffineBaseMap L n k xi) (oldAffineRoot L n k xi) = 0
     simp only [Polynomial.eval₂_sub,Polynomial.eval₂_pow,Polynomial.eval₂_X,
       Polynomial.eval₂_C]
     exact sub_eq_zero.mpr (old_affine_root_relation L n k xi))
 
+set_option backward.isDefEq.respectTransparency false in
 theorem old_affine_ring_map_coordinates (n k : ℕ) (xi : ℚ) :
     oldAffineRingMap L n k xi (affineBaseCoordinate L n xi) =
       algebraMap (Polynomial L) ((affineCoordinateRing L (n*(2*k+1)) xi)) (Module26.D L (2*k+1)) ∧
     oldAffineRingMap L n k xi (AdjoinRoot.root (branchEquation L n xi)) =
       oldAffineRoot L n k xi := by
   constructor
-  · simp [oldAffineRingMap,affineBaseCoordinate,oldAffineBaseMap,
-      Polynomial.coe_compRingHom_apply]
-  · simp [oldAffineRingMap]
+  · change oldAffineRingMap L n k xi (AdjoinRoot.of (branchEquation L n xi) X) = _
+    rw [oldAffineRingMap, AdjoinRoot.lift_of]
+    change algebraMap (Polynomial L) (affineCoordinateRing L (n*(2*k+1)) xi)
+      (X.comp (Module26.D L (2*k+1))) = _
+    rw [Polynomial.X_comp]
+  · rw [oldAffineRingMap, AdjoinRoot.lift_root]
 
 def oldAffineCurveMap (n k : ℕ) (xi : ℚ) :
     Spec (CommRingCat.of ((affineCoordinateRing L (n*(2*k+1)) xi))) ⟶ Spec (CommRingCat.of ((affineCoordinateRing L n xi))) :=
