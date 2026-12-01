@@ -1,6 +1,8 @@
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.AlgebraicGeometry.Gluing
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
@@ -2764,3 +2766,218 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.double_cover_cartesian_chart
 #print axioms PaperIIClean.Manuscript.ToricGeometry.glued_double_cover_finite
 #print axioms PaperIIClean.Manuscript.ToricGeometry.glued_double_cover_proper
+
+/-! Ground-field structural morphisms and infinitesimal smoothness of
+the actual hyperelliptic coordinate rings. No properness of the base
+or identification of sheaf cohomology is assumed without stating it. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+noncomputable section
+
+variable (L : Type*) [Field L]
+
+def baseAffineStructure :
+    Spec (CommRingCat.of (Polynomial L)) ⟶ Spec (CommRingCat.of L) :=
+  Spec.map (CommRingCat.ofHom (C : L →+* Polynomial L))
+
+theorem base_overlap_structure_compat :
+    baseOverlapInclusion L ≫ baseAffineStructure L =
+      baseOverlapInclusionInfinity L ≫ baseAffineStructure L := by
+  have hr : baseLaurentCoeff L =
+      (baseLaurentInversion L).comp (baseLaurentCoeff L) := by
+    ext c
+    exact (baseLaurentInversion_coeff L c).symm
+  have hs := congrArg (fun k : L →+* baseLaurentRing L =>
+    Spec.map (CommRingCat.ofHom k)) hr
+  change Spec.map (CommRingCat.ofHom (algebraMap (Polynomial L) (baseLaurentRing L))) ≫
+      Spec.map (CommRingCat.ofHom (C : L →+* Polynomial L)) =
+    (Spec.map (CommRingCat.ofHom (baseLaurentInversion L)) ≫
+      Spec.map (CommRingCat.ofHom (algebraMap (Polynomial L) (baseLaurentRing L)))) ≫
+      Spec.map (CommRingCat.ofHom (C : L →+* Polynomial L))
+  simpa only [baseLaurentCoeff, RingHom.comp_assoc, CommRingCat.ofHom_comp,
+    Spec.map_comp, Category.assoc] using hs
+
+def gluedBaseStructure : gluedProjectiveLine L ⟶ Spec (CommRingCat.of L) :=
+  twoOpenGlueMap (baseOverlapInclusion L) (baseOverlapInclusionInfinity L)
+    (baseAffineStructure L) (baseAffineStructure L) (base_overlap_structure_compat L)
+
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+
+def gluedCurveStructure : gluedQuotientCurve L N g xi hd ⟶ Spec (CommRingCat.of L) :=
+  gluedDoubleCoverMap L N g xi hd ≫ gluedBaseStructure L
+
+/-- The remaining absolute properness obligation is exactly properness
+of the base structural morphism (to be proved by identifying it with P^1). -/
+theorem glued_curve_proper_of_base_proper (hb : IsProper (gluedBaseStructure L)) :
+    IsProper (gluedCurveStructure L N g xi hd) := by
+  letI : IsProper (gluedBaseStructure L) := hb
+  letI : IsProper (gluedDoubleCoverMap L N g xi hd) :=
+    glued_double_cover_proper L N g xi hd
+  unfold gluedCurveStructure
+  infer_instance
+
+end
+
+section InfinitesimalSmoothness
+variable {L S : Type*} [Field L] [CharZero L] [CommRing S] [Algebra L S]
+
+/-- Explicit square-zero correction for y^2 = F(x). The Bezout identity
+for F,F' supplies coefficients for both coordinate corrections, so this
+works over arbitrary test algebras, not only field-valued points. -/
+theorem hyperelliptic_square_zero_lift (F : Polynomial L) (hF : F.Separable)
+    (I : Ideal S) (hI : I^2 = ⊥) (x y : S)
+    (heI : y^2 - Polynomial.aeval x F ∈ I) :
+    ∃ x' y' : S, x'-x ∈ I ∧ y'-y ∈ I ∧ y'^2 = Polynomial.aeval x' F := by
+  obtain ⟨a,b,hab⟩ := hF
+  let c : S := Polynomial.aeval x a
+  let d : S := Polynomial.aeval x b
+  let e : S := y^2 - Polynomial.aeval x F
+  let k : S := algebraMap L S ((2 : L)⁻¹)
+  have hk : 2*k = 1 := by
+    change (2 : S) * algebraMap L S ((2 : L)⁻¹) = 1
+    rw [← map_ofNat (algebraMap L S) 2, ← map_mul]
+    simp
+  have hbez : c * Polynomial.aeval x F + d * Polynomial.aeval x F.derivative = 1 := by
+    have h := congrArg (fun p : Polynomial L => Polynomial.aeval x p) hab
+    simpa only [map_add,map_mul,map_one,c,d] using h
+  have he : e^2 = 0 := by
+    have h : e^2 ∈ I^2 := Ideal.pow_mem_pow heI 2
+    rw [hI] at h
+    exact Ideal.mem_bot.mp h
+  let dx : S := d*e
+  let dy : S := -(k*c*y*e)
+  have hdx : dx^2 = 0 := by
+    calc
+      dx^2 = d^2*e^2 := by dsimp [dx]; ring
+      _ = 0 := by rw [he,mul_zero]
+  have hdy : dy^2 = 0 := by
+    calc
+      dy^2 = (k*c*y)^2*e^2 := by dsimp [dy]; ring
+      _ = 0 := by rw [he,mul_zero]
+  refine ⟨x+dx,y+dy,?_,?_,?_⟩
+  · rw [add_sub_cancel_left]
+    exact I.mul_mem_left d heI
+  · rw [add_sub_cancel_left]
+    exact I.neg_mem (I.mul_mem_left (k*c*y) heI)
+  · rw [Polynomial.aeval_add_of_sq_eq_zero F x dx hdx]
+    calc
+      (y+dy)^2 = y^2+2*y*dy := by linear_combination hdy
+      _ = y^2-c*y^2*e := by
+        dsimp [dy]
+        linear_combination (-c*y^2*e)*hk
+      _ = Polynomial.aeval x F + Polynomial.aeval x F.derivative*dx := by
+        dsimp [dx,e] at *
+        linear_combination -(y^2-Polynomial.aeval x F)*hbez-c*he
+
+end InfinitesimalSmoothness
+
+section CoordinateAlgebraSmoothness
+variable {L : Type*} [Field L] [CharZero L]
+
+abbrev hyperellipticEquation (F : Polynomial L) : Polynomial (Polynomial L) :=
+  X^2 - C F
+
+theorem hyperelliptic_adjoinRoot_relation (F : Polynomial L) :
+    (AdjoinRoot.root (hyperellipticEquation F))^2 =
+      Polynomial.aeval (AdjoinRoot.of (hyperellipticEquation F) X) F := by
+  have h := AdjoinRoot.eval₂_root (hyperellipticEquation F)
+  change (X^2 - C F : Polynomial (Polynomial L)).eval₂
+    (AdjoinRoot.of (hyperellipticEquation F)) (AdjoinRoot.root (hyperellipticEquation F)) = 0 at h
+  simp only [Polynomial.eval₂_sub,Polynomial.eval₂_pow,Polynomial.eval₂_X,
+    Polynomial.eval₂_C] at h
+  rw [Polynomial.aeval_algHom_apply (AdjoinRoot.ofAlgHom L (hyperellipticEquation F))
+    (X : Polynomial L) F, Polynomial.aeval_X_left_apply]
+  exact sub_eq_zero.mp h
+
+set_option maxHeartbeats 3000000 in
+theorem hyperelliptic_coordinate_formallySmooth (F : Polynomial L) (hF : F.Separable) :
+    Algebra.FormallySmooth L (AdjoinRoot (hyperellipticEquation F)) := by
+  classical
+  let P := hyperellipticEquation F
+  apply Algebra.FormallySmooth.of_comp_surjective
+  intro S _ _ I hI f
+  let q := Ideal.Quotient.mkₐ L I
+  obtain ⟨x,hx⟩ := Ideal.Quotient.mk_surjective (f (AdjoinRoot.of P X))
+  obtain ⟨y,hy⟩ := Ideal.Quotient.mk_surjective (f (AdjoinRoot.root P))
+  change q x = f (AdjoinRoot.of P X) at hx
+  change q y = f (AdjoinRoot.root P) at hy
+  have hq : q (y^2-Polynomial.aeval x F) = 0 := by
+    rw [map_sub,map_pow,hy,← Polynomial.aeval_algHom_apply q x F,hx,
+      Polynomial.aeval_algHom_apply f (AdjoinRoot.of P X) F,
+      ← map_pow,hyperelliptic_adjoinRoot_relation F,sub_self]
+  have heI : y^2-Polynomial.aeval x F ∈ I :=
+    Ideal.Quotient.eq_zero_iff_mem.mp hq
+  obtain ⟨x',y',hxI,hyI,heq⟩ := hyperelliptic_square_zero_lift F hF I hI x y heI
+  have hx' : q x' = f (AdjoinRoot.of P X) := by
+    have h := (Ideal.Quotient.eq_zero_iff_mem (I := I)).mpr hxI
+    change q (x'-x) = 0 at h
+    rw [map_sub,sub_eq_zero,hx] at h
+    exact h
+  have hy' : q y' = f (AdjoinRoot.root P) := by
+    have h := (Ideal.Quotient.eq_zero_iff_mem (I := I)).mpr hyI
+    change q (y'-y) = 0 at h
+    rw [map_sub,sub_eq_zero,hy] at h
+    exact h
+  have hroot : P.eval₂ (Polynomial.aeval x') y' = 0 := by
+    change (X^2-C F : Polynomial (Polynomial L)).eval₂
+      (Polynomial.aeval x') y' = 0
+    simp only [Polynomial.eval₂_sub,Polynomial.eval₂_pow,Polynomial.eval₂_X,Polynomial.eval₂_C]
+    exact sub_eq_zero.mpr heq
+  refine ⟨AdjoinRoot.liftAlgHom P (Polynomial.aeval x') y' hroot,?_⟩
+  apply AlgHom.toRingHom_injective
+  apply AdjoinRoot.ringHom_ext
+  · apply Polynomial.ringHom_ext
+    · intro r
+      change q (AdjoinRoot.liftAlgHom P (Polynomial.aeval x') y' hroot
+        (AdjoinRoot.of P (C r))) = f (AdjoinRoot.of P (C r))
+      rw [AdjoinRoot.liftAlgHom_of,Polynomial.aeval_C,AlgHom.commutes]
+      exact (f.commutes r).symm
+    · change q (AdjoinRoot.liftAlgHom P (Polynomial.aeval x') y' hroot
+        (AdjoinRoot.of P X)) = f (AdjoinRoot.of P X)
+      rw [AdjoinRoot.liftAlgHom_of,Polynomial.aeval_X]
+      exact hx'
+  · change q (AdjoinRoot.liftAlgHom P (Polynomial.aeval x') y' hroot
+      (AdjoinRoot.root P)) = f (AdjoinRoot.root P)
+    rw [AdjoinRoot.liftAlgHom_root]
+    exact hy'
+
+theorem hyperelliptic_coordinate_smooth (F : Polynomial L) (hF : F.Separable) :
+    Algebra.Smooth L (AdjoinRoot (hyperellipticEquation F)) where
+  formallySmooth := hyperelliptic_coordinate_formallySmooth F hF
+  finitePresentation := inferInstance
+
+theorem affine_coordinate_smooth (N : ℕ) (xi : ℚ)
+    (hsep : (Module42.manuscriptBranch L N xi).Separable) :
+    Algebra.Smooth L (affineCoordinateRing L N xi) :=
+  hyperelliptic_coordinate_smooth _ hsep
+
+theorem infinity_coordinate_smooth_of_separable (N : ℕ) (xi : ℚ)
+    (hsep : (infinityBranch (L := L) N xi).Separable) :
+    Algebra.Smooth L (infinityCoordinateRing L N xi) :=
+  hyperelliptic_coordinate_smooth _ hsep
+
+theorem affine_chart_smooth (N : ℕ) (xi : ℚ)
+    (hsep : (Module42.manuscriptBranch L N xi).Separable) :
+    Smooth (affineCoverMap L N xi ≫ baseAffineStructure L) := by
+  unfold affineCoverMap baseAffineStructure
+  rw [← Spec.map_comp,← CommRingCat.ofHom_comp]
+  apply (HasRingHomProperty.Spec_iff (P := @Smooth)).mpr
+  exact RingHom.smooth_algebraMap.mpr (affine_coordinate_smooth N xi hsep)
+
+theorem infinity_chart_smooth_of_separable (N : ℕ) (xi : ℚ)
+    (hsep : (infinityBranch (L := L) N xi).Separable) :
+    Smooth (infinityCoverMap L N xi ≫ baseAffineStructure L) := by
+  unfold infinityCoverMap baseAffineStructure
+  rw [← Spec.map_comp,← CommRingCat.ofHom_comp]
+  apply (HasRingHomProperty.Spec_iff (P := @Smooth)).mpr
+  exact RingHom.smooth_algebraMap.mpr (infinity_coordinate_smooth_of_separable N xi hsep)
+
+end CoordinateAlgebraSmoothness
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.gluedCurveStructure
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_curve_proper_of_base_proper
+#print axioms PaperIIClean.Manuscript.ToricGeometry.hyperelliptic_square_zero_lift
+#print axioms PaperIIClean.Manuscript.ToricGeometry.hyperelliptic_coordinate_formallySmooth
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_chart_smooth
+#print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_chart_smooth_of_separable
