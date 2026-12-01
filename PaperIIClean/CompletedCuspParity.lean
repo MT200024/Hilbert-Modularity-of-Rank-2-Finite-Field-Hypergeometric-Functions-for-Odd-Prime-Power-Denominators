@@ -5019,6 +5019,7 @@ theorem old_multiplier_square [CharZero L] (k : ℕ) :
     Polynomial.map_mul,Polynomial.map_pow,old_dickson_map,old_multiplier_map]
   have htwo : (Polynomial.map (algebraMap L E) (2 : Polynomial L)) = (C 2 : Polynomial E) := by
     rw [Polynomial.map_ofNat]
+    exact (map_natCast (C : E →+* Polynomial E) 2).symm
   rw [htwo]
   exact old_multiplier_square_closed E k
 
@@ -5109,14 +5110,19 @@ def freeYonedaEvaluation (U : C) (a : freeYonedaPresheaf U ⟶ F.obj) :
   yonedaEquiv ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv (yoneda.obj U) F.obj a)
 
 set_option backward.isDefEq.respectTransparency false in
+theorem free_yoneda_evaluation_apply (U : C) (a : freeYonedaPresheaf U ⟶ F.obj) :
+    freeYonedaEvaluation J F U a =
+      a.app (op U) (((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).unit.app
+        (yoneda.obj U)).app (op U) (𝟙 U)) := by
+  simp only [freeYonedaEvaluation, yonedaEquiv_apply, Adjunction.homEquiv_unit]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
 theorem free_yoneda_evaluation_add (U : C)
     (a b : freeYonedaPresheaf U ⟶ F.obj) :
-    freeYonedaEvaluation F U (a+b) =
-      freeYonedaEvaluation F U a + freeYonedaEvaluation F U b := by
-  let z : (freeYonedaPresheaf U).obj (op U) :=
-    ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).unit.app
-      (yoneda.obj U)).app (op U) (𝟙 U)
-  change (a+b).app (op U) z = a.app (op U) z + b.app (op U) z
+    freeYonedaEvaluation J F U (a+b) =
+      freeYonedaEvaluation J F U a + freeYonedaEvaluation J F U b := by
+  rw [free_yoneda_evaluation_apply,free_yoneda_evaluation_apply,free_yoneda_evaluation_apply]
   rfl
 
 set_option backward.isDefEq.respectTransparency false in
@@ -5125,11 +5131,12 @@ def freeYonedaSectionAddEquiv (U : C) :
   toEquiv := freeYonedaSectionEquiv J F U
   map_add' a b := by
     let A := sheafificationAdjunction J AddCommGrpCat
-    change freeYonedaEvaluation F U (A.homEquiv (freeYonedaPresheaf U) F (a+b)) =
-      freeYonedaEvaluation F U (A.homEquiv (freeYonedaPresheaf U) F a) +
-      freeYonedaEvaluation F U (A.homEquiv (freeYonedaPresheaf U) F b)
-    rw [A.homAddEquiv_add]
-    exact free_yoneda_evaluation_add F U _ _
+    change freeYonedaEvaluation J F U (A.homEquiv (freeYonedaPresheaf U) F (a+b)) =
+      freeYonedaEvaluation J F U (A.homEquiv (freeYonedaPresheaf U) F a) +
+      freeYonedaEvaluation J F U (A.homEquiv (freeYonedaPresheaf U) F b)
+    exact (congrArg (freeYonedaEvaluation J F U)
+      (A.homAddEquiv_add (freeYonedaPresheaf U) F a b)).trans
+      (free_yoneda_evaluation_add J F U _ _)
 
 def degreeZeroSectionAddEquiv (U : C) :
     F.H' 0 U ≃+ F.obj.obj (op U) :=
@@ -5191,10 +5198,25 @@ theorem curve_degree_zero_differential
     (E01) ((S).fromBiprod F 0 ((AddCommGrpCat.biprodIsoProd _ _).inv ⟨x,y⟩)) =
       sheafAffineRestriction L N g xi hd ((E0) x) -
       sheafInfinityRestriction L N g xi hd ((E1) y) := by
-  rw [GrothendieckTopology.MayerVietorisSquare.fromBiprod_biprodIsoProd_inv_apply,
-    map_sub,degree_zero_additive_natural,degree_zero_additive_natural]
-  rw [sheaf_affine_restriction_is_actual,sheaf_infinity_restriction_is_actual]
-  rfl
+  have h := GrothendieckTopology.MayerVietorisSquare.fromBiprod_biprodIsoProd_inv_apply
+    (S) (F) x y
+  have ha : (E01) (((F).cohomologyPresheaf 0).map (S).f₁₂.op x) =
+      sheafAffineRestriction L N g xi hd ((E0) x) := by
+    calc
+      _ = (F).obj.map (S).f₁₂.op ((E0) x) :=
+        degree_zero_additive_natural Jc F (S).f₁₂ x
+      _ = _ := (sheaf_affine_restriction_is_actual L N g xi hd ((E0) x)).symm
+  have hb : (E01) (((F).cohomologyPresheaf 0).map (S).f₁₃.op y) =
+      sheafInfinityRestriction L N g xi hd ((E1) y) := by
+    calc
+      _ = (F).obj.map (S).f₁₃.op ((E1) y) :=
+        degree_zero_additive_natural Jc F (S).f₁₃ y
+      _ = _ := (sheaf_infinity_restriction_is_actual L N g xi hd ((E1) y)).symm
+  calc
+    _ = (E01) (((F).cohomologyPresheaf 0).map (S).f₁₂.op x -
+      ((F).cohomologyPresheaf 0).map (S).f₁₃.op y) :=
+        congrArg (fun w : (F).H' 0 U01 => (E01) w) h
+    _ = _ := (map_sub (E01) _ _).trans (congrArg₂ (· - ·) ha hb)
 
 set_option backward.isDefEq.respectTransparency false in
 theorem curve_section_boundary_kernel :
@@ -5208,21 +5230,32 @@ theorem curve_section_boundary_kernel :
     obtain ⟨a,ha⟩ := h.1 hx
     obtain ⟨⟨b,c⟩,rfl⟩ :=
       (AddCommGrpCat.biprodIsoProd _ _).symm.addCommGroupIsoToAddEquiv.surjective a
-    have he := curve_degree_zero_differential L N g xi hd b c
-    rw [ha,AddEquiv.apply_symm_apply] at he
+    have ha' : (S).fromBiprod F 0 ((AddCommGrpCat.biprodIsoProd _ _).inv ⟨b,c⟩) =
+        (E01).symm x := ha
+    have he : sheafAffineRestriction L N g xi hd ((E0) b) -
+        sheafInfinityRestriction L N g xi hd ((E1) c) = x :=
+      (curve_degree_zero_differential L N g xi hd b c).symm.trans
+        ((congrArg (fun w : (F).H' 0 U01 => (E01) w) ha').trans
+          ((E01).apply_symm_apply x))
     apply Submodule.mem_sup.mpr
     refine ⟨sheafAffineRestriction L N g xi hd ((E0) b),⟨_,rfl⟩,
       sheafInfinityRestriction L N g xi hd (-((E1) c)),⟨_,rfl⟩,?_⟩
-    rw [map_neg,← sub_eq_add_neg,← he]
+    rw [map_neg,← sub_eq_add_neg]
+    exact he
   · intro hx
     obtain ⟨a,⟨b,rfl⟩,c,⟨e,rfl⟩,he⟩ := Submodule.mem_sup.mp hx
     apply h.2
     refine ⟨(AddCommGrpCat.biprodIsoProd _ _).inv
       ⟨(E0).symm b,(E1).symm (-e)⟩,?_⟩
     apply (E01).injective
-    rw [curve_degree_zero_differential,AddEquiv.apply_symm_apply,
-      AddEquiv.apply_symm_apply,AddEquiv.apply_symm_apply,map_neg,sub_neg_eq_add]
-    exact he
+    calc
+      _ = sheafAffineRestriction L N g xi hd ((E0) ((E0).symm b)) -
+          sheafInfinityRestriction L N g xi hd ((E1) ((E1).symm (-e))) :=
+        curve_degree_zero_differential L N g xi hd _ _
+      _ = x := by
+        rw [AddEquiv.apply_symm_apply,AddEquiv.apply_symm_apply,map_neg,sub_neg_eq_add]
+        exact he
+      _ = (E01) ((E01).symm x) := ((E01).apply_symm_apply x).symm
 
 /-- Conditional derived comparison; the two affine vanishing
 hypotheses are exposed and are not established by this declaration. -/
