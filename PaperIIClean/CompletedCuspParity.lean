@@ -9,6 +9,7 @@ import Mathlib.FieldTheory.Perfect
 import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Proper
 import Mathlib.AlgebraicGeometry.ValuativeCriterion
 import Mathlib.AlgebraicGeometry.Gluing
+import Mathlib.AlgebraicGeometry.Birational.RationalMap
 import Mathlib.Topology.Sheaves.MayerVietoris
 import Mathlib.CategoryTheory.Adjunction.Whiskering
 import Mathlib.CategoryTheory.Sites.SheafCohomology.MayerVietoris
@@ -5273,3 +5274,223 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.curve_degree_zero_differential
 #print axioms PaperIIClean.Manuscript.ToricGeometry.curve_section_boundary_kernel
 #print axioms PaperIIClean.Manuscript.ToricGeometry.curveCechDerivedAddEquiv
+
+/-! The denominator-clearing proof for a finite principal cover.
+The coefficients live in the actual fraction field. The conclusion
+is that a degree-one cocycle is a coboundary, with each primitive
+having a denominator that is a power of its own chart coordinate.
+The comparison of arbitrary Ext classes with such cocycles remains
+a separate geometric obligation. -/
+namespace PaperIIClean.Manuscript.AffineVanishing
+open scoped BigOperators
+noncomputable section
+
+variable {R K : Type*} [CommRing R] [Field K] [Algebra R K]
+variable {I : Type*} [Fintype I]
+
+theorem principal_cover_power_partition (f : I → R)
+    (hf : Ideal.span (Set.range f) = ⊤) (m : ℕ) :
+    ∃ a : I → R, ∑ i, a i * f i ^ m = 1 := by
+  have h := Ideal.span_pow_eq_top (Set.range f) hf m
+  have he : (fun x : R => x^m) '' Set.range f =
+      Set.range (fun i => f i ^ m) := by
+    ext x
+    constructor
+    · rintro ⟨_,⟨i,rfl⟩,rfl⟩
+      exact ⟨i,rfl⟩
+    · rintro ⟨i,rfl⟩
+      exact ⟨f i,⟨i,rfl⟩,rfl⟩
+  rw [he] at h
+  exact Ideal.mem_span_range_iff_exists_fun.mp
+    (show (1 : R) ∈ Ideal.span (Set.range (fun i => f i ^ m)) by rw [h]; trivial)
+
+theorem principal_cocycle_common_exponent (f : I → R) (c : I → I → K)
+    (hc : ∀ i j, ∃ (m : ℕ) (a : R),
+      c i j * algebraMap R K (f i * f j)^m = algebraMap R K a) :
+    ∃ (m : ℕ) (a : I → I → R), ∀ i j,
+      c i j * algebraMap R K (f i * f j)^m = algebraMap R K (a i j) := by
+  classical
+  choose n a ha using hc
+  let m := Finset.univ.sup (fun t : I × I => n t.1 t.2)
+  have hm (i j : I) : n i j ≤ m := Finset.le_sup (f := fun t : I × I => n t.1 t.2)
+    (Finset.mem_univ (i,j))
+  refine ⟨m,fun i j => a i j * (f i * f j)^(m-n i j),?_⟩
+  intro i j
+  have he : m = n i j + (m-n i j) := by omega
+  calc
+    c i j * algebraMap R K (f i * f j)^m =
+      c i j * (algebraMap R K (f i * f j)^(n i j) *
+        algebraMap R K (f i * f j)^(m-n i j)) := by
+          conv_lhs => rw [he,pow_add]
+    _ = algebraMap R K (a i j * (f i * f j)^(m-n i j)) := by
+      rw [← mul_assoc,ha,map_mul,map_pow]
+
+theorem principal_cocycle_split_uniform (f : I → R)
+    (hf : Ideal.span (Set.range f) = ⊤) (c : I → I → K)
+    (hc : ∀ i j k, c i j + c j k = c i k)
+    (m : ℕ) (d : I → I → R)
+    (hd : ∀ i j, c i j * algebraMap R K (f i * f j)^m = algebraMap R K (d i j)) :
+    ∃ (b : I → K) (a : I → R),
+      (∀ i, b i * algebraMap R K (f i)^m = algebraMap R K (a i)) ∧
+      (∀ i j, b j-b i = c i j) := by
+  classical
+  obtain ⟨w,hw⟩ := principal_cover_power_partition f hf m
+  let q : I → K := fun j => algebraMap R K (w j * f j ^ m)
+  have hq : ∑ j, q j = 1 := by
+    change ∑ j, algebraMap R K (w j * f j ^ m) = 1
+    rw [← map_sum,hw,map_one]
+  let b : I → K := fun i => ∑ j, q j * c j i
+  refine ⟨b,fun i => ∑ j, w j * d j i,?_,?_⟩
+  · intro i
+    change (∑ j, q j * c j i) * algebraMap R K (f i)^m =
+      algebraMap R K (∑ j, w j * d j i)
+    rw [Finset.sum_mul,map_sum]
+    apply Finset.sum_congr rfl
+    intro j _
+    have h := hd j i
+    rw [map_mul,mul_pow] at h
+    calc
+      q j * c j i * algebraMap R K (f i)^m =
+        algebraMap R K (w j) *
+          (c j i * (algebraMap R K (f j)^m * algebraMap R K (f i)^m)) := by
+            dsimp [q]
+            rw [map_mul,map_pow]
+            ring
+      _ = algebraMap R K (w j * d j i) := by rw [h,map_mul]
+  · intro i j
+    change (∑ k, q k * c k j) - (∑ k, q k * c k i) = c i j
+    rw [← Finset.sum_sub_distrib]
+    calc
+      (∑ k, (q k * c k j - q k * c k i)) =
+          ∑ k, q k * c i j := by
+        apply Finset.sum_congr rfl
+        intro k _
+        rw [← hc k i j]
+        ring
+      _ = c i j := by rw [← Finset.sum_mul,hq,one_mul]
+
+theorem principal_cocycle_split (f : I → R)
+    (hf : Ideal.span (Set.range f) = ⊤) (c : I → I → K)
+    (hc : ∀ i j k, c i j + c j k = c i k)
+    (hden : ∀ i j, ∃ (m : ℕ) (a : R),
+      c i j * algebraMap R K (f i * f j)^m = algebraMap R K a) :
+    ∃ (m : ℕ) (b : I → K) (a : I → R),
+      (∀ i, b i * algebraMap R K (f i)^m = algebraMap R K (a i)) ∧
+      (∀ i j, b j-b i = c i j) := by
+  obtain ⟨m,d,hd⟩ := principal_cocycle_common_exponent f c hden
+  obtain ⟨b,a,ha,hb⟩ := principal_cocycle_split_uniform f hf c hc m d hd
+  exact ⟨m,b,a,ha,hb⟩
+
+end
+end PaperIIClean.Manuscript.AffineVanishing
+#print axioms PaperIIClean.Manuscript.AffineVanishing.principal_cover_power_partition
+#print axioms PaperIIClean.Manuscript.AffineVanishing.principal_cocycle_common_exponent
+#print axioms PaperIIClean.Manuscript.AffineVanishing.principal_cocycle_split
+
+/-! Globalization by the actual rational-map and valuative machinery.
+Every stalk being a valuation ring is an explicit hypothesis to be
+established for the smooth integral curve; it is not a claimed
+consequence of smoothness alone. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open Polynomial
+noncomputable section
+universe uExtend
+
+section Extension
+variable {X Y S : Scheme.{uExtend}} [IsIntegral X]
+variable (sX : X ⟶ S) (sY : Y ⟶ S) [IsProper sY]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem partial_map_generic_from_stalk (f : X.PartialMap Y) {x : X} (hx : x ∈ f.domain) :
+    Spec.map (X.presheaf.stalkSpecializes (genericPoint_specializes x)) ≫
+      f.fromSpecStalkOfMem hx = f.fromFunctionField := by
+  have hg : genericPoint X ∈ f.domain :=
+    (genericPoint_specializes x).mem_open f.domain.2 hx
+  have hh : Spec.map (X.presheaf.stalkSpecializes (genericPoint_specializes x)) ≫
+      f.domain.fromSpecStalkOfMem x hx = f.domain.fromSpecStalkOfMem (genericPoint X) hg := by
+    apply (cancel_mono f.domain.ι).mp
+    simp [Category.assoc, Scheme.SpecMap_stalkSpecializes_fromSpecStalk]
+  change Spec.map (X.presheaf.stalkSpecializes (genericPoint_specializes x)) ≫
+      (f.domain.fromSpecStalkOfMem x hx ≫ f.hom) =
+    f.domain.fromSpecStalkOfMem (genericPoint X) hg ≫ f.hom
+  rw [← Category.assoc,hh]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem function_field_map_extends_to_stalk
+    (f : Spec X.functionField ⟶ Y)
+    (hf : f ≫ sY = X.fromSpecStalk (genericPoint X) ≫ sX)
+    (x : X) [ValuationRing (X.presheaf.stalk x)] :
+    ∃ l : Spec (X.presheaf.stalk x) ⟶ Y,
+      Spec.map (X.presheaf.stalkSpecializes (genericPoint_specializes x)) ≫ l = f ∧
+      l ≫ sY = X.fromSpecStalk x ≫ sX := by
+  let T : ValuativeCommSq sY :=
+    { R := X.presheaf.stalk x
+      K := X.functionField
+      i₁ := f
+      i₂ := X.fromSpecStalk x ≫ sX
+      commSq := ⟨by
+        change f ≫ sY = Spec.map (X.presheaf.stalkSpecializes
+          (genericPoint_specializes x)) ≫ (X.fromSpecStalk x ≫ sX)
+        rw [← Category.assoc,Scheme.SpecMap_stalkSpecializes_fromSpecStalk]
+        exact hf⟩ }
+  have hp : IsProper sY := inferInstance
+  rw [IsProper.eq_valuativeCriterion] at hp
+  have hc : ValuativeCriterion sY := hp.1
+  obtain ⟨⟨l,hl,hr⟩⟩ := (ValuativeCriterion.existence hc T).exists_lift
+  exact ⟨l,hl,hr⟩
+
+set_option backward.isDefEq.respectTransparency false in
+theorem rational_map_domain_top_of_valuation_stalks
+    (f : X.RationalMap Y)
+    (hf : f.fromFunctionField ≫ sY = X.fromSpecStalk (genericPoint X) ≫ sX)
+    (hv : ∀ x : X, ValuationRing (X.presheaf.stalk x)) :
+    f.domain = ⊤ := by
+  apply le_antisymm le_top
+  intro x _
+  letI := hv x
+  obtain ⟨l,hl,hr⟩ := function_field_map_extends_to_stalk sX sY f.fromFunctionField hf x
+  let a := Scheme.PartialMap.ofFromSpecStalk sX sY l hr
+  have hx : x ∈ a.domain := Scheme.PartialMap.mem_domain_ofFromSpecStalk sX sY l hr
+  apply Scheme.RationalMap.mem_domain.mpr
+  refine ⟨a,hx,?_⟩
+  apply Scheme.RationalMap.eq_of_fromFunctionField_eq
+  rw [Scheme.RationalMap.fromFunctionField_toRationalMap,← partial_map_generic_from_stalk a hx,
+    Scheme.PartialMap.fromSpecStalkOfMem_ofFromSpecStalk]
+  exact hl
+
+/-- A global morphism, with proof that its rational map is the
+original rational map. The valuation-stalk hypothesis is explicit. -/
+set_option backward.isDefEq.respectTransparency false in
+def globalizeRationalMap [Y.IsSeparated] (f : X.RationalMap Y)
+    (hf : f.fromFunctionField ≫ sY = X.fromSpecStalk (genericPoint X) ≫ sX)
+    (hv : ∀ x : X, ValuationRing (X.presheaf.stalk x)) : X ⟶ Y :=
+  X.topIso.inv ≫ (X.isoOfEq (rational_map_domain_top_of_valuation_stalks sX sY f hf hv).symm).hom ≫
+    f.toPartialMap.hom
+
+end Extension
+
+variable (L : Type uExtend) [Field L] [CharZero L]
+variable (n k g h : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L (n*(2*k+1)) xi).natDegree = 2*g+2)
+variable (he : (Module42.manuscriptBranch L n xi).natDegree = 2*h+2)
+local notation "Xn" => gluedQuotientCurve L (n*(2*k+1)) g xi hd
+local notation "Yn" => gluedQuotientCurve L n h xi he
+local notation "inw" => curveAffineChartInclusion L (n*(2*k+1)) g xi hd
+local notation "iol" => curveAffineChartInclusion L n h xi he
+
+/-- The actual affine old-denominator map defines a rational map
+of the two glued curves, on the dense affine chart. -/
+def oldDenominatorPartialMap (hdense : Dense ((inw ''ᵁ ⊤ : (Xn).Opens) : Set Xn)) :
+    (Xn).PartialMap Yn :=
+  { domain := inw ''ᵁ ⊤
+    dense_domain := hdense
+    hom := ((inw).isoImage ⊤).inv ≫ (Scheme.topIso _).hom ≫ oldAffineCurveMap L n k xi ≫ iol }
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.partial_map_generic_from_stalk
+#print axioms PaperIIClean.Manuscript.ToricGeometry.function_field_map_extends_to_stalk
+#print axioms PaperIIClean.Manuscript.ToricGeometry.rational_map_domain_top_of_valuation_stalks
+#print axioms PaperIIClean.Manuscript.ToricGeometry.globalizeRationalMap
+#print axioms PaperIIClean.Manuscript.ToricGeometry.oldDenominatorPartialMap
