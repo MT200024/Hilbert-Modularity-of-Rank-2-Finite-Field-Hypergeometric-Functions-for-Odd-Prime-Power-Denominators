@@ -353,6 +353,10 @@ affine_double_cover_finite and chart_transition_inverse (464306a) establish fini
 
 Preserve the 12 frozen certificates; no new declaration is counted solely on the basis of submission or an individual axiom print.
 
+## Run 339: lemma #44 assembled theorem kernel check passed
+
+Run 339 (46557311752, commit d1cc58b, job 142335533681) compiled LocalOrdinaryAlgebra.lean. At line 952 the transitive axiom report for PaperIIClean.Manuscript.LatticeOrdering.manuscript_lattice_ordering is exactly [propext, Classical.choice, Quot.sound]. The assembled statement is therefore kernel-checked in its explicit lattice/filtration formulation. The clause-level review above remains the correspondence record. This does not yet constitute a completed project strict audit: Run 339 failed in PrincipalUnitTopology.lean, and its strict audit step was skipped. The #44 checkbox remains open under the existing certification policy until strict replay and final review of the coefficient DVR and residual-filtration correspondence. Commit 6a6d205 repairs the reported coefficient-ring notation and closed-ball coercion errors.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
