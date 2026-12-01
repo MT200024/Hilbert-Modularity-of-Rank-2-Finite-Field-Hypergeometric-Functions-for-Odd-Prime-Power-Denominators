@@ -4938,7 +4938,6 @@ theorem old_multiplier_eval (u : L) (hu : u ≠ 0) (k : ℕ) :
             ring
       _ = u^(2*(k+1)+1)-1 := by
         rw [ih,haux,show 2*(k+1) = (2*k+1)+1 by omega,
-          show 2*(k+1)+1 = ((2*k+1)+1)+1 by omega,
           pow_succ u ((2*k+1)+1),pow_succ u (2*k+1)]
         ring
 
@@ -5017,6 +5016,9 @@ theorem old_multiplier_square [CharZero L] (k : ℕ) :
   apply Polynomial.map_injective (algebraMap L E) (algebraMap L E).injective
   simp only [Polynomial.map_sub,Polynomial.map_C,map_ofNat,Polynomial.map_X,
     Polynomial.map_mul,Polynomial.map_pow,old_dickson_map,old_multiplier_map]
+  have htwo : (Polynomial.map (algebraMap L E) (2 : Polynomial L)) = (C 2 : Polynomial E) := by
+    rw [← Polynomial.C_eq_natCast, Polynomial.map_C, map_ofNat]
+  rw [htwo]
   exact old_multiplier_square_closed E k
 
 variable [CharZero L]
@@ -5030,15 +5032,12 @@ theorem old_branch_comp (n k : ℕ) (xi : ℚ) :
     old_dickson_comp,old_multiplier_square]
   ring
 
-local notation "Aold" n xi => affineCoordinateRing L n xi
-local notation "Anew" n k xi => affineCoordinateRing L (n*(2*k+1)) xi
-
-def oldAffineBaseMap (n k : ℕ) (xi : ℚ) : Polynomial L →+* Anew n k xi :=
-  (algebraMap (Polynomial L) (Anew n k xi)).comp
+def oldAffineBaseMap (n k : ℕ) (xi : ℚ) : Polynomial L →+* (affineCoordinateRing L (n*(2*k+1)) xi) :=
+  (algebraMap (Polynomial L) ((affineCoordinateRing L (n*(2*k+1)) xi))).comp
     (Polynomial.compRingHom (Module26.D L (2*k+1)))
 
-def oldAffineRoot (n k : ℕ) (xi : ℚ) : Anew n k xi :=
-  algebraMap (Polynomial L) (Anew n k xi) (oldMultiplier L k) *
+def oldAffineRoot (n k : ℕ) (xi : ℚ) : (affineCoordinateRing L (n*(2*k+1)) xi) :=
+  algebraMap (Polynomial L) ((affineCoordinateRing L (n*(2*k+1)) xi)) (oldMultiplier L k) *
     AdjoinRoot.root (branchEquation L (n*(2*k+1)) xi)
 
 theorem old_affine_root_relation (n k : ℕ) (xi : ℚ) :
@@ -5050,7 +5049,7 @@ theorem old_affine_root_relation (n k : ℕ) (xi : ℚ) :
     old_branch_comp,map_mul,map_pow]
 
 /-- The actual old-denominator morphism on affine Dickson models. -/
-def oldAffineRingMap (n k : ℕ) (xi : ℚ) : Aold n xi →+* Anew n k xi :=
+def oldAffineRingMap (n k : ℕ) (xi : ℚ) : (affineCoordinateRing L n xi) →+* (affineCoordinateRing L (n*(2*k+1)) xi) :=
   AdjoinRoot.lift (oldAffineBaseMap L n k xi) (oldAffineRoot L n k xi) (by
     unfold branchEquation
     simp only [Polynomial.eval₂_sub,Polynomial.eval₂_pow,Polynomial.eval₂_X,
@@ -5059,7 +5058,7 @@ def oldAffineRingMap (n k : ℕ) (xi : ℚ) : Aold n xi →+* Anew n k xi :=
 
 theorem old_affine_ring_map_coordinates (n k : ℕ) (xi : ℚ) :
     oldAffineRingMap L n k xi (affineBaseCoordinate L n xi) =
-      algebraMap (Polynomial L) (Anew n k xi) (Module26.D L (2*k+1)) ∧
+      algebraMap (Polynomial L) ((affineCoordinateRing L (n*(2*k+1)) xi)) (Module26.D L (2*k+1)) ∧
     oldAffineRingMap L n k xi (AdjoinRoot.root (branchEquation L n xi)) =
       oldAffineRoot L n k xi := by
   constructor
@@ -5068,7 +5067,7 @@ theorem old_affine_ring_map_coordinates (n k : ℕ) (xi : ℚ) :
   · simp [oldAffineRingMap]
 
 def oldAffineCurveMap (n k : ℕ) (xi : ℚ) :
-    Spec (CommRingCat.of (Anew n k xi)) ⟶ Spec (CommRingCat.of (Aold n xi)) :=
+    Spec (CommRingCat.of ((affineCoordinateRing L (n*(2*k+1)) xi))) ⟶ Spec (CommRingCat.of ((affineCoordinateRing L n xi))) :=
   Spec.map (CommRingCat.ofHom (oldAffineRingMap L n k xi))
 
 end
