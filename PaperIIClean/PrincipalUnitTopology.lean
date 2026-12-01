@@ -537,10 +537,13 @@ variable {E : Type*} [NontriviallyNormedField E] [IsUltrametricDist E]
   [ProperSpace E] [IsDiscreteValuationRing 𝒪[E]]
 
 theorem coefficient_integer_compact : CompactSpace 𝒪[E] := by
-  letI : (Valued.v (R := E) (Γ₀ := NNReal)).RankOne :=
-    inferInstanceAs (NormedField.valuation (K := E)).RankOne
-  exact (Valued.integer.properSpace_iff_compactSpace_integer (K := E) (Γ₀ := NNReal)).mp
-    (inferInstance : ProperSpace E)
+  apply isCompact_iff_compactSpace.mp
+  have he : (𝒪[E] : Set E) = Metric.closedBall 0 1 := by
+    ext x
+    rw [Valued.integer.mem_iff]
+    simp only [Metric.mem_closedBall,dist_zero_right]
+  rw [he]
+  exact isCompact_closedBall 0 1
 
 theorem coefficient_integer_residue_finite : Finite (𝒪[E] ⧸ maximalIdeal 𝒪[E]) := by
   letI : (Valued.v (R := E) (Γ₀ := NNReal)).RankOne :=
