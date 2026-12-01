@@ -2929,14 +2929,14 @@ theorem hyperelliptic_coordinate_formallySmooth (F : Polynomial L) (hF : F.Separ
     simp only [Polynomial.eval₂_sub,Polynomial.eval₂_pow,Polynomial.eval₂_X,Polynomial.eval₂_C]
     exact sub_eq_zero.mpr heq
   refine ⟨AdjoinRoot.liftAlgHom P (Polynomial.aeval x') y' hroot,?_⟩
-  apply AlgHom.toRingHom_injective
+  apply AlgHom.coe_ringHom_injective
   apply AdjoinRoot.ringHom_ext
   · apply Polynomial.ringHom_ext
     · intro r
       change q (AdjoinRoot.liftAlgHom P (Polynomial.aeval x') y' hroot
         (AdjoinRoot.of P (C r))) = f (AdjoinRoot.of P (C r))
-      rw [AdjoinRoot.liftAlgHom_of,Polynomial.aeval_C,AlgHom.commutes]
-      exact (f.commutes r).symm
+      rw [AdjoinRoot.liftAlgHom_of,Polynomial.aeval_C]
+      exact (q.commutes r).trans (f.commutes r).symm
     · change q (AdjoinRoot.liftAlgHom P (Polynomial.aeval x') y' hroot
         (AdjoinRoot.of P X)) = f (AdjoinRoot.of P X)
       rw [AdjoinRoot.liftAlgHom_of,Polynomial.aeval_X]
@@ -3092,19 +3092,43 @@ theorem glued_base_structure_right :
   unfold gluedBaseStructure
   apply twoOpenGlueMap_right
 
+set_option backward.isDefEq.respectTransparency false in
 theorem glued_curve_structure_left :
     (quotientCurveGlueData L N g xi hd).ι (ULift.up false) ≫
         gluedCurveStructure L N g xi hd =
       affineCoverMap L N xi ≫ baseAffineStructure L := by
-  unfold gluedCurveStructure
-  rw [← Category.assoc,glued_double_cover_left,Category.assoc,glued_base_structure_left]
+  let j := (quotientCurveGlueData L N g xi hd).ι (ULift.up false)
+  let i := (projectiveLineGlueData L).ι (ULift.up false)
+  let F := gluedDoubleCoverMap L N g xi hd
+  let S := gluedBaseStructure L
+  let m := affineCoverMap L N xi
+  have h₁ : j ≫ F = m ≫ i := glued_double_cover_left L N g xi hd
+  have h₂ : i ≫ S = baseAffineStructure L := glued_base_structure_left L
+  change j ≫ (F ≫ S) = m ≫ baseAffineStructure L
+  calc
+    j ≫ (F ≫ S) = (j ≫ F) ≫ S := (Category.assoc _ _ _).symm
+    _ = (m ≫ i) ≫ S := congrArg (fun k => k ≫ S) h₁
+    _ = m ≫ (i ≫ S) := Category.assoc _ _ _
+    _ = m ≫ baseAffineStructure L := congrArg (fun k => m ≫ k) h₂
 
+set_option backward.isDefEq.respectTransparency false in
 theorem glued_curve_structure_right :
     (quotientCurveGlueData L N g xi hd).ι (ULift.up true) ≫
         gluedCurveStructure L N g xi hd =
       infinityCoverMap L N xi ≫ baseAffineStructure L := by
-  unfold gluedCurveStructure
-  rw [← Category.assoc,glued_double_cover_right,Category.assoc,glued_base_structure_right]
+  let j := (quotientCurveGlueData L N g xi hd).ι (ULift.up true)
+  let i := (projectiveLineGlueData L).ι (ULift.up true)
+  let F := gluedDoubleCoverMap L N g xi hd
+  let S := gluedBaseStructure L
+  let m := infinityCoverMap L N xi
+  have h₁ : j ≫ F = m ≫ i := glued_double_cover_right L N g xi hd
+  have h₂ : i ≫ S = baseAffineStructure L := glued_base_structure_right L
+  change j ≫ (F ≫ S) = m ≫ baseAffineStructure L
+  calc
+    j ≫ (F ≫ S) = (j ≫ F) ≫ S := (Category.assoc _ _ _).symm
+    _ = (m ≫ i) ≫ S := congrArg (fun k => k ≫ S) h₁
+    _ = m ≫ (i ≫ S) := Category.assoc _ _ _
+    _ = m ≫ baseAffineStructure L := congrArg (fun k => m ≫ k) h₂
 
 set_option backward.isDefEq.respectTransparency false in
 theorem glued_curve_smooth [CharZero L]
@@ -3163,6 +3187,7 @@ theorem base_laurent_comparison_constant (c : L) :
   rw [base_laurent_comparison_polynomial,Polynomial.toLaurent_C]
 
 end LaurentComparison
+end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.polynomial_reverse_separable
 #print axioms PaperIIClean.Manuscript.ToricGeometry.glued_curve_smooth
