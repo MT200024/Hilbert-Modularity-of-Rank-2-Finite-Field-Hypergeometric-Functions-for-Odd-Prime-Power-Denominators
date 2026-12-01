@@ -2101,7 +2101,7 @@ def cechGapIndexEquiv (g : ℕ) :
 /-- Isolate the generic first isomorphism theorem before specializing
 to the computationally large Finsupp submodule. -/
 theorem cech_quotient_equiv_nonempty {K M W : Type*} [Field K]
-    [AddCommGroup M] [Module K M] [AddCommGroup W] [Module K W]
+    [AddCommMonoid M] [Module K M] [AddCommMonoid W] [Module K W]
     (P : Submodule K M) (f : M →ₗ[K] W)
     (hf : Function.Surjective f) (hk : LinearMap.ker f = P) :
     Nonempty ((M ⧸ P) ≃ₗ[K] W) := by
@@ -2111,7 +2111,9 @@ theorem cech_quotient_equiv_nonempty {K M W : Type*} [Field K]
 theorem cech_gap_quotient_nonempty (g : ℕ) :
     Nonempty (((ℤ →₀ L) ⧸ cechOddImage L g) ≃ₗ[L]
       Finsupp.supported L L (cechLaurentGap g)) :=
-  cech_quotient_equiv_nonempty (cechOddImage L g) (cechGapProjection L g)
+  cech_quotient_equiv_nonempty (K := L) (M := ℤ →₀ L)
+    (W := ↥(Finsupp.supported L L (cechLaurentGap g)))
+    (cechOddImage L g) (cechGapProjection L g)
     (cech_gap_projection_surjective L g) (cech_gap_projection_kernel L g)
 
 def cechOddCokernelEquiv (g : ℕ) :
@@ -2262,15 +2264,26 @@ def twoOpenGlueMap {X Y O Z : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
     · exact f
     · exact h
   rintro ⟨⟨a⟩,⟨b⟩⟩
-  cases a <;> cases b
-  · change (𝟙 X) ≫ f = ((𝟙 X) ≫ (𝟙 X)) ≫ f
-    simp only [Category.id_comp]
-  · change i ≫ f = ((𝟙 O) ≫ j) ≫ h
-    simpa only [Category.id_comp] using hc
-  · change j ≫ h = ((𝟙 O) ≫ i) ≫ f
-    simpa only [Category.id_comp] using hc.symm
-  · change (𝟙 Y) ≫ h = ((𝟙 Y) ≫ (𝟙 Y)) ≫ h
-    simp only [Category.id_comp]
+  cases a <;> cases b <;>
+    simp only [CategoryTheory.GlueData.diagram_fst,CategoryTheory.GlueData.diagram_snd,
+      MultispanShape.prod,twoOpenGlueData,CategoryTheory.GlueData.ofGlueData',
+      CategoryTheory.GlueData'.f',twoOpenGlueData',ULift.up.injEq,
+      Bool.false_eq_true,Bool.true_eq_false,dite_true,dite_false,
+      eqToHom_refl,Category.id_comp,Category.comp_id]
+  all_goals first | rfl | exact hc | exact hc.symm
+
+/-- Compatibility of the two actual open inclusions into the glued scheme.
+Keep the glue data fixed on both sides and simplify only transition maps. -/
+theorem twoOpenGlue_condition {X Y O : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
+    [IsOpenImmersion i] [IsOpenImmersion j] :
+    i ≫ (twoOpenGlueData i j).ι (ULift.up false) =
+      j ≫ (twoOpenGlueData i j).ι (ULift.up true) := by
+  have hh := (twoOpenGlueData i j).glue_condition (ULift.up false) (ULift.up true)
+  simp only [twoOpenGlueData,CategoryTheory.GlueData.ofGlueData',
+    CategoryTheory.GlueData'.f',twoOpenGlueData',ULift.up.injEq,
+    Bool.false_eq_true,Bool.true_eq_false,dite_true,dite_false,
+    eqToHom_refl,Category.id_comp,Category.comp_id] at hh ⊢
+  exact hh.symm
 
 
 variable (L : Type*) [Field L]
@@ -2368,23 +2381,27 @@ def gluedDoubleCoverMap :
     (infinityCoverMap L N xi ≫ (projectiveLineGlueData L).ι (ULift.up true)) (by
       have hbase : baseOverlapInclusion L ≫ (projectiveLineGlueData L).ι (ULift.up false) =
           baseOverlapInclusionInfinity L ≫ (projectiveLineGlueData L).ι (ULift.up true) := by
-        have h := (projectiveLineGlueData L).glue_condition (ULift.up false) (ULift.up true)
-        change (𝟙 _) ≫ baseOverlapInclusionInfinity L ≫
-          (projectiveLineGlueData L).ι (ULift.up true) =
-          baseOverlapInclusion L ≫ (projectiveLineGlueData L).ι (ULift.up false) at h
-        simpa only [Category.id_comp] using h.symm
+        exact twoOpenGlue_condition (baseOverlapInclusion L) (baseOverlapInclusionInfinity L)
+      let a := (projectiveLineGlueData L).ι (ULift.up false)
+      let b := (projectiveLineGlueData L).ι (ULift.up true)
+      have ha := affine_base_overlap_commutes L N xi
+      have hb := infinity_base_overlap_commutes L N g xi hd
       calc
-        affineOverlapInclusion L N xi ≫
-            (affineCoverMap L N xi ≫ (projectiveLineGlueData L).ι (ULift.up false)) =
-          (overlapCoverMap L N xi ≫ baseOverlapInclusion L) ≫
-            (projectiveLineGlueData L).ι (ULift.up false) := by
-              rw [← Category.assoc,affine_base_overlap_commutes]
-        _ = overlapCoverMap L N xi ≫
-            (baseOverlapInclusionInfinity L ≫ (projectiveLineGlueData L).ι (ULift.up true)) := by
-              rw [Category.assoc,hbase]
-        _ = commonOverlapInfinity L N g xi hd ≫
-            (infinityCoverMap L N xi ≫ (projectiveLineGlueData L).ι (ULift.up true)) := by
-              rw [← Category.assoc,← infinity_base_overlap_commutes,Category.assoc])
+        affineOverlapInclusion L N xi ≫ (affineCoverMap L N xi ≫ a) =
+            (affineOverlapInclusion L N xi ≫ affineCoverMap L N xi) ≫ a :=
+          (Category.assoc _ _ _).symm
+        _ = (overlapCoverMap L N xi ≫ baseOverlapInclusion L) ≫ a :=
+          congrArg (fun k => k ≫ a) ha
+        _ = overlapCoverMap L N xi ≫ (baseOverlapInclusion L ≫ a) :=
+          Category.assoc _ _ _
+        _ = overlapCoverMap L N xi ≫ (baseOverlapInclusionInfinity L ≫ b) :=
+          congrArg (fun k => overlapCoverMap L N xi ≫ k) hbase
+        _ = (overlapCoverMap L N xi ≫ baseOverlapInclusionInfinity L) ≫ b :=
+          (Category.assoc _ _ _).symm
+        _ = (commonOverlapInfinity L N g xi hd ≫ infinityCoverMap L N xi) ≫ b :=
+          congrArg (fun k => k ≫ b) hb.symm
+        _ = commonOverlapInfinity L N g xi hd ≫ (infinityCoverMap L N xi ≫ b) :=
+          Category.assoc _ _ _)
 
 
 end
