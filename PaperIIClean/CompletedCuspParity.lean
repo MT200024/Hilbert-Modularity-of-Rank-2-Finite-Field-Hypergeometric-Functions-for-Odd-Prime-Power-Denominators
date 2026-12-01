@@ -3696,9 +3696,9 @@ theorem quadratic_power_basis_apply (P : Polynomial R) (hm : P.Monic)
     ((AdjoinRoot.powerBasisAux' hm).reindex (finCongr hd)) i =
       (AdjoinRoot.root P)^(i : ℕ) := by
   rw [Module.Basis.reindex_apply]
-  change (AdjoinRoot.powerBasis' hm).basis ((finCongr hd).symm i) = _
-  rw [PowerBasis.basis_eq_pow]
-  rfl
+  let j : Fin (AdjoinRoot.powerBasis' hm).dim := (finCongr hd).symm i
+  have h := (AdjoinRoot.powerBasis' hm).basis_eq_pow j
+  exact h
 
 theorem quadratic_power_basis_decomposition (P : Polynomial R) (hm : P.Monic)
     (hd : P.natDegree = 2) (x : AdjoinRoot P) :
@@ -3743,14 +3743,16 @@ theorem infinity_chart_decomposition (x : A1) :
 local instance overlapLaurentAlgebra : Algebra B A :=
   (J).toAlgebra
 
-local instance overlapPolynomialAlgebra : Algebra P A :=
-  (baseToAffinePolynomial L N xi).toAlgebra
+-- Use the canonical Ore localization scalar actions, rather than a
+-- competing polynomial algebra instance obtained from RingHom.toAlgebra.
+local instance overlapPolynomialTower : IsScalarTower P A0 A := by
+  infer_instance
 
-local instance overlapPolynomialTower : IsScalarTower P A0 A :=
-  IsScalarTower.of_algebraMap_eq' rfl
-
-local instance overlapLaurentTower : IsScalarTower P B A :=
-  IsScalarTower.of_algebraMap_eq' (affine_base_overlap_ring_commutes L N xi).symm
+local instance overlapLaurentTower : IsScalarTower P B A := by
+  apply IsScalarTower.of_algebraMap_eq'
+  change baseToAffinePolynomial L N xi =
+    (J).comp (algebraMap P B)
+  exact (affine_base_overlap_ring_commutes L N xi).symm
 
 local instance overlapLocalizedSubmonoid :
     IsLocalization (Algebra.algebraMapSubmonoid A0 (Submonoid.powers (X : P))) A := by
