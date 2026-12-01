@@ -1705,10 +1705,16 @@ theorem infinity_overlap_relation (N : ℕ) (xi : ℚ) :
     Polynomial.eval₂_C] at h
   have h' := congrArg (algebraMap (infinityCoordinateRing L N xi) S)
     (sub_eq_zero.mp h)
-  rw [map_pow,AdjoinRoot.algebraMap_eq] at h'
-  change (infinityOverlapRoot L N xi)^2 = j (infinityBranch (L := L) N xi) at h'
-  rw [he] at h'
-  exact h'
+  change (algebraMap (infinityCoordinateRing L N xi) S)
+    (AdjoinRoot.root (infinityEquation L N xi) ^ 2) =
+      j (infinityBranch (L := L) N xi) at h'
+  calc
+    (infinityOverlapRoot L N xi)^2 =
+        (algebraMap (infinityCoordinateRing L N xi) S)
+          (AdjoinRoot.root (infinityEquation L N xi) ^ 2) :=
+      (map_pow (algebraMap (infinityCoordinateRing L N xi) S) _ 2).symm
+    _ = j (infinityBranch (L := L) N xi) := h'
+    _ = _ := by rw [he]; rfl
 
 variable (L) in
 def affineToInfinityOverlap (N g : ℕ) (xi : ℚ)
@@ -1729,7 +1735,7 @@ def infinityOverlapToAffineOverlap (N g : ℕ) (xi : ℚ)
     (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2) :
     infinityOverlapRing L N xi →+* affineOverlapRing L N xi :=
   IsLocalization.Away.lift (infinityBaseCoordinate L N xi)
-    (infinity_coordinate_isUnit_on_overlap N g xi hd)
+    (infinity_coordinate_isUnit_on_overlap L N g xi hd)
 
 variable (L) in
 def affineOverlapToInfinityOverlap (N g : ℕ) (xi : ℚ)
