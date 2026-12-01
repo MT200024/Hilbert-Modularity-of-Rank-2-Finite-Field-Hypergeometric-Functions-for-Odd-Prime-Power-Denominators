@@ -1,4 +1,5 @@
 import Mathlib.Algebra.Polynomial.Reverse
+import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import Mathlib.RingTheory.AdjoinRoot
 import PaperIIClean.FullBranchClosureParity
 import PaperIIClean.CuspValuedCompletion
@@ -1419,3 +1420,59 @@ end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.affine_double_cover_finite
 #print axioms PaperIIClean.Manuscript.ToricGeometry.chart_transition_inverse
+
+
+/-! Promote the finite coordinate algebras to actual finite morphisms
+of affine schemes on both charts. This is the local geometric
+finiteness assertion required for the projective double cover. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory
+noncomputable section
+variable (L : Type*) [Field L]
+
+def infinityEquation (N : ℕ) (xi : ℚ) : Polynomial (Polynomial L) :=
+  X^2 - C (infinityBranch (L := L) N xi)
+
+abbrev infinityCoordinateRing (N : ℕ) (xi : ℚ) :=
+  AdjoinRoot (infinityEquation L N xi)
+
+theorem infinityEquation_monic (N : ℕ) (xi : ℚ) :
+    (infinityEquation L N xi).Monic :=
+  Polynomial.monic_X_pow_sub_C _ (by decide : (2 : ℕ) ≠ 0)
+
+theorem infinityEquation_degree (N : ℕ) (xi : ℚ) :
+    (infinityEquation L N xi).natDegree = 2 := by
+  unfold infinityEquation
+  compute_degree!
+
+def infinityDoubleCoverBasis (N : ℕ) (xi : ℚ) :
+    Module.Basis (Fin 2) (Polynomial L) (infinityCoordinateRing L N xi) :=
+  (AdjoinRoot.powerBasisAux' (infinityEquation_monic L N xi)).reindex
+    (finCongr (infinityEquation_degree L N xi))
+
+def affineCoverMap (N : ℕ) (xi : ℚ) :
+    Spec (CommRingCat.of (affineCoordinateRing L N xi)) ⟶
+      Spec (CommRingCat.of (Polynomial L)) :=
+  Spec.map (CommRingCat.ofHom (algebraMap (Polynomial L) (affineCoordinateRing L N xi)))
+
+def infinityCoverMap (N : ℕ) (xi : ℚ) :
+    Spec (CommRingCat.of (infinityCoordinateRing L N xi)) ⟶
+      Spec (CommRingCat.of (Polynomial L)) :=
+  Spec.map (CommRingCat.ofHom (algebraMap (Polynomial L) (infinityCoordinateRing L N xi)))
+
+theorem affine_cover_map_finite (N : ℕ) (xi : ℚ) :
+    IsFinite (affineCoverMap L N xi) := by
+  unfold affineCoverMap
+  apply IsFinite.SpecMap_iff.mpr
+  exact RingHom.finite_algebraMap.mpr (affine_double_cover_finite N xi)
+
+theorem infinity_cover_map_finite (N : ℕ) (xi : ℚ) :
+    IsFinite (infinityCoverMap L N xi) := by
+  unfold infinityCoverMap
+  apply IsFinite.SpecMap_iff.mpr
+  exact RingHom.finite_algebraMap.mpr (Module.Finite.of_basis (infinityDoubleCoverBasis L N xi))
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_cover_map_finite
+#print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_cover_map_finite
