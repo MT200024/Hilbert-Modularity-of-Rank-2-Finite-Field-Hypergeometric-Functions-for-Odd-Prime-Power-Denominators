@@ -11,6 +11,7 @@ import Mathlib.AlgebraicGeometry.ValuativeCriterion
 import Mathlib.AlgebraicGeometry.Gluing
 import Mathlib.AlgebraicGeometry.Birational.RationalMap
 import Mathlib.Topology.Sheaves.MayerVietoris
+import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 import Mathlib.CategoryTheory.Adjunction.Whiskering
 import Mathlib.CategoryTheory.Sites.SheafCohomology.MayerVietoris
 import Mathlib.RingTheory.AdjoinRoot
@@ -5495,3 +5496,315 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.rational_map_domain_top_of_valuation_stalks
 #print axioms PaperIIClean.Manuscript.ToricGeometry.globalizeRationalMap
 #print axioms PaperIIClean.Manuscript.ToricGeometry.oldDenominatorPartialMap
+
+
+
+/-! Degree-one affine acyclicity: the Ext obstruction, the actual
+section-lifting criterion, and the gluing of corrected local lifts.
+The finite principal cover and its fraction-field identifications
+must be instantiated on the affine charts before this proves their
+acyclicity. None of these lemmas assumes affine cohomology vanishing. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian Opposite
+noncomputable section
+universe uLift
+
+section ExtLifts
+variable {A : Type uLift} [Category.{uLift} A] [Abelian A] [HasExt.{uLift} A]
+
+/-- An Ext degree-one class is zero if maps into the cokernel of an
+injective presentation all lift. This uses the actual Ext exact sequence. -/
+theorem ext_one_zero_of_global_lifts (P : A) (S : ShortComplex A)
+    (hS : S.ShortExact) [Injective S.X₂]
+    (hl : Function.Surjective (fun b : P ⟶ S.X₂ => b ≫ S.g)) :
+    Subsingleton (Ext.{uLift} P S.X₁ 1) := by
+  apply subsingleton_of_forall_eq 0
+  intro x
+  have hx : x.comp (Ext.mk₀ S.f) (add_zero 1) = 0 :=
+    Ext.eq_zero_of_injective _
+  obtain ⟨y,hy⟩ := Ext.covariant_sequence_exact₁ P hS x hx
+    (rfl : 0+1=1)
+  obtain ⟨b,hb⟩ := hl (Ext.addEquiv₀ y)
+  have hy' : y = (Ext.mk₀ b).comp (Ext.mk₀ S.g) (zero_add 0) := by
+    rw [Ext.mk₀_comp_mk₀,hb,Ext.mk₀_addEquiv₀_apply]
+  rw [hy', Ext.comp_assoc_of_second_deg_zero,
+    ShortComplex.ShortExact.comp_extClass, Ext.comp_zero] at hy
+  exact hy.symm
+
+end ExtLifts
+
+section SectionLifts
+variable {C : Type uLift} [Category.{uLift} C]
+variable (J : GrothendieckTopology C)
+variable [HasSheafify J AddCommGrpCat.{uLift}]
+variable [HasExt.{uLift} (Sheaf J AddCommGrpCat.{uLift})]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem free_yoneda_section_target_natural
+    {F G : Sheaf J AddCommGrpCat.{uLift}} (q : F ⟶ G) (U : C)
+    (b : freeYonedaSheaf J U ⟶ F) :
+    freeYonedaSectionEquiv J G U (b ≫ q) =
+      q.hom.app (op U) (freeYonedaSectionEquiv J F U b) := by
+  unfold freeYonedaSectionEquiv
+  simp only [Equiv.trans_apply]
+  rw [Adjunction.homEquiv_naturality_right]
+  change yonedaEquiv ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv _ _
+      (((sheafificationAdjunction J AddCommGrpCat).homEquiv _ _ b) ≫ q.hom)) = _
+  rw [Adjunction.homEquiv_naturality_right]
+  simp only [yonedaEquiv_apply]
+  rfl
+
+/-- The genuine open-object cohomology in degree one vanishes if
+sections of the cokernel of an injective presentation lift. -/
+set_option backward.isDefEq.respectTransparency false in
+theorem sheaf_H_one_subsingleton_of_section_surjective
+    (U : C) (S : ShortComplex (Sheaf J AddCommGrpCat.{uLift}))
+    (hS : S.ShortExact) [Injective S.X₂]
+    (hl : Function.Surjective (S.g.hom.app (op U))) :
+    Subsingleton (S.X₁.H' 1 U) := by
+  change Subsingleton (Ext (freeYonedaSheaf J U) S.X₁ 1)
+  apply ext_one_zero_of_global_lifts (freeYonedaSheaf J U) S hS
+  intro b
+  obtain ⟨t,ht⟩ := hl (freeYonedaSectionEquiv J S.X₃ U b)
+  refine ⟨(freeYonedaSectionEquiv J S.X₂ U).symm t,?_⟩
+  apply (freeYonedaSectionEquiv J S.X₃ U).injective
+  rw [free_yoneda_section_target_natural,Equiv.apply_symm_apply,ht]
+
+end SectionLifts
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.ext_one_zero_of_global_lifts
+#print axioms PaperIIClean.Manuscript.ToricGeometry.free_yoneda_section_target_natural
+#print axioms PaperIIClean.Manuscript.ToricGeometry.sheaf_H_one_subsingleton_of_section_surjective
+
+namespace PaperIIClean.Manuscript.AffineVanishing
+open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace TopologicalSpace.Opens
+noncomputable section
+universe uGlue
+
+section Gluing
+variable {X : TopCat.{uGlue}} {F I Q : TopCat.Sheaf AddCommGrpCat.{uGlue} X}
+variable (a : F ⟶ I) (q : I ⟶ Q)
+variable {ι : Type uGlue} (U : ι → Opens X) (V : Opens X)
+variable (inc : ∀ i, U i ⟶ V) (hcover : V ≤ iSup U)
+
+/-- Correct local lifts by a split cocycle and glue using the
+actual sheaf condition. The section differences are oriented j-i. -/
+set_option backward.isDefEq.respectTransparency false in
+theorem glue_corrected_section_lifts
+    (hzero : a ≫ q = 0) (s : Q.obj.obj (op V))
+    (l : ∀ i, I.obj.obj (op (U i)))
+    (b : ∀ i, F.obj.obj (op (U i)))
+    (hl : ∀ i, q.hom.app (op (U i)) (l i) = Q.obj.map (inc i).op s)
+    (hb : ∀ i j,
+      I.obj.map (infLERight (U i) (U j)).op (l j) -
+        I.obj.map (infLELeft (U i) (U j)).op (l i) =
+      a.hom.app (op (U i ⊓ U j))
+        (F.obj.map (infLERight (U i) (U j)).op (b j) -
+          F.obj.map (infLELeft (U i) (U j)).op (b i))) :
+    ∃ t : I.obj.obj (op V), q.hom.app (op V) t = s := by
+  let t : ∀ i, I.obj.obj (op (U i)) :=
+    fun i => l i - a.hom.app (op (U i)) (b i)
+  have hcomp : TopCat.Presheaf.IsCompatible I.obj U t := by
+    intro i j
+    dsimp [t]
+    rw [map_sub,map_sub,← NatTrans.naturality_apply,← NatTrans.naturality_apply]
+    have h := hb i j
+    rw [map_sub] at h
+    apply sub_eq_zero.mp
+    calc
+      _ = -((I.obj.map (infLERight (U i) (U j)).op (l j) -
+            I.obj.map (infLELeft (U i) (U j)).op (l i)) -
+          (a.hom.app (op (U i ⊓ U j))
+              (F.obj.map (infLERight (U i) (U j)).op (b j)) -
+            a.hom.app (op (U i ⊓ U j))
+              (F.obj.map (infLELeft (U i) (U j)).op (b i)))) := by abel
+      _ = 0 := by rw [h,sub_self,neg_zero]
+  obtain ⟨z,hz,_⟩ := I.existsUnique_gluing' U V inc hcover t hcomp
+  refine ⟨z,?_⟩
+  apply Q.eq_of_locally_eq' U V inc hcover
+  intro i
+  rw [← NatTrans.naturality_apply,hz i]
+  dsimp [t]
+  have hq : q.hom.app (op (U i)) (a.hom.app (op (U i)) (b i)) = 0 := by
+    have h := congrArg (fun v : F ⟶ Q => v.hom.app (op (U i)) (b i)) hzero
+    exact h
+  rw [map_sub,hl i,hq,sub_zero]
+
+/-- Denominator clearing produces actual local correction sections,
+provided the chart localization identifications are supplied.
+The assumptions concern only degree-zero sections and local lifts,
+not derived vanishing. -/
+set_option backward.isDefEq.respectTransparency false in
+theorem principal_cover_glue_section_lift
+    {R K : Type uGlue} [CommRing R] [Field K] [Algebra R K] [Fintype ι]
+    (f : ι → R) (hf : Ideal.span (Set.range f) = ⊤)
+    (e : ∀ i, F.obj.obj (op (U i)) →+ K)
+    (eij : ∀ i j, F.obj.obj (op (U i ⊓ U j)) →+ K)
+    (hinj : ∀ i j, Function.Injective (eij i j))
+    (hleft : ∀ i j b, eij i j (F.obj.map (infLELeft (U i) (U j)).op b) = e i b)
+    (hright : ∀ i j b, eij i j (F.obj.map (infLERight (U i) (U j)).op b) = e j b)
+    (hlocal : ∀ i (m : ℕ) (v : K) (w : R),
+      v * algebraMap R K (f i)^m = algebraMap R K w →
+      ∃ b : F.obj.obj (op (U i)), e i b = v)
+    (hzero : a ≫ q = 0) (s : Q.obj.obj (op V))
+    (l : ∀ i, I.obj.obj (op (U i)))
+    (hl : ∀ i, q.hom.app (op (U i)) (l i) = Q.obj.map (inc i).op s)
+    (c : ∀ i j, F.obj.obj (op (U i ⊓ U j)))
+    (hc : ∀ i j k, eij i j (c i j) + eij j k (c j k) = eij i k (c i k))
+    (hd : ∀ i j, ∃ (m : ℕ) (w : R),
+      eij i j (c i j) * algebraMap R K (f i * f j)^m = algebraMap R K w)
+    (hdelta : ∀ i j,
+      I.obj.map (infLERight (U i) (U j)).op (l j) -
+        I.obj.map (infLELeft (U i) (U j)).op (l i) =
+      a.hom.app (op (U i ⊓ U j)) (c i j)) :
+    ∃ t : I.obj.obj (op V), q.hom.app (op V) t = s := by
+  obtain ⟨m,v,w,hw,hv⟩ := principal_cocycle_split f
+    hf (fun i j => eij i j (c i j)) hc hd
+  have hb (i : ι) : ∃ b : F.obj.obj (op (U i)), e i b = v i :=
+    hlocal i m (v i) (w i) (hw i)
+  choose b hb using hb
+  apply glue_corrected_section_lifts a q U V inc hcover hzero s l b hl
+  intro i j
+  rw [hdelta]
+  congr 1
+  apply hinj i j
+  rw [map_sub,hright,hleft,hb,hb,hv]
+
+end Gluing
+end
+end PaperIIClean.Manuscript.AffineVanishing
+#print axioms PaperIIClean.Manuscript.AffineVanishing.glue_corrected_section_lifts
+#print axioms PaperIIClean.Manuscript.AffineVanishing.principal_cover_glue_section_lift
+
+/-! Assemble the verified structure-sheaf dimension and the actual
+derived comparison. The two affine vanishing facts and the scalar
+linearity of the canonical boundary remain exposed obligations. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open CategoryTheory CategoryTheory.Limits Opposite CategoryTheory.Abelian
+open AlgebraicGeometry Polynomial
+noncomputable section
+universe uGenus
+
+variable (L : Type uGenus) [Field L]
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+local notation "Xc" => gluedQuotientCurve L N g xi hd
+local notation "Jc" => Opens.grothendieckTopology (Xc)
+local notation "F" => curveAdditiveStructureSheaf L N g xi hd
+local notation "S" => curveMayerVietorisSquare L N g xi hd
+local notation "i0" => curveAffineChartInclusion L N g xi hd
+local notation "i01" => affineOverlapInclusion L N xi ≫ i0
+local notation "U01" => i01 ''ᵁ ⊤
+local notation "R01" => Γ(Xc,U01)
+local instance genusHasExt : HasExt.{uGenus} (Sheaf Jc AddCommGrpCat.{uGenus}) :=
+  hasExt_of_enoughInjectives _
+local instance genusSectionAlgebra : Algebra L R01 :=
+  transportedSectionAlgebra L (curveOverlapSectionIso L N g xi hd)
+
+/-- Conditional coordinates for the actual derived group, not a
+substitute definition of geometric cohomology. -/
+def curveDerivedCoordinateAddEquiv
+    (h0 : Subsingleton ((F).H' 1 (S).X₂))
+    (h1 : Subsingleton ((F).H' 1 (S).X₃)) :
+    (F).H' 1 (S).X₄ ≃+ (Fin g →₀ L) :=
+  (curveCechDerivedAddEquiv L N g xi hd h0 h1).symm.trans
+    (sheafCechCokernelEquiv L N g xi hd).toAddEquiv
+
+/-- Genus assembly for the actual derived group with its scalar
+action, once the boundary has been checked to respect that action. -/
+set_option backward.isDefEq.respectTransparency false in
+theorem curve_derived_finrank_of_affine_vanishing
+    [Module L ((F).H' 1 (S).X₄)]
+    (h0 : Subsingleton ((F).H' 1 (S).X₂))
+    (h1 : Subsingleton ((F).H' 1 (S).X₃))
+    (hscalar : ∀ c : L, ∀ x : R01,
+      curveSectionBoundary L N g xi hd (c • x) =
+        c • curveSectionBoundary L N g xi hd x) :
+    Module.finrank L ((F).H' 1 (S).X₄) = g := by
+  let b : R01 →ₗ[L] ((F).H' 1 (S).X₄) :=
+    { curveSectionBoundary L N g xi hd with map_smul' := hscalar }
+  have hs : Function.Surjective b :=
+    curve_section_boundary_surjective L N g xi hd h0 h1
+  have hk : LinearMap.ker b = sheafCechImage L N g xi hd := by
+    ext x
+    change x ∈ (curveSectionBoundary L N g xi hd).ker ↔
+      x ∈ (sheafCechImage L N g xi hd).toAddSubgroup
+    rw [curve_section_boundary_kernel]
+  calc
+    Module.finrank L ((F).H' 1 (S).X₄) =
+      Module.finrank L (R01 ⧸ LinearMap.ker b) :=
+        (LinearEquiv.finrank_eq (b.quotKerEquivOfSurjective hs)).symm
+    _ = g := by rw [hk]; exact sheaf_cech_cokernel_dimension L N g xi hd
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curveDerivedCoordinateAddEquiv
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curve_derived_finrank_of_affine_vanishing
+
+/-! A pointed actual quotient scheme. The rational branch point
+(Z,W)=(2,0) gives a base point for a subsequent degree-zero Picard
+functor/Jacobian construction; no representability is claimed here. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Polynomial
+noncomputable section
+universe uJacPoint
+variable (L : Type uJacPoint) [Field L]
+
+def branchBasePointRingMap (N : ℕ) (xi : ℚ) :
+    affineCoordinateRing L N xi →+* L :=
+  AdjoinRoot.lift (Polynomial.eval₂RingHom (RingHom.id L) (2 : L)) 0 (by
+    change (X^2 - C (Module42.manuscriptBranch L N xi)).eval₂
+      (Polynomial.eval₂RingHom (RingHom.id L) (2 : L)) 0 = 0
+    simp [Polynomial.eval₂_sub,Polynomial.eval₂_pow,Polynomial.eval₂_X,
+      Polynomial.eval₂_C, Module42.manuscriptBranch])
+
+theorem branch_base_point_coordinates (N : ℕ) (xi : ℚ) :
+    branchBasePointRingMap L N xi (affineBaseCoordinate L N xi) = 2 ∧
+    branchBasePointRingMap L N xi (AdjoinRoot.root (branchEquation L N xi)) = 0 := by
+  constructor
+  · change branchBasePointRingMap L N xi (AdjoinRoot.of (branchEquation L N xi) X) = 2
+    rw [branchBasePointRingMap, AdjoinRoot.lift_of]
+    simp
+  · rw [branchBasePointRingMap,AdjoinRoot.lift_root]
+
+theorem branch_base_point_constants (N : ℕ) (xi : ℚ) :
+    (branchBasePointRingMap L N xi).comp
+      ((algebraMap (Polynomial L) (affineCoordinateRing L N xi)).comp C) =
+        RingHom.id L := by
+  apply RingHom.ext
+  intro c
+  change branchBasePointRingMap L N xi (AdjoinRoot.of (branchEquation L N xi) (C c)) = c
+  rw [branchBasePointRingMap, AdjoinRoot.lift_of]
+  simp
+
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+
+def curveBranchBasePoint :
+    Spec (CommRingCat.of L) ⟶ gluedQuotientCurve L N g xi hd :=
+  Spec.map (CommRingCat.ofHom (branchBasePointRingMap L N xi)) ≫
+    curveAffineChartInclusion L N g xi hd
+
+/-- The branch point is a section of the actual structural map,
+not merely a pair of field elements satisfying an equation. -/
+set_option backward.isDefEq.respectTransparency false in
+theorem curve_branch_base_point_section :
+    curveBranchBasePoint L N g xi hd ≫ gluedCurveStructure L N g xi hd =
+      𝟙 (Spec (CommRingCat.of L)) := by
+  unfold curveBranchBasePoint
+  rw [Category.assoc]
+  change Spec.map (CommRingCat.ofHom (branchBasePointRingMap L N xi)) ≫
+    ((quotientCurveGlueData L N g xi hd).ι (ULift.up false) ≫
+      gluedCurveStructure L N g xi hd) = _
+  rw [glued_curve_structure_left]
+  have h := congrArg (fun k : L →+* L => Spec.map (CommRingCat.ofHom k))
+    (branch_base_point_constants L N xi)
+  simpa [affineCoverMap,baseAffineStructure,CommRingCat.ofHom_comp,Spec.map_comp,
+    Category.assoc] using h
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.branch_base_point_coordinates
+#print axioms PaperIIClean.Manuscript.ToricGeometry.branch_base_point_constants
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curve_branch_base_point_section
