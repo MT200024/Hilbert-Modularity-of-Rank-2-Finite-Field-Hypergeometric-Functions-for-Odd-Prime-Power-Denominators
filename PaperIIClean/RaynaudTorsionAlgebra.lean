@@ -951,7 +951,9 @@ theorem involution_sum_finite_kernel (c : J →+ J)
         _ = 0 := by rw [h,sub_eq_add_neg,hh,zero_add]⟩
   apply Finite.of_injective f
   intro x y h
-  have he : (x.val.1 : J) = (y.val.1 : J) := congrArg Subtype.val h
+  have he : (x.val.1 : J) = (y.val.1 : J) := by
+    have hh := congrArg (fun z : {z : J // (2:ℕ) • z = 0} => z.val) h
+    exact hh
   have hx : (x.val.1 : J)+(x.val.2 : J)=0 := x.property
   have hy : (y.val.1 : J)+(y.val.2 : J)=0 := y.property
   rw [he] at hx
