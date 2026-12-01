@@ -312,6 +312,17 @@ Maintain 12/43 as the recorded frozen certification count. The following are new
 
 These candidates reuse existing audited code. No new module, theorem weakening, custom axiom, or change to the manuscript or main is authorized. Do not treat the gradient criterion as a formal proof of smooth projective geometry or toric reduction.
 
+
+## Run 319: topology repaired, three final assemblies advanced
+
+Run 319 (46543462638, f759408) compiled adic_totally_disconnected, residue_units_continuous, canonical_global_removal_pro_p and spanning_lattice_equivariant_reduction, with only the permitted axioms. The repository build failed in CompletionDegreeBound.lean at the scalar tower of the cyclotomic closure; the full strict audit was skipped.
+
+- #43: 0ef9325 adds coefficient_integer_isAdic for the actual normed discrete valuation ring of integers, deriving the topology from uniformizer-power closed balls. Verify its compilation and combine with the Mathlib finite-residue-field, local completeness and residue characteristic structures for the actual coefficient field.
+- #44: 277cafa identifies the reduction of the free rank-one coordinate target with the residue ring, constructs residueCoordinate from the integral map, proves surjectivity and equivariance. Verify these and assemble the residue-field linear quotient with residual_ordering_from_filtration.
+- #25: 405121e uses the canonical scalar action on the closure and the commuting global/completion square to repair the scalar tower error in Run 319. Verify the specialized primitive-root action and its correspondence with the global residual cyclotomic character on the local decomposition subgroup.
+
+The existing twelve frozen certificates remain valid at their recorded revisions. Do not increase the certification count on the basis of individual compilation or pending new declarations.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
