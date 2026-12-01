@@ -4727,7 +4727,7 @@ local notation "U1" => i1 ''ᵁ ⊤
 local notation "U01" => i01 ''ᵁ ⊤
 local notation "Jc" => Opens.grothendieckTopology (Xc)
 
-def curveMayerVietorisSquare : Jc.MayerVietorisSquare :=
+def curveMayerVietorisSquare : (Jc).MayerVietorisSquare :=
   Opens.mayerVietorisSquare'
     { X₁ := U01
       X₂ := U0
@@ -4751,7 +4751,7 @@ local instance curveSheafHasExt :
     HasExt.{uMV} (Sheaf Jc AddCommGrpCat.{uMV}) :=
   hasExt_of_enoughInjectives _
 
-def curveMayerVietorisSequence :=
+def curveMayerVietorisSequence : ComposableArrows AddCommGrpCat.{uMV} 5 :=
   (curveMayerVietorisSquare L N g xi hd).sequence
     (curveAdditiveStructureSheaf L N g xi hd) 0 1 (by decide)
 
