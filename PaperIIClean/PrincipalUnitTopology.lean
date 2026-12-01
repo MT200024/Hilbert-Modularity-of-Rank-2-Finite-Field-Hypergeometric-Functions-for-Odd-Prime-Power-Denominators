@@ -498,7 +498,7 @@ of integers has the maximal-ideal-adic topology: its ideal powers
 are precisely the closed balls of uniformizer-power radius. -/
 namespace PaperIIClean.Manuscript.ProPRemoval
 open Filter Topology IsLocalRing Valued.integer
-open scoped NormedField
+open scoped NormedField Valued
 variable {E : Type*} [NontriviallyNormedField E] [IsUltrametricDist E]
   [IsDiscreteValuationRing 𝒪[E]]
 
