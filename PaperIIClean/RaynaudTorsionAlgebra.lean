@@ -879,3 +879,93 @@ theorem pull_push_factor_on_points
 end
 end PaperIIClean.Manuscript.ToricFactor
 #print axioms PaperIIClean.Manuscript.ToricFactor.pull_push_factor_on_points
+
+
+/-! The invariant and anti-invariant factors of the Euler involution
+on geometric Jacobian points. The norm and anti-norm are constructed
+from the involution itself. Divisibility by two and finite two-torsion
+are the usual geometric-point properties of an abelian variety in
+characteristic zero. The result below is a point-group decomposition;
+the connected abelian subvarieties and Picard functor still need to
+be identified geometrically. -/
+namespace PaperIIClean.Manuscript.ToricFactor
+noncomputable section
+variable {J : Type*} [AddCommGroup J]
+
+def involutionPlus (c : J →+ J) : AddSubgroup J where
+  carrier := {x | c x = x}
+  zero_mem' := map_zero c
+  add_mem' := by intro x y hx hy; change c (x+y)=x+y; rw [map_add,hx,hy]
+  neg_mem' := by intro x hx; change c (-x) = -x; rw [map_neg,hx]
+
+def involutionMinus (c : J →+ J) : AddSubgroup J where
+  carrier := {x | c x = -x}
+  zero_mem' := by simp
+  add_mem' := by intro x y hx hy; change c (x+y)=-(x+y); rw [map_add,hx,hy,neg_add_rev]; abel
+  neg_mem' := by intro x hx; change c (-x) = -(-x); rw [map_neg,hx]
+
+def involutionSum (c : J →+ J) :
+    (involutionPlus c × involutionMinus c) →+ J where
+  toFun x := (x.1 : J)+(x.2 : J)
+  map_zero' := by simp
+  map_add' x y := by
+    change ((x.1 : J)+(y.1 : J))+((x.2 : J)+(y.2 : J)) =
+      ((x.1 : J)+(x.2 : J))+((y.1 : J)+(y.2 : J))
+    abel
+
+theorem involution_norm_antinorm (c : J →+ J) (hc : ∀ x, c (c x)=x)
+    (x : J) : x+c x ∈ involutionPlus c ∧ x-c x ∈ involutionMinus c := by
+  constructor
+  · change c (x+c x)=x+c x
+    rw [map_add,hc,add_comm]
+  · change c (x-c x)=-(x-c x)
+    rw [map_sub,hc]
+    abel
+
+theorem involution_sum_surjective (c : J →+ J) (hc : ∀ x, c (c x)=x)
+    (hdiv : Function.Surjective (fun x : J => (2:ℕ) • x)) :
+    Function.Surjective (involutionSum c) := by
+  intro x
+  obtain ⟨y,hy⟩ := hdiv x
+  change (2:ℕ) • y = x at hy
+  obtain ⟨hp,hm⟩ := involution_norm_antinorm c hc y
+  refine ⟨(⟨y+c y,hp⟩,⟨y-c y,hm⟩),?_⟩
+  change y+c y+(y-c y)=x
+  rw [← hy,two_nsmul]
+  abel
+
+theorem involution_sum_finite_kernel (c : J →+ J)
+    [Finite {x : J // (2:ℕ) • x = 0}] :
+    Finite (involutionSum c).ker := by
+  let f : (involutionSum c).ker → {x : J // (2:ℕ) • x = 0} := fun x =>
+    ⟨x.val.1,by
+      have h : (x.val.1 : J)+(x.val.2 : J)=0 := x.property
+      have hp : c (x.val.1 : J) = (x.val.1 : J) := x.val.1.property
+      have hm : c (x.val.2 : J) = -(x.val.2 : J) := x.val.2.property
+      have hh := congrArg c h
+      rw [map_add,map_zero,hp,hm] at hh
+      rw [two_nsmul]
+      calc
+        (x.val.1 : J)+(x.val.1 : J) =
+            ((x.val.1 : J)+(x.val.2 : J))+((x.val.1 : J)-(x.val.2 : J)) := by abel
+        _ = 0 := by rw [h,sub_eq_add_neg,hh,zero_add]⟩
+  apply Finite.of_injective f
+  intro x y h
+  have he : (x.val.1 : J) = (y.val.1 : J) := congrArg Subtype.val h
+  have hx : (x.val.1 : J)+(x.val.2 : J)=0 := x.property
+  have hy : (y.val.1 : J)+(y.val.2 : J)=0 := y.property
+  rw [he] at hx
+  apply Subtype.ext
+  apply Prod.ext
+  · exact Subtype.ext he
+  · exact Subtype.ext (add_left_cancel (hx.trans hy.symm))
+
+theorem involution_factor_on_points (c : J →+ J) (hc : ∀ x, c (c x)=x)
+    (hdiv : Function.Surjective (fun x : J => (2:ℕ) • x))
+    [Finite {x : J // (2:ℕ) • x = 0}] :
+    Function.Surjective (involutionSum c) ∧ Finite (involutionSum c).ker :=
+  ⟨involution_sum_surjective c hc hdiv,involution_sum_finite_kernel c⟩
+
+end
+end PaperIIClean.Manuscript.ToricFactor
+#print axioms PaperIIClean.Manuscript.ToricFactor.involution_factor_on_points
