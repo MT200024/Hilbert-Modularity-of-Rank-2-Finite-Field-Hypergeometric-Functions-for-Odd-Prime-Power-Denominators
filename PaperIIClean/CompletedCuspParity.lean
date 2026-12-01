@@ -2878,7 +2878,7 @@ end InfinitesimalSmoothness
 section CoordinateAlgebraSmoothness
 variable {L : Type*} [Field L] [CharZero L]
 
-abbrev hyperellipticEquation (F : Polynomial L) : Polynomial (Polynomial L) :=
+noncomputable abbrev hyperellipticEquation (F : Polynomial L) : Polynomial (Polynomial L) :=
   X^2 - C F
 
 theorem hyperelliptic_adjoinRoot_relation (F : Polynomial L) :
@@ -2889,9 +2889,10 @@ theorem hyperelliptic_adjoinRoot_relation (F : Polynomial L) :
     (AdjoinRoot.of (hyperellipticEquation F)) (AdjoinRoot.root (hyperellipticEquation F)) = 0 at h
   simp only [Polynomial.eval₂_sub,Polynomial.eval₂_pow,Polynomial.eval₂_X,
     Polynomial.eval₂_C] at h
-  rw [Polynomial.aeval_algHom_apply (AdjoinRoot.ofAlgHom L (hyperellipticEquation F))
-    (X : Polynomial L) F, Polynomial.aeval_X_left_apply]
-  exact sub_eq_zero.mp h
+  have he := Polynomial.aeval_algHom_apply (AdjoinRoot.ofAlgHom L (hyperellipticEquation F))
+    (X : Polynomial L) F
+  rw [Polynomial.aeval_X_left_apply] at he
+  exact (sub_eq_zero.mp h).trans he.symm
 
 set_option maxHeartbeats 3000000 in
 theorem hyperelliptic_coordinate_formallySmooth (F : Polynomial L) (hF : F.Separable) :
@@ -2922,9 +2923,9 @@ theorem hyperelliptic_coordinate_formallySmooth (F : Polynomial L) (hF : F.Separ
     change q (y'-y) = 0 at h
     rw [map_sub,sub_eq_zero,hy] at h
     exact h
-  have hroot : P.eval₂ (Polynomial.aeval x') y' = 0 := by
+  have hroot : P.eval₂ (Polynomial.aeval x' : Polynomial L →ₐ[L] S).toRingHom y' = 0 := by
     change (X^2-C F : Polynomial (Polynomial L)).eval₂
-      (Polynomial.aeval x') y' = 0
+      (Polynomial.aeval x' : Polynomial L →ₐ[L] S).toRingHom y' = 0
     simp only [Polynomial.eval₂_sub,Polynomial.eval₂_pow,Polynomial.eval₂_X,Polynomial.eval₂_C]
     exact sub_eq_zero.mpr heq
   refine ⟨AdjoinRoot.liftAlgHom P (Polynomial.aeval x') y' hroot,?_⟩
