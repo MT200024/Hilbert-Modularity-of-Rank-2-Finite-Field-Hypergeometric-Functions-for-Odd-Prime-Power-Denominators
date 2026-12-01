@@ -1,5 +1,6 @@
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
+import Mathlib.AlgebraicGeometry.Gluing
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
 import PaperIIClean.FullBranchClosureParity
@@ -1873,12 +1874,120 @@ theorem infinity_overlap_transition_inverse :
     exact unit_transition_cancel zb wb (g+1)
 
 def chartOverlapRingEquiv : A ≃+* B :=
-  RingEquiv.ofHomInv f h
-    (affine_overlap_transition_inverse L N g xi hd)
-    (infinity_overlap_transition_inverse L N g xi hd)
+  { toFun := f
+    invFun := h
+    left_inv := fun x => RingHom.congr_fun (affine_overlap_transition_inverse L N g xi hd) x
+    right_inv := fun x => RingHom.congr_fun (infinity_overlap_transition_inverse L N g xi hd) x
+    map_mul' := map_mul f
+    map_add' := map_add f }
 
 end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.affine_overlap_transition_inverse
 #print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_overlap_transition_inverse
 #print axioms PaperIIClean.Manuscript.ToricGeometry.chartOverlapRingEquiv
+
+
+/-! Two-chart gluing in the category of schemes. GlueData' has
+conditions for three pairwise distinct indices only; these are
+vacuous for Bool. The two open immersions identify the same actual
+localized affine scheme in the two charts. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+noncomputable section
+
+def twoOpenGlueData' {X Y O : Scheme} (i : O ⟶ X) (j : O ⟶ Y)
+    [IsOpenImmersion i] [IsOpenImmersion j] :
+    CategoryTheory.GlueData' Scheme where
+  J := Bool
+  U := fun b => if b then Y else X
+  V := fun _ _ _ => O
+  f := fun b _ _ => by
+    cases b
+    · exact i
+    · exact j
+  f_mono := by
+    intro b c h
+    cases b <;> infer_instance
+  f_hasPullback := by intros; infer_instance
+  t := fun _ _ _ => 𝟙 O
+  t' := by
+    intro a b c hab hac hbc
+    exfalso
+    cases a <;> cases b <;> cases c <;> simp_all
+  t_fac := by
+    intro a b c hab hac hbc
+    exfalso
+    cases a <;> cases b <;> cases c <;> simp_all
+  t_inv := by intros; simp
+  cocycle := by
+    intro a b c hab hac hbc
+    exfalso
+    cases a <;> cases b <;> cases c <;> simp_all
+
+def twoOpenGlueData {X Y O : Scheme} (i : O ⟶ X) (j : O ⟶ Y)
+    [IsOpenImmersion i] [IsOpenImmersion j] : Scheme.GlueData where
+  toGlueData := CategoryTheory.GlueData.ofGlueData' (twoOpenGlueData' i j)
+  f_open := by
+    intro a b
+    cases a <;> cases b <;>
+      simp only [CategoryTheory.GlueData.ofGlueData',CategoryTheory.GlueData'.f',
+        twoOpenGlueData',Bool.false_eq_true,Bool.true_eq_false,ne_eq,
+        dite_false,dite_true,eqToHom_refl,Category.id_comp] <;> infer_instance
+
+variable (L : Type*) [Field L]
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+
+def affineOverlapInclusion :
+    Spec (CommRingCat.of (affineOverlapRing L N xi)) ⟶
+      Spec (CommRingCat.of (affineCoordinateRing L N xi)) :=
+  Spec.map (CommRingCat.ofHom (algebraMap (affineCoordinateRing L N xi)
+    (affineOverlapRing L N xi)))
+
+def infinityOverlapInclusion :
+    Spec (CommRingCat.of (infinityOverlapRing L N xi)) ⟶
+      Spec (CommRingCat.of (infinityCoordinateRing L N xi)) :=
+  Spec.map (CommRingCat.ofHom (algebraMap (infinityCoordinateRing L N xi)
+    (infinityOverlapRing L N xi)))
+
+instance affineOverlapInclusion_open :
+    IsOpenImmersion (affineOverlapInclusion L N xi) :=
+  IsOpenImmersion.of_isLocalization (affineBaseCoordinate L N xi)
+
+instance infinityOverlapInclusion_open :
+    IsOpenImmersion (infinityOverlapInclusion L N xi) :=
+  IsOpenImmersion.of_isLocalization (infinityBaseCoordinate L N xi)
+
+def overlapSpecIso :
+    Spec (CommRingCat.of (affineOverlapRing L N xi)) ≅
+      Spec (CommRingCat.of (infinityOverlapRing L N xi)) :=
+  Scheme.Spec.mapIso (chartOverlapRingEquiv L N g xi hd).toCommRingCatIso.symm.op
+
+def commonOverlapInfinity :
+    Spec (CommRingCat.of (affineOverlapRing L N xi)) ⟶
+      Spec (CommRingCat.of (infinityCoordinateRing L N xi)) :=
+  (overlapSpecIso L N g xi hd).hom ≫ infinityOverlapInclusion L N xi
+
+instance commonOverlapInfinity_open :
+    IsOpenImmersion (commonOverlapInfinity L N g xi hd) := by
+  unfold commonOverlapInfinity
+  infer_instance
+
+def quotientCurveGlueData : Scheme.GlueData :=
+  twoOpenGlueData (affineOverlapInclusion L N xi) (commonOverlapInfinity L N g xi hd)
+
+def gluedQuotientCurve : Scheme :=
+  (quotientCurveGlueData L N g xi hd).glued
+
+theorem glued_quotient_chart_cover :
+    ∀ x : gluedQuotientCurve L N g xi hd,
+      ∃ (i : (quotientCurveGlueData L N g xi hd).J)
+        (y : (quotientCurveGlueData L N g xi hd).U i),
+        (quotientCurveGlueData L N g xi hd).ι i y = x :=
+  (quotientCurveGlueData L N g xi hd).ι_jointly_surjective
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.gluedQuotientCurve
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_quotient_chart_cover
