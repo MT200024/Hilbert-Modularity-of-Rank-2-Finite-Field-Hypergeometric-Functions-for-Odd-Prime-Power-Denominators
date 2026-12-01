@@ -1477,3 +1477,60 @@ end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.affine_cover_map_finite
 #print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_cover_map_finite
+
+
+/-! Transition on arbitrary commutative test rings, rather than
+only on field-valued points. This is the universal-property input
+for constructing the overlap morphisms of the two affine schemes. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial
+noncomputable section
+variable {L S : Type*} [Field L] [CommRing S]
+
+theorem reverse_equation_on_unit_overlap
+    (i : L →+* S) (f : Polynomial L) (g : ℕ)
+    (hd : f.natDegree = 2*g+2)
+    (z : Sˣ) (w : S) (hw : w^2 = f.eval₂ i (z : S)) :
+    (w*(↑z⁻¹ : S)^(g+1))^2 = f.reverse.eval₂ i (↑z⁻¹ : S) := by
+  letI : Invertible (z : S) := z.invertible
+  have hrev := Polynomial.eval₂_reverse_mul_pow i (z : S) f
+  rw [invOf_units,hd] at hrev
+  have he : (g+1)*2 = 2*g+2 := by omega
+  calc
+    (w*(↑z⁻¹ : S)^(g+1))^2 =
+        w^2*(↑z⁻¹ : S)^(2*g+2) := by rw [mul_pow,← pow_mul,he]
+    _ = f.reverse.eval₂ i (↑z⁻¹ : S) *
+        ((z : S)^(2*g+2)*(↑z⁻¹ : S)^(2*g+2)) := by rw [hw,← hrev,mul_assoc]
+    _ = f.reverse.eval₂ i (↑z⁻¹ : S) := by rw [← mul_pow,z.mul_inv,one_pow,mul_one]
+
+/-- The transition satisfies the defining equation of the infinity
+coordinate algebra, so produces an actual homomorphism to every
+test ring in which the original base coordinate is invertible. -/
+def infinity_overlap_hom (i : L →+* S) (N g : ℕ) (xi : ℚ)
+    (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+    (z : Sˣ) (w : S)
+    (hw : w^2 = (Module42.manuscriptBranch L N xi).eval₂ i (z : S)) :
+    infinityCoordinateRing L N xi →+* S :=
+  AdjoinRoot.lift (Polynomial.eval₂RingHom i (↑z⁻¹ : S))
+    (w*(↑z⁻¹ : S)^(g+1)) (by
+      unfold infinityEquation infinityBranch
+      simp only [Polynomial.eval₂_sub,Polynomial.eval₂_pow,Polynomial.eval₂_X,
+        Polynomial.eval₂_C,Polynomial.coe_eval₂RingHom]
+      exact sub_eq_zero.mpr (reverse_equation_on_unit_overlap i _ g hd z w hw))
+
+theorem infinity_overlap_hom_coordinates (i : L →+* S) (N g : ℕ) (xi : ℚ)
+    (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+    (z : Sˣ) (w : S)
+    (hw : w^2 = (Module42.manuscriptBranch L N xi).eval₂ i (z : S)) :
+    infinity_overlap_hom i N g xi hd z w hw
+      (AdjoinRoot.root (infinityEquation L N xi)) = w*(↑z⁻¹ : S)^(g+1) ∧
+    infinity_overlap_hom i N g xi hd z w hw
+      (AdjoinRoot.of (infinityEquation L N xi) X) = (↑z⁻¹ : S) := by
+  constructor
+  · simp [infinity_overlap_hom]
+  · simp [infinity_overlap_hom]
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.reverse_equation_on_unit_overlap
+#print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_overlap_hom_coordinates
