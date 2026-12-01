@@ -523,3 +523,46 @@ theorem coefficient_integer_isAdic :
 
 end PaperIIClean.Manuscript.ProPRemoval
 #print axioms PaperIIClean.Manuscript.ProPRemoval.coefficient_integer_isAdic
+
+
+/-! The complete coefficient integer ring follows from properness of
+the local normed field.  This is the compact nested-coset argument used
+in Mathlib's LocalField.Basic, applied to the same normed valuation
+ring as coefficient_integer_isAdic. -/
+namespace PaperIIClean.Manuscript.ProPRemoval
+open Filter Topology IsLocalRing Valued.integer
+open scoped NormedField Valued Pointwise
+noncomputable section
+variable {E : Type*} [NontriviallyNormedField E] [IsUltrametricDist E]
+  [ProperSpace E] [IsDiscreteValuationRing 𝒪[E]]
+
+theorem coefficient_integer_compact : CompactSpace 𝒪[E] :=
+  Valued.integer.properSpace_iff_compactSpace_integer.mp inferInstance
+
+theorem coefficient_integer_residue_finite : Finite (𝒪[E] ⧸ maximalIdeal 𝒪[E]) := by
+  letI : CompactSpace 𝒪[E] := coefficient_integer_compact
+  exact (Valued.integer.compactSpace_iff_completeSpace_and_isDiscreteValuationRing_and_finite_residueField.mp
+    (inferInstance : CompactSpace 𝒪[E])).2.2
+
+theorem coefficient_integer_adic_complete : IsAdicComplete (maximalIdeal 𝒪[E]) 𝒪[E] := by
+  letI : CompactSpace 𝒪[E] := coefficient_integer_compact
+  exact
+    { prec' := by
+        intro f hf
+        let S n : Set 𝒪[E] := f n +ᵥ (((maximalIdeal 𝒪[E]) ^ n : Ideal 𝒪[E]) : Set 𝒪[E])
+        have hS n : S (n + 1) ⊆ S n := by
+          apply (Set.vadd_set_subset_vadd_set_iff.mpr (Ideal.pow_le_pow_right n.le_succ)).trans
+          simpa [S] using (hf n.le_succ).symm
+        have h n : IsClosed (S n) :=
+          (IsNoetherianRing.isClosed_ideal ((maximalIdeal 𝒪[E]) ^ n)).vadd (f n)
+        obtain ⟨L,hL⟩ := (h 0).isCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed S hS
+          (by simp [S]) h
+        refine ⟨L,fun n => ?_⟩
+        obtain ⟨y,hy,rfl⟩ := Set.mem_iInter.mp hL n
+        simpa [SModEq.sub_mem] using hy }
+
+end
+end PaperIIClean.Manuscript.ProPRemoval
+#print axioms PaperIIClean.Manuscript.ProPRemoval.coefficient_integer_compact
+#print axioms PaperIIClean.Manuscript.ProPRemoval.coefficient_integer_residue_finite
+#print axioms PaperIIClean.Manuscript.ProPRemoval.coefficient_integer_adic_complete
