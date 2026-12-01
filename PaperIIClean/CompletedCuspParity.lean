@@ -5316,14 +5316,15 @@ theorem principal_cocycle_common_exponent (f : I → R) (c : I → I → K)
     (Finset.mem_univ (i,j))
   refine ⟨m,fun i j => a i j * (f i * f j)^(m-n i j),?_⟩
   intro i j
-  have he : m = n i j + (m-n i j) := by omega
+  have he : m = n i j + (m-n i j) := (Nat.add_sub_of_le (hm i j)).symm
   calc
     c i j * algebraMap R K (f i * f j)^m =
       c i j * (algebraMap R K (f i * f j)^(n i j) *
         algebraMap R K (f i * f j)^(m-n i j)) := by
           conv_lhs => rw [he,pow_add]
     _ = algebraMap R K (a i j * (f i * f j)^(m-n i j)) := by
-      rw [← mul_assoc,ha,map_mul,map_pow]
+      rw [← mul_assoc, ha]
+      simp only [map_mul, map_pow]
 
 theorem principal_cocycle_split_uniform (f : I → R)
     (hf : Ideal.span (Set.range f) = ⊤) (c : I → I → K)
@@ -5436,7 +5437,7 @@ theorem function_field_map_extends_to_stalk
         exact hf⟩ }
   have hp : IsProper sY := inferInstance
   rw [IsProper.eq_valuativeCriterion] at hp
-  have hc : ValuativeCriterion sY := hp.1
+  have hc : ValuativeCriterion sY := hp.1.1
   obtain ⟨⟨l,hl,hr⟩⟩ := (ValuativeCriterion.existence hc T).exists_lift
   exact ⟨l,hl,hr⟩
 
@@ -5459,9 +5460,9 @@ theorem rational_map_domain_top_of_valuation_stalks
     Scheme.PartialMap.fromSpecStalkOfMem_ofFromSpecStalk]
   exact hl
 
-/-- A global morphism, with proof that its rational map is the
-original rational map. The valuation-stalk hypothesis is explicit. -/
 set_option backward.isDefEq.respectTransparency false in
+/-- A global morphism constructed from the given rational map.
+The valuation-stalk hypothesis is explicit. -/
 def globalizeRationalMap [Y.IsSeparated] (f : X.RationalMap Y)
     (hf : f.fromFunctionField ≫ sY = X.fromSpecStalk (genericPoint X) ≫ sX)
     (hv : ∀ x : X, ValuationRing (X.presheaf.stalk x)) : X ⟶ Y :=
