@@ -486,3 +486,19 @@ No extra compute purchase, no custom axiom, no change to original LaTeX or exist
 - [ ] User reviews the manuscript-fidelity evidence and approves any merge.
 
 The final claim must be phrased as verification of the original arguments relative to the explicitly stated literature results, not unconditional independent verification of the literature.
+
+## Development after verified Run 382 (2026-12-01)
+
+Frozen baseline: commit 010d89b766b486f1ed8cd61d7b3affeeda34857a, full Run 382 (46594582861) and parallel Run 6 (46594582885). Full compilation (8988 build jobs), strict audit, regression tests and all five component tracks passed. This establishes a clean code baseline, not completion of all manuscript proofs. Retain the recorded count of 16/43 internal statements.
+
+Candidate commit 55554a789fbb13d9b4857e4b14c010964ea01b08 adds 11 theorems in CompletedCuspParity.lean: the two chart restrictions of twoOpenGlueMap, localization_chart_preimage, glue_chart_membership, glued_chart_preimage_of_overlap, glued_chart_isPullback, glued_map_finite_of_cartesian_charts, the two restrictions of gluedDoubleCoverMap, and affine_cover_overlap_preimage/infinity_cover_overlap_preimage. The generic descent lemma requires Cartesian squares, not merely finite maps on a source cover. The actual overlap identities use the two localized AdjoinRoot coordinate algebras and the inversion isomorphism. Pending compilation and strict replay; no new certificate is claimed.
+
+Clause correspondence checked against the authoritative 4634-line manuscript:
+
+- #15 (lines 1148–1158): the exact model W^2=(Z-2)(D_N(Z)+2-4xi) is the one used by the actual chart rings. Still identify the glued curve with the normalized Euler quotient, establish nonsingularity and geometric genus (N-1)/2, and construct the isogeny factor B. The verified Laurent coefficient dimension is not yet identified with H^1 of the geometric curve.
+- #30 (lines 2279–2289): the p>=5 cusp hypotheses and branch partition are already supported by the certified arithmetic statements. Complete specialization of the new Cartesian/finiteness lemmas, prove the actual projective smooth curve/genus identification, apply DDMM (D2) on that curve and pass toricity to B.
+- #33 (lines 2557–2577): preserve a>=2, both ternary cusp cases, separability, genus >=4, and parity of all clusters. Same geometric/DDMM and abelian-factor obligations as #30; no inference of toricity merely from the affine equations.
+- #34 (lines 2589–2617): actual abelian subquotient up to isogeny over a nonarchimedean local field, finite extension for semistability, toric rank additivity and isogeny invariance, and finite extension splitting the Neron torus. Existing pointwise group and character-lattice components do not establish the requisite geometric constructions; cited input-poincare-toric and semistable reduction must be faithfully applied.
+- #35 (lines 2621–2630): if the normalized Euler curve becomes a Mumford curve after finite extension, apply cited input-raynaud to its Jacobian and #34 to its specified isogeny factor B. This is distinct from the quotient-curve toricity hypotheses in #30/#33. Keep the exact original premise and conclusion.
+
+No new checkboxes, manuscript edits, or merge. Next step after replay is the concrete global Cartesian specialization (including overlap transports), then proper smooth geometry and cohomological genus, followed by the actual Jacobian/Neron and cited-input application. The remaining 25 proofs and two definitions are still open.
