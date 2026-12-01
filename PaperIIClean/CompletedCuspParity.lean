@@ -1362,3 +1362,36 @@ end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.affine_gradient_nonzero
 #print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_points
+
+
+/-! The actual coordinate transition between the two affine charts
+of the even-degree double cover. This verifies the equation on the
+overlap before attempting the scheme gluing. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial
+noncomputable section
+variable {L : Type*} [Field L]
+
+theorem infinity_chart_transition (N g : ℕ) (xi : ℚ)
+    (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+    (z w : L) (hz : z ≠ 0)
+    (hw : w^2 = (Module42.manuscriptBranch L N xi).eval z) :
+    (w*(z⁻¹)^(g+1))^2 = (infinityBranch (L := L) N xi).eval z⁻¹ := by
+  let f := Module42.manuscriptBranch L N xi
+  letI : Invertible z := invertibleOfNonzero hz
+  have hrev : f.reverse.eval z⁻¹ * z^f.natDegree = f.eval z := by
+    simpa [invOf_eq_inv] using Polynomial.eval₂_reverse_mul_pow (RingHom.id L) z f
+  change (w*(z⁻¹)^(g+1))^2 = f.reverse.eval z⁻¹
+  apply mul_right_cancel₀ (pow_ne_zero (2*g+2) hz)
+  have he : (g+1)*2 = 2*g+2 := by omega
+  calc
+    (w*(z⁻¹)^(g+1))^2*z^(2*g+2) =
+        w^2*((z⁻¹)^(2*g+2)*z^(2*g+2)) := by
+          rw [mul_pow,← pow_mul,he,mul_assoc]
+    _ = w^2 := by rw [← mul_pow,inv_mul_cancel₀ hz,one_pow,mul_one]
+    _ = f.eval z := hw
+    _ = f.reverse.eval z⁻¹*z^(2*g+2) := by rw [← hd,hrev]
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_chart_transition
