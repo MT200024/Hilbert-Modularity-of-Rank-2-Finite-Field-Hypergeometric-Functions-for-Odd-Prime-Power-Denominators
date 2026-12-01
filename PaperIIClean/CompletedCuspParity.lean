@@ -3,6 +3,9 @@ import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import Mathlib.Algebra.Polynomial.Taylor
+import Mathlib.Algebra.Polynomial.Laurent
+import Mathlib.FieldTheory.Perfect
+import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Proper
 import Mathlib.AlgebraicGeometry.Gluing
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
@@ -2981,3 +2984,187 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.hyperelliptic_coordinate_formallySmooth
 #print axioms PaperIIClean.Manuscript.ToricGeometry.affine_chart_smooth
 #print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_chart_smooth_of_separable
+
+/-! Further geometric development. The reflection proof handles zero
+roots of F as well: the reversed polynomial has nonzero constant
+coefficient, and a squared factor of it reflects to a squared factor
+of F. The Laurent comparison is with the actual overlap ring.
+Neither a cohomology comparison nor an application of DDMM is asserted
+merely from the numerical genus calculation. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+noncomputable section
+
+section ReverseSeparable
+variable {L : Type*} [Field L] [CharZero L]
+
+theorem polynomial_reverse_separable (F : Polynomial L) (hF : F.Separable) :
+    F.reverse.Separable := by
+  apply PerfectField.separable_iff_squarefree.mpr
+  intro q hq
+  obtain ⟨r,hr⟩ := hq
+  have hrev : F.reverse ≠ 0 := fun h => hF.ne_zero (Polynomial.reverse_eq_zero.mp h)
+  have hqne : q ≠ 0 := by
+    intro h
+    apply hrev
+    simpa [h] using hr
+  have hrne : r ≠ 0 := by
+    intro h
+    apply hrev
+    simpa [h] using hr
+  have hq0 : q.coeff 0 ≠ 0 := by
+    intro h0
+    have hqeval : q.eval 0 = 0 := by
+      rw [← Polynomial.coeff_zero_eq_eval_zero,h0]
+    have he := congrArg (fun p : Polynomial L => p.eval 0) hr
+    have hF0 : F.reverse.eval 0 ≠ 0 := by
+      rw [← Polynomial.coeff_zero_eq_eval_zero,Polynomial.coeff_zero_reverse]
+      exact Polynomial.leadingCoeff_ne_zero.mpr hF.ne_zero
+    apply hF0
+    simpa only [Polynomial.eval_mul,hqeval,zero_mul] using he
+  have hd : F.reverse.natDegree = q.natDegree+q.natDegree+r.natDegree := by
+    rw [hr,Polynomial.natDegree_mul' (mul_ne_zero
+      (Polynomial.leadingCoeff_ne_zero.mpr (mul_ne_zero hqne hqne))
+      (Polynomial.leadingCoeff_ne_zero.mpr hrne)),
+      Polynomial.natDegree_mul' (mul_ne_zero
+        (Polynomial.leadingCoeff_ne_zero.mpr hqne)
+        (Polynomial.leadingCoeff_ne_zero.mpr hqne))]
+  let n := F.natDegree - (q.natDegree+q.natDegree)
+  have hn : r.natDegree ≤ n := by
+    have hle := F.reverse_natDegree_le
+    dsimp [n]
+    omega
+  have hsum : q.natDegree+q.natDegree+n = F.natDegree := by
+    have hle := F.reverse_natDegree_le
+    dsimp [n]
+    omega
+  have hqq : (q*q).natDegree = q.natDegree+q.natDegree :=
+    Polynomial.natDegree_mul' (mul_ne_zero
+      (Polynomial.leadingCoeff_ne_zero.mpr hqne)
+      (Polynomial.leadingCoeff_ne_zero.mpr hqne))
+  have hfac : F = q.reverse*q.reverse*(r.reflect n) := by
+    calc
+      F = F.reverse.reflect F.natDegree := by simp [Polynomial.reverse]
+      _ = ((q*q)*r).reflect (q.natDegree+q.natDegree+n) := by rw [hr,hsum]
+      _ = (q*q).reflect (q.natDegree+q.natDegree) * r.reflect n :=
+        Polynomial.reflect_mul (q*q) r hqq.le hn
+      _ = q.reverse*q.reverse*r.reflect n := by
+        rw [Polynomial.reflect_mul q q le_rfl le_rfl]
+        rfl
+  have hu : IsUnit q.reverse := hF.squarefree q.reverse ⟨r.reflect n,hfac⟩
+  have htr : q.natTrailingDegree = 0 :=
+    Polynomial.natTrailingDegree_eq_zero.mpr (Or.inr hq0)
+  have hqr : q.reverse.natDegree = q.natDegree := by
+    rw [Polynomial.reverse_natDegree,htr,Nat.sub_zero]
+  apply Polynomial.isUnit_iff_degree_eq_zero.mpr
+  have hd0 := Polynomial.isUnit_iff_degree_eq_zero.mp hu
+  rw [Polynomial.degree_eq_natDegree (fun h => hqne (Polynomial.reverse_eq_zero.mp h)),
+    hqr] at hd0
+  rw [Polynomial.degree_eq_natDegree hqne]
+  exact hd0
+
+theorem infinity_coordinate_smooth (N : ℕ) (xi : ℚ)
+    (hsep : (Module42.manuscriptBranch L N xi).Separable) :
+    Algebra.Smooth L (infinityCoordinateRing L N xi) :=
+  infinity_coordinate_smooth_of_separable N xi (polynomial_reverse_separable _ hsep)
+
+theorem infinity_chart_smooth (N : ℕ) (xi : ℚ)
+    (hsep : (Module42.manuscriptBranch L N xi).Separable) :
+    Smooth (infinityCoverMap L N xi ≫ baseAffineStructure L) :=
+  infinity_chart_smooth_of_separable N xi (polynomial_reverse_separable _ hsep)
+
+end ReverseSeparable
+
+section StructuralRestrictions
+variable (L : Type*) [Field L] (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+
+theorem glued_base_structure_left :
+    (projectiveLineGlueData L).ι (ULift.up false) ≫ gluedBaseStructure L =
+      baseAffineStructure L := by
+  unfold gluedBaseStructure
+  apply twoOpenGlueMap_left
+
+theorem glued_base_structure_right :
+    (projectiveLineGlueData L).ι (ULift.up true) ≫ gluedBaseStructure L =
+      baseAffineStructure L := by
+  unfold gluedBaseStructure
+  apply twoOpenGlueMap_right
+
+theorem glued_curve_structure_left :
+    (quotientCurveGlueData L N g xi hd).ι (ULift.up false) ≫
+        gluedCurveStructure L N g xi hd =
+      affineCoverMap L N xi ≫ baseAffineStructure L := by
+  unfold gluedCurveStructure
+  rw [← Category.assoc,glued_double_cover_left,Category.assoc,glued_base_structure_left]
+
+theorem glued_curve_structure_right :
+    (quotientCurveGlueData L N g xi hd).ι (ULift.up true) ≫
+        gluedCurveStructure L N g xi hd =
+      infinityCoverMap L N xi ≫ baseAffineStructure L := by
+  unfold gluedCurveStructure
+  rw [← Category.assoc,glued_double_cover_right,Category.assoc,glued_base_structure_right]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem glued_curve_smooth [CharZero L]
+    (hsep : (Module42.manuscriptBranch L N xi).Separable) :
+    Smooth (gluedCurveStructure L N g xi hd) := by
+  apply IsZariskiLocalAtSource.of_openCover (P := @Smooth)
+    (quotientCurveGlueData L N g xi hd).openCover
+  rintro ⟨b⟩
+  cases b
+  · change Smooth ((quotientCurveGlueData L N g xi hd).ι (ULift.up false) ≫
+      gluedCurveStructure L N g xi hd)
+    rw [glued_curve_structure_left]
+    exact affine_chart_smooth N xi hsep
+  · change Smooth ((quotientCurveGlueData L N g xi hd).ι (ULift.up true) ≫
+      gluedCurveStructure L N g xi hd)
+    rw [glued_curve_structure_right]
+    exact infinity_chart_smooth N xi hsep
+
+/-- Transfer properness across a comparison isomorphism over the field.
+This is a criterion, not a construction of the projective-line isomorphism. -/
+theorem glued_base_proper_of_comparison {X : Scheme}
+    (e : gluedProjectiveLine L ≅ X) (f : X ⟶ Spec (CommRingCat.of L))
+    (he : gluedBaseStructure L = e.hom ≫ f) (hf : IsProper f) :
+    IsProper (gluedBaseStructure L) := by
+  rw [he]
+  letI : IsProper f := hf
+  infer_instance
+
+end StructuralRestrictions
+
+section LaurentComparison
+variable (L : Type*) [Field L]
+
+/-- The base overlap used by the glued curve is the genuine Laurent
+polynomial algebra, whose additive coefficients are finitely supported
+on the integers. -/
+def baseLaurentComparison :
+    baseLaurentRing L ≃ₐ[Polynomial L] LaurentPolynomial L :=
+  IsLocalization.algEquiv (Submonoid.powers (X : Polynomial L))
+    (baseLaurentRing L) (LaurentPolynomial L)
+
+theorem base_laurent_comparison_polynomial (f : Polynomial L) :
+    baseLaurentComparison L (algebraMap (Polynomial L) (baseLaurentRing L) f) =
+      Polynomial.toLaurent f := by
+  rw [(baseLaurentComparison L).commutes,LaurentPolynomial.algebraMap_eq_toLaurent]
+
+theorem base_laurent_comparison_coordinate :
+    baseLaurentComparison L (baseLaurentUnit L : baseLaurentRing L) =
+      LaurentPolynomial.T 1 := by
+  change baseLaurentComparison L (algebraMap (Polynomial L) (baseLaurentRing L) X) = _
+  rw [base_laurent_comparison_polynomial,Polynomial.toLaurent_X]
+
+theorem base_laurent_comparison_constant (c : L) :
+    baseLaurentComparison L (baseLaurentCoeff L c) = LaurentPolynomial.C c := by
+  change baseLaurentComparison L (algebraMap (Polynomial L) (baseLaurentRing L) (C c)) = _
+  rw [base_laurent_comparison_polynomial,Polynomial.toLaurent_C]
+
+end LaurentComparison
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.polynomial_reverse_separable
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_curve_smooth
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_base_proper_of_comparison
+#print axioms PaperIIClean.Manuscript.ToricGeometry.baseLaurentComparison
+#print axioms PaperIIClean.Manuscript.ToricGeometry.base_laurent_comparison_coordinate
