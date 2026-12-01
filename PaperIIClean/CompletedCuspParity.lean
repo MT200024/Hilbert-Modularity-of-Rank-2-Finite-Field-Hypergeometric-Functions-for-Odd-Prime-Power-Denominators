@@ -2108,13 +2108,18 @@ theorem cech_quotient_equiv_nonempty {K M W : Type*} [Field K]
   subst P
   exact ⟨f.quotKerEquivOfSurjective hf⟩
 
-set_option maxHeartbeats 1000000 in
+set_option maxHeartbeats 10000000 in
 theorem cech_gap_quotient_nonempty (g : ℕ) :
     Nonempty (((ℤ →₀ L) ⧸ cechOddImage L g) ≃ₗ[L]
       Finsupp.supported L L (cechLaurentGap g)) := by
-  rw [← cech_gap_projection_kernel L g]
-  exact ⟨(cechGapProjection L g).quotKerEquivOfSurjective
-    (cech_gap_projection_surjective L g)⟩
+  -- Elaborate the generic theorem without an expected type before checking
+  -- its conclusion against the concrete supported Finsupp quotient.
+  have h := @cech_quotient_equiv_nonempty L (ℤ →₀ L)
+    (↥(Finsupp.supported L L (cechLaurentGap g)))
+    inferInstance inferInstance inferInstance inferInstance inferInstance
+    (cechOddImage L g) (cechGapProjection L g)
+    (cech_gap_projection_surjective L g) (cech_gap_projection_kernel L g)
+  exact h
 
 def cechOddCokernelEquiv (g : ℕ) :
     ((ℤ →₀ L) ⧸ cechOddImage L g) ≃ₗ[L] (Fin g →₀ L) :=
@@ -2254,11 +2259,22 @@ noncomputable section
 
 universe uGlue
 
+/-- Cancellation of overlap transports in an arbitrary category, before
+specialization to the computationally large scheme gluing data. -/
+theorem overlap_transport_cancel {C : Type*} [Category C]
+    {A B A' B' U V Z : C}
+    (e : A ≅ A') (e' : B ≅ B')
+    (f : A' ⟶ U) (j : B' ⟶ V) (t : A' ⟶ B')
+    (u : U ⟶ Z) (v : V ⟶ Z) :
+    (e.hom ≫ f) ≫ u = (e.hom ≫ t ≫ e'.inv) ≫ (e'.hom ≫ j) ≫ v ↔
+      f ≫ u = t ≫ j ≫ v := by
+  simp only [Category.assoc, Iso.inv_hom_id_assoc, cancel_epi]
+
+set_option maxHeartbeats 1000000 in
 /-- For distinct indices the ordinary compatibility equation of GlueData'
 is equivalent to that of GlueData. Keep the two source transports as
 explicit isomorphisms instead of relying on definitional reduction of
 the classical decidability instance in ofGlueData'. -/
-set_option maxHeartbeats 1000000 in
 theorem glueData'_compat_iff {Z : Scheme.{uGlue}}
     (D' : CategoryTheory.GlueData' Scheme.{uGlue})
     (k : ∀ a : D'.J, D'.U a ⟶ Z) (a b : D'.J) (hab : a ≠ b) :
@@ -2282,7 +2298,8 @@ theorem glueData'_compat_iff {Z : Scheme.{uGlue}}
     simp only [D,e,e',CategoryTheory.GlueData.ofGlueData',
       dif_neg hab,eqToIso.hom,eqToIso.inv]
   rw [hf,hf',ht]
-  simp only [Category.assoc,Iso.inv_hom_id_assoc,cancel_epi]
+  exact overlap_transport_cancel e e' (D'.f a b hab)
+    (D'.f b a hab.symm) (D'.t a b hab) (k a) (k b)
 
 set_option maxHeartbeats 1000000 in
 def twoOpenGlueMap {X Y O Z : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
