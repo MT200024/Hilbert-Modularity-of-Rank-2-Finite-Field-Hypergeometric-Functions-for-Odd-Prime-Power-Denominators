@@ -722,3 +722,62 @@ theorem spanning_lattice_equivariant_reduction
 end
 end PaperIIClean.Manuscript.LatticeOrdering
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.spanning_lattice_equivariant_reduction
+
+
+/-! Identify the reduction of the free rank-one target with the actual
+residue field.  In particular the residual quotient is obtained from
+the integral map, not chosen independently. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+noncomputable section
+variable {R M G : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Group G]
+
+theorem ideal_multiple_ring_top (I : Ideal R) :
+    I • (⊤ : Submodule R R) = (I : Submodule R R) := by
+  apply le_antisymm
+  · apply Submodule.smul_le.mpr
+    intro r hr a ha
+    change r*a ∈ I
+    rw [mul_comm]
+    exact I.mul_mem_left a hr
+  · intro r hr
+    have h := Submodule.smul_mem_smul hr
+      (show (1 : R) ∈ (⊤ : Submodule R R) from Submodule.mem_top)
+    simpa only [smul_eq_mul,mul_one] using h
+
+def residueCoordinate (I : Ideal R) (q : M →ₗ[R] R) :
+    (M ⧸ (I • (⊤ : Submodule R M))) →ₗ[R] (R ⧸ I) :=
+  (I • (⊤ : Submodule R M)).liftQ (I.mkQ.comp q) (by
+    intro x hx
+    apply LinearMap.mem_ker.mpr
+    change Submodule.Quotient.mk (q x) = 0
+    apply (Submodule.Quotient.mk_eq_zero I).mpr
+    have hh := Module64.ideal_multiple_preserved I q hx
+    change q x ∈ I • (⊤ : Submodule R R) at hh
+    rw [ideal_multiple_ring_top] at hh
+    exact hh)
+
+theorem residueCoordinate_mk (I : Ideal R) (q : M →ₗ[R] R) (x : M) :
+    residueCoordinate I q (Submodule.Quotient.mk x) = Ideal.Quotient.mk I (q x) := rfl
+
+theorem residueCoordinate_surjective (I : Ideal R) (q : M →ₗ[R] R)
+    (hq : Function.Surjective q) : Function.Surjective (residueCoordinate I q) := by
+  intro y
+  obtain ⟨a,rfl⟩ := Ideal.Quotient.mk_surjective y
+  obtain ⟨x,rfl⟩ := hq a
+  exact ⟨Submodule.Quotient.mk x,residueCoordinate_mk I q x⟩
+
+theorem residueCoordinate_equivariant (I : Ideal R) (q : M →ₗ[R] R)
+    (rho : Representation R G M) (psi : G →* Rˣ)
+    (heq : ∀ g x, q (rho g x) = (psi g : R) * q x)
+    (g : G) (x : M ⧸ (I • (⊤ : Submodule R M))) :
+    residueCoordinate I q (Module64.reducedMap I (rho g) x) =
+      Ideal.Quotient.mk I (psi g : R) * residueCoordinate I q x := by
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [Module64.reducedMap_mk,residueCoordinate_mk,residueCoordinate_mk,heq,map_mul]
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.ideal_multiple_ring_top
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residueCoordinate
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residueCoordinate_surjective
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residueCoordinate_equivariant
