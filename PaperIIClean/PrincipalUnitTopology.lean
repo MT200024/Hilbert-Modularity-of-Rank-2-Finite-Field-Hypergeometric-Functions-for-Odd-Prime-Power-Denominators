@@ -1,3 +1,4 @@
+import Mathlib.NumberTheory.LocalField.Basic
 import PaperIIClean.TeichmullerCharacter
 import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 import Mathlib.Topology.Algebra.Group.Units
@@ -490,3 +491,35 @@ theorem canonical_global_removal_pro_p
 end
 end PaperIIClean.Manuscript.ProPRemoval
 #print axioms PaperIIClean.Manuscript.ProPRemoval.canonical_global_removal_pro_p
+
+
+/-! In the normed nonarchimedean coefficient field the actual ring
+of integers has the maximal-ideal-adic topology: its ideal powers
+are precisely the closed balls of uniformizer-power radius. -/
+namespace PaperIIClean.Manuscript.ProPRemoval
+open Filter Topology IsLocalRing Valued.integer
+open scoped NormedField
+variable {E : Type*} [NontriviallyNormedField E] [IsUltrametricDist E]
+  [IsDiscreteValuationRing 𝒪[E]]
+
+theorem coefficient_integer_isAdic :
+    IsAdic (maximalIdeal 𝒪[E]) := by
+  obtain ⟨pi,hpi⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
+  have hpos : 0 < ‖pi‖ := norm_irreducible_pos hpi
+  have hlt : ‖pi‖ < 1 := norm_irreducible_lt_one hpi
+  apply isAdic_iff.mpr
+  constructor
+  · intro n
+    rw [hpi.maximalIdeal_pow_eq_closedBall_pow n]
+    exact IsUltrametricDist.isOpen_closedBall 0 (pow_ne_zero n hpos.ne')
+  · intro U hU
+    obtain ⟨eps,heps,hball⟩ := Metric.mem_nhds_iff.mp hU
+    obtain ⟨n,hn⟩ := exists_pow_lt_of_lt_one heps hlt
+    refine ⟨n,?_⟩
+    rw [hpi.maximalIdeal_pow_eq_closedBall_pow n]
+    intro x hx
+    apply hball
+    exact Metric.mem_ball.mpr ((Metric.mem_closedBall.mp hx).trans_lt hn)
+
+end PaperIIClean.Manuscript.ProPRemoval
+#print axioms PaperIIClean.Manuscript.ProPRemoval.coefficient_integer_isAdic
