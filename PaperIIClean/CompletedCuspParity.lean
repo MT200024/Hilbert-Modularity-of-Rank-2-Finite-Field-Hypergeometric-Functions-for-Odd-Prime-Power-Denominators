@@ -5507,10 +5507,10 @@ acyclicity. None of these lemmas assumes affine cohomology vanishing. -/
 namespace PaperIIClean.Manuscript.ToricGeometry
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian Opposite
 noncomputable section
-universe uLift
+universe uLift uLiftObj
 
 section ExtLifts
-variable {A : Type uLift} [Category.{uLift} A] [Abelian A] [HasExt.{uLift} A]
+variable {A : Type uLiftObj} [Category.{uLift} A] [Abelian A] [HasExt.{uLift} A]
 
 /-- An Ext degree-one class is zero if maps into the cokernel of an
 injective presentation all lift. This uses the actual Ext exact sequence. -/
@@ -5525,6 +5525,7 @@ theorem ext_one_zero_of_global_lifts (P : A) (S : ShortComplex A)
   obtain ⟨y,hy⟩ := Ext.covariant_sequence_exact₁ P hS x hx
     (rfl : 0+1=1)
   obtain ⟨b,hb⟩ := hl (Ext.addEquiv₀ y)
+  change b ≫ S.g = Ext.addEquiv₀ y at hb
   have hy' : y = (Ext.mk₀ b).comp (Ext.mk₀ S.g) (zero_add 0) := by
     rw [Ext.mk₀_comp_mk₀,hb,Ext.mk₀_addEquiv₀_apply]
   rw [hy', Ext.comp_assoc_of_second_deg_zero,
@@ -5554,9 +5555,9 @@ theorem free_yoneda_section_target_natural
   simp only [yonedaEquiv_apply]
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The genuine open-object cohomology in degree one vanishes if
 sections of the cokernel of an injective presentation lift. -/
-set_option backward.isDefEq.respectTransparency false in
 theorem sheaf_H_one_subsingleton_of_section_surjective
     (U : C) (S : ShortComplex (Sheaf J AddCommGrpCat.{uLift}))
     (hS : S.ShortExact) [Injective S.X₂]
@@ -5587,10 +5588,11 @@ variable {X : TopCat.{uGlue}} {F I Q : TopCat.Sheaf AddCommGrpCat.{uGlue} X}
 variable (a : F ⟶ I) (q : I ⟶ Q)
 variable {ι : Type uGlue} (U : ι → Opens X) (V : Opens X)
 variable (inc : ∀ i, U i ⟶ V) (hcover : V ≤ iSup U)
+include hcover
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Correct local lifts by a split cocycle and glue using the
 actual sheaf condition. The section differences are oriented j-i. -/
-set_option backward.isDefEq.respectTransparency false in
 theorem glue_corrected_section_lifts
     (hzero : a ≫ q = 0) (s : Q.obj.obj (op V))
     (l : ∀ i, I.obj.obj (op (U i)))
@@ -5631,11 +5633,11 @@ theorem glue_corrected_section_lifts
     exact h
   rw [map_sub,hl i,hq,sub_zero]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Denominator clearing produces actual local correction sections,
 provided the chart localization identifications are supplied.
 The assumptions concern only degree-zero sections and local lifts,
 not derived vanishing. -/
-set_option backward.isDefEq.respectTransparency false in
 theorem principal_cover_glue_section_lift
     {R K : Type uGlue} [CommRing R] [Field K] [Algebra R K] [Fintype ι]
     (f : ι → R) (hf : Ideal.span (Set.range f) = ⊤)
@@ -5711,9 +5713,9 @@ def curveDerivedCoordinateAddEquiv
   (curveCechDerivedAddEquiv L N g xi hd h0 h1).symm.trans
     (sheafCechCokernelEquiv L N g xi hd).toAddEquiv
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Genus assembly for the actual derived group with its scalar
 action, once the boundary has been checked to respect that action. -/
-set_option backward.isDefEq.respectTransparency false in
 theorem curve_derived_finrank_of_affine_vanishing
     [Module L ((F).H' 1 (S).X₄)]
     (h0 : Subsingleton ((F).H' 1 (S).X₂))
@@ -5786,9 +5788,9 @@ def curveBranchBasePoint :
   Spec.map (CommRingCat.ofHom (branchBasePointRingMap L N xi)) ≫
     curveAffineChartInclusion L N g xi hd
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The branch point is a section of the actual structural map,
 not merely a pair of field elements satisfying an equation. -/
-set_option backward.isDefEq.respectTransparency false in
 theorem curve_branch_base_point_section :
     curveBranchBasePoint L N g xi hd ≫ gluedCurveStructure L N g xi hd =
       𝟙 (Spec (CommRingCat.of L)) := by
