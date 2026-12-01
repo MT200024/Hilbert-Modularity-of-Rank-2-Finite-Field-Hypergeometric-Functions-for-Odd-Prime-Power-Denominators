@@ -895,3 +895,58 @@ theorem residueCoordinate_ordering
 end
 end PaperIIClean.Manuscript.LatticeOrdering
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.residueCoordinate_ordering
+
+
+/-! Full lattice assembly for lem:lattice-ordinary-ordering. The
+composition series is written on the actual reduction of L; a,b are
+lifts of its two distinct residual characters. No integral character,
+principal generator or reduced quotient is supplied as a hypothesis. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+open IsLocalRing
+noncomputable section
+variable {R E V G : Type*} [CommRing R] [IsLocalRing R]
+  [IsDomain R] [IsPrincipalIdealRing R]
+  [Field E] [Algebra R E] [IsFractionRing R E]
+  [AddCommGroup V] [Module E V] [Module R V] [IsScalarTower R E V] [Group G]
+local notation "I" => maximalIdeal R
+
+theorem manuscript_lattice_ordering
+    (L : Submodule R V) [Module.Finite R L]
+    (hspan : Submodule.span E (L : Set V) = ⊤)
+    (rho : Representation R G L) (q : V →ₗ[E] E)
+    (hq : Function.Surjective q) (psi : G →* Eˣ)
+    (heq : ∀ g (x : L), q (rho g x : V) = (psi g : E) * q (x : V))
+    (S : Submodule R (L ⧸ (I • (⊤ : Submodule R L)))) (a b : G → R)
+    (hsub : ∀ g (x : L ⧸ (I • (⊤ : Submodule R L))), x ∈ S →
+      Module64.reducedMap I (rho g) x = a g • x)
+    (hquot : ∀ g (x : L ⧸ (I • (⊤ : Submodule R L))),
+      Module64.reducedMap I (rho g) x - b g • x ∈ S)
+    (hd : (fun g => Ideal.Quotient.mk I (a g)) ≠ (fun g => Ideal.Quotient.mk I (b g))) :
+    ∃ (psiR : G →* Rˣ) (c : E) (q₀ : L →ₗ[R] R),
+      (∀ g, algebraMap R E (psiR g : R) = (psi g : E)) ∧
+      c ≠ 0 ∧ Function.Surjective q₀ ∧
+      (∀ x : L, q (x : V) = (q₀ x) • c) ∧
+      (∀ g x, q₀ (rho g x) = (psiR g : R) * q₀ x) ∧
+      Function.Surjective (residueCoordinate I q₀) ∧
+      (∀ g x, residueCoordinate I q₀ (Module64.reducedMap I (rho g) x) =
+        Ideal.Quotient.mk I (psiR g : R) * residueCoordinate I q₀ x) ∧
+      (let chi := fun g => Ideal.Quotient.mk I (psiR g : R)
+       let chi₁ := fun g => Ideal.Quotient.mk I (a g)
+       let chi₂ := fun g => Ideal.Quotient.mk I (b g)
+       (chi = chi₁ ∧ chi ≠ chi₂) ∨ (chi = chi₂ ∧ chi ≠ chi₁)) := by
+  obtain ⟨psiR,hpsiR⟩ := lattice_quotient_character_integral L hspan rho q hq psi heq
+  have heqR : ∀ g (x : L),
+      q (rho g x : V) = algebraMap R E (psiR g : R) * q (x : V) := by
+    intro g x
+    rw [hpsiR]
+    exact heq g x
+  obtain ⟨c,q₀,hc,hq₀,hcoords,hcomm,_⟩ :=
+    spanning_lattice_equivariant_reduction L hspan rho q hq psiR heqR
+  exact ⟨psiR,c,q₀,hpsiR,hc,hq₀,hcoords,hcomm,
+    residueCoordinate_surjective I q₀ hq₀,
+    residueCoordinate_equivariant I q₀ rho psiR hcomm,
+    residueCoordinate_ordering q₀ hq₀ rho psiR hcomm S a b hsub hquot hd⟩
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.manuscript_lattice_ordering
