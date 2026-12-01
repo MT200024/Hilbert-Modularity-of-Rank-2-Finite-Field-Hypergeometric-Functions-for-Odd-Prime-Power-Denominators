@@ -1464,13 +1464,13 @@ def infinityCoverMap (N : ℕ) (xi : ℚ) :
 theorem affine_cover_map_finite (N : ℕ) (xi : ℚ) :
     IsFinite (affineCoverMap L N xi) := by
   unfold affineCoverMap
-  apply IsFinite.SpecMap_iff.mpr
+  apply (IsFinite.SpecMap_iff _).mpr
   exact RingHom.finite_algebraMap.mpr (affine_double_cover_finite N xi)
 
 theorem infinity_cover_map_finite (N : ℕ) (xi : ℚ) :
     IsFinite (infinityCoverMap L N xi) := by
   unfold infinityCoverMap
-  apply IsFinite.SpecMap_iff.mpr
+  apply (IsFinite.SpecMap_iff _).mpr
   exact RingHom.finite_algebraMap.mpr (Module.Finite.of_basis (infinityDoubleCoverBasis L N xi))
 
 end
