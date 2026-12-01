@@ -410,6 +410,19 @@ Authoritative manuscript: lem:ratio-field, line 2019, all a>=1 and odd primes p.
 
 Mark #25 certified in this reviewed presentation at Run 351. Together with #43 and #44 this gives 15/43 frozen manuscript-level certificates, 28 open. Revalidate at final release. No change to any Lean theorem or manuscript statement is needed for this correspondence-only update. #30 and #33 still require the smooth projective geometric construction, genus, typed DDMM application and actual Jacobian factor comparison.
 
+## Run 353 clean baseline and geometric development of #15, #30, #33, #34, #35
+
+Run 353 (46566976740), at fb0148e9e79a386f1e702daa91f090dbe0763475, completed successfully with 2780 project declarations and zero rejected. Preserve 15 frozen certificates. The following are additional candidates, not new certificates. The four requested toricity entries are supplemented by #15 as their geometric prerequisite.
+
+| Label | New declaration(s) and commits | Remaining manuscript obligation |
+|---|---|---|
+| #15 | EulerQuotientGeometry.lean: quotient_coordinates_fixed, quotient_fixed_field_of_involution (4c29f23) | Construct the involution on the actual normalized curve/function field, identify quotient curve and geometric genus, actual Jacobian factor. |
+| #30/#33 | CompletedCuspParity.lean: reverse_equation_on_unit_overlap, infinity_overlap_hom (37cac7b), affineOverlapRing, infinityToAffineOverlap (e00aa75), forward_equation_on_unit_overlap, infinityOverlapToAffineOverlap, affineOverlapToInfinityOverlap (5abf131) | Verify both maps, show their composites are identities, glue the actual charts and finite map to P1; smoothness, properness, geometric genus, and the typed DDMM D2 application to the actual Jacobian. Existing arithmetic prerequisites and both finite affine scheme maps passed Run 353. |
+| #34 | RaynaudTorsionAlgebra.lean: character_lattice_finite_galois_field (85597b7), pull_push_factor_on_points (13635dc) | Identify the actual Neron special-fibre torus character lattice, lift its finite residue splitting extension to a local extension; actual Poincare isogeny and semistable reduction, rank invariance and base change using the cited results. |
+| #35 | pull_push_factor_on_points (13635dc) proves the surjective finite-kernel product decomposition given the pullback/norm identities, divisibility and finite torsion | Construct the actual primitive factor and Picard/Jacobian maps, identify the connected complementary abelian variety, apply cited Raynaud Mumford theorem and #34 to that factor. The pointwise group theorem does not prove a scheme isogeny. |
+
+The cited DDMM input is Theorem 1.9(7)--(8) of Dokchitser--Dokchitser--Maistret--Morgan, exactly input-ddmm(D1)--(D2); the manuscript only needs D2 here. The toric-factor input is Mumford, Abelian Varieties §19 and Bosch--Lütkebohmert §1, with semistable reduction as cited in the manuscript. The numerical rank inequalities are already proved; they cannot substitute for constructing the actual geometric objects. The new code must pass the strict audit; do not count the cited theorem conclusions as additional proofs or mark any of these five labels certified on submission.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
