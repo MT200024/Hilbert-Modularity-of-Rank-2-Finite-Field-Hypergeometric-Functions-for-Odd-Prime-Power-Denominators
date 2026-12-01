@@ -8,6 +8,8 @@ import Mathlib.FieldTheory.Perfect
 import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Proper
 import Mathlib.AlgebraicGeometry.ValuativeCriterion
 import Mathlib.AlgebraicGeometry.Gluing
+import Mathlib.Topology.Sheaves.MayerVietoris
+import Mathlib.CategoryTheory.Sites.SheafCohomology.MayerVietoris
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Localization.Module
@@ -4700,3 +4702,66 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.sheaf_infinity_restriction_is_actual
 #print axioms PaperIIClean.Manuscript.ToricGeometry.sheaf_cech_gap_kernel
 #print axioms PaperIIClean.Manuscript.ToricGeometry.sheaf_cech_cokernel_dimension
+
+
+/-! Derived-cohomology comparison: apply Mathlib's actual
+Mayer--Vietoris theorem to the additive structure sheaf and the
+two affine opens. The affine vanishing theorem and natural
+degree-zero section comparison are not asserted here. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open CategoryTheory.Abelian
+noncomputable section
+universe uMV
+
+variable (L : Type uMV) [Field L]
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+
+local notation "Xc" => gluedQuotientCurve L N g xi hd
+local notation "i0" => curveAffineChartInclusion L N g xi hd
+local notation "i1" => curveInfinityChartInclusion L N g xi hd
+local notation "i01" => affineOverlapInclusion L N xi ≫ i0
+local notation "U0" => i0 ''ᵁ ⊤
+local notation "U1" => i1 ''ᵁ ⊤
+local notation "U01" => i01 ''ᵁ ⊤
+local notation "Jc" => Opens.grothendieckTopology (Xc)
+
+def curveMayerVietorisSquare : Jc.MayerVietorisSquare :=
+  Opens.mayerVietorisSquare'
+    { X₁ := U01
+      X₂ := U0
+      X₃ := U1
+      X₄ := ⊤
+      f₁₂ := homOfLE (affine_image_top_subset (affineOverlapInclusion L N xi) i0)
+      f₁₃ := homOfLE (curve_infinity_section_subset L N g xi hd)
+      f₂₄ := homOfLE le_top
+      f₃₄ := homOfLE le_top
+      fac := Subsingleton.elim _ _ }
+    (curve_actual_open_cover L N g xi hd).symm
+    (curve_actual_open_intersection L N g xi hd)
+
+def curveAdditiveStructureSheaf : Sheaf Jc AddCommGrpCat.{uMV} :=
+  (sheafCompose Jc (forget₂ RingCat.{uMV} AddCommGrpCat.{uMV})).obj
+    ((sheafCompose Jc (forget₂ CommRingCat.{uMV} RingCat.{uMV})).obj (Xc).sheaf)
+
+-- Ext is supplied by the standard enough-injectives construction,
+-- rather than an axiom or a postulated cohomology vector space.
+local instance curveSheafHasExt :
+    HasExt.{uMV} (Sheaf Jc AddCommGrpCat.{uMV}) :=
+  hasExt_of_enoughInjectives _
+
+def curveMayerVietorisSequence :=
+  (curveMayerVietorisSquare L N g xi hd).sequence
+    (curveAdditiveStructureSheaf L N g xi hd) 0 1 (by decide)
+
+theorem curve_mayer_vietoris_exact :
+    (curveMayerVietorisSequence L N g xi hd).Exact :=
+  (curveMayerVietorisSquare L N g xi hd).sequence_exact
+    (curveAdditiveStructureSheaf L N g xi hd) 0 1 (by decide)
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curveMayerVietorisSquare
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curveAdditiveStructureSheaf
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curve_mayer_vietoris_exact
