@@ -1,5 +1,6 @@
 
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.Tactic
 
 /-! Algebraic coordinate calculations for the Euler curve and its quotient.
@@ -294,3 +295,103 @@ theorem quotient_relative_degree_le_two (xi : F) (u x : L) (k : ℕ)
 end
 end PaperIIClean.Manuscript.DicksonQuotient
 #print axioms PaperIIClean.Manuscript.DicksonQuotient.quotient_relative_degree_le_two
+
+
+/-! The actual two-coordinate field is the fixed field of the Euler
+involution, once the involution on the ambient function field is
+given. In particular the relative degree is exactly two, not merely
+bounded by two. The construction of the ambient function field and
+its automorphism from a normalized curve remains a separate task. -/
+namespace PaperIIClean.Manuscript.DicksonQuotient
+open Polynomial
+noncomputable section
+variable {F L : Type*} [Field F] [Field L] [Algebra F L]
+
+theorem quotient_coordinates_fixed
+    (xi : F) (u x : L) (k : ℕ) (c : L ≃ₐ[F] L)
+    (hu : u ≠ 0) (hx : x ≠ 0) (hxi : xi ≠ 0)
+    (hquad : algebraMap F L xi*x^2-(1+u^(2*k+1))*x+u^(2*k+1)=0)
+    (hcu : c u = u⁻¹)
+    (hcx : c x = 1/(algebraMap F L xi*x)) :
+    c (u+u⁻¹) = u+u⁻¹ ∧ c (quotientW xi u x k) = quotientW xi u x k := by
+  constructor
+  · rw [map_add,map_inv₀,hcu,inv_inv,add_comm]
+  · have hv : c (eulerV xi u x k) = -(eulerV xi u x k / u^(2*k+1)) := by
+      unfold eulerV
+      simp only [map_sub,map_mul,map_add,map_pow,map_one,map_ofNat,c.commutes,hcu,hcx,inv_pow]
+      have h := Module5.inversion_v (algebraMap F L xi) x (u^(2*k+1))
+        (fun h => hxi ((algebraMap F L).injective (h.trans (map_zero _).symm)))
+        hx (pow_ne_zero _ hu) hquad
+      simpa only [neg_div] using h
+    unfold quotientW
+    simp only [map_div₀,map_mul,map_sub,map_pow,map_one,hcu,hv]
+    exact Module5.inversion_w u (eulerV xi u x k) k hu
+
+theorem quotient_fixed_field_of_involution
+    (xi : F) (u x : L) (k : ℕ) (c : L ≃ₐ[F] L)
+    (hxi : xi ≠ 0) (h2 : (2 : L) ≠ 0) (hu : u ≠ 0) (hu1 : u-1 ≠ 0)
+    (hgen : IntermediateField.adjoin F ({u,x} : Set L) = ⊤)
+    (hz : c (u+u⁻¹) = u+u⁻¹)
+    (hw : c (quotientW xi u x k) = quotientW xi u x k)
+    (hne : c u ≠ u) :
+    Module.finrank (quotientField xi u x k) L = 2 ∧
+      IntermediateField.fixedField (Subgroup.zpowers c) = quotientField xi u x k := by
+  let A := quotientField xi u x k
+  let H := Subgroup.zpowers c
+  let B := IntermediateField.fixedField H
+  have hfix (y : L) (hy : c y = y) : y ∈ B := by
+    apply (IntermediateField.mem_fixedField_iff H y).mpr
+    intro sigma hs
+    have hstab : H ≤ MulAction.stabilizer (L ≃ₐ[F] L) y :=
+      Subgroup.zpowers_le.mpr hy
+    exact hstab hs
+  have hAB : A ≤ B := by
+    apply IntermediateField.adjoin_le_iff.mpr
+    intro y hy
+    rcases Set.mem_insert_iff.mp hy with h | h
+    · subst y
+      exact hfix _ hz
+    · have he : y = quotientW xi u x k := Set.mem_singleton_iff.mp h
+      subst y
+      exact hfix _ hw
+  have huB : u ∉ B := by
+    intro h
+    exact hne ((IntermediateField.mem_fixedField_iff H u).mp h c ⟨1,by simp⟩)
+  have htop := quotient_adjoin_u_top xi u x k hxi h2 hu hu1 hgen
+  let pb := PowerBasis.ofAdjoinSimpleEqTop (quotient_u_integral xi u x k hu) htop
+  letI : Module.Finite A L := Module.Finite.of_basis pb.basis
+  have hle : Module.finrank A L ≤ 2 :=
+    quotient_relative_degree_le_two xi u x k hxi h2 hu hu1 hgen
+  have hpos : 0 < Module.finrank A L := Module.finrank_pos
+  have hn1 : Module.finrank A L ≠ 1 := by
+    intro h
+    have hA := IntermediateField.finrank_eq_one_iff_eq_top.mp h
+    apply huB
+    apply hAB
+    rw [hA]
+    exact IntermediateField.mem_top
+  have hd : Module.finrank A L = 2 := by omega
+  let BA : IntermediateField A L :=
+    { B.toSubfield with algebraMap_mem' := fun a => hAB a.property }
+  letI : IsSimpleOrder (IntermediateField A L) :=
+    IntermediateField.isSimpleOrder_of_finrank_prime A L (hd ▸ Nat.prime_two)
+  have hBA : BA = ⊥ := by
+    rcases eq_bot_or_eq_top BA with h | h
+    · exact h
+    · exfalso
+      apply huB
+      change u ∈ BA
+      rw [h]
+      exact IntermediateField.mem_top
+  refine ⟨hd,le_antisymm ?_ hAB⟩
+  intro y hy
+  have hy' : y ∈ BA := hy
+  rw [hBA,IntermediateField.mem_bot] at hy'
+  obtain ⟨a,ha⟩ := hy'
+  rw [← ha]
+  exact a.property
+
+end
+end PaperIIClean.Manuscript.DicksonQuotient
+#print axioms PaperIIClean.Manuscript.DicksonQuotient.quotient_coordinates_fixed
+#print axioms PaperIIClean.Manuscript.DicksonQuotient.quotient_fixed_field_of_involution
