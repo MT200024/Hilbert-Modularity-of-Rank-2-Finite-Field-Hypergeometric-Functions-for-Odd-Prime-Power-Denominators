@@ -1,6 +1,8 @@
 import PaperIIClean.RaynaudDescent
 import PaperIIClean.RaynaudTorsionAlgebra
 import Mathlib.RingTheory.FractionalIdeal.Operations
+import Mathlib.NumberTheory.LocalField.Basic
+import Mathlib.RingTheory.Valuation.ValuationRing
 
 /-!
 Paper II (2026-11-24), def:DO, lem:Y-rankone, lem:Y-HT0, prop:DO,
@@ -950,3 +952,86 @@ theorem manuscript_lattice_ordering
 end
 end PaperIIClean.Manuscript.LatticeOrdering
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.manuscript_lattice_ordering
+
+
+/-! Residue scalars act canonically on the actual lattice reduction.
+The following construction removes the need to supply arbitrary
+lifts of the residual characters as extra manuscript hypotheses. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+open IsLocalRing
+noncomputable section
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+def residueScalarAction (I : Ideal R) (a : R ⧸ I)
+    (x : M ⧸ (I • (⊤ : Submodule R M))) :
+    M ⧸ (I • (⊤ : Submodule R M)) :=
+  Classical.choose (Ideal.Quotient.mk_surjective a) • x
+
+theorem residueScalarAction_mk (I : Ideal R) (a : R)
+    (x : M ⧸ (I • (⊤ : Submodule R M))) :
+    residueScalarAction I (Ideal.Quotient.mk I a) x = a • x := by
+  let b := Classical.choose (Ideal.Quotient.mk_surjective (Ideal.Quotient.mk I a))
+  have hb : Ideal.Quotient.mk I b = Ideal.Quotient.mk I a :=
+    Classical.choose_spec (Ideal.Quotient.mk_surjective (Ideal.Quotient.mk I a))
+  have hd : b-a ∈ I := by
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    rw [map_sub,hb,sub_self]
+  change b • x = a • x
+  apply sub_eq_zero.mp
+  rw [← sub_smul]
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change Submodule.Quotient.mk ((b-a) • v) = 0
+  exact (Submodule.Quotient.mk_eq_zero _).mpr
+    (Submodule.smul_mem_smul hd Submodule.mem_top)
+
+variable {G : Type*} [Group G] [IsLocalRing R]
+local notation "I" => maximalIdeal R
+local notation "W" => (M ⧸ (I • (⊤ : Submodule R M)))
+local notation "k" => (R ⧸ I)
+
+theorem residual_filtration_scalar_lifts
+    (rho : Representation R G M) (S : Submodule R W)
+    (chi₁ chi₂ : G → k)
+    (hsub : ∀ g (x : W), x ∈ S →
+      Module64.reducedMap I (rho g) x = residueScalarAction I (chi₁ g) x)
+    (hquot : ∀ g (x : W),
+      Module64.reducedMap I (rho g) x - residueScalarAction I (chi₂ g) x ∈ S)
+    (hd : chi₁ ≠ chi₂) :
+    ∃ a b : G → R,
+      (∀ g, Ideal.Quotient.mk I (a g) = chi₁ g) ∧
+      (∀ g, Ideal.Quotient.mk I (b g) = chi₂ g) ∧
+      (∀ g (x : W), x ∈ S → Module64.reducedMap I (rho g) x = a g • x) ∧
+      (∀ g (x : W), Module64.reducedMap I (rho g) x - b g • x ∈ S) ∧
+      (fun g => Ideal.Quotient.mk I (a g)) ≠ (fun g => Ideal.Quotient.mk I (b g)) := by
+  classical
+  choose a ha using (fun g => Ideal.Quotient.mk_surjective (chi₁ g))
+  choose b hb using (fun g => Ideal.Quotient.mk_surjective (chi₂ g))
+  refine ⟨a,b,ha,hb,?_,?_,?_⟩
+  · intro g x hx
+    rw [hsub g x hx,← ha g,residueScalarAction_mk]
+  · intro g x
+    simpa only [← hb g,residueScalarAction_mk] using hquot g x
+  · simpa only [ha,hb] using hd
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residueScalarAction_mk
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residual_filtration_scalar_lifts
+
+/-! Specialize the coefficient structures to the actual valuation
+integer ring of a nonarchimedean normed coefficient field. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+open scoped NormedField Valued
+variable {E : Type*} [NontriviallyNormedField E] [IsUltrametricDist E]
+  [IsDiscreteValuationRing 𝒪[E]]
+
+theorem coefficient_dvr_fraction_field : IsFractionRing (Valued.integer E) E :=
+  (Valuation.integer.integers (NormedField.valuation (K := E))).isFractionRing
+
+theorem coefficient_dvr_local_principal :
+    IsLocalRing (Valued.integer E) ∧ IsPrincipalIdealRing (Valued.integer E) :=
+  ⟨inferInstance,inferInstance⟩
+
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.coefficient_dvr_fraction_field
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.coefficient_dvr_local_principal
