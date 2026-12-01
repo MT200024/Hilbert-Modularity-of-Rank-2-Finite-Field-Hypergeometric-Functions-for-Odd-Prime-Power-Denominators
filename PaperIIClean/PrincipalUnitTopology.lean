@@ -540,8 +540,8 @@ theorem coefficient_integer_compact : CompactSpace 𝒪[E] := by
   apply isCompact_iff_compactSpace.mp
   have he : (𝒪[E] : Set E) = Metric.closedBall 0 1 := by
     ext x
-    rw [Valued.integer.mem_iff]
-    simp only [Metric.mem_closedBall,dist_zero_right]
+    simpa only [Metric.mem_closedBall,dist_zero_right] using
+      (Valued.integer.mem_iff (K := E) (x := x))
   rw [he]
   exact isCompact_closedBall 0 1
 
@@ -588,30 +588,30 @@ variable {E : Type*} [NontriviallyNormedField E] [IsUltrametricDist E]
   [ProperSpace E] [IsDiscreteValuationRing 𝒪[E]]
 variable {D G : Type*} [Group D] [Group G] [TopologicalSpace D] [CompactSpace D]
 variable (p : ℕ) [Fact (Nat.Prime p)]
-local notation "R" => (↥𝒪[E])
-local notation "I" => maximalIdeal R
-local notation "k" => (R ⧸ I)
+local notation "Ocoeff" => (Valued.integer E)
+local notation "I" => maximalIdeal Ocoeff
+local notation "k" => (Ocoeff ⧸ I)
 
 theorem coefficient_integer_removal
     [CharP (↥𝒪[E] ⧸ maximalIdeal (↥𝒪[E])) p]
     [TopologicalSpace kˣ] [DiscreteTopology kˣ]
-    (incl : D →* G) (chi : G →* kˣ) (psi : D →* Rˣ)
-    (hred : (Module21.residueUnits R).comp psi = chi.comp incl)
+    (incl : D →* G) (chi : G →* kˣ) (psi : D →* Ocoeffˣ)
+    (hred : (Module21.residueUnits Ocoeff).comp psi = chi.comp incl)
     (hpsi : Continuous psi)
     (J : Subgroup D) (hJ : (Set.range (psi.comp J.subtype)).Finite) :
     letI : Finite k := coefficient_integer_residue_finite (E := E)
     letI : Fintype k := Fintype.ofFinite k
-    letI : IsAdicComplete I R := coefficient_integer_adic_complete (E := E)
-    let phi : D →* Rˣ := Module14.removeCharacter psi
-      ((Module21.teichCharacter (R := R) p chi).comp incl)
+    letI : IsAdicComplete I Ocoeff := coefficient_integer_adic_complete (E := E)
+    let phi : D →* Ocoeffˣ := Module14.removeCharacter psi
+      ((Module21.teichCharacter (R := Ocoeff) p chi).comp incl)
     Continuous phi ∧
-      (∀ d, phi d * Module21.teichCharacter (R := R) p chi (incl d) = psi d) ∧
-      (∀ d, ((phi d : Rˣ) : R)-1 ∈ I) ∧
+      (∀ d, phi d * Module21.teichCharacter (R := Ocoeff) p chi (incl d) = psi d) ∧
+      (∀ d, ((phi d : Ocoeffˣ) : Ocoeff)-1 ∈ I) ∧
       (Set.range (phi.comp J.subtype)).Finite ∧
-      IsClosed (phi.range : Set Rˣ) ∧ IsProPQuotientImage (R := R) p phi := by
+      IsClosed (phi.range : Set Ocoeffˣ) ∧ IsProPQuotientImage (R := Ocoeff) p phi := by
   letI : Finite k := coefficient_integer_residue_finite (E := E)
   letI : Fintype k := Fintype.ofFinite k
-  letI : IsAdicComplete I R := coefficient_integer_adic_complete (E := E)
+  letI : IsAdicComplete I Ocoeff := coefficient_integer_adic_complete (E := E)
   exact canonical_global_removal_pro_p p (coefficient_integer_isAdic (E := E))
     incl chi psi hred hpsi J hJ
 
