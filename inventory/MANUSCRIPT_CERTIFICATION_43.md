@@ -423,6 +423,19 @@ Run 353 (46566976740), at fb0148e9e79a386f1e702daa91f090dbe0763475, completed su
 
 The cited DDMM input is Theorem 1.9(7)--(8) of Dokchitser--Dokchitser--Maistret--Morgan, exactly input-ddmm(D1)--(D2); the manuscript only needs D2 here. The toric-factor input is Mumford, Abelian Varieties §19 and Bosch--Lütkebohmert §1, with semistable reduction as cited in the manuscript. The numerical rank inequalities are already proved; they cannot substitute for constructing the actual geometric objects. The new code must pass the strict audit; do not count the cited theorem conclusions as additional proofs or mark any of these five labels certified on submission.
 
+## Run 362 clean baseline and subsequent global curve development
+
+Run 362 (46578115880, 41a6b9e308c7c076f63b87469185009aa987231e) passed compilation, strict audit, regression tests and report upload; 2828 project declarations, zero rejected. The fixed quotient field, finite residue Galois splitting field, pull-push finite kernel, both chart maps and their coordinate relations passed. Retain 15/43 frozen certificates.
+
+New candidates after Run 362, in the existing CompletedCuspParity and RaynaudTorsionAlgebra modules:
+- 4bf5f56 and bbd1d6d: prove the two actual localized chart maps are inverses by checking generators and localization extensionality; chartOverlapRingEquiv, twoOpenGlueData, gluedQuotientCurve construct the actual scheme by gluing open immersions, using the same overlap. Not yet verified.
+- c386bef: cechOddCokernelEquiv, cech_odd_cokernel_dimension and cech_even_image_top calculate the Laurent coefficient model of the two-chart Cech differential. The even summand vanishes and the odd summand has dimension g, by the surviving coefficients with indices -g through -1. The comparison with the actual restriction maps in structure-sheaf cohomology is not yet proved.
+- 593cd45: baseLaurentInversionEquiv and gluedProjectiveLine construct the standard two-affine-chart base with coordinate inversion.
+- 47004f0: involution_factor_on_points constructs the invariant and anti-invariant subgroups on an abelian point group and proves surjectivity and finite two-torsion kernel of the addition map. This supplements the verified pull-push argument; it does not assert connectedness or scheme-theoretic isogeny.
+- 5f0c344: affine_base_overlap_commutes, infinity_base_overlap_commutes and gluedDoubleCoverMap construct a global map to the glued base using the actual chart morphisms and overlap compatibility.
+
+All candidates require compiler and strict axiom replay. Remaining: prove the glued map finite by its affine base-change charts; establish properness, geometric smoothness and connectedness, identify actual geometric genus through structure-sheaf comparison; construct the Euler involution on its actual function field, Jacobian/Picard variety, quotient and primitive factor B; apply exact cited DDMM D2, Poincare/semistable reduction, Neron torus and Raynaud results on those objects. The finite residue Galois splitting field is proved, but its lift to an actual unramified local extension and geometric torus splitting must be connected. No new checkbox is marked: #15/#30/#33/#34/#35 remain partially formalized. Existing manuscript and theorem statements, and main, are unchanged.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
