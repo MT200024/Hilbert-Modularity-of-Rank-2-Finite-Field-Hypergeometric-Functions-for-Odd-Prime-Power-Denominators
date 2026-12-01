@@ -5019,7 +5019,6 @@ theorem old_multiplier_square [CharZero L] (k : ℕ) :
     Polynomial.map_mul,Polynomial.map_pow,old_dickson_map,old_multiplier_map]
   have htwo : (Polynomial.map (algebraMap L E) (2 : Polynomial L)) = (C 2 : Polynomial E) := by
     rw [Polynomial.map_ofNat]
-    simp
   rw [htwo]
   exact old_multiplier_square_closed E k
 
@@ -5104,20 +5103,19 @@ variable [HasSheafify J AddCommGrpCat.{uComparison}]
 variable [HasExt.{uComparison} (Sheaf J AddCommGrpCat.{uComparison})]
 variable (F : Sheaf J AddCommGrpCat.{uComparison})
 
-/-- The free-abelian Yoneda evaluation is evaluation at a single
-generator, so it preserves addition of natural transformations. -/
+/-- Evaluation of the free Yoneda presheaf at the identity generator. -/
+def freeYonedaEvaluation (U : C) (a : freeYonedaPresheaf U ⟶ F.obj) :
+    F.obj.obj (op U) :=
+  yonedaEquiv ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv (yoneda.obj U) F.obj a)
+
 set_option backward.isDefEq.respectTransparency false in
 theorem free_yoneda_evaluation_add (U : C)
     (a b : freeYonedaPresheaf U ⟶ F.obj) :
-    yonedaEquiv ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv
-      (yoneda.obj U) F.obj (a+b)) =
-    yonedaEquiv ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv
-      (yoneda.obj U) F.obj a) +
-    yonedaEquiv ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv
-      (yoneda.obj U) F.obj b) := by
-  let z := ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).unit.app
-    (yoneda.obj U)).app (op U) (𝟙 U)
-  simp only [yonedaEquiv_apply,Adjunction.homEquiv_unit]
+    freeYonedaEvaluation F U (a+b) =
+      freeYonedaEvaluation F U a + freeYonedaEvaluation F U b := by
+  let z : (freeYonedaPresheaf U).obj (op U) :=
+    ((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).unit.app
+      (yoneda.obj U)).app (op U) (𝟙 U)
   change (a+b).app (op U) z = a.app (op U) z + b.app (op U) z
   rfl
 
@@ -5126,12 +5124,12 @@ def freeYonedaSectionAddEquiv (U : C) :
     (freeYonedaSheaf J U ⟶ F) ≃+ F.obj.obj (op U) where
   toEquiv := freeYonedaSectionEquiv J F U
   map_add' a b := by
-    have h := (sheafificationAdjunction J AddCommGrpCat).homAddEquiv_add
-      (freeYonedaPresheaf U) F a b
-    unfold freeYonedaSectionEquiv
-    simp only [Equiv.trans_apply]
-    rw [h]
-    exact free_yoneda_evaluation_add J F U _ _
+    let A := sheafificationAdjunction J AddCommGrpCat
+    change freeYonedaEvaluation F U (A.homEquiv (freeYonedaPresheaf U) F (a+b)) =
+      freeYonedaEvaluation F U (A.homEquiv (freeYonedaPresheaf U) F a) +
+      freeYonedaEvaluation F U (A.homEquiv (freeYonedaPresheaf U) F b)
+    rw [A.homAddEquiv_add]
+    exact free_yoneda_evaluation_add F U _ _
 
 def degreeZeroSectionAddEquiv (U : C) :
     F.H' 0 U ≃+ F.obj.obj (op U) :=
@@ -5169,10 +5167,10 @@ local instance comparisonSection1Algebra : Algebra L R1 :=
   transportedSectionAlgebra L (curveInfinitySectionIso L N g xi hd)
 local instance comparisonSection01Algebra : Algebra L R01 :=
   transportedSectionAlgebra L (curveOverlapSectionIso L N g xi hd)
-local notation "E0" => degreeZeroSectionAddEquiv Jc F (S).X₂
-local notation "E1" => degreeZeroSectionAddEquiv Jc F (S).X₃
-local notation "E01" => degreeZeroSectionAddEquiv Jc F (S).X₁
-local notation "d" => (S).δ F 0 1 (by decide)
+local notation "E0" => degreeZeroSectionAddEquiv Jc F U0
+local notation "E1" => degreeZeroSectionAddEquiv Jc F U1
+local notation "E01" => degreeZeroSectionAddEquiv Jc F U01
+local notation "d" => GrothendieckTopology.MayerVietorisSquare.δ S F 0 1 (by decide)
 
 /-- The actual connecting homomorphism on overlap sections. -/
 def curveSectionBoundary : R01 →+ (F).H' 1 (S).X₄ :=
@@ -5185,9 +5183,9 @@ theorem curve_section_boundary_surjective
   (curve_boundary_surjective_of_affine_vanishing L N g xi hd h0 h1).comp
     (E01).symm.surjective
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The transported degree-zero differential is precisely the
 difference of the two actual structure-sheaf restrictions. -/
-set_option backward.isDefEq.respectTransparency false in
 theorem curve_degree_zero_differential
     (x : (F).H' 0 (S).X₂) (y : (F).H' 0 (S).X₃) :
     (E01) ((S).fromBiprod F 0 ((AddCommGrpCat.biprodIsoProd _ _).inv ⟨x,y⟩)) =
