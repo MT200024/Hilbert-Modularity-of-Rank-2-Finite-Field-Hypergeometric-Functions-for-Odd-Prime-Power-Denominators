@@ -387,16 +387,16 @@ theorem adic_totally_disconnected (I : Ideal R) (hI : IsAdic I) :
     have hU : ({y-x} : Set R)ᶜ ∈ 𝓝 (0 : R) :=
       isClosed_singleton.isOpen_compl.mem_nhds (by simpa [eq_comm] using hz)
     obtain ⟨n,hn⟩ := (isAdic_iff.mp hI).2 _ hU
-    have ho : IsOpen ((I^n : Ideal R) : Set R) := (isAdic_iff.mp hI).1 n
-    have hc : IsClosed ((I^n : Ideal R) : Set R) :=
-      AddSubgroup.isClosed_of_isOpen (I^n).toAddSubgroup ho
-    refine ⟨(fun t : R => t-x) ⁻¹' ((I^n : Ideal R) : Set R),
+    have ho : IsOpen ((I ^ n : Ideal R) : Set R) := (isAdic_iff.mp hI).1 n
+    have hc : IsClosed ((I ^ n : Ideal R) : Set R) :=
+      AddSubgroup.isClosed_of_isOpen (I ^ n).toAddSubgroup ho
+    refine ⟨(fun t : R => t-x) ⁻¹' ((I ^ n : Ideal R) : Set R),
       ⟨hc.preimage (continuous_id.sub continuous_const),
        ho.preimage (continuous_id.sub continuous_const)⟩,?_,?_⟩
-    · change x-x ∈ I^n
+    · change x-x ∈ I ^ n
       rw [sub_self]
-      exact (I^n).zero_mem
-    · change y-x ∉ I^n
+      exact (I ^ n).zero_mem
+    · change y-x ∉ I ^ n
       intro hy
       exact (hn hy) rfl
   letI := hsep
@@ -449,7 +449,9 @@ variable {D G : Type*} [Group D] [Group G] [TopologicalSpace D] [CompactSpace D]
 variable (p : ℕ) [Fact (Nat.Prime p)]
 local notation "κ" => (R ⧸ maximalIdeal R)
 local notation "𝔪" => maximalIdeal R
-variable [CharP κ p] [IsAdicComplete 𝔪 R] [Fintype κ]
+variable [CharP (R ⧸ maximalIdeal R) p]
+variable [IsAdicComplete (maximalIdeal R) R]
+variable [Fintype (R ⧸ maximalIdeal R)]
 
 def IsProPQuotientImage (p : ℕ) (phi : D →* Rˣ) : Prop :=
   CompactSpace phi.range ∧ TotallyDisconnectedSpace phi.range ∧
