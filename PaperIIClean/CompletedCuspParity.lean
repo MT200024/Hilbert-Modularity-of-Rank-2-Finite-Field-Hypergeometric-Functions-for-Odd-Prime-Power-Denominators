@@ -10,6 +10,7 @@ import Mathlib.AlgebraicGeometry.ValuativeCriterion
 import Mathlib.AlgebraicGeometry.Gluing
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
+import Mathlib.RingTheory.Localization.Module
 import Mathlib.LinearAlgebra.Finsupp.Supported
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -3677,3 +3678,183 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.glued_base_quasiSeparatedSpace
 #print axioms PaperIIClean.Manuscript.ToricGeometry.glued_base_proper
 #print axioms PaperIIClean.Manuscript.ToricGeometry.glued_curve_absolute_proper
+
+/-! Genus calculation, actual coordinate algebras.
+The abstract Laurent gap quotient previously computed is not yet
+identified with derived sheaf cohomology. Here we prove the concrete
+rank-two decompositions and restriction formulas for the actual
+chart rings and the actual localized overlap. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+noncomputable section
+
+section QuadraticBasis
+variable {R : Type*} [CommRing R]
+
+theorem quadratic_power_basis_apply (P : Polynomial R) (hm : P.Monic)
+    (hd : P.natDegree = 2) (i : Fin 2) :
+    ((AdjoinRoot.powerBasisAux' hm).reindex (finCongr hd)) i =
+      (AdjoinRoot.root P)^(i : ℕ) := by
+  rw [Module.Basis.reindex_apply]
+  change (AdjoinRoot.powerBasis' hm).basis ((finCongr hd).symm i) = _
+  rw [PowerBasis.basis_eq_pow]
+  rfl
+
+theorem quadratic_power_basis_decomposition (P : Polynomial R) (hm : P.Monic)
+    (hd : P.natDegree = 2) (x : AdjoinRoot P) :
+    ∃ a b : R, x = algebraMap R (AdjoinRoot P) a +
+      algebraMap R (AdjoinRoot P) b * AdjoinRoot.root P := by
+  let B := (AdjoinRoot.powerBasisAux' hm).reindex (finCongr hd)
+  refine ⟨B.repr x 0,B.repr x 1,?_⟩
+  have h := B.sum_repr x
+  rw [Fin.sum_univ_two] at h
+  have h0 : B 0 = 1 := by
+    exact (quadratic_power_basis_apply P hm hd 0).trans (by simp)
+  have h1 : B 1 = AdjoinRoot.root P := by
+    exact (quadratic_power_basis_apply P hm hd 1).trans (by simp)
+  rw [h0,h1,Algebra.smul_def,Algebra.smul_def,mul_one] at h
+  exact h.symm
+end QuadraticBasis
+
+variable (L : Type*) [Field L]
+variable (N : ℕ) (xi : ℚ)
+
+local notation "P" => Polynomial L
+local notation "A0" => affineCoordinateRing L N xi
+local notation "A1" => infinityCoordinateRing L N xi
+local notation "A" => affineOverlapRing L N xi
+local notation "B" => baseLaurentRing L
+local notation "J" => baseLaurentToAffineOverlap L N xi
+local notation "U" => affineOverlapUnit L N xi
+local notation "W" => affineOverlapRoot L N xi
+
+theorem affine_chart_decomposition (x : A0) :
+    ∃ a b : P, x = algebraMap P A0 a +
+      algebraMap P A0 b * AdjoinRoot.root (branchEquation L N xi) :=
+  quadratic_power_basis_decomposition _ (branchEquation_monic L N xi)
+    (branchEquation_degree L N xi) x
+
+theorem infinity_chart_decomposition (x : A1) :
+    ∃ a b : P, x = algebraMap P A1 a +
+      algebraMap P A1 b * AdjoinRoot.root (infinityEquation L N xi) :=
+  quadratic_power_basis_decomposition _ (infinityEquation_monic L N xi)
+    (infinityEquation_degree L N xi) x
+
+local instance overlapLaurentAlgebra : Algebra B A :=
+  (J).toAlgebra
+
+local instance overlapPolynomialAlgebra : Algebra P A :=
+  (baseToAffinePolynomial L N xi).toAlgebra
+
+local instance overlapPolynomialTower : IsScalarTower P A0 A :=
+  IsScalarTower.of_algebraMap_eq' rfl
+
+local instance overlapLaurentTower : IsScalarTower P B A :=
+  IsScalarTower.of_algebraMap_eq' (affine_base_overlap_ring_commutes L N xi).symm
+
+local instance overlapLocalizedSubmonoid :
+    IsLocalization (Algebra.algebraMapSubmonoid A0 (Submonoid.powers (X : P))) A := by
+  have h : IsLocalization.Away (algebraMap P A0 X) A := by
+    change IsLocalization.Away (affineBaseCoordinate L N xi) A
+    infer_instance
+  letI := h
+  infer_instance
+
+/-- The actual overlap ring has basis 1,W over the base Laurent ring.
+The module is the genuine localization of the original chart. -/
+def affineOverlapLaurentBasis : Module.Basis (Fin 2) B A :=
+  (affineDoubleCoverBasis L N xi).localizationLocalization B
+    (Submonoid.powers (X : P)) A
+
+theorem affine_overlap_basis_apply (i : Fin 2) :
+    affineOverlapLaurentBasis L N xi i = W^(i : ℕ) := by
+  unfold affineOverlapLaurentBasis
+  rw [Module.Basis.localizationLocalization_apply]
+  change algebraMap A0 A
+    ((AdjoinRoot.powerBasisAux' (branchEquation_monic L N xi)).reindex
+      (finCongr (branchEquation_degree L N xi)) i) = _
+  rw [quadratic_power_basis_apply,map_pow]
+  rfl
+
+theorem affine_overlap_decomposition (x : A) :
+    ∃ a b : B, x = J a + J b * W := by
+  let Q := affineOverlapLaurentBasis L N xi
+  refine ⟨Q.repr x 0,Q.repr x 1,?_⟩
+  have h := Q.sum_repr x
+  rw [Fin.sum_univ_two] at h
+  have h0 : Q 0 = 1 := (affine_overlap_basis_apply L N xi 0).trans (by simp)
+  have h1 : Q 1 = W := (affine_overlap_basis_apply L N xi 1).trans (by simp)
+  rw [h0,h1,Algebra.smul_def,Algebra.smul_def,mul_one] at h
+  exact h.symm
+
+theorem affine_overlap_decomposition_unique (a b c d : B)
+    (h : J a + J b * W = J c + J d * W) : a = c ∧ b = d := by
+  let Q := affineOverlapLaurentBasis L N xi
+  have h0 : Q 0 = 1 := (affine_overlap_basis_apply L N xi 0).trans (by simp)
+  have h1 : Q 1 = W := (affine_overlap_basis_apply L N xi 1).trans (by simp)
+  have he : a • Q 0 + b • Q 1 = c • Q 0 + d • Q 1 := by
+    rw [h0,h1,Algebra.smul_def,Algebra.smul_def,Algebra.smul_def,Algebra.smul_def,
+      mul_one,mul_one]
+    exact h
+  have hh := congrArg (fun z : A => Q.repr z) he
+  constructor
+  · have h' := congrArg (fun z : Fin 2 →₀ B => z 0) hh
+    simpa [map_add,map_smul,Module.Basis.repr_self,Finsupp.single_apply] using h'
+  · have h' := congrArg (fun z : Fin 2 →₀ B => z 1) hh
+    simpa [map_add,map_smul,Module.Basis.repr_self,Finsupp.single_apply] using h'
+
+/-- The affine restriction uses the usual polynomial embedding on
+each of the two summands. -/
+theorem affine_restriction_pair (a b : P) :
+    algebraMap A0 A (algebraMap P A0 a +
+      algebraMap P A0 b * AdjoinRoot.root (branchEquation L N xi)) =
+        J (algebraMap P B a) + J (algebraMap P B b)*W := by
+  have he := affine_base_overlap_ring_commutes L N xi
+  have ha := RingHom.congr_fun he a
+  have hb := RingHom.congr_fun he b
+  change J (algebraMap P B a) = algebraMap A0 A (algebraMap P A0 a) at ha
+  change J (algebraMap P B b) = algebraMap A0 A (algebraMap P A0 b) at hb
+  rw [map_add,map_mul,← ha,← hb]
+  rfl
+
+variable (g : ℕ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+
+/-- In the common overlap, the infinity restriction multiplies the
+odd summand by Z^(-g-1) and inverts the base variable. -/
+theorem infinity_restriction_pair (a b : P) :
+    infinityToAffineOverlap L N g xi hd
+      (algebraMap P A1 a + algebraMap P A1 b *
+        AdjoinRoot.root (infinityEquation L N xi)) =
+      J (baseLaurentInversion L (algebraMap P B a)) +
+      J (baseLaurentInversion L (algebraMap P B b) *
+        (↑(baseLaurentUnit L)⁻¹ : B)^(g+1))*W := by
+  let h := infinityOverlapToAffineOverlap L N g xi hd
+  let I := infinityOverlapRing L N xi
+  let r := infinityToAffineOverlap L N g xi hd
+  have he := infinity_base_overlap_ring_commutes L N g xi hd
+  have ha := RingHom.congr_fun he a
+  have hb := RingHom.congr_fun he b
+  change h (algebraMap A1 I (algebraMap P A1 a)) =
+    J (baseLaurentInversion L (algebraMap P B a)) at ha
+  change h (algebraMap A1 I (algebraMap P A1 b)) =
+    J (baseLaurentInversion L (algebraMap P B b)) at hb
+  rw [infinity_overlap_map_lift] at ha hb
+  have hw : r (AdjoinRoot.root (infinityEquation L N xi)) =
+      W*(↑U⁻¹ : A)^(g+1) := by
+    have hh := infinity_overlap_map_w L N g xi hd
+    change h (algebraMap A1 I (AdjoinRoot.root (infinityEquation L N xi))) = _ at hh
+    rw [infinity_overlap_map_lift] at hh
+    exact hh
+  change r _ = _
+  rw [map_add,map_mul,ha,hb,hw,map_mul,map_pow,baseLaurentToAffineOverlap_inv]
+  ring
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.quadratic_power_basis_decomposition
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affineOverlapLaurentBasis
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_overlap_decomposition
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_overlap_decomposition_unique
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_restriction_pair
+#print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_restriction_pair
