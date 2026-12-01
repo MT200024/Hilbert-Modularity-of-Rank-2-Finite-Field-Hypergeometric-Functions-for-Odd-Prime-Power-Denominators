@@ -832,6 +832,7 @@ theorem factor_sum_surjective (pull : B →+ J) (push : J →+ B) (n : ℕ)
     Function.Surjective (factorSum pull push) := by
   intro j
   obtain ⟨b,hb⟩ := hdiv (push j)
+  change n • b = push j at hb
   have hc : j-pull b ∈ push.ker := by
     change push (j-pull b) = 0
     rw [map_sub,hcomp,hb,sub_self]
