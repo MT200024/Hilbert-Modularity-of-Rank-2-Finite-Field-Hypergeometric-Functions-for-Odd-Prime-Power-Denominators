@@ -4901,3 +4901,181 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.degree_zero_section_natural
 #print axioms PaperIIClean.Manuscript.ToricGeometry.curve_mayer_vietoris_boundary_exact
 #print axioms PaperIIClean.Manuscript.ToricGeometry.curve_boundary_surjective_of_affine_vanishing
+
+/-! Old-denominator morphism on the actual Dickson affine curves.
+For p=2k+1, the map U ↦ U^p has quotient coordinates
+Z' = D_p(Z), W' = (1+sum_{j=1}^k D_j(Z)) W.
+This constructs the affine scheme morphism required by the old/new
+Jacobian construction, without asserting a Picard or isogeny result. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory
+noncomputable section
+variable (L : Type*) [Field L]
+
+def oldMultiplier : ℕ → Polynomial L
+  | 0 => 1
+  | k+1 => oldMultiplier k + Module26.D L (k+1)
+
+theorem old_multiplier_eval (u : L) (hu : u ≠ 0) (k : ℕ) :
+    u^k * (u-1) * (oldMultiplier L k).eval (u+u⁻¹) =
+      u^(2*k+1)-1 := by
+  induction k with
+  | zero => simp [oldMultiplier]
+  | succ k ih =>
+    have haux : u^(k+1) * (u-1) *
+        (u^(k+1)+(u⁻¹)^(k+1)) =
+      (u-1)*(u^(2*(k+1))+1) := by
+      rw [inv_pow, show 2*(k+1) = (k+1)+(k+1) by omega, pow_add]
+      field_simp [pow_ne_zero (k+1) hu]
+      <;> ring
+    simp only [oldMultiplier,Polynomial.eval_add,Module26.D_eval u hu]
+    calc
+      u^(k+1)*(u-1)*((oldMultiplier L k).eval (u+u⁻¹) +
+          (u^(k+1)+(u⁻¹)^(k+1))) =
+        u*(u^k*(u-1)*(oldMultiplier L k).eval (u+u⁻¹)) +
+          u^(k+1)*(u-1)*(u^(k+1)+(u⁻¹)^(k+1)) := by
+            rw [pow_succ u k]
+            ring
+      _ = u^(2*(k+1)+1)-1 := by
+        rw [ih,haux,show 2*(k+1) = (2*k+1)+1 by omega,
+          show 2*(k+1)+1 = ((2*k+1)+1)+1 by omega,
+          pow_succ u ((2*k+1)+1),pow_succ u (2*k+1)]
+        ring
+
+theorem old_multiplier_square_eval (u : L) (hu : u ≠ 0) (k : ℕ) :
+    (Module26.D L (2*k+1)).eval (u+u⁻¹)-2 =
+      (u+u⁻¹-2)*((oldMultiplier L k).eval (u+u⁻¹))^2 := by
+  have h := old_multiplier_eval L u hu k
+  have hD : (Module26.D L (2*k+1)).eval (u+u⁻¹)-2 =
+      (u^(2*k+1)-1)^2/u^(2*k+1) := by
+    rw [Module26.D_eval u hu,inv_pow]
+    field_simp [pow_ne_zero (2*k+1) hu]
+    <;> ring
+  rw [hD,← h,show 2*k+1=k+k+1 by omega,pow_succ u (k+k),pow_add u k k]
+  field_simp [hu,pow_ne_zero k hu]
+  <;> ring
+
+theorem every_dickson_coordinate [IsAlgClosed L] (z : L) :
+    ∃ u : L, u ≠ 0 ∧ u+u⁻¹=z := by
+  let q : Polynomial L := X^2-C z*X+1
+  have hd : q.degree = 2 := by
+    unfold q
+    compute_degree!
+  obtain ⟨u,hu⟩ := IsAlgClosed.exists_root q (by rw [hd]; norm_num)
+  change q.eval u = 0 at hu
+  have he : u^2-z*u+1=0 := by simpa [q] using hu
+  have hn : u ≠ 0 := by
+    intro h
+    rw [h] at he
+    simpa using he
+  refine ⟨u,hn,?_⟩
+  apply (mul_right_cancel₀ hn)
+  calc
+    (u+u⁻¹)*u = u^2+1 := by rw [add_mul,inv_mul_cancel₀ hn]; ring
+    _ = z*u := by linear_combination he
+
+theorem dickson_comp_closed [IsAlgClosed L] [Infinite L] (m n : ℕ) :
+    (Module26.D L m).comp (Module26.D L n) = Module26.D L (m*n) := by
+  apply Polynomial.funext
+  intro z
+  obtain ⟨u,hu,rfl⟩ := every_dickson_coordinate L z
+  rw [Polynomial.eval_comp,Module26.D_eval u hu n,inv_pow,
+    Module26.D_eval (u^n) (pow_ne_zero n hu) m,Module26.D_eval u hu (m*n)]
+  rw [← inv_pow,← pow_mul,← pow_mul,Nat.mul_comm n m]
+
+theorem old_multiplier_square_closed [IsAlgClosed L] [Infinite L] (k : ℕ) :
+    Module26.D L (2*k+1)-C 2 =
+      (X-C 2)*(oldMultiplier L k)^2 := by
+  apply Polynomial.funext
+  intro z
+  obtain ⟨u,hu,rfl⟩ := every_dickson_coordinate L z
+  simp only [Polynomial.eval_sub,Polynomial.eval_mul,Polynomial.eval_X,
+    Polynomial.eval_C,Polynomial.eval_pow]
+  exact old_multiplier_square_eval L u hu k
+
+theorem old_dickson_map {E : Type*} [Field E] (f : L →+* E) (n : ℕ) :
+    (Module26.D L n).map f = Module26.D E n := by
+  unfold Module26.D
+  rw [Polynomial.map_map,RingHom.ext_int (f.comp (Int.castRingHom L)) (Int.castRingHom E)]
+
+theorem old_multiplier_map {E : Type*} [Field E] (f : L →+* E) (k : ℕ) :
+    (oldMultiplier L k).map f = oldMultiplier E k := by
+  induction k with
+  | zero => simp [oldMultiplier]
+  | succ k ih => simp only [oldMultiplier,Polynomial.map_add,ih,old_dickson_map L f]
+
+theorem old_dickson_comp [CharZero L] (m n : ℕ) :
+    (Module26.D L m).comp (Module26.D L n) = Module26.D L (m*n) := by
+  let E := AlgebraicClosure L
+  apply Polynomial.map_injective (algebraMap L E) (algebraMap L E).injective
+  rw [Polynomial.map_comp,old_dickson_map,old_dickson_map,old_dickson_map]
+  exact dickson_comp_closed E m n
+
+theorem old_multiplier_square [CharZero L] (k : ℕ) :
+    Module26.D L (2*k+1)-C 2 = (X-C 2)*(oldMultiplier L k)^2 := by
+  let E := AlgebraicClosure L
+  apply Polynomial.map_injective (algebraMap L E) (algebraMap L E).injective
+  simp only [Polynomial.map_sub,Polynomial.map_C,map_ofNat,Polynomial.map_X,
+    Polynomial.map_mul,Polynomial.map_pow,old_dickson_map,old_multiplier_map]
+  exact old_multiplier_square_closed E k
+
+variable [CharZero L]
+
+theorem old_branch_comp (n k : ℕ) (xi : ℚ) :
+    (Module42.manuscriptBranch L n xi).comp (Module26.D L (2*k+1)) =
+      (oldMultiplier L k)^2 * Module42.manuscriptBranch L (n*(2*k+1)) xi := by
+  unfold Module42.manuscriptBranch
+  rw [Polynomial.mul_comp,Polynomial.sub_comp,Polynomial.X_comp,Polynomial.C_comp,
+    Polynomial.sub_comp,Polynomial.add_comp,Polynomial.C_comp,Polynomial.C_comp,
+    old_dickson_comp,old_multiplier_square]
+  ring
+
+local notation "Aold" n xi => affineCoordinateRing L n xi
+local notation "Anew" n k xi => affineCoordinateRing L (n*(2*k+1)) xi
+
+def oldAffineBaseMap (n k : ℕ) (xi : ℚ) : Polynomial L →+* Anew n k xi :=
+  (algebraMap (Polynomial L) (Anew n k xi)).comp
+    (Polynomial.compRingHom (Module26.D L (2*k+1)))
+
+def oldAffineRoot (n k : ℕ) (xi : ℚ) : Anew n k xi :=
+  algebraMap (Polynomial L) (Anew n k xi) (oldMultiplier L k) *
+    AdjoinRoot.root (branchEquation L (n*(2*k+1)) xi)
+
+theorem old_affine_root_relation (n k : ℕ) (xi : ℚ) :
+    (oldAffineRoot L n k xi)^2 =
+      oldAffineBaseMap L n k xi (Module42.manuscriptBranch L n xi) := by
+  unfold oldAffineRoot oldAffineBaseMap
+  rw [mul_pow,affine_branch_relation]
+  simp only [RingHom.comp_apply,Polynomial.coe_compRingHom_apply,
+    old_branch_comp,map_mul,map_pow]
+
+/-- The actual old-denominator morphism on affine Dickson models. -/
+def oldAffineRingMap (n k : ℕ) (xi : ℚ) : Aold n xi →+* Anew n k xi :=
+  AdjoinRoot.lift (oldAffineBaseMap L n k xi) (oldAffineRoot L n k xi) (by
+    unfold branchEquation
+    simp only [Polynomial.eval₂_sub,Polynomial.eval₂_pow,Polynomial.eval₂_X,
+      Polynomial.eval₂_C]
+    exact sub_eq_zero.mpr (old_affine_root_relation L n k xi))
+
+theorem old_affine_ring_map_coordinates (n k : ℕ) (xi : ℚ) :
+    oldAffineRingMap L n k xi (affineBaseCoordinate L n xi) =
+      algebraMap (Polynomial L) (Anew n k xi) (Module26.D L (2*k+1)) ∧
+    oldAffineRingMap L n k xi (AdjoinRoot.root (branchEquation L n xi)) =
+      oldAffineRoot L n k xi := by
+  constructor
+  · simp [oldAffineRingMap,affineBaseCoordinate,oldAffineBaseMap,
+      Polynomial.coe_compRingHom_apply]
+  · simp [oldAffineRingMap]
+
+def oldAffineCurveMap (n k : ℕ) (xi : ℚ) :
+    Spec (CommRingCat.of (Anew n k xi)) ⟶ Spec (CommRingCat.of (Aold n xi)) :=
+  Spec.map (CommRingCat.ofHom (oldAffineRingMap L n k xi))
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.old_multiplier_eval
+#print axioms PaperIIClean.Manuscript.ToricGeometry.old_multiplier_square
+#print axioms PaperIIClean.Manuscript.ToricGeometry.old_dickson_comp
+#print axioms PaperIIClean.Manuscript.ToricGeometry.old_branch_comp
+#print axioms PaperIIClean.Manuscript.ToricGeometry.old_affine_ring_map_coordinates
+#print axioms PaperIIClean.Manuscript.ToricGeometry.oldAffineCurveMap
