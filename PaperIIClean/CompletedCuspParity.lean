@@ -1903,9 +1903,11 @@ namespace PaperIIClean.Manuscript.ToricGeometry
 open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 noncomputable section
 
-def twoOpenGlueData' {X Y O : Scheme} (i : O ⟶ X) (j : O ⟶ Y)
+universe uGlue
+
+def twoOpenGlueData' {X Y O : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
     [IsOpenImmersion i] [IsOpenImmersion j] :
-    CategoryTheory.GlueData' Scheme where
+    CategoryTheory.GlueData' Scheme.{uGlue} where
   J := Bool
   U := fun b => if b then Y else X
   V := fun _ _ _ => O
@@ -1932,8 +1934,8 @@ def twoOpenGlueData' {X Y O : Scheme} (i : O ⟶ X) (j : O ⟶ Y)
     exfalso
     cases a <;> cases b <;> cases c <;> simp_all
 
-def twoOpenGlueData {X Y O : Scheme} (i : O ⟶ X) (j : O ⟶ Y)
-    [IsOpenImmersion i] [IsOpenImmersion j] : Scheme.GlueData where
+def twoOpenGlueData {X Y O : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
+    [IsOpenImmersion i] [IsOpenImmersion j] : Scheme.GlueData.{uGlue} where
   toGlueData := CategoryTheory.GlueData.ofGlueData' (twoOpenGlueData' i j)
   f_open := by
     intro a b
@@ -2045,7 +2047,7 @@ theorem cech_gap_projection_surjective (g : ℕ) :
   classical
   intro y
   refine ⟨y.val,?_⟩
-  exact LinearMap.congr_fun (Finsupp.restrictDom_comp_subtype L L
+  exact LinearMap.congr_fun (Finsupp.restrictDom_comp_subtype (M := L) (R := L)
     (cechLaurentGap g)) y
 
 theorem cech_gap_projection_kernel (g : ℕ) :
@@ -2076,19 +2078,28 @@ theorem cech_gap_projection_kernel (g : ℕ) :
       simp [cechGapProjection,Finsupp.restrictDom_apply,Finsupp.filter_apply,hn,hh]
     · simp [cechGapProjection,Finsupp.restrictDom_apply,Finsupp.filter_apply,hn]
 
+set_option maxHeartbeats 2000000 in
 def cechOddCokernelEquiv (g : ℕ) :
     ((ℤ →₀ L) ⧸ cechOddImage L g) ≃ₗ[L] (Fin g →₀ L) := by
   classical
-  rw [← cech_gap_projection_kernel L g]
-  exact (cechGapProjection L g).quotKerEquivOfSurjective
-    (cech_gap_projection_surjective L g) ≪≫ₗ
-      Finsupp.supportedEquivFinsupp (cechLaurentGap g) ≪≫ₗ
-      Finsupp.domLCongr (cechLaurentGapIndex g)
+  let e₁ : ((ℤ →₀ L) ⧸ LinearMap.ker (cechGapProjection L g)) ≃ₗ[L]
+      Finsupp.supported L L (cechLaurentGap g) :=
+    (cechGapProjection L g).quotKerEquivOfSurjective (cech_gap_projection_surjective L g)
+  let e₂ : Finsupp.supported L L (cechLaurentGap g) ≃ₗ[L] (cechLaurentGap g →₀ L) :=
+    Finsupp.supportedEquivFinsupp (cechLaurentGap g)
+  let e₃ : (cechLaurentGap g →₀ L) ≃ₗ[L] (Fin g →₀ L) :=
+    Finsupp.domLCongr (cechLaurentGapIndex g)
+  have he : ((ℤ →₀ L) ⧸ LinearMap.ker (cechGapProjection L g)) ≃ₗ[L] (Fin g →₀ L) :=
+    e₁.trans (e₂.trans e₃)
+  rw [cech_gap_projection_kernel L g] at he
+  exact he
 
 theorem cech_odd_cokernel_dimension (g : ℕ) :
     Module.finrank L ((ℤ →₀ L) ⧸ cechOddImage L g) = g := by
-  rw [(cechOddCokernelEquiv L g).finrank_eq]
-  simp
+  calc
+    Module.finrank L ((ℤ →₀ L) ⧸ cechOddImage L g) =
+        Module.finrank L (Fin g →₀ L) := LinearEquiv.finrank_eq (cechOddCokernelEquiv L g)
+    _ = g := by simp
 
 theorem cech_even_image_top :
     Finsupp.supported L L {n : ℤ | 0 ≤ n} ⊔
@@ -2214,7 +2225,7 @@ namespace PaperIIClean.Manuscript.ToricGeometry
 open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 noncomputable section
 
-def twoOpenGlueMap {X Y O Z : Scheme} (i : O ⟶ X) (j : O ⟶ Y)
+def twoOpenGlueMap {X Y O Z : Scheme.{uGlue}} (i : O ⟶ X) (j : O ⟶ Y)
     [IsOpenImmersion i] [IsOpenImmersion j]
     (f : X ⟶ Z) (h : Y ⟶ Z) (hc : i ≫ f = j ≫ h) :
     (twoOpenGlueData i j).glued ⟶ Z := by
@@ -2225,8 +2236,8 @@ def twoOpenGlueMap {X Y O Z : Scheme} (i : O ⟶ X) (j : O ⟶ Y)
     · exact h
   rintro ⟨a,b⟩
   cases a <;> cases b <;>
-    simp [twoOpenGlueData, twoOpenGlueData', CategoryTheory.GlueData.ofGlueData',
-      CategoryTheory.GlueData'.f', hc]
+    simp [CategoryTheory.GlueData.diagram, MultispanShape.prod, twoOpenGlueData, twoOpenGlueData',
+      CategoryTheory.GlueData.ofGlueData', CategoryTheory.GlueData'.f', hc, hc.symm]
 
 variable (L : Type*) [Field L]
 variable (N g : ℕ) (xi : ℚ)
@@ -2249,17 +2260,15 @@ theorem baseLaurentToAffineOverlap_coeff (c : L) :
     baseLaurentToAffineOverlap L N xi (baseLaurentCoeff L c) =
       affineOverlapCoeff L N xi c := by
   change baseLaurentToAffineOverlap L N xi (algebraMap P _ (C c)) = _
-  unfold baseLaurentToAffineOverlap
-  rw [IsLocalization.Away.lift_eq]
-  rfl
+  exact IsLocalization.Away.lift_eq (X : P) (g := baseToAffinePolynomial L N xi)
+    ((affineOverlapUnit L N xi).isUnit) (C c)
 
 theorem baseLaurentToAffineOverlap_unit :
     baseLaurentToAffineOverlap L N xi (baseLaurentUnit L : baseLaurentRing L) =
       (affineOverlapUnit L N xi : A) := by
   change baseLaurentToAffineOverlap L N xi (algebraMap P _ X) = _
-  unfold baseLaurentToAffineOverlap
-  rw [IsLocalization.Away.lift_eq]
-  rfl
+  exact IsLocalization.Away.lift_eq (X : P) (g := baseToAffinePolynomial L N xi)
+    ((affineOverlapUnit L N xi).isUnit) X
 
 theorem baseLaurentToAffineOverlap_inv :
     baseLaurentToAffineOverlap L N xi (↑(baseLaurentUnit L)⁻¹ : baseLaurentRing L) =
@@ -2272,8 +2281,8 @@ theorem baseLaurentToAffineOverlap_inv :
 theorem affine_base_overlap_ring_commutes :
     (baseLaurentToAffineOverlap L N xi).comp (algebraMap P (baseLaurentRing L)) =
       baseToAffinePolynomial L N xi := by
-  unfold baseLaurentToAffineOverlap
-  rw [IsLocalization.Away.lift_comp]
+  exact IsLocalization.Away.lift_comp (X : P) (g := baseToAffinePolynomial L N xi)
+    ((affineOverlapUnit L N xi).isUnit)
 
 theorem infinity_base_overlap_ring_commutes :
     (infinityOverlapToAffineOverlap L N g xi hd).comp
