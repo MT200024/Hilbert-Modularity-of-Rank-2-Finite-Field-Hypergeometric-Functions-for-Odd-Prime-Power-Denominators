@@ -3214,13 +3214,12 @@ def baseChartInclusion (b : Bool) :
   · exact (projectiveLineGlueData L).ι (ULift.up false)
   · exact (projectiveLineGlueData L).ι (ULift.up true)
 
+set_option backward.isDefEq.respectTransparency false in
 instance baseChartInclusion_open (b : Bool) :
     IsOpenImmersion (baseChartInclusion L b) := by
   cases b
-  · change IsOpenImmersion ((projectiveLineGlueData L).ι (ULift.up false))
-    infer_instance
-  · change IsOpenImmersion ((projectiveLineGlueData L).ι (ULift.up true))
-    infer_instance
+  · exact (projectiveLineGlueData L).ι_isOpenImmersion (ULift.up false)
+  · exact (projectiveLineGlueData L).ι_isOpenImmersion (ULift.up true)
 
 theorem base_chart_jointly_surjective (z : gluedProjectiveLine L) :
     ∃ (b : Bool) (w : Spec (CommRingCat.of (Polynomial L))),
@@ -3272,9 +3271,9 @@ theorem base_chart_point_functorial (f : R →+* S) (b : Bool) (c : L →+* R) (
     Spec.map (CommRingCat.ofHom k) ≫ baseChartInclusion L b) h
   simpa only [baseChartPoint,CommRingCat.ofHom_comp,Spec.map_comp,Category.assoc] using hh
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Every field-valued point is represented in one of the two actual
 affine charts, with its coefficient map and affine coordinate. -/
-set_option backward.isDefEq.respectTransparency false in
 theorem base_chart_point_representation {K : Type uPoint} [Field K]
     (f : Spec (CommRingCat.of K) ⟶ gluedProjectiveLine L) :
     ∃ (b : Bool) (c : L →+* K) (x : K), baseChartPoint b c x = f := by
@@ -3298,9 +3297,9 @@ theorem base_chart_point_representation {K : Type uPoint} [Field K]
   rw [hφ]
   exact IsOpenImmersion.lift_fac _ _ h
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Reciprocal coordinates determine the same point on the actual
 glued projective line, over every commutative test ring. -/
-set_option backward.isDefEq.respectTransparency false in
 theorem base_chart_point_switch (c : L →+* R) (u : Rˣ) :
     baseChartPoint false c (u : R) = baseChartPoint true c (↑u⁻¹ : R) := by
   let φ := Polynomial.eval₂RingHom c (u : R)
@@ -3356,10 +3355,10 @@ theorem base_chart_point_switch_bool {K : Type uPoint} [Field K]
   · have h := base_chart_point_switch c (Units.mk0 x hx)⁻¹
     simpa using h.symm
 
-/-- Actual existence of a lift for any valuative commutative square
-over the structural map of the glued projective line. -/
 set_option maxHeartbeats 4000000 in
 set_option backward.isDefEq.respectTransparency false in
+/-- Actual existence of a lift for any valuative commutative square
+over the structural map of the glued projective line. -/
 theorem glued_base_valuative_existence :
     ValuativeCriterion.Existence (gluedBaseStructure L) := by
   intro T
@@ -3384,7 +3383,7 @@ theorem glued_base_valuative_existence :
       baseChartPoint b' c (f y) = T.i₁ := by
     by_cases h0 : x = 0
     · exact ⟨b,0,by simpa [f,h0] using hx⟩
-    · rcases ValuationRing.isInteger_or_isInteger T.R T.K x with ⟨y,hy⟩ | ⟨y,hy⟩
+    · rcases (ValuationRing.iff_isInteger_or_isInteger T.R T.K).mp (inferInstance : ValuationRing T.R) x with ⟨y,hy⟩ | ⟨y,hy⟩
       · exact ⟨b,y,by rw [hy]; exact hx⟩
       · refine ⟨!b,y,?_⟩
         rw [hy,← base_chart_point_switch_bool b c x h0]
