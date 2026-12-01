@@ -6,6 +6,7 @@ import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Algebra.Polynomial.Laurent
 import Mathlib.FieldTheory.Perfect
 import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Proper
+import Mathlib.AlgebraicGeometry.ValuativeCriterion
 import Mathlib.AlgebraicGeometry.Gluing
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.Away.Basic
@@ -3194,3 +3195,212 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.glued_base_proper_of_comparison
 #print axioms PaperIIClean.Manuscript.ToricGeometry.baseLaurentComparison
 #print axioms PaperIIClean.Manuscript.ToricGeometry.base_laurent_comparison_coordinate
+
+/-! Valuative criterion for the actual glued projective line.
+The chart points below are scheme morphisms, not just scalar points.
+The reciprocal switch is proved using the actual localization and
+the gluing relation. This is the existence half of properness;
+uniqueness and the finiteness conditions must also be established. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+noncomputable section
+
+universe uPoint
+variable (L : Type uPoint) [Field L]
+
+def baseChartInclusion (b : Bool) :
+    Spec (CommRingCat.of (Polynomial L)) ⟶ gluedProjectiveLine L := by
+  cases b
+  · exact (projectiveLineGlueData L).ι (ULift.up false)
+  · exact (projectiveLineGlueData L).ι (ULift.up true)
+
+instance baseChartInclusion_open (b : Bool) :
+    IsOpenImmersion (baseChartInclusion L b) := by
+  cases b
+  · change IsOpenImmersion ((projectiveLineGlueData L).ι (ULift.up false))
+    infer_instance
+  · change IsOpenImmersion ((projectiveLineGlueData L).ι (ULift.up true))
+    infer_instance
+
+theorem base_chart_jointly_surjective (z : gluedProjectiveLine L) :
+    ∃ (b : Bool) (w : Spec (CommRingCat.of (Polynomial L))),
+      baseChartInclusion L b w = z := by
+  obtain ⟨b,w,hw⟩ := (projectiveLineGlueData L).ι_jointly_surjective z
+  rcases b with ⟨b⟩
+  cases b
+  · exact ⟨false,w,hw⟩
+  · exact ⟨true,w,hw⟩
+
+theorem base_chart_structure (b : Bool) :
+    baseChartInclusion L b ≫ gluedBaseStructure L = baseAffineStructure L := by
+  cases b
+  · exact glued_base_structure_left L
+  · exact glued_base_structure_right L
+
+theorem base_chart_glue :
+    baseOverlapInclusion L ≫ baseChartInclusion L false =
+      baseOverlapInclusionInfinity L ≫ baseChartInclusion L true :=
+  twoOpenGlue_condition (baseOverlapInclusion L) (baseOverlapInclusionInfinity L)
+
+variable {L}
+variable {R S : Type uPoint} [CommRing R] [CommRing S]
+
+def baseChartPoint (b : Bool) (c : L →+* R) (x : R) :
+    Spec (CommRingCat.of R) ⟶ gluedProjectiveLine L :=
+  Spec.map (CommRingCat.ofHom (Polynomial.eval₂RingHom c x)) ≫ baseChartInclusion L b
+
+theorem base_chart_point_structure (b : Bool) (c : L →+* R) (x : R) :
+    baseChartPoint b c x ≫ gluedBaseStructure L = Spec.map (CommRingCat.ofHom c) := by
+  unfold baseChartPoint
+  rw [Category.assoc,base_chart_structure]
+  have h : (Polynomial.eval₂RingHom c x).comp C = c := by
+    ext a
+    simp
+  have hh := congrArg (fun k : L →+* R => Spec.map (CommRingCat.ofHom k)) h
+  simpa only [baseAffineStructure,CommRingCat.ofHom_comp,Spec.map_comp] using hh
+
+theorem base_chart_point_functorial (f : R →+* S) (b : Bool) (c : L →+* R) (x : R) :
+    Spec.map (CommRingCat.ofHom f) ≫ baseChartPoint b c x =
+      baseChartPoint b (f.comp c) (f x) := by
+  have h : f.comp (Polynomial.eval₂RingHom c x) =
+      Polynomial.eval₂RingHom (f.comp c) (f x) := by
+    apply Polynomial.ringHom_ext
+    · intro a
+      simp
+    · simp
+  have hh := congrArg (fun k : Polynomial L →+* S =>
+    Spec.map (CommRingCat.ofHom k) ≫ baseChartInclusion L b) h
+  simpa only [baseChartPoint,CommRingCat.ofHom_comp,Spec.map_comp,Category.assoc] using hh
+
+/-- Every field-valued point is represented in one of the two actual
+affine charts, with its coefficient map and affine coordinate. -/
+set_option backward.isDefEq.respectTransparency false in
+theorem base_chart_point_representation {K : Type uPoint} [Field K]
+    (f : Spec (CommRingCat.of K) ⟶ gluedProjectiveLine L) :
+    ∃ (b : Bool) (c : L →+* K) (x : K), baseChartPoint b c x = f := by
+  obtain ⟨b,w,hw⟩ := base_chart_jointly_surjective L (f (default : PrimeSpectrum K))
+  have h : Set.range f ⊆ Set.range (baseChartInclusion L b) := by
+    rintro z ⟨v,rfl⟩
+    have hv : v = (default : PrimeSpectrum K) := Subsingleton.elim _ _
+    exact ⟨w,hw.trans (congrArg (fun t : PrimeSpectrum K => f t) hv).symm⟩
+  let l := IsOpenImmersion.lift (baseChartInclusion L b) f h
+  obtain ⟨φ,hφ : Spec.map φ = l⟩ := Spec.homEquiv.symm.surjective l
+  let c : L →+* K := φ.hom.comp C
+  have he : Polynomial.eval₂RingHom c (φ.hom X) = φ.hom := by
+    apply Polynomial.ringHom_ext
+    · intro a
+      simp [c]
+    · simp
+  refine ⟨b,c,φ.hom X,?_⟩
+  unfold baseChartPoint
+  rw [he]
+  change Spec.map φ ≫ baseChartInclusion L b = f
+  rw [hφ]
+  exact IsOpenImmersion.lift_fac _ _ h
+
+/-- Reciprocal coordinates determine the same point on the actual
+glued projective line, over every commutative test ring. -/
+set_option backward.isDefEq.respectTransparency false in
+theorem base_chart_point_switch (c : L →+* R) (u : Rˣ) :
+    baseChartPoint false c (u : R) = baseChartPoint true c (↑u⁻¹ : R) := by
+  let φ := Polynomial.eval₂RingHom c (u : R)
+  have hu : IsUnit (φ X) := by simpa [φ] using u.isUnit
+  let k : baseLaurentRing L →+* R := IsLocalization.Away.lift (X : Polynomial L) (g := φ) hu
+  have hk : k.comp (algebraMap (Polynomial L) (baseLaurentRing L)) = φ :=
+    IsLocalization.Away.lift_comp (X : Polynomial L) (g := φ) hu
+  have hkc (a : L) : k (baseLaurentCoeff L a) = c a := by
+    change k (algebraMap (Polynomial L) (baseLaurentRing L) (C a)) = c a
+    have h := RingHom.congr_fun hk (C a)
+    simpa [φ] using h
+  have hku : k (baseLaurentUnit L : baseLaurentRing L) = (u : R) := by
+    have h := RingHom.congr_fun hk X
+    simpa [φ,baseLaurentUnit] using h
+  have hki : k (↑(baseLaurentUnit L)⁻¹ : baseLaurentRing L) = (↑u⁻¹ : R) := by
+    apply ringHom_maps_inverse_unit k (baseLaurentUnit L) u⁻¹
+    simpa only [inv_inv] using hku
+  have hi : (k.comp (baseLaurentInversion L)).comp
+      (algebraMap (Polynomial L) (baseLaurentRing L)) =
+        Polynomial.eval₂RingHom c (↑u⁻¹ : R) := by
+    apply Polynomial.ringHom_ext
+    · intro a
+      change k (baseLaurentInversion L (baseLaurentCoeff L a)) =
+        Polynomial.eval₂RingHom c (↑u⁻¹ : R) (C a)
+      rw [baseLaurentInversion_coeff,hkc]
+      simp
+    · change k (baseLaurentInversion L (baseLaurentUnit L : baseLaurentRing L)) =
+        Polynomial.eval₂RingHom c (↑u⁻¹ : R) X
+      rw [baseLaurentInversion_unit,hki]
+      simp
+  let q := Spec.map (CommRingCat.ofHom k)
+  have hl : q ≫ baseOverlapInclusion L = Spec.map (CommRingCat.ofHom φ) := by
+    have h := congrArg (fun a : Polynomial L →+* R =>
+      Spec.map (CommRingCat.ofHom a)) hk
+    simpa only [q,baseOverlapInclusion,CommRingCat.ofHom_comp,Spec.map_comp] using h
+  have hr : q ≫ baseOverlapInclusionInfinity L =
+      Spec.map (CommRingCat.ofHom (Polynomial.eval₂RingHom c (↑u⁻¹ : R))) := by
+    have h := congrArg (fun a : Polynomial L →+* R =>
+      Spec.map (CommRingCat.ofHom a)) hi
+    change q ≫ (Spec.map (CommRingCat.ofHom (baseLaurentInversion L)) ≫
+      baseOverlapInclusion L) = _
+    simpa only [q,baseOverlapInclusion,CommRingCat.ofHom_comp,Spec.map_comp,
+      Category.assoc] using h
+  unfold baseChartPoint
+  change Spec.map (CommRingCat.ofHom φ) ≫ baseChartInclusion L false = _
+  rw [← hl,← hr,Category.assoc,Category.assoc,base_chart_glue]
+
+theorem base_chart_point_switch_bool {K : Type uPoint} [Field K]
+    (b : Bool) (c : L →+* K) (x : K) (hx : x ≠ 0) :
+    baseChartPoint b c x = baseChartPoint (!b) c x⁻¹ := by
+  cases b
+  · exact base_chart_point_switch c (Units.mk0 x hx)
+  · have h := base_chart_point_switch c (Units.mk0 x hx)⁻¹
+    simpa using h.symm
+
+/-- Actual existence of a lift for any valuative commutative square
+over the structural map of the glued projective line. -/
+set_option maxHeartbeats 4000000 in
+set_option backward.isDefEq.respectTransparency false in
+theorem glued_base_valuative_existence :
+    ValuativeCriterion.Existence (gluedBaseStructure L) := by
+  intro T
+  obtain ⟨b,c,x,hx⟩ := base_chart_point_representation T.i₁
+  obtain ⟨ψ,hψ : Spec.map ψ = T.i₂⟩ := Spec.homEquiv.symm.surjective T.i₂
+  let f := algebraMap T.R T.K
+  have he : Spec.map (CommRingCat.ofHom c) =
+      Spec.map (CommRingCat.ofHom (f.comp ψ.hom)) := by
+    calc
+      Spec.map (CommRingCat.ofHom c) =
+          baseChartPoint b c x ≫ gluedBaseStructure L :=
+        (base_chart_point_structure b c x).symm
+      _ = T.i₁ ≫ gluedBaseStructure L := by rw [hx]
+      _ = Spec.map (CommRingCat.ofHom f) ≫ T.i₂ := T.commSq.w
+      _ = Spec.map (CommRingCat.ofHom (f.comp ψ.hom)) := by
+        rw [← hψ]
+        simp only [CommRingCat.ofHom_comp,Spec.map_comp]
+        rfl
+  have hc : c = f.comp ψ.hom := congrArg
+    (fun k : CommRingCat.of L ⟶ CommRingCat.of T.K => k.hom) (Spec.map_injective he)
+  have hval : ∃ (b' : Bool) (y : T.R),
+      baseChartPoint b' c (f y) = T.i₁ := by
+    by_cases h0 : x = 0
+    · exact ⟨b,0,by simpa [f,h0] using hx⟩
+    · rcases ValuationRing.isInteger_or_isInteger T.R T.K x with ⟨y,hy⟩ | ⟨y,hy⟩
+      · exact ⟨b,y,by rw [hy]; exact hx⟩
+      · refine ⟨!b,y,?_⟩
+        rw [hy,← base_chart_point_switch_bool b c x h0]
+        exact hx
+  obtain ⟨b',y,hy⟩ := hval
+  constructor
+  constructor
+  refine ⟨baseChartPoint b' ψ.hom y,?_,?_⟩
+  · change Spec.map (CommRingCat.ofHom f) ≫ baseChartPoint b' ψ.hom y = T.i₁
+    rw [base_chart_point_functorial,← hc]
+    exact hy
+  · rw [base_chart_point_structure]
+    exact hψ
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.base_chart_point_representation
+#print axioms PaperIIClean.Manuscript.ToricGeometry.base_chart_point_switch
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_base_valuative_existence
