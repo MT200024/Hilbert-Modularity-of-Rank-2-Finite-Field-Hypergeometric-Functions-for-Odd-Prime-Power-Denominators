@@ -1108,3 +1108,80 @@ theorem cyclotomic_sign_on_decomposition
 end
 end PaperIIClean.Manuscript.RatioField
 #print axioms PaperIIClean.Manuscript.RatioField.cyclotomic_sign_on_decomposition
+
+
+/-! Specialize the two-value result to the algebraic closure of the
+real cyclotomic field inside the actual completed cyclotomic closure. -/
+namespace PaperIIClean.Manuscript.RatioField
+open NumberField IsDedekindDomain
+noncomputable section
+variable (p a : ℕ) [Fact (Nat.Prime p)]
+variable (F : Type*) [Field F] [NumberField F]
+variable [IsCyclotomicExtension {p^(a+1)} ℚ F]
+local instance : NeZero (p^(a+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
+local instance : NeZero p := ⟨(Fact.out : Nat.Prime p).ne_zero⟩
+
+theorem actual_decomposition_character_images
+    (w : HeightOneSpectrum (𝓞 F))
+    [w.asIdeal.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+    (hp : 2 < p) (hN : 2 < p^(a+1)) :
+    let R := Module44.realCyclotomicField (p^(a+1)) F
+    let v := Module33.restrictedPrime (K := R) w
+    letI := Module33.completionAlgebra v w
+    let A := v.adicCompletion R
+    let C := w.adicCompletion F
+    let M := AlgebraicClosure C
+    letI : IsScalarTower R A M := cyclotomic_closure_scalar_tower p a F w
+    let D := (localToGlobalRestriction (R := R) (A := A) (M := M)).range
+    ∃ (t : algebraicClosure R M) (ht : IsPrimitiveRoot t p),
+      (t : M) = algebraMap C M
+        ((algebraMap F C (IsCyclotomicExtension.zeta (p^(a+1)) ℚ F))^p^a) ∧
+      Set.range (fun g : algebraicClosure R M ≃ₐ[R] algebraicClosure R M =>
+        (ht.autToPow R g : ZMod p)) = {1,-1} ∧
+      Set.range (fun g : D => (ht.autToPow R (g : algebraicClosure R M ≃ₐ[R] algebraicClosure R M) : ZMod p)) =
+        {1,-1} := by
+  let R := Module44.realCyclotomicField (p^(a+1)) F
+  let v : HeightOneSpectrum (𝓞 R) := Module33.restrictedPrime w
+  letI : w.asIdeal.LiesOver v.asIdeal := Module33.restrictedPrime_liesOver w
+  letI := Module33.completionAlgebra v w
+  let A := v.adicCompletion R
+  let C := w.adicCompletion F
+  let M := AlgebraicClosure C
+  letI : IsScalarTower R A M := cyclotomic_closure_scalar_tower p a F w
+  let D := (localToGlobalRestriction (R := R) (A := A) (M := M)).range
+  let B := algebraicClosure R M
+  let z₀ := IsCyclotomicExtension.zeta (p^(a+1)) ℚ F
+  let z := algebraMap C M (algebraMap F C z₀)
+  have hz : IsPrimitiveRoot z (p^(a+1)) :=
+    ((IsCyclotomicExtension.zeta_spec (p^(a+1)) ℚ F).map_of_injective
+      (algebraMap F C).injective).map_of_injective (algebraMap C M).injective
+  have hzi : IsIntegral R z := by
+    apply IsIntegral.of_pow (show 0 < p^(a+1) by positivity)
+    rw [hz.pow_eq_one]
+    exact isIntegral_one
+  let zz : B := ⟨z,mem_algebraicClosure_iff'.mpr hzi⟩
+  have hzz : IsPrimitiveRoot zz (p^(a+1)) :=
+    IsPrimitiveRoot.of_map_of_injective (f := B.val) hz B.val.injective
+  let t := zz^p^a
+  have ht : IsPrimitiveRoot t p := Module15.prime_root_from_power p a hp hzz
+  have hsum : ∃ r : R, algebraMap R B r = zz+zz⁻¹ := by
+    let r : R := ⟨z₀+z₀⁻¹,IntermediateField.mem_adjoin_of_mem ℚ (Set.mem_singleton_iff.mpr rfl)⟩
+    refine ⟨r,?_⟩
+    apply B.val.injective
+    change algebraMap C M (algebraMap F C (z₀+z₀⁻¹)) = z+z⁻¹
+    rw [map_add,map_inv₀,map_add,map_inv₀]
+  obtain ⟨g,hg⟩ := absolute_local_cyclotomic_inversion p a F w hN
+  have hcast : (t : M) = algebraMap C M ((algebraMap F C z₀)^p^a) := by
+    change z^p^a = _
+    rw [map_pow]
+  have hginv : g (t : M) = (t : M)⁻¹ := by rw [hcast]; exact hg
+  have hD : ∃ h : B ≃ₐ[R] B, h ∈ D ∧ h t = t⁻¹ := by
+    refine ⟨localToGlobalRestriction (R := R) (A := A) g,⟨g,rfl⟩,?_⟩
+    apply B.val.injective
+    exact hginv
+  obtain ⟨hglobal,hlocal⟩ := cyclotomic_sign_on_decomposition p a hp zz hzz hsum D hD
+  exact ⟨t,ht,hcast,hglobal,hlocal⟩
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.actual_decomposition_character_images
