@@ -5438,7 +5438,7 @@ theorem function_field_map_extends_to_stalk
         exact hf⟩ }
   have hp : IsProper sY := inferInstance
   rw [IsProper.eq_valuativeCriterion] at hp
-  have hc : ValuativeCriterion sY := hp.1.1
+  have hc : ValuativeCriterion sY := hp.1.1.1
   obtain ⟨⟨l,hl,hr⟩⟩ := (ValuativeCriterion.existence hc T).exists_lift
   exact ⟨l,hl,hr⟩
 
