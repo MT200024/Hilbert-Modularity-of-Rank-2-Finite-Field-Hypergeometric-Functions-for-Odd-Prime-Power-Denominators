@@ -1,6 +1,8 @@
 
 import Mathlib.Tactic
 import Mathlib.Topology.Algebra.Group.Quotient
+import Mathlib.FieldTheory.Galois.Infinite
+import Mathlib.FieldTheory.Galois.Profinite
 
 /-!
 Paper II, authoritative manuscript uploaded 2026-11-24.
@@ -767,3 +769,39 @@ theorem character_lattice_finite_splitting_quotient
 end
 end PaperIIClean.Manuscript.ToricFactor
 #print axioms PaperIIClean.Manuscript.ToricFactor.character_lattice_finite_splitting_quotient
+
+
+/-! The finite splitting extension of the actual residue Galois
+character lattice. This uses infinite Galois theory to realize the
+open normal kernel by a finite Galois field, not just a finite group.
+The identification of the character lattice with that of a torus
+of the Neron special fibre is still geometric input. -/
+namespace PaperIIClean.Manuscript.ToricFactor
+noncomputable section
+variable {k M X I : Type*} [Field k] [Field M] [Algebra k M] [IsGalois k M]
+  [AddCommGroup X] [Module ℤ X] [TopologicalSpace X] [DiscreteTopology X]
+  [Finite I]
+
+theorem character_lattice_finite_galois_field
+    (b : Module.Basis I ℤ X)
+    (rho : (M ≃ₐ[k] M) →* (X ≃ₗ[ℤ] X))
+    (hc : ∀ i : I, Continuous (fun g : M ≃ₐ[k] M => rho g (b i))) :
+    ∃ L : IntermediateField k M,
+      FiniteDimensional k L ∧ IsGalois k L ∧ L.fixingSubgroup = rho.ker ∧
+      ∀ g ∈ L.fixingSubgroup, ∀ x : X, rho g x = x := by
+  have h := character_lattice_finite_splitting_quotient b rho hc
+  let H : ClosedSubgroup (M ≃ₐ[k] M) :=
+    ⟨rho.ker, rho.ker.isClosed_of_isOpen h.1⟩
+  let L := IntermediateField.fixedField rho.ker
+  have hfix : L.fixingSubgroup = rho.ker :=
+    InfiniteGalois.fixingSubgroup_fixedField H
+  have hf : FiniteDimensional k L ∧ IsGalois k L :=
+    (InfiniteGalois.isOpen_and_normal_iff_finite_and_isGalois L).mp
+      ⟨by rw [hfix]; exact h.1, by rw [hfix]; infer_instance⟩
+  refine ⟨L,hf.1,hf.2,hfix,?_⟩
+  intro g hg x
+  exact h.2.2 g (hfix ▸ hg) x
+
+end
+end PaperIIClean.Manuscript.ToricFactor
+#print axioms PaperIIClean.Manuscript.ToricFactor.character_lattice_finite_galois_field
