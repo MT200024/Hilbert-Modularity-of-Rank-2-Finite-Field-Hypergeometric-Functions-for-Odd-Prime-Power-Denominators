@@ -1035,3 +1035,56 @@ theorem coefficient_dvr_local_principal :
 end PaperIIClean.Manuscript.LatticeOrdering
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.coefficient_dvr_fraction_field
 #print axioms PaperIIClean.Manuscript.LatticeOrdering.coefficient_dvr_local_principal
+
+
+/-! The coefficient-DVR version with residue-valued characters.
+The two-step residual filtration is the Jordan--Hölder realization
+of the given residual semisimplification. All other integral and
+residual quotient data are constructed from the characteristic-zero
+quotient of the original spanning lattice. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+open IsLocalRing
+open scoped NormedField Valued
+noncomputable section
+variable {E V G : Type*} [NontriviallyNormedField E] [IsUltrametricDist E]
+  [IsDiscreteValuationRing 𝒪[E]]
+  [AddCommGroup V] [Module E V] [Module (Valued.integer E) V]
+  [IsScalarTower (Valued.integer E) E V] [Group G]
+local notation "Ocoeff" => (Valued.integer E)
+local notation "I" => maximalIdeal Ocoeff
+local notation "k" => (Ocoeff ⧸ I)
+
+theorem coefficient_dvr_lattice_ordering
+    (L : Submodule Ocoeff V) [Module.Finite Ocoeff L]
+    (hspan : Submodule.span E (L : Set V) = ⊤)
+    (rho : Representation Ocoeff G L) (q : V →ₗ[E] E)
+    (hq : Function.Surjective q) (psi : G →* Eˣ)
+    (heq : ∀ g (x : L), q (rho g x : V) = (psi g : E) * q (x : V))
+    (S : Submodule Ocoeff (L ⧸ (I • (⊤ : Submodule Ocoeff L))))
+    (chi₁ chi₂ : G → k)
+    (hsub : ∀ g (x : L ⧸ (I • (⊤ : Submodule Ocoeff L))), x ∈ S →
+      Module64.reducedMap I (rho g) x = residueScalarAction I (chi₁ g) x)
+    (hquot : ∀ g (x : L ⧸ (I • (⊤ : Submodule Ocoeff L))),
+      Module64.reducedMap I (rho g) x - residueScalarAction I (chi₂ g) x ∈ S)
+    (hd : chi₁ ≠ chi₂) :
+    ∃ (psiR : G →* Ocoeffˣ) (c : E) (q₀ : L →ₗ[Ocoeff] Ocoeff),
+      (∀ g, algebraMap Ocoeff E (psiR g : Ocoeff) = (psi g : E)) ∧
+      c ≠ 0 ∧ Function.Surjective q₀ ∧
+      (∀ x : L, q (x : V) = (q₀ x) • c) ∧
+      (∀ g x, q₀ (rho g x) = (psiR g : Ocoeff) * q₀ x) ∧
+      Function.Surjective (residueCoordinate I q₀) ∧
+      (∀ g x, residueCoordinate I q₀ (Module64.reducedMap I (rho g) x) =
+        Ideal.Quotient.mk I (psiR g : Ocoeff) * residueCoordinate I q₀ x) ∧
+      (let chi := fun g => Ideal.Quotient.mk I (psiR g : Ocoeff)
+       (chi = chi₁ ∧ chi ≠ chi₂) ∨ (chi = chi₂ ∧ chi ≠ chi₁)) := by
+  letI : IsFractionRing Ocoeff E := coefficient_dvr_fraction_field
+  obtain ⟨a,b,ha,hb,hsub',hquot',hd'⟩ :=
+    residual_filtration_scalar_lifts rho S chi₁ chi₂ hsub hquot hd
+  obtain ⟨psiR,c,q₀,hpsiR,hc,hq₀,hcoords,hcomm,hsurj,hact,horder⟩ :=
+    manuscript_lattice_ordering L hspan rho q hq psi heq S a b hsub' hquot' hd'
+  refine ⟨psiR,c,q₀,hpsiR,hc,hq₀,hcoords,hcomm,hsurj,hact,?_⟩
+  simpa only [ha,hb] using horder
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.coefficient_dvr_lattice_ordering
