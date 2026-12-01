@@ -956,7 +956,7 @@ theorem cyclotomic_decomposition_moves_global_root
     let A := v.adicCompletion R
     let C := w.adicCompletion F
     let M := AlgebraicClosure C
-  letI : IsScalarTower R A M := cyclotomic_closure_scalar_tower p a F w
+    letI : IsScalarTower R A M := cyclotomic_closure_scalar_tower p a F w
     let u := algebraMap C M ((algebraMap F C (IsCyclotomicExtension.zeta (p^(a+1)) ℚ F))^p^a)
     ∃ t : algebraicClosure R M,
       (t : M) = u ∧ IsPrimitiveRoot t p ∧
@@ -970,7 +970,7 @@ theorem cyclotomic_decomposition_moves_global_root
   let A := v.adicCompletion R
   let C := w.adicCompletion F
   let M := AlgebraicClosure C
-    letI : IsScalarTower R A M := cyclotomic_closure_scalar_tower p a F w
+  letI : IsScalarTower R A M := cyclotomic_closure_scalar_tower p a F w
   let z := algebraMap F C (IsCyclotomicExtension.zeta (p^(a+1)) ℚ F)
   let u := algebraMap C M (z^p^a)
   have hz : IsPrimitiveRoot z (p^(a+1)) :=
