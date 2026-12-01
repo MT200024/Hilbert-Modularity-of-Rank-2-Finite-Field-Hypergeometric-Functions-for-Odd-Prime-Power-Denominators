@@ -4289,24 +4289,24 @@ variable {X Y O : Scheme.{uSections}} (i : O ⟶ X) (j : O ⟶ Y)
 variable [IsOpenImmersion i] [IsOpenImmersion j]
 local notation "D" => twoOpenGlueData i j
 
-def twoChartLeft : X ⟶ D.glued := D.ι (ULift.up false)
-def twoChartRight : Y ⟶ D.glued := D.ι (ULift.up true)
+def twoChartLeft : X ⟶ (D).glued := (D).ι (ULift.up false)
+def twoChartRight : Y ⟶ (D).glued := (D).ι (ULift.up true)
 
 set_option backward.isDefEq.respectTransparency false in
 instance twoChartLeft_open : IsOpenImmersion (twoChartLeft i j) :=
-  D.ι_isOpenImmersion (ULift.up false)
+  (D).ι_isOpenImmersion (ULift.up false)
 
 set_option backward.isDefEq.respectTransparency false in
 instance twoChartRight_open : IsOpenImmersion (twoChartRight i j) :=
-  D.ι_isOpenImmersion (ULift.up true)
+  (D).ι_isOpenImmersion (ULift.up true)
 
 theorem two_chart_glue :
     i ≫ twoChartLeft i j = j ≫ twoChartRight i j :=
   twoOpenGlue_condition i j
 
-theorem two_chart_jointly_surjective (z : D.glued) :
+theorem two_chart_jointly_surjective (z : (D).glued) :
     z ∈ Set.range (twoChartLeft i j) ∪ Set.range (twoChartRight i j) := by
-  obtain ⟨a,w,hw⟩ := D.ι_jointly_surjective z
+  obtain ⟨a,w,hw⟩ := (D).ι_jointly_surjective z
   rcases a with ⟨b⟩
   cases b
   · exact Or.inl ⟨w,hw⟩
@@ -4315,16 +4315,16 @@ theorem two_chart_jointly_surjective (z : D.glued) :
 set_option backward.isDefEq.respectTransparency false in
 theorem two_chart_overlap_membership (w : X) :
     twoChartLeft i j w ∈ Set.range (twoChartRight i j) ↔ w ∈ Set.range i := by
-  let a : D.J := ULift.up false
-  let b : D.J := ULift.up true
+  let a : (D).J := ULift.up false
+  let b : (D).J := ULift.up true
   have hn : a ≠ b := by
     intro h
-    have he := congrArg (fun k : D.J => k.down) h
+    have he := congrArg (fun k : (D).J => k.down) h
     change false = true at he
     exact Bool.noConfusion he
-  have hr : Set.range (D.f a b) = Set.range i :=
+  have hr : Set.range ((D).f a b) = Set.range i :=
     glueData'_overlap_range (twoOpenGlueData' i j) a b hn
-  change D.ι a w ∈ Set.range (D.ι b) ↔ _
+  change (D).ι a w ∈ Set.range ((D).ι b) ↔ _
   exact (glue_chart_membership D b a w).trans
     (Iff.of_eq (congrArg (fun U : Set X => w ∈ U) hr))
 
@@ -4454,7 +4454,7 @@ theorem curve_common_overlap_spec_map :
   change Spec.map (CommRingCat.ofHom (infinityOverlapToAffineOverlap L N g xi hd)) ≫
     Spec.map (CommRingCat.ofHom (algebraMap A1 (infinityOverlapRing L N xi))) = _
   rw [← Spec.map_comp,← CommRingCat.ofHom_comp]
-  congr 1
+  apply congrArg CommRingCat.ofHom
   apply RingHom.ext
   intro x
   exact infinity_overlap_map_lift L N g xi hd x
@@ -4472,7 +4472,7 @@ def curveOverlapSectionIso :
   affineOpenSectionIso (i ≫ curveAffineChartInclusion L N g xi hd)
 
 theorem curve_affine_section_restriction :
-    C.presheaf.map (homOfLE (affine_image_top_subset i
+    (C).presheaf.map (homOfLE (affine_image_top_subset i
       (curveAffineChartInclusion L N g xi hd))).op ≫
         (curveOverlapSectionIso L N g xi hd).hom =
       (curveAffineSectionIso L N g xi hd).hom ≫
