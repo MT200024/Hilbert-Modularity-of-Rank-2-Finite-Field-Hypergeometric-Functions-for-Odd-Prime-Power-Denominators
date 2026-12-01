@@ -1750,3 +1750,135 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_overlap_relation
 #print axioms PaperIIClean.Manuscript.ToricGeometry.infinityOverlapToAffineOverlap
 #print axioms PaperIIClean.Manuscript.ToricGeometry.affineOverlapToInfinityOverlap
+
+
+/-! The two transition maps on the actual localized coordinate rings
+are inverse. The proof checks the scalar, base-coordinate and
+quadratic-root generators, then uses the localization universal
+property; it does not assume a gluing isomorphism. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial
+noncomputable section
+variable {L : Type*} [Field L]
+
+theorem localized_quadratic_chart_hom_ext
+    {P : Polynomial (Polynomial L)} {S : Type*} [CommRing S]
+    {f h : Localization.Away (AdjoinRoot.of P X) →+* S}
+    (hc : ∀ c : L, f (algebraMap _ _ (AdjoinRoot.of P (C c))) =
+      h (algebraMap _ _ (AdjoinRoot.of P (C c))))
+    (hz : f (algebraMap _ _ (AdjoinRoot.of P X)) =
+      h (algebraMap _ _ (AdjoinRoot.of P X)))
+    (hw : f (algebraMap _ _ (AdjoinRoot.root P)) =
+      h (algebraMap _ _ (AdjoinRoot.root P))) : f = h := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (AdjoinRoot.of P X))
+  apply AdjoinRoot.ringHom_ext
+  · apply Polynomial.ringHom_ext
+    · exact hc
+    · exact hz
+  · exact hw
+
+theorem ringHom_maps_inverse_unit {S T : Type*} [CommRing S] [CommRing T]
+    (f : S →+* T) (u : Sˣ) (v : Tˣ)
+    (h : f (u : S) = (↑v⁻¹ : T)) :
+    f (↑u⁻¹ : S) = (v : T) := by
+  have he : Units.map f u = v⁻¹ := Units.ext h
+  have hi : Units.map f u⁻¹ = v := by
+    rw [map_inv,he,inv_inv]
+  exact congrArg (fun x : Tˣ => (x : T)) hi
+
+theorem unit_transition_cancel {S : Type*} [CommRing S]
+    (u : Sˣ) (w : S) (n : ℕ) :
+    (w*(↑u⁻¹ : S)^n)*(u : S)^n = w := by
+  rw [mul_assoc,← mul_pow,u.inv_mul,one_pow,mul_one]
+
+variable (L)
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+
+local notation "A" => affineOverlapRing L N xi
+local notation "B" => infinityOverlapRing L N xi
+local notation "za" => affineOverlapUnit L N xi
+local notation "zb" => infinityOverlapUnit L N xi
+local notation "wa" => affineOverlapRoot L N xi
+local notation "wb" => infinityOverlapRoot L N xi
+local notation "ca" => affineOverlapCoeff L N xi
+local notation "cb" => infinityOverlapCoeff L N xi
+local notation "f" => affineOverlapToInfinityOverlap L N g xi hd
+local notation "h" => infinityOverlapToAffineOverlap L N g xi hd
+
+theorem affine_overlap_map_coeff (c : L) : f (ca c) = cb c := by
+  change f (algebraMap _ _ (AdjoinRoot.of (branchEquation L N xi) (C c))) = cb c
+  unfold affineOverlapToInfinityOverlap
+  rw [IsLocalization.Away.lift_eq]
+  simp [affineToInfinityOverlap,affine_overlap_hom]
+
+theorem infinity_overlap_map_coeff (c : L) : h (cb c) = ca c := by
+  change h (algebraMap _ _ (AdjoinRoot.of (infinityEquation L N xi) (C c))) = ca c
+  unfold infinityOverlapToAffineOverlap
+  rw [IsLocalization.Away.lift_eq]
+  simp [infinityToAffineOverlap,infinity_overlap_hom]
+
+theorem affine_overlap_map_z : f (za : A) = (↑zb⁻¹ : B) := by
+  change f (algebraMap _ _ (affineBaseCoordinate L N xi)) = _
+  unfold affineOverlapToInfinityOverlap
+  rw [IsLocalization.Away.lift_eq]
+  exact (affine_overlap_hom_coordinates cb N g xi hd zb wb
+    (infinity_overlap_relation L N xi)).2
+
+theorem infinity_overlap_map_z : h (zb : B) = (↑za⁻¹ : A) := by
+  change h (algebraMap _ _ (infinityBaseCoordinate L N xi)) = _
+  unfold infinityOverlapToAffineOverlap
+  rw [IsLocalization.Away.lift_eq]
+  exact (infinity_overlap_hom_coordinates ca N g xi hd za wa
+    (affine_overlap_relation L N xi)).2
+
+theorem affine_overlap_map_w : f wa = wb*(↑zb⁻¹ : B)^(g+1) := by
+  unfold affineOverlapRoot affineOverlapToInfinityOverlap
+  rw [IsLocalization.Away.lift_eq]
+  exact (affine_overlap_hom_coordinates cb N g xi hd zb wb
+    (infinity_overlap_relation L N xi)).1
+
+theorem infinity_overlap_map_w : h wb = wa*(↑za⁻¹ : A)^(g+1) := by
+  unfold infinityOverlapRoot infinityOverlapToAffineOverlap
+  rw [IsLocalization.Away.lift_eq]
+  exact (infinity_overlap_hom_coordinates ca N g xi hd za wa
+    (affine_overlap_relation L N xi)).1
+
+theorem affine_overlap_transition_inverse :
+    h.comp f = RingHom.id A := by
+  have hi := ringHom_maps_inverse_unit h zb za
+    (infinity_overlap_map_z L N g xi hd)
+  apply localized_quadratic_chart_hom_ext
+  · intro c
+    change h (f (ca c)) = ca c
+    rw [affine_overlap_map_coeff,infinity_overlap_map_coeff]
+  · change h (f (za : A)) = (za : A)
+    rw [affine_overlap_map_z,hi]
+  · change h (f wa) = wa
+    rw [affine_overlap_map_w,map_mul,map_pow,infinity_overlap_map_w,hi]
+    exact unit_transition_cancel za wa (g+1)
+
+theorem infinity_overlap_transition_inverse :
+    f.comp h = RingHom.id B := by
+  have hi := ringHom_maps_inverse_unit f za zb
+    (affine_overlap_map_z L N g xi hd)
+  apply localized_quadratic_chart_hom_ext
+  · intro c
+    change f (h (cb c)) = cb c
+    rw [infinity_overlap_map_coeff,affine_overlap_map_coeff]
+  · change f (h (zb : B)) = (zb : B)
+    rw [infinity_overlap_map_z,hi]
+  · change f (h wb) = wb
+    rw [infinity_overlap_map_w,map_mul,map_pow,affine_overlap_map_w,hi]
+    exact unit_transition_cancel zb wb (g+1)
+
+def chartOverlapRingEquiv : A ≃+* B :=
+  RingEquiv.ofHomInv f h
+    (affine_overlap_transition_inverse L N g xi hd)
+    (infinity_overlap_transition_inverse L N g xi hd)
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_overlap_transition_inverse
+#print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_overlap_transition_inverse
+#print axioms PaperIIClean.Manuscript.ToricGeometry.chartOverlapRingEquiv
