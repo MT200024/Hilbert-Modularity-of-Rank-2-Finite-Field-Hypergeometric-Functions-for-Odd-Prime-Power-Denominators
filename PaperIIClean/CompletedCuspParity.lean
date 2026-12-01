@@ -2201,3 +2201,134 @@ end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.baseLaurentInversion_square
 #print axioms PaperIIClean.Manuscript.ToricGeometry.gluedProjectiveLine
+
+
+/-! Compatibility of the two cover maps over the Laurent overlap.
+The map of the glued quotient scheme to the glued projective line
+is constructed by the multicoequalizer universal property. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+noncomputable section
+
+def twoOpenGlueMap {X Y O Z : Scheme} (i : O ⟶ X) (j : O ⟶ Y)
+    [IsOpenImmersion i] [IsOpenImmersion j]
+    (f : X ⟶ Z) (h : Y ⟶ Z) (hc : i ≫ f = j ≫ h) :
+    (twoOpenGlueData i j).glued ⟶ Z := by
+  fapply Multicoequalizer.desc
+  · intro b
+    cases b
+    · exact f
+    · exact h
+  rintro ⟨a,b⟩
+  cases a <;> cases b <;>
+    simp [twoOpenGlueData, twoOpenGlueData', CategoryTheory.GlueData.ofGlueData',
+      CategoryTheory.GlueData'.f', hc]
+
+variable (L : Type*) [Field L]
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+
+local notation "A" => affineOverlapRing L N xi
+local notation "B" => infinityOverlapRing L N xi
+local notation "P" => Polynomial L
+
+def baseToAffinePolynomial : P →+* A :=
+  (algebraMap (affineCoordinateRing L N xi) A).comp
+    (AdjoinRoot.of (branchEquation L N xi))
+
+def baseLaurentToAffineOverlap : baseLaurentRing L →+* A :=
+  IsLocalization.Away.lift (X : P) (g := baseToAffinePolynomial L N xi)
+    (show IsUnit (affineOverlapUnit L N xi : A) from
+      (affineOverlapUnit L N xi).isUnit)
+
+theorem baseLaurentToAffineOverlap_coeff (c : L) :
+    baseLaurentToAffineOverlap L N xi (baseLaurentCoeff L c) =
+      affineOverlapCoeff L N xi c := by
+  change baseLaurentToAffineOverlap L N xi (algebraMap P _ (C c)) = _
+  unfold baseLaurentToAffineOverlap
+  rw [IsLocalization.Away.lift_eq]
+  rfl
+
+theorem baseLaurentToAffineOverlap_unit :
+    baseLaurentToAffineOverlap L N xi (baseLaurentUnit L : baseLaurentRing L) =
+      (affineOverlapUnit L N xi : A) := by
+  change baseLaurentToAffineOverlap L N xi (algebraMap P _ X) = _
+  unfold baseLaurentToAffineOverlap
+  rw [IsLocalization.Away.lift_eq]
+  rfl
+
+theorem baseLaurentToAffineOverlap_inv :
+    baseLaurentToAffineOverlap L N xi (↑(baseLaurentUnit L)⁻¹ : baseLaurentRing L) =
+      (↑(affineOverlapUnit L N xi)⁻¹ : A) := by
+  apply ringHom_maps_inverse_unit
+    (baseLaurentToAffineOverlap L N xi) (baseLaurentUnit L)
+    (affineOverlapUnit L N xi)⁻¹
+  simpa only [inv_inv] using baseLaurentToAffineOverlap_unit L N xi
+
+theorem affine_base_overlap_ring_commutes :
+    (baseLaurentToAffineOverlap L N xi).comp (algebraMap P (baseLaurentRing L)) =
+      baseToAffinePolynomial L N xi := by
+  unfold baseLaurentToAffineOverlap
+  rw [IsLocalization.Away.lift_comp]
+
+theorem infinity_base_overlap_ring_commutes :
+    (infinityOverlapToAffineOverlap L N g xi hd).comp
+      ((algebraMap (infinityCoordinateRing L N xi) B).comp
+        (AdjoinRoot.of (infinityEquation L N xi))) =
+    (baseLaurentToAffineOverlap L N xi).comp
+      ((baseLaurentInversion L).comp (algebraMap P (baseLaurentRing L))) := by
+  apply Polynomial.ringHom_ext
+  · intro c
+    change infinityOverlapToAffineOverlap L N g xi hd
+        (infinityOverlapCoeff L N xi c) =
+      baseLaurentToAffineOverlap L N xi (baseLaurentInversion L (baseLaurentCoeff L c))
+    rw [infinity_overlap_map_coeff,baseLaurentInversion_coeff,baseLaurentToAffineOverlap_coeff]
+  · change infinityOverlapToAffineOverlap L N g xi hd
+        (infinityOverlapUnit L N xi : B) =
+      baseLaurentToAffineOverlap L N xi (baseLaurentInversion L (baseLaurentUnit L : baseLaurentRing L))
+    rw [infinity_overlap_map_z,baseLaurentInversion_unit,baseLaurentToAffineOverlap_inv]
+
+def overlapCoverMap :
+    Spec (CommRingCat.of A) ⟶ Spec (CommRingCat.of (baseLaurentRing L)) :=
+  Spec.map (CommRingCat.ofHom (baseLaurentToAffineOverlap L N xi))
+
+theorem affine_base_overlap_commutes :
+    affineOverlapInclusion L N xi ≫ affineCoverMap L N xi =
+      overlapCoverMap L N xi ≫ baseOverlapInclusion L := by
+  have he := congrArg (fun f : P →+* A => Spec.map (CommRingCat.ofHom f))
+    (affine_base_overlap_ring_commutes L N xi)
+  simpa only [baseToAffinePolynomial,affineOverlapInclusion,affineCoverMap,
+    overlapCoverMap,baseOverlapInclusion,AdjoinRoot.algebraMap_eq,
+    CommRingCat.ofHom_comp,Spec.map_comp] using he.symm
+
+theorem infinity_base_overlap_commutes :
+    commonOverlapInfinity L N g xi hd ≫ infinityCoverMap L N xi =
+      overlapCoverMap L N xi ≫ baseOverlapInclusionInfinity L := by
+  have he := congrArg (fun f : P →+* A => Spec.map (CommRingCat.ofHom f))
+    (infinity_base_overlap_ring_commutes L N g xi hd)
+  change Spec.map (CommRingCat.ofHom (infinityOverlapToAffineOverlap L N g xi hd)) ≫
+      infinityOverlapInclusion L N xi ≫ infinityCoverMap L N xi =
+    overlapCoverMap L N xi ≫ Spec.map (CommRingCat.ofHom (baseLaurentInversion L)) ≫
+      baseOverlapInclusion L
+  simpa only [infinityOverlapInclusion,infinityCoverMap,overlapCoverMap,
+    baseOverlapInclusion,AdjoinRoot.algebraMap_eq,CommRingCat.ofHom_comp,
+    Spec.map_comp,Category.assoc] using he
+
+def gluedDoubleCoverMap :
+    gluedQuotientCurve L N g xi hd ⟶ gluedProjectiveLine L :=
+  twoOpenGlueMap (affineOverlapInclusion L N xi) (commonOverlapInfinity L N g xi hd)
+    (affineCoverMap L N xi ≫ (projectiveLineGlueData L).ι false)
+    (infinityCoverMap L N xi ≫ (projectiveLineGlueData L).ι true) (by
+      have hbase : baseOverlapInclusion L ≫ (projectiveLineGlueData L).ι false =
+          baseOverlapInclusionInfinity L ≫ (projectiveLineGlueData L).ι true := by
+        have h := (projectiveLineGlueData L).glue_condition false true
+        simpa [projectiveLineGlueData,twoOpenGlueData,twoOpenGlueData',
+          CategoryTheory.GlueData.ofGlueData',CategoryTheory.GlueData'.f'] using h.symm
+      rw [← Category.assoc,affine_base_overlap_commutes,Category.assoc,hbase,
+        ← Category.assoc,← infinity_base_overlap_commutes,Category.assoc])
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_base_overlap_commutes
+#print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_base_overlap_commutes
+#print axioms PaperIIClean.Manuscript.ToricGeometry.gluedDoubleCoverMap
