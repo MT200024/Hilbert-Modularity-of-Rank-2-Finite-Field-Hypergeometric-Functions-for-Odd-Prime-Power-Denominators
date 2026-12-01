@@ -357,6 +357,12 @@ Preserve the 12 frozen certificates; no new declaration is counted solely on the
 
 Run 339 (46557311752, commit d1cc58b, job 142335533681) compiled LocalOrdinaryAlgebra.lean. At line 952 the transitive axiom report for PaperIIClean.Manuscript.LatticeOrdering.manuscript_lattice_ordering is exactly [propext, Classical.choice, Quot.sound]. The assembled statement is therefore kernel-checked in its explicit lattice/filtration formulation. The clause-level review above remains the correspondence record. This does not yet constitute a completed project strict audit: Run 339 failed in PrincipalUnitTopology.lean, and its strict audit step was skipped. The #44 checkbox remains open under the existing certification policy until strict replay and final review of the coefficient DVR and residual-filtration correspondence. Commit 6a6d205 repairs the reported coefficient-ring notation and closed-ball coercion errors.
 
+## Lemma #44 coefficient-DVR and residual scalar correspondence
+
+Runs 340 and 341 both reproduce the permitted three-axiom report for manuscript_lattice_ordering. Their overall audits were skipped because of the unrelated unit-ball set-coercion failure in PrincipalUnitTopology.lean. Commit 0bfad24 repairs that failure.
+
+Commit f48e0b7 adds residueScalarAction on the actual lattice quotient and residueScalarAction_mk, proving that any integral representative of a residue scalar induces the same action. residual_filtration_scalar_lifts chooses the integral representatives of the two residue-valued characters and derives the lifted filtration and distinctness, rather than taking arbitrary lifts as additional assumptions. coefficient_dvr_fraction_field and coefficient_dvr_local_principal explicitly identify the valuation integer ring with its local PID and fraction-field structures. Commit 916788c combines these with the assembled lattice theorem in coefficient_dvr_lattice_ordering. The hypotheses on the two-step filtration encode the residual Jordan–Hölder factors on the restricted representation, in either order. The valuation integer ring is the actual coefficient ring, under the standard normed DVR structures of the finite p-adic coefficient field. The new specialization still requires kernel replay and the strict audit; do not mark #44 certified solely on the basis of this submission.
+
 ## Cited inputs excluded from the independent proof target
 
 - #7, line 727, `thm:input-gprv` — use the precise cited result; check applicability and record the dependency. No independent formal proof required.
