@@ -4454,10 +4454,13 @@ theorem curve_common_overlap_spec_map :
   change Spec.map (CommRingCat.ofHom (infinityOverlapToAffineOverlap L N g xi hd)) ≫
     Spec.map (CommRingCat.ofHom (algebraMap A1 (infinityOverlapRing L N xi))) = _
   rw [← Spec.map_comp,← CommRingCat.ofHom_comp]
-  apply congrArg CommRingCat.ofHom
-  apply RingHom.ext
-  intro x
-  exact infinity_overlap_map_lift L N g xi hd x
+  have h : (infinityOverlapToAffineOverlap L N g xi hd).comp
+      (algebraMap A1 (infinityOverlapRing L N xi)) =
+        infinityToAffineOverlap L N g xi hd := by
+    apply RingHom.ext
+    intro x
+    exact infinity_overlap_map_lift L N g xi hd x
+  rw [h]
 
 def curveAffineSectionIso :
     Γ(C, (curveAffineChartInclusion L N g xi hd) ''ᵁ ⊤) ≅ CommRingCat.of A0 :=
