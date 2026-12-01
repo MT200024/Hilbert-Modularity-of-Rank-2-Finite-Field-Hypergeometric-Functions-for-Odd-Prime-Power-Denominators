@@ -4036,3 +4036,221 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_laurent_odd_cokernel_dimension
 #print axioms PaperIIClean.Manuscript.ToricGeometry.base_laurent_comparison_inversion
 #print axioms PaperIIClean.Manuscript.ToricGeometry.base_laurent_comparison_shifted_inversion
+
+/-! Actual two-chart Cech cokernel. The coefficient space is connected
+to the actual overlap by a linear equivalence; the kernel of its gap
+projection is exactly the sum of the actual chart restriction images.
+This proves the coordinate-ring Cech dimension, not yet the derived
+sheaf-cohomology comparison. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+noncomputable section
+
+variable (L : Type*) [Field L]
+variable (N : ℕ) (xi : ℚ)
+local notation "P" => Polynomial L
+local notation "A0" => affineCoordinateRing L N xi
+local notation "A1" => infinityCoordinateRing L N xi
+local notation "A" => affineOverlapRing L N xi
+local notation "B" => baseLaurentRing L
+local notation "J" => baseLaurentToAffineOverlap L N xi
+local notation "W" => affineOverlapRoot L N xi
+local notation "M" => (ℤ →₀ L)
+
+def baseLaurentCoefficientEquiv : B ≃ₗ[L] M :=
+  ((baseLaurentComparison L).toLinearEquiv.restrictScalars L).trans
+    (laurentCoefficientEquiv L)
+
+theorem base_laurent_coefficient_equiv_apply (x : B) :
+    baseLaurentCoefficientEquiv L x = (baseLaurentComparison L x).coeff := rfl
+
+theorem base_laurent_coefficient_positive (a : P) :
+    baseLaurentCoefficientEquiv L (algebraMap P B a) =
+      positiveLaurentRestriction L a := by
+  rw [base_laurent_coefficient_equiv_apply,base_laurent_comparison_polynomial]
+  rfl
+
+def actualOverlapPairLinear : (B × B) →ₗ[L] A where
+  toFun p := J p.1 + J p.2 * W
+  map_add' p q := by
+    change J (p.1+q.1) + J (p.2+q.2)*W =
+      (J p.1+J p.2*W)+(J q.1+J q.2*W)
+    rw [map_add,map_add]
+    ring
+  map_smul' c p := by
+    change J (c • p.1) + J (c • p.2)*W =
+      c • (J p.1+J p.2*W)
+    simp only [Algebra.smul_def,map_mul]
+    have h : J (algebraMap L B c) = algebraMap L A c :=
+      baseLaurentToAffineOverlap_coeff L N xi c
+    rw [h]
+    ring
+
+theorem actual_overlap_pair_bijective :
+    Function.Bijective (actualOverlapPairLinear L N xi) := by
+  constructor
+  · rintro ⟨a,b⟩ ⟨c,d⟩ h
+    change J a + J b*W = J c + J d*W at h
+    obtain ⟨ha,hb⟩ := affine_overlap_decomposition_unique L N xi a b c d h
+    exact Prod.ext ha hb
+  · intro x
+    obtain ⟨a,b,h⟩ := affine_overlap_decomposition L N xi x
+    exact ⟨(a,b),h.symm⟩
+
+def actualOverlapPairEquiv : (B × B) ≃ₗ[L] A :=
+  LinearEquiv.ofBijective (actualOverlapPairLinear L N xi)
+    (actual_overlap_pair_bijective L N xi)
+
+def actualOverlapCoordinates : A ≃ₗ[L] (M × M) :=
+  (actualOverlapPairEquiv L N xi).symm.trans
+    ((baseLaurentCoefficientEquiv L).prodCongr (baseLaurentCoefficientEquiv L))
+
+theorem actual_overlap_coordinates_pair (a b : B) :
+    actualOverlapCoordinates L N xi (J a + J b*W) =
+      (baseLaurentCoefficientEquiv L a,baseLaurentCoefficientEquiv L b) := by
+  let e := actualOverlapPairEquiv L N xi
+  have h : e (a,b) = J a + J b*W := rfl
+  rw [← h]
+  change ((baseLaurentCoefficientEquiv L).prodCongr (baseLaurentCoefficientEquiv L))
+    (e.symm (e (a,b))) = _
+  rw [e.symm_apply_apply]
+  rfl
+
+def actualAffineRestriction : A0 →ₗ[L] A :=
+  (IsScalarTower.toAlgHom L A0 A).toLinearMap
+
+def actualAffinePair (a b : P) : A0 :=
+  algebraMap P A0 a + algebraMap P A0 b * AdjoinRoot.root (branchEquation L N xi)
+
+def actualInfinityPair (a b : P) : A1 :=
+  algebraMap P A1 a + algebraMap P A1 b * AdjoinRoot.root (infinityEquation L N xi)
+
+theorem actual_affine_restriction_coordinates (a b : P) :
+    actualOverlapCoordinates L N xi
+      (actualAffineRestriction L N xi (actualAffinePair L N xi a b)) =
+      (positiveLaurentRestriction L a,positiveLaurentRestriction L b) := by
+  change actualOverlapCoordinates L N xi
+    (algebraMap A0 A (actualAffinePair L N xi a b)) = _
+  unfold actualAffinePair
+  rw [affine_restriction_pair,actual_overlap_coordinates_pair,
+    base_laurent_coefficient_positive,base_laurent_coefficient_positive]
+
+variable (g : ℕ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+
+def actualInfinityRestrictionAlg : A1 →ₐ[L] A where
+  toRingHom := infinityToAffineOverlap L N g xi hd
+  commutes' c := by
+    have h := infinity_overlap_map_coeff L N g xi hd c
+    change infinityOverlapToAffineOverlap L N g xi hd
+      (algebraMap A1 (infinityOverlapRing L N xi) (algebraMap L A1 c)) =
+        algebraMap L A c at h
+    rw [infinity_overlap_map_lift] at h
+    exact h
+
+def actualInfinityRestriction : A1 →ₗ[L] A :=
+  (actualInfinityRestrictionAlg L N xi g hd).toLinearMap
+
+theorem actual_infinity_restriction_coordinates (a b : P) :
+    actualOverlapCoordinates L N xi
+      (actualInfinityRestriction L N xi g hd (actualInfinityPair L N xi a b)) =
+      (shiftedNegativeLaurentRestriction L 0 a,
+        shiftedNegativeLaurentRestriction L (g+1) b) := by
+  change actualOverlapCoordinates L N xi
+    (infinityToAffineOverlap L N g xi hd (actualInfinityPair L N xi a b)) = _
+  unfold actualInfinityPair
+  rw [infinity_restriction_pair,actual_overlap_coordinates_pair]
+  apply Prod.ext
+  · have h := base_laurent_comparison_shifted_inversion L 0 a
+    simpa only [base_laurent_coefficient_equiv_apply,pow_zero,mul_one] using h
+  · exact base_laurent_comparison_shifted_inversion L (g+1) b
+
+def actualCechImage : Submodule L A :=
+  LinearMap.range (actualAffineRestriction L N xi) ⊔
+    LinearMap.range (actualInfinityRestriction L N xi g hd)
+
+def actualCechGapProjection :
+    A →ₗ[L] Finsupp.supported L L (cechLaurentGap g) :=
+  (cechGapProjection L g).comp
+    ((LinearMap.snd L M M).comp (actualOverlapCoordinates L N xi).toLinearMap)
+
+theorem actual_cech_gap_apply (x : A) :
+    actualCechGapProjection L N xi g x =
+      cechGapProjection L g (actualOverlapCoordinates L N xi x).2 := rfl
+
+theorem actual_cech_gap_surjective :
+    Function.Surjective (actualCechGapProjection L N xi g) := by
+  intro y
+  obtain ⟨b,hb⟩ := cech_gap_projection_surjective L g y
+  refine ⟨(actualOverlapCoordinates L N xi).symm (0,b),?_⟩
+  rw [actual_cech_gap_apply,LinearEquiv.apply_symm_apply]
+  exact hb
+
+set_option maxHeartbeats 8000000 in
+theorem actual_cech_gap_kernel :
+    LinearMap.ker (actualCechGapProjection L N xi g) =
+      actualCechImage L N xi g hd := by
+  ext x
+  constructor
+  · intro hx
+    let q := actualOverlapCoordinates L N xi x
+    have ho : q.2 ∈ cechOddImage L g := by
+      rw [← cech_gap_projection_kernel,LinearMap.mem_ker]
+      exact hx
+    rw [← actual_laurent_odd_image] at ho
+    have he : q.1 ∈ LinearMap.range (positiveLaurentRestriction L) ⊔
+        LinearMap.range (shiftedNegativeLaurentRestriction L 0) := by
+      rw [actual_laurent_even_image]
+      trivial
+    obtain ⟨e0,⟨a0,ha0⟩,e1,⟨a1,ha1⟩,heq⟩ := Submodule.mem_sup.mp he
+    obtain ⟨o0,⟨b0,hb0⟩,o1,⟨b1,hb1⟩,hoq⟩ := Submodule.mem_sup.mp ho
+    let y0 := actualAffinePair L N xi a0 b0
+    let y1 := actualInfinityPair L N xi a1 b1
+    apply Submodule.mem_sup.mpr
+    refine ⟨actualAffineRestriction L N xi y0,⟨y0,rfl⟩,
+      actualInfinityRestriction L N xi g hd y1,⟨y1,rfl⟩,?_⟩
+    apply (actualOverlapCoordinates L N xi).injective
+    rw [map_add]
+    change actualOverlapCoordinates L N xi
+      (actualAffineRestriction L N xi (actualAffinePair L N xi a0 b0)) +
+      actualOverlapCoordinates L N xi
+        (actualInfinityRestriction L N xi g hd (actualInfinityPair L N xi a1 b1)) = q
+    rw [actual_affine_restriction_coordinates,actual_infinity_restriction_coordinates,
+      ha0,hb0,ha1,hb1]
+    exact Prod.ext heq hoq
+  · intro hx
+    obtain ⟨v,⟨y0,rfl⟩,w,⟨y1,rfl⟩,h⟩ := Submodule.mem_sup.mp hx
+    obtain ⟨a0,b0,hy0⟩ := affine_chart_decomposition L N xi y0
+    obtain ⟨a1,b1,hy1⟩ := infinity_chart_decomposition L N xi y1
+    change y0 = actualAffinePair L N xi a0 b0 at hy0
+    change y1 = actualInfinityPair L N xi a1 b1 at hy1
+    rw [LinearMap.mem_ker,actual_cech_gap_apply,← h,hy0,hy1,map_add,
+      actual_affine_restriction_coordinates,actual_infinity_restriction_coordinates]
+    change cechGapProjection L g
+      (positiveLaurentRestriction L b0 + shiftedNegativeLaurentRestriction L (g+1) b1) = 0
+    apply LinearMap.mem_ker.mp
+    rw [cech_gap_projection_kernel,← actual_laurent_odd_image]
+    exact Submodule.add_mem_sup ⟨b0,rfl⟩ ⟨b1,rfl⟩
+
+def actualCechCokernelEquiv :
+    (A ⧸ actualCechImage L N xi g hd) ≃ₗ[L] (Fin g →₀ L) :=
+  (Classical.choice (cech_quotient_equiv_nonempty
+    (actualCechImage L N xi g hd) (actualCechGapProjection L N xi g)
+    (actual_cech_gap_surjective L N xi g) (actual_cech_gap_kernel L N xi g hd))).trans
+    ((cechGapSupportedEquiv L g).trans (cechGapIndexEquiv L g))
+
+theorem actual_cech_cokernel_dimension :
+    Module.finrank L (A ⧸ actualCechImage L N xi g hd) = g := by
+  calc
+    Module.finrank L (A ⧸ actualCechImage L N xi g hd) =
+      Module.finrank L (Fin g →₀ L) := LinearEquiv.finrank_eq
+        (actualCechCokernelEquiv L N xi g hd)
+    _ = g := by simp
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actualOverlapCoordinates
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_affine_restriction_coordinates
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_infinity_restriction_coordinates
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_cech_gap_kernel
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_cech_cokernel_dimension
