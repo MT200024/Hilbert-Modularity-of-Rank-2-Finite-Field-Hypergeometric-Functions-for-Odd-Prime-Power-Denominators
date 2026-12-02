@@ -999,15 +999,17 @@ theorem scheme_norm_kernel_commutes :
       schemeNormKernelStructure push zeroB ≫ zeroB :=
   pullback.condition
 
+set_option backward.isDefEq.respectTransparency false in
 theorem scheme_norm_kernel_closed [IsClosedImmersion zeroB] :
     IsClosedImmersion (schemeNormKernelInclusion push zeroB) := by
-  unfold schemeNormKernelInclusion
-  infer_instance
+  change IsClosedImmersion (Limits.pullback.fst push zeroB)
+  exact MorphismProperty.pullback_fst push zeroB (show IsClosedImmersion zeroB from inferInstance)
 
+set_option backward.isDefEq.respectTransparency false in
 theorem scheme_norm_kernel_proper [IsProper push] :
     IsProper (schemeNormKernelStructure push zeroB) := by
-  unfold schemeNormKernelStructure
-  infer_instance
+  change IsProper (Limits.pullback.snd push zeroB)
+  exact MorphismProperty.pullback_snd push zeroB (show IsProper push from inferInstance)
 
 theorem scheme_pull_finite_of_composite (mulN : B ⟶ B)
     (h : pull ≫ push = mulN) [IsFinite mulN] [IsSeparated push] :
