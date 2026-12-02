@@ -1,6 +1,8 @@
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
+import Mathlib.AlgebraicGeometry.FunctionField
+import Mathlib.RingTheory.DedekindDomain.Dvr
 import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import Mathlib.Algebra.Polynomial.Taylor
@@ -5810,3 +5812,336 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.branch_base_point_coordinates
 #print axioms PaperIIClean.Manuscript.ToricGeometry.branch_base_point_constants
 #print axioms PaperIIClean.Manuscript.ToricGeometry.curve_branch_base_point_section
+
+
+
+/-! Actual principal-open localization inside the function field.
+The assumptions here are the genuine integral-scheme and affine-open
+conditions, not acyclicity. These lemmas supply both denominator
+clearing and realization for the previously verified gluing argument. -/
+namespace PaperIIClean.Manuscript.AffineVanishing
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+noncomputable section
+universe uFrac
+variable (X : Scheme.{uFrac}) [IsIntegral X]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem germ_restriction_function_field {U V : X.Opens}
+    [Nonempty U] [Nonempty V] (i : V ⟶ U) (b : Γ(X,U)) :
+    X.germToFunctionField V (X.presheaf.map i.op b) =
+      X.germToFunctionField U b := by
+  have hv : genericPoint X ∈ V :=
+    ((genericPoint_spec X).mem_open_set_iff V.isOpen).mpr
+      (by simpa using (inferInstance : Nonempty V))
+  first
+  | exact (X.presheaf.germ_res_apply i (genericPoint X) hv b).symm
+  | exact X.presheaf.germ_res_apply i (genericPoint X) hv b
+
+variable {U : X.Opens} [Nonempty U]
+variable (hU : IsAffineOpen U) (f : Γ(X,U))
+variable [Nonempty (X.basicOpen f)]
+local notation "V" => X.basicOpen f
+local notation "R" => Γ(X,U)
+local notation "A" => Γ(X,V)
+local notation "K" => X.functionField
+
+set_option backward.isDefEq.respectTransparency false in
+theorem basic_open_germ_algebraMap (b : R) :
+    X.germToFunctionField V (algebraMap R A b) =
+      X.germToFunctionField U b := by
+  change X.germToFunctionField V
+    (X.presheaf.map (X.basicOpen_le f).hom.op b) = _
+  exact germ_restriction_function_field X (X.basicOpen_le f).hom b
+
+set_option backward.isDefEq.respectTransparency false in
+theorem basic_open_fraction_clear (b : A) :
+    ∃ (m : ℕ) (c : R),
+      X.germToFunctionField V b * (X.germToFunctionField U f)^m =
+        X.germToFunctionField U c := by
+  letI : IsLocalization.Away f A := hU.isLocalization_basicOpen f
+  obtain ⟨m,c,hc⟩ := IsLocalization.Away.surj f b
+  refine ⟨m,c,?_⟩
+  have h := congrArg (X.germToFunctionField V).hom hc
+  rw [map_mul,map_pow,basic_open_germ_algebraMap X f,
+    basic_open_germ_algebraMap X f] at h
+  exact h
+
+set_option backward.isDefEq.respectTransparency false in
+theorem basic_open_fraction_realize (hf : X.germToFunctionField U f ≠ 0)
+    (m : ℕ) (v : K) (c : R)
+    (hc : v * (X.germToFunctionField U f)^m =
+      X.germToFunctionField U c) :
+    ∃ b : A, X.germToFunctionField V b = v := by
+  letI : IsLocalization.Away f A := hU.isLocalization_basicOpen f
+  let b : A := algebraMap R A c * (IsLocalization.Away.invSelf f)^m
+  have hb : b * (algebraMap R A f)^m = algebraMap R A c := by
+    dsimp [b]
+    rw [mul_assoc,← mul_pow,
+      mul_comm (IsLocalization.Away.invSelf f) (algebraMap R A f),
+      IsLocalization.Away.mul_invSelf,one_pow,mul_one]
+  refine ⟨b,?_⟩
+  apply mul_right_cancel₀ (pow_ne_zero m hf)
+  have h := congrArg (X.germToFunctionField V).hom hb
+  rw [map_mul,map_pow,basic_open_germ_algebraMap X f,
+    basic_open_germ_algebraMap X f] at h
+  exact h.trans hc.symm
+
+/-- The image of sections on a principal open in the actual function
+field is precisely the set of fractions with powers of f as denominator. -/
+theorem basic_open_fraction_iff (hf : X.germToFunctionField U f ≠ 0)
+    (v : K) :
+    (∃ b : A, X.germToFunctionField V b = v) ↔
+      ∃ (m : ℕ) (c : R), v * (X.germToFunctionField U f)^m =
+        X.germToFunctionField U c := by
+  constructor
+  · rintro ⟨b,rfl⟩
+    exact basic_open_fraction_clear X hU f b
+  · rintro ⟨m,c,hc⟩
+    exact basic_open_fraction_realize X hU f hf m v c hc
+
+end
+end PaperIIClean.Manuscript.AffineVanishing
+#print axioms PaperIIClean.Manuscript.AffineVanishing.germ_restriction_function_field
+#print axioms PaperIIClean.Manuscript.AffineVanishing.basic_open_fraction_iff
+
+/-! Scalar functoriality on genuine Ext groups. The family of
+endomorphisms is a scalar representation on the coefficient object;
+postcomposition defines the action, rather than transporting an
+arbitrary vector-space structure from the Cech quotient. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian Opposite
+noncomputable section
+universe uScalar uScalarObj uScalarHom uScalarExt
+
+section ExtScalar
+variable {L : Type uScalar} [Field L]
+variable {A : Type uScalarObj} [Category.{uScalarHom} A] [Abelian A]
+variable [HasExt.{uScalarExt} A] {F : A}
+variable (e : L → (F ⟶ F))
+
+def extScalarActionModule (P : A) (n : ℕ)
+    (h0 : e 0 = 0) (h1 : e 1 = 𝟙 F)
+    (ha : ∀ c d, e (c+d) = e c + e d)
+    (hm : ∀ c d, e (c*d) = e d ≫ e c) :
+    Module L (Ext.{uScalarExt} P F n) where
+  smul c x := x.comp (Ext.mk₀ (e c)) (add_zero n)
+  one_smul x := by
+    change x.comp (Ext.mk₀ (e 1)) (add_zero n) = x
+    rw [h1,Ext.comp_mk₀_id]
+  mul_smul c d x := by
+    change x.comp (Ext.mk₀ (e (c*d))) (add_zero n) =
+      (x.comp (Ext.mk₀ (e d)) (add_zero n)).comp (Ext.mk₀ (e c)) (add_zero n)
+    rw [hm,← Ext.mk₀_comp_mk₀,Ext.comp_assoc_of_second_deg_zero]
+  smul_zero c := by
+    change (0 : Ext P F n).comp (Ext.mk₀ (e c)) (add_zero n) = 0
+    simp
+  smul_add c x y := by
+    change (x+y).comp (Ext.mk₀ (e c)) (add_zero n) = _
+    exact Ext.add_comp _ _ _ _
+  add_smul c d x := by
+    change x.comp (Ext.mk₀ (e (c+d))) (add_zero n) =
+      x.comp (Ext.mk₀ (e c)) (add_zero n) + x.comp (Ext.mk₀ (e d)) (add_zero n)
+    rw [ha,Ext.mk₀_add,Ext.comp_add]
+  zero_smul x := by
+    change x.comp (Ext.mk₀ (e 0)) (add_zero n) = 0
+    rw [h0,Ext.mk₀_zero,Ext.comp_zero]
+
+/-- The contravariant connecting operation commutes with the genuine
+action on the coefficient object, by associativity of Yoneda products. -/
+theorem ext_boundary_scalar_natural {P Q : A} (k n m : ℕ) (h : k+n=m)
+    (d : Ext.{uScalarExt} P Q k) (x : Ext.{uScalarExt} Q F n) (c : L) :
+    d.comp (x.comp (Ext.mk₀ (e c)) (add_zero n)) h =
+      (d.comp x h).comp (Ext.mk₀ (e c)) (add_zero m) :=
+  (Ext.comp_assoc_of_third_deg_zero d x (Ext.mk₀ (e c)) h).symm
+
+end ExtScalar
+
+section SchemeScalar
+open AlgebraicGeometry
+variable (X : Scheme.{uScalar})
+
+def schemeAdditiveStructureSheaf :
+    Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{uScalar} :=
+  (sheafCompose (Opens.grothendieckTopology X)
+    (forget₂ RingCat.{uScalar} AddCommGrpCat.{uScalar})).obj
+    ((sheafCompose (Opens.grothendieckTopology X)
+      (forget₂ CommRingCat.{uScalar} RingCat.{uScalar})).obj X.sheaf)
+
+def scalarSectionAt (c : Γ(X,⊤)) (U : X.Opens) : Γ(X,U) :=
+  X.presheaf.map (homOfLE le_top : U ⟶ ⊤).op c
+
+set_option backward.isDefEq.respectTransparency false in
+theorem scalar_section_restriction (c : Γ(X,⊤))
+    {U V : X.Opens} (i : V ⟶ U) :
+    X.presheaf.map i.op (scalarSectionAt X c U) =
+      scalarSectionAt X c V := by
+  unfold scalarSectionAt
+  rw [← ConcreteCategory.comp_apply,← Functor.map_comp]
+  congr 1
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Actual multiplication by a global section on the additive
+structure sheaf, with naturality under restriction. -/
+def structureSheafScalarEnd (c : Γ(X,⊤)) :
+    schemeAdditiveStructureSheaf X ⟶ schemeAdditiveStructureSheaf X :=
+  Sheaf.Hom.mk
+    { app := fun U => AddCommGrpCat.ofHom
+        { toFun := fun x => scalarSectionAt X c U.unop * x
+          map_zero' := mul_zero _
+          map_add' := fun x y => mul_add _ x y }
+      naturality := by
+        intro U V i
+        ext x
+        change X.presheaf.map i (scalarSectionAt X c U.unop * x) =
+          scalarSectionAt X c V.unop * X.presheaf.map i x
+        rw [map_mul]
+        congr 1
+        exact scalar_section_restriction X c i.unop }
+
+end SchemeScalar
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.extScalarActionModule
+#print axioms PaperIIClean.Manuscript.ToricGeometry.ext_boundary_scalar_natural
+#print axioms PaperIIClean.Manuscript.ToricGeometry.structureSheafScalarEnd
+
+/-! Actual stalk localization and the valuation criterion.
+Dedekindness of the affine coordinate rings is not assumed silently;
+this theorem identifies the exact remaining commutative-algebra
+obligation for the geometric extension. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+noncomputable section
+universe uStalk
+variable (X : Scheme.{uStalk}) [IsIntegral X]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem valuation_stalk_of_dedekind_affine {U : X.Opens}
+    (hU : IsAffineOpen U) [IsDedekindDomain Γ(X,U)] (x : U) :
+    ValuationRing (X.presheaf.stalk x) := by
+  letI : Algebra Γ(X,U) (X.presheaf.stalk x) :=
+    X.presheaf.algebra_section_stalk x
+  letI : IsLocalization.AtPrime (X.presheaf.stalk x)
+      (hU.primeIdealOf x).asIdeal := hU.isLocalization_stalk x
+  letI : IsDedekindDomain (X.presheaf.stalk x) :=
+    IsLocalization.AtPrime.isDedekindDomain Γ(X,U)
+      (hU.primeIdealOf x).asIdeal (X.presheaf.stalk x)
+  letI : IsPrincipalIdealRing (X.presheaf.stalk x) := inferInstance
+  infer_instance
+
+theorem valuation_stalks_of_dedekind_two_cover
+    (U V : X.Opens) (hU : IsAffineOpen U) (hV : IsAffineOpen V)
+    [IsDedekindDomain Γ(X,U)] [IsDedekindDomain Γ(X,V)]
+    (hc : U ⊔ V = ⊤) (x : X) :
+    ValuationRing (X.presheaf.stalk x) := by
+  have hx : x ∈ U ⊔ V := by rw [hc]; trivial
+  rcases hx with hx | hx
+  · exact valuation_stalk_of_dedekind_affine X hU ⟨x,hx⟩
+  · exact valuation_stalk_of_dedekind_affine X hV ⟨x,hx⟩
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.valuation_stalk_of_dedekind_affine
+#print axioms PaperIIClean.Manuscript.ToricGeometry.valuation_stalks_of_dedekind_two_cover
+
+/-! Pointed compatibility of the old-denominator map on the
+actual affine coordinate rings. This is the base-point prerequisite
+for pullback/norm on a pointed Picard/Jacobian functor. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Polynomial
+noncomputable section
+variable (L : Type*) [Field L] [CharZero L]
+
+theorem dickson_at_two_for_old_map (j : ℕ) :
+    (Module26.D L j).eval 2 = 2 := by
+  have h := Module26.D_eval (1 : L) (by simp : (1 : L) ≠ 0) j
+  simpa [one_add_one_eq_two] using h
+
+set_option backward.isDefEq.respectTransparency false in
+theorem old_affine_point_ring_compatibility (n k : ℕ) (xi : ℚ) :
+    (branchBasePointRingMap L (n*(2*k+1)) xi).comp
+      (oldAffineRingMap L n k xi) = branchBasePointRingMap L n xi := by
+  apply AdjoinRoot.ringHom_ext
+  · apply RingHom.ext
+    intro a
+    change branchBasePointRingMap L (n*(2*k+1)) xi
+      (oldAffineRingMap L n k xi (AdjoinRoot.of (branchEquation L n xi) a)) = _
+    rw [oldAffineRingMap,AdjoinRoot.lift_of]
+    change branchBasePointRingMap L (n*(2*k+1)) xi
+      (AdjoinRoot.of (branchEquation L (n*(2*k+1)) xi)
+        (a.comp (Module26.D L (2*k+1)))) =
+        branchBasePointRingMap L n xi (AdjoinRoot.of (branchEquation L n xi) a)
+    rw [branchBasePointRingMap,AdjoinRoot.lift_of,branchBasePointRingMap,AdjoinRoot.lift_of]
+    simp [Polynomial.eval₂_eq_eval_map,Polynomial.eval_comp,dickson_at_two_for_old_map]
+  · change branchBasePointRingMap L (n*(2*k+1)) xi
+      (oldAffineRingMap L n k xi (AdjoinRoot.root (branchEquation L n xi))) = _
+    rw [(old_affine_ring_map_coordinates L n k xi).2,oldAffineRoot,map_mul,
+      (branch_base_point_coordinates L (n*(2*k+1)) xi).2,
+      (branch_base_point_coordinates L n xi).2,mul_zero]
+
+theorem old_affine_point_scheme_compatibility (n k : ℕ) (xi : ℚ) :
+    Spec.map (CommRingCat.ofHom (branchBasePointRingMap L (n*(2*k+1)) xi)) ≫
+      oldAffineCurveMap L n k xi =
+    Spec.map (CommRingCat.ofHom (branchBasePointRingMap L n xi)) := by
+  unfold oldAffineCurveMap
+  rw [← Spec.map_comp,← CommRingCat.ofHom_comp,old_affine_point_ring_compatibility]
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.old_affine_point_ring_compatibility
+#print axioms PaperIIClean.Manuscript.ToricGeometry.old_affine_point_scheme_compatibility
+
+/-! DDMM: transfer the exact branch degree and separability from
+the prescribed algebraic closure to the actual p-adic base field,
+then assemble the smooth proper pointed curve. The conclusion
+does not yet assert reduction of a Jacobian. -/
+namespace PaperIIClean.Module42
+open Polynomial WithZero NumberField IsDedekindDomain AlgebraicGeometry CategoryTheory
+open PaperIIClean.Manuscript.ToricGeometry
+noncomputable section
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (z : K) (xi : ℚ)
+local notation "T" => AlgebraicClosure ℚ_[p]
+local notation "P" => manuscriptBranch T (p^a) xi
+local notation "P₀" => manuscriptBranch ℚ_[p] (p^a) xi
+
+theorem ddmm_actual_padic_curve_prerequisites
+    (u : Valuation T ℚᵐ⁰)
+    (hbase : (Padic.mulValuation (p := p)).IsEquiv
+      (u.comap (algebraMap ℚ_[p] T)))
+    (hn : -WithZero.log (u (p : T)) = 1)
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p)
+    (hxi : xi ≠ 0) (hxi1 : xi ≠ 1) (hN : 5 ≤ p^a)
+    (hcase : (5 ≤ p ∧
+      (2*(a : ℚ)+1 ≤ (padicValRat p xi : ℚ) ∨
+       2*(a : ℚ)+1 ≤ (padicValRat p (1-xi) : ℚ))) ∨
+      (p = 3 ∧ 2 ≤ a ∧
+      (2*(a : ℚ)+2 ≤ (padicValRat p xi : ℚ) ∨
+       2*(a : ℚ)+2 ≤ (padicValRat p (1-xi) : ℚ)))) :
+    P₀.Separable ∧ ∃ (g : ℕ) (hd : P₀.natDegree = 2*g+2),
+      2 ≤ g ∧ g = (p^a-1)/2 ∧
+      Smooth (gluedCurveStructure ℚ_[p] (p^a) g xi hd) ∧
+      IsProper (gluedCurveStructure ℚ_[p] (p^a) g xi hd) ∧
+      (curveBranchBasePoint ℚ_[p] (p^a) g xi hd ≫
+        gluedCurveStructure ℚ_[p] (p^a) g xi hd =
+          𝟙 (Spec (CommRingCat.of ℚ_[p]))) ∧
+      ∃ R : Finset T,
+        (∀ y : T, P.eval y = 0 ↔ y ∈ R) ∧ R.card = p^a+1 ∧
+        (∀ C : Finset T, Module34.IsCluster u R C →
+          ((Module41.allChildren u R C).filter (fun S => S.card % 2 = 1)).card ≤ 2) := by
+  obtain ⟨_,hs,hd,R,hr,hc,hpar,g,hg,hdeg⟩ :=
+    ddmm_two_cusp_prescribed_arithmetic p a z xi u hbase hn hz ho hxi hxi1 hN hcase
+  have hm : P₀.map (algebraMap ℚ_[p] T) = P :=
+    manuscriptBranch_map (algebraMap ℚ_[p] T) (p^a) xi
+  have hs₀ : P₀.Separable :=
+    (Polynomial.separable_map (algebraMap ℚ_[p] T)).mp (hm.symm ▸ hs)
+  have hd₀ : P₀.natDegree = 2*g+2 := by
+    rw [← Polynomial.natDegree_map_eq_of_injective (algebraMap ℚ_[p] T).injective,hm,hdeg]
+  refine ⟨hs₀,g,hd₀,hg,?_,glued_curve_smooth ℚ_[p] (p^a) g xi hd₀ hs₀,
+    glued_curve_absolute_proper ℚ_[p] (p^a) g xi hd₀,
+    curve_branch_base_point_section ℚ_[p] (p^a) g xi hd₀,R,hr,hc,hpar⟩
+  omega
+
+end
+end PaperIIClean.Module42
+#print axioms PaperIIClean.Module42.ddmm_actual_padic_curve_prerequisites
