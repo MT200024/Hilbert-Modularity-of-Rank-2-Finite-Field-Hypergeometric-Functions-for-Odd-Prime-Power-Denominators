@@ -6633,14 +6633,15 @@ theorem degree_zero_scalar_section (U : X.Opens) (c : Γ(X,⊤))
     (x : (F).H' 0 U) :
     degreeZeroSectionAddEquiv J F U
       (x.comp (Ext.mk₀ (structureSheafScalarEnd X c)) (add_zero 0)) =
-        scalarSectionAt X c U * (degreeZeroSectionAddEquiv J F U x :
-          X.presheaf.obj (op U)) := by
+        (show ↥(X.presheaf.obj (op U)) from scalarSectionAt X c U) *
+          (show ↥(X.presheaf.obj (op U)) from degreeZeroSectionAddEquiv J F U x) := by
+  change Ext (freeYonedaSheaf J U) F 0 at x
   have h : Ext.addEquiv₀ (x.comp (Ext.mk₀ (structureSheafScalarEnd X c)) (add_zero 0)) =
       Ext.addEquiv₀ x ≫ structureSheafScalarEnd X c := by
-    apply (Ext.mk₀_bijective (freeYonedaSheaf J U) F).injective
+    apply (Ext.mk₀_bijective (freeYonedaSheaf J U) F).1
     rw [Ext.mk₀_addEquiv₀_apply,← Ext.mk₀_comp_mk₀,Ext.mk₀_addEquiv₀_apply]
-  change freeYonedaSectionEquiv J F U
-    (Ext.addEquiv₀ (x.comp (Ext.mk₀ (structureSheafScalarEnd X c)) (add_zero 0))) = _
+  change (freeYonedaSectionEquiv J F U (Ext.addEquiv₀
+    (x.comp (Ext.mk₀ (structureSheafScalarEnd X c)) (add_zero 0)))) = _
   rw [h,free_yoneda_section_target_natural]
   rfl
 
@@ -6658,7 +6659,7 @@ variable (k : L →+* Γ(X,⊤))
 
 set_option backward.isDefEq.respectTransparency false in
 theorem mayer_vietoris_actual_scalar_natural
-    (S : J.MayerVietorisSquare) (c : L) (x : (F).H' 0 S.X₁) :
+    (S : (Opens.grothendieckTopology X).MayerVietorisSquare) (c : L) (x : (F).H' 0 S.X₁) :
     letI : Module L ((F).H' 0 S.X₁) := actualCohomologyModule X k S.X₁ 0
     letI : Module L ((F).H' 1 S.X₄) := actualCohomologyModule X k S.X₄ 1
     S.δ F 0 1 (by decide) (c • x) = c • S.δ F 0 1 (by decide) x := by
@@ -6683,15 +6684,16 @@ local notation "i0" => curveAffineChartInclusion L N g xi hd
 local notation "i1" => curveInfinityChartInclusion L N g xi hd
 local notation "U0" => i0 ''ᵁ ⊤
 local notation "U1" => i1 ''ᵁ ⊤
-local notation "U01" => (affineOverlapInclusion L N xi ≫ i0) ''ᵁ ⊤
-local notation "R01" => (Xc).presheaf.obj (op U01)
+local notation "i01" => affineOverlapInclusion L N xi ≫ i0
+local notation "U01" => i01 ''ᵁ ⊤
+local notation "R01" => Γ(Xc,U01)
 local instance actualCurveHasExt :
     HasExt.{uScalarGenus} (Sheaf Jc AddCommGrpCat.{uScalarGenus}) :=
   hasExt_of_enoughInjectives _
 local instance actualCurveOverlapAlgebra : Algebra L R01 :=
   transportedSectionAlgebra L (curveOverlapSectionIso L N g xi hd)
 
-variable [IsIntegral Xc]
+variable [AlgebraicGeometry.IsIntegral (gluedQuotientCurve L N g xi hd)]
 
 set_option backward.isDefEq.respectTransparency false in
 theorem curve_actual_affine_vanishing
@@ -6771,7 +6773,7 @@ theorem quadratic_branch_irreducible (b : R) (hb : Squarefree b) (hu : ¬ IsUnit
   let K := FractionRing R
   let P : Polynomial R := X^2 - C b
   have hm : P.Monic := monic_X_pow_sub_C _ (by decide : (2 : ℕ) ≠ 0)
-  apply (hm.irreducible_iff_irreducible_map_fraction_map K).mpr
+  apply (hm.irreducible_iff_irreducible_map_fraction_map (K := K)).mpr
   let Q : Polynomial K := P.map (algebraMap R K)
   change Irreducible Q
   have hQ : Q = X^2 - C (algebraMap R K b) := by simp [Q,P]
@@ -6839,6 +6841,7 @@ the compatibility over the base are still exposed prerequisites. -/
 namespace PaperIIClean.Manuscript.ToricGeometry
 open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
 noncomputable section
+open TopologicalSpace
 universe uOldGlobal
 variable (L : Type uOldGlobal) [Field L] [CharZero L]
 variable (n k g h : ℕ) (xi : ℚ)
@@ -6846,12 +6849,15 @@ variable (hd : (Module42.manuscriptBranch L (n*(2*k+1)) xi).natDegree = 2*g+2)
 variable (he : (Module42.manuscriptBranch L n xi).natDegree = 2*h+2)
 local notation "Xn" => gluedQuotientCurve L (n*(2*k+1)) g xi hd
 local notation "Yn" => gluedQuotientCurve L n h xi he
-local notation "U0" => (curveAffineChartInclusion L (n*(2*k+1)) g xi hd) ''ᵁ ⊤
-local notation "U1" => (curveInfinityChartInclusion L (n*(2*k+1)) g xi hd) ''ᵁ ⊤
+local notation "i0" => curveAffineChartInclusion L (n*(2*k+1)) g xi hd
+local notation "i1" => curveInfinityChartInclusion L (n*(2*k+1)) g xi hd
+local notation "U0" => i0 ''ᵁ ⊤
+local notation "U1" => i1 ''ᵁ ⊤
 local notation "sX" => gluedCurveStructure L (n*(2*k+1)) g xi hd
 local notation "sY" => gluedCurveStructure L n h xi he
 
-variable [IsIntegral Xn] [AlgebraicGeometry.Scheme.IsSeparated Yn]
+variable [AlgebraicGeometry.IsIntegral (gluedQuotientCurve L (n*(2*k+1)) g xi hd)]
+variable [AlgebraicGeometry.Scheme.IsSeparated (gluedQuotientCurve L n h xi he)]
 variable [IsDedekindDomain Γ(Xn,U0)] [IsDedekindDomain Γ(Xn,U1)]
 
 set_option backward.isDefEq.respectTransparency false in
