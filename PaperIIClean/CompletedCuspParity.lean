@@ -3,6 +3,9 @@ import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import Mathlib.AlgebraicGeometry.FunctionField
 import Mathlib.RingTheory.Polynomial.GaussLemma
+import Mathlib.RingTheory.Localization.NumDen
+import Mathlib.Algebra.QuadraticAlgebra.Basic
+import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Topology.Sheaves.LocallySurjective
 import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.RingTheory.DedekindDomain.Dvr
@@ -6927,3 +6930,478 @@ def oldDenominatorGlobalMapOfDedekind
 end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.oldDenominatorGlobalMapOfDedekind
+
+
+
+/-! The two integral charts have an actual nonempty intersection.
+This closes the global integrality obligation by irreducibility of the
+dense overlap and reducedness on the given open cover. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
+noncomputable section
+universe uIntegralCurve
+
+theorem squarefree_reverse_positive {L : Type*} [Field L]
+    (F : Polynomial L) (hs : Squarefree F) (hd : 2 ≤ F.natDegree) :
+    0 < F.reverse.natDegree := by
+  by_contra hn
+  have hz : F.reverse.natDegree = 0 := by omega
+  have ht := F.natDegree_eq_reverse_natDegree_add_natTrailingDegree
+  have htr : 2 ≤ F.natTrailingDegree := by omega
+  have hdiv : X^2 ∣ F := by
+    rw [Polynomial.X_pow_dvd_iff]
+    intro i hi
+    exact Polynomial.coeff_eq_zero_of_lt_natTrailingDegree (by omega)
+  have hu : IsUnit (X : Polynomial L) := hs X (by simpa only [pow_two] using hdiv)
+  have hdX := Polynomial.natDegree_eq_zero_of_isUnit hu
+  simp at hdX
+
+variable (L : Type uIntegralCurve) [Field L] [CharZero L]
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+local notation "A0" => affineCoordinateRing L N xi
+local notation "A1" => infinityCoordinateRing L N xi
+local notation "A" => affineOverlapRing L N xi
+local notation "Xc" => gluedQuotientCurve L N g xi hd
+local notation "i0" => curveAffineChartInclusion L N g xi hd
+local notation "i1" => curveInfinityChartInclusion L N g xi hd
+local notation "i01" => affineOverlapInclusion L N xi ≫ i0
+local notation "U0" => i0 ''ᵁ ⊤
+local notation "U1" => i1 ''ᵁ ⊤
+local notation "U01" => i01 ''ᵁ ⊤
+
+theorem affine_base_coordinate_nonzero :
+    affineBaseCoordinate L N xi ≠ 0 := by
+  have hm := branchEquation_monic L N xi
+  have hdeg : 0 < (branchEquation L N xi).degree := by
+    rw [Polynomial.degree_eq_natDegree hm.ne_zero,branchEquation_degree]
+    decide
+  intro hz
+  have h := (AdjoinRoot.of.injective_of_monic_of_degree_pos hm hdeg)
+    (show AdjoinRoot.of (branchEquation L N xi) X =
+      AdjoinRoot.of (branchEquation L N xi) 0 by simpa [affineBaseCoordinate] using hz)
+  exact Polynomial.X_ne_zero h
+
+set_option backward.isDefEq.respectTransparency false in
+theorem glued_curve_integral_charts
+    (hsep : (Module42.manuscriptBranch L N xi).Separable) :
+    IsDomain A0 ∧ IsDomain A1 ∧ IsDomain A := by
+  have hp : 0 < (Module42.manuscriptBranch L N xi).natDegree := by omega
+  haveI h0 := affine_coordinate_isDomain_of_separable L N xi hsep hp
+  have hrev : (infinityBranch (L := L) N xi).Separable :=
+    polynomial_reverse_separable _ hsep
+  have hpos : 0 < (infinityBranch (L := L) N xi).natDegree :=
+    squarefree_reverse_positive _ hsep.squarefree (by omega)
+  exact ⟨h0,infinity_coordinate_isDomain_of_separable L N xi hrev hpos,
+    Localization.Away.isDomain (affine_base_coordinate_nonzero L N g xi hd)⟩
+
+set_option maxHeartbeats 4000000 in
+set_option backward.isDefEq.respectTransparency false in
+theorem glued_curve_integral
+    (hsep : (Module42.manuscriptBranch L N xi).Separable) :
+    IsIntegral Xc := by
+  obtain ⟨h0,h1,h01⟩ := glued_curve_integral_charts L N g xi hd hsep
+  letI : IsDomain A0 := h0
+  letI : IsDomain A1 := h1
+  letI : IsDomain A := h01
+  haveI hred : AlgebraicGeometry.IsReduced Xc := by
+    apply (AlgebraicGeometry.IsReduced.iff_of_openCover Xc
+      (quotientCurveGlueData L N g xi hd).openCover).mpr
+    rintro ⟨b⟩
+    cases b
+    · change AlgebraicGeometry.IsReduced (Spec (CommRingCat.of A0))
+      infer_instance
+    · change AlgebraicGeometry.IsReduced (Spec (CommRingCat.of A1))
+      infer_instance
+  have hI0 : IsIrreducible (U0 : Set Xc) := by
+    rw [Scheme.Hom.image_top_eq_opensRange]
+    change IsIrreducible (Set.range i0)
+    rw [← Set.image_univ]
+    exact (IrreducibleSpace.isIrreducible_univ _).image i0 i0.base.continuous.continuousOn
+  have hI1 : IsIrreducible (U1 : Set Xc) := by
+    rw [Scheme.Hom.image_top_eq_opensRange]
+    change IsIrreducible (Set.range i1)
+    rw [← Set.image_univ]
+    exact (IrreducibleSpace.isIrreducible_univ _).image i1 i1.base.continuous.continuousOn
+  have hI01 : IsIrreducible (U01 : Set Xc) := by
+    rw [Scheme.Hom.image_top_eq_opensRange]
+    change IsIrreducible (Set.range i01)
+    rw [← Set.image_univ]
+    exact (IrreducibleSpace.isIrreducible_univ _).image i01 i01.base.continuous.continuousOn
+  have hinter : (U01 : Set Xc) = (U0 : Set Xc) ∩ (U1 : Set Xc) := by
+    rw [curve_actual_open_intersection]
+    rfl
+  have hsub0 : (U0 : Set Xc) ⊆ closure (U01 : Set Xc) := by
+    rw [hinter]
+    exact subset_closure_inter_of_isPreirreducible_of_isOpen hI0.isPreirreducible U1.2
+      (hinter ▸ hI01.nonempty)
+  have hsub1 : (U1 : Set Xc) ⊆ closure (U01 : Set Xc) := by
+    rw [hinter,Set.inter_comm]
+    apply subset_closure_inter_of_isPreirreducible_of_isOpen hI1.isPreirreducible U0.2
+    rw [Set.inter_comm,← hinter]
+    exact hI01.nonempty
+  have hc : closure (U01 : Set Xc) = Set.univ := by
+    apply Set.eq_univ_of_univ_subset
+    intro x hx
+    have hx' : x ∈ U0 ⊔ U1 := by rw [curve_actual_open_cover]; trivial
+    rcases hx' with hx' | hx'
+    · exact hsub0 hx'
+    · exact hsub1 hx'
+  letI : IrreducibleSpace Xc := (irreducibleSpace_def Xc).mpr
+    (hc ▸ hI01.closure)
+  exact isIntegral_of_irreducibleSpace_of_isReduced Xc
+
+set_option backward.isDefEq.respectTransparency false in
+theorem glued_curve_nonempty_charts
+    (hsep : (Module42.manuscriptBranch L N xi).Separable) :
+    Nonempty U0 ∧ Nonempty U1 := by
+  obtain ⟨h0,h1,_⟩ := glued_curve_integral_charts L N g xi hd hsep
+  letI : IsDomain A0 := h0
+  letI : IsDomain A1 := h1
+  obtain ⟨x⟩ := (inferInstance : Nonempty (Spec (CommRingCat.of A0)))
+  obtain ⟨y⟩ := (inferInstance : Nonempty (Spec (CommRingCat.of A1)))
+  have hx : i0 x ∈ U0 := by
+    rw [Scheme.Hom.image_top_eq_opensRange]
+    exact ⟨x,rfl⟩
+  have hy : i1 y ∈ U1 := by
+    rw [Scheme.Hom.image_top_eq_opensRange]
+    exact ⟨y,rfl⟩
+  exact ⟨⟨⟨i0 x,hx⟩⟩,⟨⟨i1 y,hy⟩⟩⟩
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_curve_integral_charts
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_curve_integral
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_curve_nonempty_charts
+
+/-! The scalar map is the structural pullback from Spec L. Its
+restriction to any affine chart equals the scalar map determined by
+the actual chart morphism. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
+noncomputable section
+universe uStructureScalar
+variable {L : Type uStructureScalar} [Field L]
+variable {X : Scheme.{uStructureScalar}} {R : CommRingCat.{uStructureScalar}}
+variable (s : X ⟶ Spec (CommRingCat.of L))
+
+def structuralCoefficient : L →+* Γ(X,⊤) :=
+  s.appTop.hom.comp (Scheme.ΓSpecIso (CommRingCat.of L)).inv.hom
+
+set_option backward.isDefEq.respectTransparency false in
+theorem structural_coefficient_affine (f : Spec R ⟶ X) [IsOpenImmersion f]
+    (a : CommRingCat.of L ⟶ R) (hf : f ≫ s = Spec.map a) (c : L) :
+    (affineOpenSectionIso f).hom
+      (scalarSectionAt X (structuralCoefficient s c) (f ''ᵁ ⊤)) = a c := by
+  have he : X.presheaf.map (homOfLE le_top : f ''ᵁ ⊤ ⟶ ⊤).op ≫
+      (affineOpenSectionIso f).hom =
+      f.appTop ≫ (Scheme.ΓSpecIso R).hom := by
+    rw [affine_open_section_hom,← Category.assoc,Scheme.Hom.map_appLE]
+    congr 1
+    simp [Scheme.Hom.appLE]
+  have h : (Scheme.ΓSpecIso (CommRingCat.of L)).inv ≫ s.appTop ≫
+      f.appTop ≫ (Scheme.ΓSpecIso R).hom = a := by
+    rw [← Scheme.Hom.comp_appTop_assoc,hf,Scheme.ΓSpecIso_naturality]
+    simp
+  have hec := ConcreteCategory.congr_hom he (structuralCoefficient s c)
+  have hc := ConcreteCategory.congr_hom h c
+  exact hec.trans hc
+
+variable (L) (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+local notation "Xc" => gluedQuotientCurve L N g xi hd
+local notation "i0" => curveAffineChartInclusion L N g xi hd
+local notation "i01" => affineOverlapInclusion L N xi ≫ i0
+local notation "U01" => i01 ''ᵁ ⊤
+local notation "sC" => gluedCurveStructure L N g xi hd
+
+set_option backward.isDefEq.respectTransparency false in
+theorem curve_overlap_structure :
+    i01 ≫ sC = Spec.map (CommRingCat.ofHom
+      (algebraMap L (affineOverlapRing L N xi))) := by
+  rw [Category.assoc]
+  change affineOverlapInclusion L N xi ≫
+    ((quotientCurveGlueData L N g xi hd).ι (ULift.up false) ≫ sC) = _
+  rw [glued_curve_structure_left]
+  simp only [affineOverlapInclusion,affineCoverMap,baseAffineStructure,
+    ← Spec.map_comp,← CommRingCat.ofHom_comp,Category.assoc]
+  congr 1
+  ext c
+  rfl
+
+set_option maxHeartbeats 4000000 in
+set_option backward.isDefEq.respectTransparency false in
+theorem curve_structural_coefficient_compatibility (c : L) :
+    scalarSectionAt (Xc) (structuralCoefficient sC c) U01 =
+      curveOverlapCoefficient L N g xi hd c := by
+  let e := curveOverlapSectionIso L N g xi hd
+  apply e.commRingCatIsoToRingEquiv.injective
+  change e.hom (scalarSectionAt (Xc) (structuralCoefficient sC c) U01) =
+    e.hom (e.inv (algebraMap L (affineOverlapRing L N xi) c))
+  rw [Iso.inv_hom_id_apply]
+  exact structural_coefficient_affine sC i01 _ (curve_overlap_structure L N g xi hd) c
+
+variable [CharZero L]
+local notation "Jc" => Opens.grothendieckTopology (Xc)
+local notation "F" => curveAdditiveStructureSheaf L N g xi hd
+local notation "S" => curveMayerVietorisSquare L N g xi hd
+local instance structuralGenusHasExt :
+    HasExt.{uStructureScalar} (Sheaf Jc AddCommGrpCat.{uStructureScalar}) :=
+  hasExt_of_enoughInjectives _
+
+set_option maxHeartbeats 4000000 in
+set_option backward.isDefEq.respectTransparency false in
+theorem glued_curve_geometric_genus
+    (hsep : (Module42.manuscriptBranch L N xi).Separable) :
+    @Module.finrank L ((F).H' 1 (S).X₄) _ _
+      (actualCohomologyModule (Xc) (structuralCoefficient sC) (S).X₄ 1) = g := by
+  letI : IsIntegral Xc := glued_curve_integral L N g xi hd hsep
+  obtain ⟨h0,h1⟩ := glued_curve_nonempty_charts L N g xi hd hsep
+  letI := h0
+  letI := h1
+  exact curve_actual_derived_genus L N g xi hd (structuralCoefficient sC)
+    (curve_structural_coefficient_compatibility L N g xi hd)
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.structural_coefficient_affine
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curve_structural_coefficient_compatibility
+#print axioms PaperIIClean.Manuscript.ToricGeometry.glued_curve_geometric_genus
+
+/-! Normality of a squarefree quadratic extension. The reduced
+denominator calculation is the key arithmetic step: if b y^2 is
+integral in Frac(R), squarefreeness of b forces y to lie in R. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial
+noncomputable section
+variable {R : Type*} [CommRing R] [IsDomain R] [UniqueFactorizationMonoid R]
+variable [IsIntegrallyClosed R]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem squarefree_fraction_coefficient_integral (b : R) (hb : Squarefree b)
+    (y : FractionRing R) (hy : IsIntegral R (algebraMap R (FractionRing R) b * y^2)) :
+    ∃ a : R, algebraMap R (FractionRing R) a = y := by
+  let K := FractionRing R
+  let a := IsFractionRing.num R y
+  let d : R := IsFractionRing.den R y
+  have hd : algebraMap R K d ≠ 0 :=
+    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (IsFractionRing.den R y).2
+  have hfrac : algebraMap R K a / algebraMap R K d = y :=
+    IsFractionRing.mk'_num_den' R y
+  obtain ⟨c,hc⟩ := (isIntegrallyClosed_iff K).mp
+    (inferInstance : IsIntegrallyClosed R) hy
+  have he : b*a^2 = d^2*c := by
+    apply IsFractionRing.injective R K
+    simp only [map_mul,map_pow,hc,← hfrac]
+    field_simp
+    <;> ring
+  have hdiv : d^2 ∣ b*a^2 := ⟨c,he⟩
+  have hrel : IsRelPrime (d^2) (a^2) :=
+    (IsFractionRing.num_den_reduced R y).symm.pow
+  have hdb : d^2 ∣ b := hrel.dvd_of_dvd_mul_right hdiv
+  have hu : IsUnit d := hb d (by simpa only [pow_two] using hdb)
+  exact IsFractionRing.isInteger_of_isUnit_den hu
+
+/- The quadratic coordinate embedding, including injectivity, is
+proved directly with the already certified rank-two power basis. -/
+variable (b : R)
+local notation "P" => (X^2 - C b : Polynomial R)
+local notation "A" => AdjoinRoot P
+local notation "K" => FractionRing R
+local notation "Q" => QuadraticAlgebra K (algebraMap R K b) 0
+
+def quadraticFractionEmbedding : A →+* Q :=
+  AdjoinRoot.lift (algebraMap R Q) (⟨0,1⟩ : Q) (by
+    simp only [Polynomial.eval₂_sub,Polynomial.eval₂_pow,Polynomial.eval₂_X,Polynomial.eval₂_C]
+    apply sub_eq_zero.mpr
+    ext <;> simp [pow_two,QuadraticAlgebra.algebraMap_eq])
+
+set_option backward.isDefEq.respectTransparency false in
+theorem quadratic_fraction_embedding_coordinates (a d : R) :
+    quadraticFractionEmbedding b (AdjoinRoot.of P a + AdjoinRoot.of P d * AdjoinRoot.root P) =
+      (⟨algebraMap R K a,algebraMap R K d⟩ : Q) := by
+  rw [map_add,map_mul,quadraticFractionEmbedding,AdjoinRoot.lift_of,AdjoinRoot.lift_of,
+    AdjoinRoot.lift_root]
+  ext <;> simp
+
+set_option backward.isDefEq.respectTransparency false in
+theorem quadratic_fraction_embedding_injective :
+    Function.Injective (quadraticFractionEmbedding b) := by
+  intro x y hxy
+  have hm : P.Monic := monic_X_pow_sub_C _ (by decide : (2 : ℕ) ≠ 0)
+  have hd : P.natDegree = 2 := by compute_degree!
+  obtain ⟨a,c,hx⟩ := quadratic_power_basis_decomposition P hm hd x
+  obtain ⟨d,e,hy⟩ := quadratic_power_basis_decomposition P hm hd y
+  rw [hx,hy] at hxy ⊢
+  change quadraticFractionEmbedding b (AdjoinRoot.of P a + AdjoinRoot.of P c * AdjoinRoot.root P) =
+    quadraticFractionEmbedding b (AdjoinRoot.of P d + AdjoinRoot.of P e * AdjoinRoot.root P) at hxy
+  rw [quadratic_fraction_embedding_coordinates,quadratic_fraction_embedding_coordinates] at hxy
+  have ha := IsFractionRing.injective R K (congrArg QuadraticAlgebra.re hxy)
+  have hc := IsFractionRing.injective R K (congrArg QuadraticAlgebra.im hxy)
+  rw [ha,hc]
+
+/-- Any integral element of the quadratic fraction algebra has
+integral coefficients. The trace gives the real coefficient since
+2 is invertible; norm then gives the squarefree denominator test. -/
+set_option maxHeartbeats 2000000 in
+set_option backward.isDefEq.respectTransparency false in
+theorem quadratic_integral_coefficients
+    (hb : Squarefree b) (h2 : IsUnit (2 : R)) (z : Q)
+    (hz : IsIntegral R z) :
+    ∃ a d : R, (⟨algebraMap R K a,algebraMap R K d⟩ : Q) = z := by
+  let conj : Q →+* Q :=
+    { toFun := star
+      map_zero' := star_zero
+      map_one' := star_one
+      map_add' := star_add
+      map_mul' := fun x y => by rw [star_mul,mul_comm] }
+  have hcomm : conj.comp (algebraMap R Q) = algebraMap R Q := by
+    ext r
+    change star (algebraMap R Q r) = _
+    ext <;> simp
+  have hzstar : IsIntegral R (star z) := by
+    have h := (show (algebraMap R Q).IsIntegralElem z from hz).map conj
+    rw [hcomm] at h
+    exact h
+  have htQ : IsIntegral R (algebraMap K Q (QuadraticAlgebra.trace z)) := by
+    rw [QuadraticAlgebra.algebraMap_trace_eq_add_star]
+    exact hz.add hzstar
+  have hnQ : IsIntegral R (algebraMap K Q (QuadraticAlgebra.norm z)) := by
+    rw [QuadraticAlgebra.algebraMap_norm_eq_mul_star]
+    exact hz.mul hzstar
+  have ht : IsIntegral R (QuadraticAlgebra.trace z) := by
+    apply IsIntegral.tower_bot QuadraticAlgebra.algebraMap_injective
+    exact htQ
+  have hn : IsIntegral R (QuadraticAlgebra.norm z) := by
+    apply IsIntegral.tower_bot QuadraticAlgebra.algebraMap_injective
+    exact hnQ
+  obtain ⟨u,hu⟩ := h2
+  have htr : QuadraticAlgebra.trace z = (2 : K)*z.re := by simp [QuadraticAlgebra.trace_def]
+  have hinv : algebraMap R K (↑u⁻¹ : R) * (2 : K) = 1 := by
+    rw [← map_ofNat (algebraMap R K) 2,← map_mul,← hu]
+    simp
+  have hre : IsIntegral R z.re := IsIntegral.of_mul_unit hinv
+    (by rw [mul_comm,← htr]; exact ht)
+  have him : IsIntegral R (algebraMap R K b * z.im^2) := by
+    have h := (hre.pow 2).sub hn
+    convert h using 1
+    rw [QuadraticAlgebra.norm_def]
+    ring
+  obtain ⟨a,ha⟩ := (isIntegrallyClosed_iff K).mp
+    (inferInstance : IsIntegrallyClosed R) hre
+  obtain ⟨d,hd⟩ := squarefree_fraction_coefficient_integral b hb z.im him
+  exact ⟨a,d,QuadraticAlgebra.ext ha hd⟩
+
+set_option maxHeartbeats 4000000 in
+set_option backward.isDefEq.respectTransparency false in
+theorem squarefree_quadratic_coordinate_normal
+    (hb : Squarefree b) (hu : ¬ IsUnit b) (h2 : IsUnit (2 : R)) :
+    letI : IsDomain A := AdjoinRoot.isDomain_of_prime
+      (quadratic_branch_irreducible b hb hu).prime
+    IsIntegrallyClosed A := by
+  letI : IsDomain A := AdjoinRoot.isDomain_of_prime
+    (quadratic_branch_irreducible b hb hu).prime
+  letI : Fact (∀ y : K, y^2 ≠ algebraMap R K b + 0*y) :=
+    ⟨fun y => by simpa using squarefree_nonunit_not_fraction_square b hb hu y⟩
+  let φ := quadraticFractionEmbedding b
+  let ψ : FractionRing A →+* Q := IsFractionRing.lift (quadratic_fraction_embedding_injective b)
+  have hψ (x : A) : ψ (algebraMap A (FractionRing A) x) = φ x :=
+    IsFractionRing.lift_algebraMap (quadratic_fraction_embedding_injective b) x
+  have hcomp : ψ.comp (algebraMap R (FractionRing A)) = algebraMap R Q := by
+    ext r
+    rw [RingHom.comp_apply,IsScalarTower.algebraMap_apply R A (FractionRing A),hψ]
+    exact AdjoinRoot.lift_of _
+  letI : Algebra.IsIntegral R A := AdjoinRoot.isIntegral_of_monic
+    (monic_X_pow_sub_C b (by decide : (2 : ℕ) ≠ 0))
+  apply (isIntegrallyClosed_iff (FractionRing A)).mpr
+  intro x hx
+  have hxR : IsIntegral R x := isIntegral_trans x hx
+  have hz : IsIntegral R (ψ x) := by
+    have h := (show (algebraMap R (FractionRing A)).IsIntegralElem x from hxR).map ψ
+    rw [hcomp] at h
+    exact h
+  obtain ⟨a,d,he⟩ := quadratic_integral_coefficients b hb h2 (ψ x) hz
+  refine ⟨AdjoinRoot.of P a + AdjoinRoot.of P d * AdjoinRoot.root P,?_⟩
+  apply ψ.injective
+  rw [hψ,quadratic_fraction_embedding_coordinates]
+  exact he
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.squarefree_fraction_coefficient_integral
+#print axioms PaperIIClean.Manuscript.ToricGeometry.quadratic_fraction_embedding_injective
+#print axioms PaperIIClean.Manuscript.ToricGeometry.quadratic_integral_coefficients
+#print axioms PaperIIClean.Manuscript.ToricGeometry.squarefree_quadratic_coordinate_normal
+
+/-! Specialize the normality argument to both actual coordinate
+rings; transfer Dedekindness across their actual section isomorphisms.
+The global map still uses the verified properness/valuation criterion. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
+noncomputable section
+universe uNormalCharts
+variable (L : Type uNormalCharts) [Field L] [CharZero L]
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+local notation "A0" => affineCoordinateRing L N xi
+local notation "A1" => infinityCoordinateRing L N xi
+
+theorem polynomial_two_unit : IsUnit (2 : Polynomial L) := by
+  have h : IsUnit (2 : L) := isUnit_iff_ne_zero.mpr (by norm_num)
+  simpa using h.map (Polynomial.C : L →+* Polynomial L)
+
+set_option backward.isDefEq.respectTransparency false in
+theorem affine_coordinate_dedekind
+    (hsep : (Module42.manuscriptBranch L N xi).Separable) :
+    IsDedekindDomain A0 := by
+  have hpos : 0 < (Module42.manuscriptBranch L N xi).natDegree := by omega
+  have hu : ¬ IsUnit (Module42.manuscriptBranch L N xi) := by
+    intro hu
+    have hzero := Polynomial.natDegree_eq_zero_of_isUnit hu
+    omega
+  letI : IsDomain A0 := affine_coordinate_isDomain_of_separable L N xi hsep hpos
+  letI : IsIntegrallyClosed A0 := squarefree_quadratic_coordinate_normal
+    (Module42.manuscriptBranch L N xi) hsep.squarefree hu (polynomial_two_unit L)
+  letI : Module.Finite (Polynomial L) A0 := affine_double_cover_finite N xi
+  exact finite_polynomial_algebra_dedekind L A0
+
+set_option backward.isDefEq.respectTransparency false in
+theorem infinity_coordinate_dedekind
+    (hsep : (Module42.manuscriptBranch L N xi).Separable) :
+    IsDedekindDomain A1 := by
+  let b := infinityBranch (L := L) N xi
+  have hs : b.Separable := polynomial_reverse_separable _ hsep
+  have hp : 0 < b.natDegree := squarefree_reverse_positive _ hsep.squarefree (by omega)
+  have hu : ¬ IsUnit b := by
+    intro hu
+    have hzero := Polynomial.natDegree_eq_zero_of_isUnit hu
+    omega
+  letI : IsDomain A1 := infinity_coordinate_isDomain_of_separable L N xi hs hp
+  letI : IsIntegrallyClosed A1 := squarefree_quadratic_coordinate_normal b hs.squarefree hu
+    (polynomial_two_unit L)
+  letI : Module.Finite (Polynomial L) A1 := Module.Finite.of_basis (infinityDoubleCoverBasis L N xi)
+  exact finite_polynomial_algebra_dedekind L A1
+
+set_option backward.isDefEq.respectTransparency false in
+theorem old_affine_ring_map_constants (n k : ℕ) (c : L) :
+    oldAffineRingMap L n k xi (algebraMap L (affineCoordinateRing L n xi) c) =
+      algebraMap L (affineCoordinateRing L (n*(2*k+1)) xi) c := by
+  change oldAffineRingMap L n k xi (AdjoinRoot.of (branchEquation L n xi) (C c)) = _
+  rw [oldAffineRingMap,AdjoinRoot.lift_of]
+  simp [oldAffineBaseMap,Polynomial.C_comp]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem old_affine_map_over_field (n k : ℕ) :
+    oldAffineCurveMap L n k xi ≫ (affineCoverMap L n xi ≫ baseAffineStructure L) =
+      affineCoverMap L (n*(2*k+1)) xi ≫ baseAffineStructure L := by
+  simp only [oldAffineCurveMap,affineCoverMap,baseAffineStructure,
+    ← Spec.map_comp,← CommRingCat.ofHom_comp]
+  congr 1
+  ext c
+  exact old_affine_ring_map_constants L xi n k c
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_coordinate_dedekind
+#print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_coordinate_dedekind
+#print axioms PaperIIClean.Manuscript.ToricGeometry.old_affine_map_over_field
