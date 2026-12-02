@@ -2,6 +2,7 @@ import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import Mathlib.AlgebraicGeometry.FunctionField
+import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.Topology.Sheaves.LocallySurjective
 import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.RingTheory.DedekindDomain.Dvr
@@ -6564,3 +6565,309 @@ end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.finite_polynomial_algebra_dimension_le_one
 #print axioms PaperIIClean.Manuscript.ToricGeometry.finite_polynomial_algebra_dedekind
+
+
+
+/-! Degree-one cohomology of the actual additive structure sheaf
+on a nonempty affine open of an integral scheme. We now take the
+injective object and its cokernel from the abelian category itself.
+This theorem has no assumed cohomological vanishing or local lifts. -/
+namespace PaperIIClean.Manuscript.AffineVanishing
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian Opposite
+open TopologicalSpace PaperIIClean.Manuscript.ToricGeometry
+noncomputable section
+universe uAffineH
+variable (X : Scheme.{uAffineH}) [IsIntegral X]
+local notation "F" => schemeAdditiveStructureSheaf X
+local notation "J" => Opens.grothendieckTopology X
+local instance affineVanishingHasExt :
+    HasExt.{uAffineH} (Sheaf J AddCommGrpCat.{uAffineH}) :=
+  hasExt_of_enoughInjectives _
+
+set_option maxHeartbeats 2000000 in
+set_option backward.isDefEq.respectTransparency false in
+theorem integral_affine_H_one_vanishes (V : X.Opens) [Nonempty V]
+    (hV : IsAffineOpen V) :
+    Subsingleton ((F).H' 1 V) := by
+  let S := ShortComplex.cokernelSequence (Injective.ι F)
+  have hS : S.ShortExact := by
+    refine ShortComplex.ShortExact.mk' (ShortComplex.cokernelSequence_exact _) ?_ ?_
+    · change Mono (Injective.ι F)
+      infer_instance
+    · change Epi (cokernel.π (Injective.ι F))
+      infer_instance
+  letI : Injective S.X₂ := by
+    change Injective (Injective.under F)
+    infer_instance
+  have hl : Function.Surjective (S.g.hom.app (op V)) :=
+    integral_affine_injective_presentation_lifts X hV S rfl hS
+  exact sheaf_H_one_subsingleton_of_section_surjective J V S hS hl
+
+theorem integral_affine_H_one_eq_zero (V : X.Opens) [Nonempty V]
+    (hV : IsAffineOpen V) (x : (F).H' 1 V) : x = 0 :=
+  (integral_affine_H_one_vanishes X V hV).allEq x 0
+
+end
+end PaperIIClean.Manuscript.AffineVanishing
+#print axioms PaperIIClean.Manuscript.AffineVanishing.integral_affine_H_one_vanishes
+#print axioms PaperIIClean.Manuscript.AffineVanishing.integral_affine_H_one_eq_zero
+
+/-! Compatibility of the actual scalar action with the canonical
+degree-zero section equivalence and the connecting homomorphism.
+No arbitrary scalar action is transported to the derived group. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian Opposite
+open TopologicalSpace PaperIIClean.Manuscript.AffineVanishing
+noncomputable section
+universe uScalarGenus
+section TargetNaturality
+variable (X : Scheme.{uScalarGenus})
+local notation "F" => schemeAdditiveStructureSheaf X
+local notation "J" => Opens.grothendieckTopology X
+local instance scalarGenusHasExt :
+    HasExt.{uScalarGenus} (Sheaf J AddCommGrpCat.{uScalarGenus}) :=
+  hasExt_of_enoughInjectives _
+
+set_option backward.isDefEq.respectTransparency false in
+theorem degree_zero_scalar_section (U : X.Opens) (c : Γ(X,⊤))
+    (x : (F).H' 0 U) :
+    degreeZeroSectionAddEquiv J F U
+      (x.comp (Ext.mk₀ (structureSheafScalarEnd X c)) (add_zero 0)) =
+        scalarSectionAt X c U * (degreeZeroSectionAddEquiv J F U x :
+          X.presheaf.obj (op U)) := by
+  have h : Ext.addEquiv₀ (x.comp (Ext.mk₀ (structureSheafScalarEnd X c)) (add_zero 0)) =
+      Ext.addEquiv₀ x ≫ structureSheafScalarEnd X c := by
+    apply (Ext.mk₀_bijective (freeYonedaSheaf J U) F).injective
+    rw [Ext.mk₀_addEquiv₀_apply,← Ext.mk₀_comp_mk₀,Ext.mk₀_addEquiv₀_apply]
+  change freeYonedaSectionEquiv J F U
+    (Ext.addEquiv₀ (x.comp (Ext.mk₀ (structureSheafScalarEnd X c)) (add_zero 0))) = _
+  rw [h,free_yoneda_section_target_natural]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+theorem degree_zero_inverse_scalar_section (U : X.Opens) (c : Γ(X,⊤))
+    (b : Γ(X,U)) :
+    (degreeZeroSectionAddEquiv J F U).symm (scalarSectionAt X c U * b) =
+      ((degreeZeroSectionAddEquiv J F U).symm b).comp
+        (Ext.mk₀ (structureSheafScalarEnd X c)) (add_zero 0) := by
+  apply (degreeZeroSectionAddEquiv J F U).injective
+  rw [AddEquiv.apply_symm_apply,degree_zero_scalar_section,AddEquiv.apply_symm_apply]
+
+variable {L : Type uScalarGenus} [Field L]
+variable (k : L →+* Γ(X,⊤))
+
+set_option backward.isDefEq.respectTransparency false in
+theorem mayer_vietoris_actual_scalar_natural
+    (S : J.MayerVietorisSquare) (c : L) (x : (F).H' 0 S.X₁) :
+    letI : Module L ((F).H' 0 S.X₁) := actualCohomologyModule X k S.X₁ 0
+    letI : Module L ((F).H' 1 S.X₄) := actualCohomologyModule X k S.X₄ 1
+    S.δ F 0 1 (by decide) (c • x) = c • S.δ F 0 1 (by decide) x := by
+  change S.shortComplex_shortExact.extClass.comp
+      (x.comp (Ext.mk₀ (structureSheafScalarEnd X (k c))) (add_zero 0)) (by decide) =
+    (S.shortComplex_shortExact.extClass.comp x (by decide)).comp
+      (Ext.mk₀ (structureSheafScalarEnd X (k c))) (add_zero 1)
+  exact (Ext.comp_assoc_of_third_deg_zero S.shortComplex_shortExact.extClass
+    x (Ext.mk₀ (structureSheafScalarEnd X (k c))) (by decide)).symm
+
+end TargetNaturality
+
+section CurveGenus
+variable (L : Type uScalarGenus) [Field L]
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+local notation "Xc" => gluedQuotientCurve L N g xi hd
+local notation "Jc" => Opens.grothendieckTopology (Xc)
+local notation "F" => curveAdditiveStructureSheaf L N g xi hd
+local notation "S" => curveMayerVietorisSquare L N g xi hd
+local notation "i0" => curveAffineChartInclusion L N g xi hd
+local notation "i1" => curveInfinityChartInclusion L N g xi hd
+local notation "U0" => i0 ''ᵁ ⊤
+local notation "U1" => i1 ''ᵁ ⊤
+local notation "U01" => (affineOverlapInclusion L N xi ≫ i0) ''ᵁ ⊤
+local notation "R01" => (Xc).presheaf.obj (op U01)
+local instance actualCurveHasExt :
+    HasExt.{uScalarGenus} (Sheaf Jc AddCommGrpCat.{uScalarGenus}) :=
+  hasExt_of_enoughInjectives _
+local instance actualCurveOverlapAlgebra : Algebra L R01 :=
+  transportedSectionAlgebra L (curveOverlapSectionIso L N g xi hd)
+
+variable [IsIntegral Xc]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem curve_actual_affine_vanishing
+    [Nonempty U0] [Nonempty U1] :
+    Subsingleton ((F).H' 1 (S).X₂) ∧ Subsingleton ((F).H' 1 (S).X₃) := by
+  have h := curve_affine_cover_acyclic_prerequisites L N g xi hd
+  have h0 : IsAffineOpen U0 := by rw [Scheme.Hom.image_top_eq_opensRange]; exact h.1
+  have h1 : IsAffineOpen U1 := by rw [Scheme.Hom.image_top_eq_opensRange]; exact h.2.1
+  exact ⟨integral_affine_H_one_vanishes (Xc) U0 h0,
+    integral_affine_H_one_vanishes (Xc) U1 h1⟩
+
+variable (k : L →+* Γ(Xc,⊤))
+
+set_option backward.isDefEq.respectTransparency false in
+theorem curve_section_boundary_actual_scalar
+    (hcoeff : ∀ c : L, scalarSectionAt (Xc) (k c) U01 = algebraMap L R01 c)
+    (c : L) (b : R01) :
+    letI : Module L ((F).H' 1 (S).X₄) := actualCohomologyModule (Xc) k (S).X₄ 1
+    curveSectionBoundary L N g xi hd (c • b) =
+      c • curveSectionBoundary L N g xi hd b := by
+  change (S).δ F 0 1 (by decide)
+      ((degreeZeroSectionAddEquiv Jc F U01).symm (algebraMap L R01 c * b)) = _
+  rw [← hcoeff c,degree_zero_inverse_scalar_section]
+  exact mayer_vietoris_actual_scalar_natural (Xc) k S c
+    ((degreeZeroSectionAddEquiv Jc F U01).symm b)
+
+set_option backward.isDefEq.respectTransparency false in
+theorem curve_actual_derived_genus
+    [Nonempty U0] [Nonempty U1]
+    (hcoeff : ∀ c : L, scalarSectionAt (Xc) (k c) U01 = algebraMap L R01 c) :
+    letI : Module L ((F).H' 1 (S).X₄) := actualCohomologyModule (Xc) k (S).X₄ 1
+    Module.finrank L ((F).H' 1 (S).X₄) = g := by
+  letI : Module L ((F).H' 1 (S).X₄) := actualCohomologyModule (Xc) k (S).X₄ 1
+  obtain ⟨h0,h1⟩ := curve_actual_affine_vanishing L N g xi hd
+  exact curve_derived_finrank_of_affine_vanishing L N g xi hd h0 h1
+    (curve_section_boundary_actual_scalar L N g xi hd k hcoeff)
+
+end CurveGenus
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.degree_zero_scalar_section
+#print axioms PaperIIClean.Manuscript.ToricGeometry.mayer_vietoris_actual_scalar_natural
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curve_actual_affine_vanishing
+#print axioms PaperIIClean.Manuscript.ToricGeometry.curve_actual_derived_genus
+
+/-! A squarefree nonconstant branch polynomial is not a square in
+the fraction field of its polynomial base ring. Use integral closure
+and Gauss's lemma to prove that the actual coordinate algebra is a
+domain, rather than postulating its integrality. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial
+noncomputable section
+variable {R : Type*} [CommRing R] [IsDomain R] [IsIntegrallyClosed R]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem squarefree_nonunit_not_fraction_square (b : R)
+    (hb : Squarefree b) (hu : ¬ IsUnit b)
+    (y : FractionRing R) :
+    y^2 ≠ algebraMap R (FractionRing R) b := by
+  intro hy
+  have hi : IsIntegral R y := by
+    refine ⟨(X^2 - C b : Polynomial R),monic_X_pow_sub_C _ (by decide : (2 : ℕ) ≠ 0),?_⟩
+    simp [hy]
+  obtain ⟨a,ha⟩ := (isIntegrallyClosed_iff (FractionRing R)).mp
+    (inferInstance : IsIntegrallyClosed R) hi
+  have he : a*a = b := by
+    apply IsFractionRing.injective R (FractionRing R)
+    rw [map_mul,ha,← pow_two,hy]
+  have hua : IsUnit a := hb a (by rw [he])
+  apply hu
+  rw [← he]
+  exact hua.mul hua
+
+set_option backward.isDefEq.respectTransparency false in
+theorem quadratic_branch_irreducible (b : R) (hb : Squarefree b) (hu : ¬ IsUnit b) :
+    Irreducible (X^2 - C b : Polynomial R) := by
+  let K := FractionRing R
+  let P : Polynomial R := X^2 - C b
+  have hm : P.Monic := monic_X_pow_sub_C _ (by decide : (2 : ℕ) ≠ 0)
+  apply (hm.irreducible_iff_irreducible_map_fraction_map K).mpr
+  let Q : Polynomial K := P.map (algebraMap R K)
+  change Irreducible Q
+  have hQ : Q = X^2 - C (algebraMap R K b) := by simp [Q,P]
+  have hd : Q.natDegree = 2 := by rw [hQ]; compute_degree!
+  have hn : Q ≠ 0 := by intro h; rw [h] at hd; simp at hd
+  have hnu : ¬ IsUnit Q := by
+    intro h
+    have hz := Polynomial.natDegree_eq_zero_of_isUnit h
+    omega
+  apply (Polynomial.irreducible_iff_lt_natDegree_lt hn hnu).mpr
+  intro q hq hdeg hdiv
+  have hq1 : q.natDegree = 1 := by
+    rw [hd] at hdeg
+    simp only [Finset.mem_Ioc] at hdeg
+    omega
+  let y : K := -(q.coeff 0)
+  have hqr : q.eval y = 0 := by
+    calc
+      q.eval y = (X + C (q.coeff 0)).eval y :=
+        congrArg (fun p : Polynomial K => p.eval y) (hq.eq_X_add_C hq1)
+      _ = 0 := by simp [y]
+  obtain ⟨v,hv⟩ := hdiv
+  have he := congrArg (fun p : Polynomial K => p.eval y) hv
+  change Q.eval y = (q*v).eval y at he
+  rw [Polynomial.eval_mul,hqr,zero_mul,hQ] at he
+  have hs : y^2 = algebraMap R K b := by
+    apply sub_eq_zero.mp
+    simpa only [Polynomial.eval_sub,Polynomial.eval_pow,Polynomial.eval_X,Polynomial.eval_C] using he
+  exact squarefree_nonunit_not_fraction_square b hb hu y hs
+
+variable (L : Type*) [Field L]
+
+theorem affine_coordinate_isDomain_of_separable (N : ℕ) (xi : ℚ)
+    (hsep : (Module42.manuscriptBranch L N xi).Separable)
+    (hpos : 0 < (Module42.manuscriptBranch L N xi).natDegree) :
+    IsDomain (affineCoordinateRing L N xi) := by
+  have hu : ¬ IsUnit (Module42.manuscriptBranch L N xi) := by
+    intro h
+    have he := Polynomial.natDegree_eq_zero_of_isUnit h
+    omega
+  exact AdjoinRoot.isDomain_of_prime
+    (quadratic_branch_irreducible _ hsep.squarefree hu).prime
+
+theorem infinity_coordinate_isDomain_of_separable (N : ℕ) (xi : ℚ)
+    (hsep : (infinityBranch (L := L) N xi).Separable)
+    (hpos : 0 < (infinityBranch (L := L) N xi).natDegree) :
+    IsDomain (infinityCoordinateRing L N xi) := by
+  have hu : ¬ IsUnit (infinityBranch (L := L) N xi) := by
+    intro h
+    have he := Polynomial.natDegree_eq_zero_of_isUnit h
+    omega
+  exact AdjoinRoot.isDomain_of_prime
+    (quadratic_branch_irreducible _ hsep.squarefree hu).prime
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.squarefree_nonunit_not_fraction_square
+#print axioms PaperIIClean.Manuscript.ToricGeometry.quadratic_branch_irreducible
+#print axioms PaperIIClean.Manuscript.ToricGeometry.affine_coordinate_isDomain_of_separable
+#print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_coordinate_isDomain_of_separable
+
+/-! Apply the previously proved valuation-ring extension to the
+actual glued curves. The normality of the actual chart rings and
+the compatibility over the base are still exposed prerequisites. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+noncomputable section
+universe uOldGlobal
+variable (L : Type uOldGlobal) [Field L] [CharZero L]
+variable (n k g h : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L (n*(2*k+1)) xi).natDegree = 2*g+2)
+variable (he : (Module42.manuscriptBranch L n xi).natDegree = 2*h+2)
+local notation "Xn" => gluedQuotientCurve L (n*(2*k+1)) g xi hd
+local notation "Yn" => gluedQuotientCurve L n h xi he
+local notation "U0" => (curveAffineChartInclusion L (n*(2*k+1)) g xi hd) ''ᵁ ⊤
+local notation "U1" => (curveInfinityChartInclusion L (n*(2*k+1)) g xi hd) ''ᵁ ⊤
+local notation "sX" => gluedCurveStructure L (n*(2*k+1)) g xi hd
+local notation "sY" => gluedCurveStructure L n h xi he
+
+variable [IsIntegral Xn] [AlgebraicGeometry.Scheme.IsSeparated Yn]
+variable [IsDedekindDomain Γ(Xn,U0)] [IsDedekindDomain Γ(Xn,U1)]
+
+set_option backward.isDefEq.respectTransparency false in
+def oldDenominatorGlobalMapOfDedekind
+    (hdense : Dense ((U0 : (Xn).Opens) : Set Xn))
+    (hf : (oldDenominatorPartialMap L n k g h xi hd he hdense).toRationalMap.fromFunctionField ≫ sY =
+      (Xn).fromSpecStalk (genericPoint Xn) ≫ sX) : Xn ⟶ Yn := by
+  letI : IsProper sY := glued_curve_absolute_proper L n h xi he
+  have hA := curve_affine_cover_acyclic_prerequisites L (n*(2*k+1)) g xi hd
+  have h0 : IsAffineOpen U0 := by rw [Scheme.Hom.image_top_eq_opensRange]; exact hA.1
+  have h1 : IsAffineOpen U1 := by rw [Scheme.Hom.image_top_eq_opensRange]; exact hA.2.1
+  exact globalizeRationalMap sX sY
+    (oldDenominatorPartialMap L n k g h xi hd he hdense).toRationalMap hf
+    (valuation_stalks_of_dedekind_two_cover (Xn) U0 U1 h0 h1
+      (curve_actual_open_cover L (n*(2*k+1)) g xi hd))
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.oldDenominatorGlobalMapOfDedekind
