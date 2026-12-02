@@ -1,15 +1,15 @@
-name: Lean 4.36 external Jacobian integration
+name: Lean 4.36 Dickson Jacobian specialization
 on:
   push:
-    branches: ["integration-lean436-stacks-mordell"]
+    branches: ["integration-lean436-dickson-jacobian"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: external-jacobian-${{ github.ref }}
-  cancel-in-progress: true
+  group: external-jacobian-refs/heads/integration-lean436-stacks-mordell
+  cancel-in-progress: false
 
 jobs:
   probe:
@@ -40,6 +40,13 @@ jobs:
         run: |
           set -euo pipefail
           lake build PaperIIClean.CompletedCuspParity 2>&1 | tee reports/geometry-port.log
+      - name: Construct and strictly audit the actual Dickson divisor and Jacobian bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build StacksFrontier.AlgebraicGeometry.Curves.GenusOne.Basic StacksFrontier.AlgebraicGeometry.Chow.ProperPushforwardClosedSubscheme 2>&1 | tee reports/dickson-dependencies.log
+          lake env lean integration/ExternalDicksonJacobian.lean 2>&1 | tee reports/dickson-axioms.log
+          python3 integration/audit_external.py reports/dickson-axioms.log PaperIIExternal.dickson_branch_point_closed PaperIIExternal.dickson_branch_point_degree PaperIIExternal.dicksonDegreeOneDivisor PaperIIExternal.dickson_divisor_degree PaperIIExternal.dicksonCurveWithDegreeOneDivisor PaperIIExternal.dickson_jacobian_exists PaperIIExternal.dicksonJacobian | tee reports/dickson-audit.txt
       - name: Upload compatibility and axiom evidence
         if: always()
         uses: actions/upload-artifact@v4
