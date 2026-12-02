@@ -6705,41 +6705,52 @@ theorem curve_actual_affine_vanishing
   exact ⟨integral_affine_H_one_vanishes (Xc) U0 h0,
     integral_affine_H_one_vanishes (Xc) U1 h1⟩
 
-variable (k : L →+* Γ(Xc,⊤))
+/- The overlap coefficient map is an actual ring homomorphism,
+not a metavariable inferred through the large glued-scheme type. -/
+def curveOverlapCoefficient : L →+* R01 :=
+  (curveOverlapSectionIso L N g xi hd).inv.hom.comp
+    (algebraMap L (affineOverlapRing L N xi))
 
-include k in
+set_option backward.isDefEq.respectTransparency false in
+theorem curve_overlap_coefficient_smul (c : L) (b : R01) :
+    (c • b : R01) = curveOverlapCoefficient L N g xi hd c * b :=
+  rfl
+
 set_option maxHeartbeats 4000000 in
 set_option backward.isDefEq.respectTransparency false in
 theorem curve_section_boundary_actual_scalar
-    (hcoeff : ∀ c : L, scalarSectionAt (Xc) (k c) U01 = algebraMap L R01 c)
+    (k : L →+* Γ(Xc,⊤))
+    (hcoeff : ∀ c : L, scalarSectionAt (Xc) (k c) U01 =
+      curveOverlapCoefficient L N g xi hd c)
     (c : L) (b : R01) :
-    curveSectionBoundary L N g xi hd (c • b) =
+    curveSectionBoundary L N g xi hd (curveOverlapCoefficient L N g xi hd c * b) =
       (curveSectionBoundary L N g xi hd b).comp
         (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 1) := by
   let E := degreeZeroSectionAddEquiv Jc F U01
   let D := GrothendieckTopology.MayerVietorisSquare.δ (S) (F) 0 1 (Nat.zero_add 1)
-  have hmul : (c • b : R01) = scalarSectionAt (Xc) (k c) U01 * b := by
-    change algebraMap L R01 c * b = scalarSectionAt (Xc) (k c) U01 * b
-    exact congrArg (fun z : R01 => z * b) (hcoeff c).symm
-  have hE : E.symm (c • b) = (E.symm b).comp
-      (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 0) :=
+  have hmul : curveOverlapCoefficient L N g xi hd c * b =
+      scalarSectionAt (Xc) (k c) U01 * b :=
+    congrArg (fun z : R01 => z * b) (hcoeff c).symm
+  have hE : E.symm (curveOverlapCoefficient L N g xi hd c * b) =
+      (E.symm b).comp (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 0) :=
     (congrArg E.symm hmul).trans (degree_zero_inverse_scalar_section (Xc) U01 (k c) b)
-  change D (E.symm (c • b)) = (D (E.symm b)).comp
-    (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 1)
+  change D (E.symm (curveOverlapCoefficient L N g xi hd c * b)) =
+    (D (E.symm b)).comp (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 1)
   calc
-    D (E.symm (c • b)) = D ((E.symm b).comp
-        (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 0)) :=
+    D (E.symm (curveOverlapCoefficient L N g xi hd c * b)) =
+        D ((E.symm b).comp (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 0)) :=
       congrArg (fun x : (F).H' 0 U01 => D x) hE
     _ = (D (E.symm b)).comp (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 1) :=
       (Ext.comp_assoc_of_third_deg_zero (S).shortComplex_shortExact.extClass
         (E.symm b) (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 1)).symm
 
-include k in
 set_option maxHeartbeats 4000000 in
 set_option backward.isDefEq.respectTransparency false in
 theorem curve_actual_derived_genus
     [Nonempty U0] [Nonempty U1]
-    (hcoeff : ∀ c : L, scalarSectionAt (Xc) (k c) U01 = algebraMap L R01 c) :
+    (k : L →+* Γ(Xc,⊤))
+    (hcoeff : ∀ c : L, scalarSectionAt (Xc) (k c) U01 =
+      curveOverlapCoefficient L N g xi hd c) :
     @Module.finrank L ((F).H' 1 (S).X₄) _ _
       (actualCohomologyModule (Xc) k (S).X₄ 1) = g := by
   letI : Module L ((F).H' 1 (S).X₄) := actualCohomologyModule (Xc) k (S).X₄ 1
@@ -6749,6 +6760,7 @@ theorem curve_actual_derived_genus
   change curveSectionBoundary L N g xi hd (c • b) =
     (curveSectionBoundary L N g xi hd b).comp
       (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 1)
+  rw [curve_overlap_coefficient_smul L N g xi hd c b]
   exact curve_section_boundary_actual_scalar L N g xi hd k hcoeff c b
 
 end CurveGenus
@@ -6768,7 +6780,7 @@ run_cmd Lean.Elab.Command.liftTermElabM do
       ``PaperIIClean.Manuscript.ToricGeometry.curve_actual_derived_genus] do
     let ci ← Lean.getConstInfo n
     Lean.Meta.forEachSorryM ci.type fun e => do
-      Lean.logInfo m!"GENUSAUDIT TYPE {n}: {← Lean.Meta.ppExpr e}"
+      Lean.logInfo m!"GENUSAUDIT TYPE {n}: {← Lean.Meta.ppExpr e}; raw: {repr e}"
     if let some v := ci.value? then
       Lean.Meta.forEachSorryM v fun e => do
         Lean.logInfo m!"GENUSAUDIT PROOF {n}: {← Lean.Meta.ppExpr e}"
