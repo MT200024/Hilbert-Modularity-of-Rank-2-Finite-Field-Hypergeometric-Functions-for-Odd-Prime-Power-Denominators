@@ -1,5 +1,7 @@
 
 import Mathlib.Tactic
+import Mathlib.AlgebraicGeometry.Morphisms.Finite
+import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.Topology.Algebra.Group.Quotient
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.FieldTheory.Galois.Profinite
@@ -971,3 +973,60 @@ theorem involution_factor_on_points (c : J →+ J) (hc : ∀ x, c (c x)=x)
 end
 end PaperIIClean.Manuscript.ToricFactor
 #print axioms PaperIIClean.Manuscript.ToricFactor.involution_factor_on_points
+
+
+/-! Scheme-theoretic factor prerequisites. The kernel is the actual
+scheme fibre over a specified identity section. These results apply
+to the eventual Jacobian norm and pullback maps; they do not assume
+that a point-group decomposition proves a geometric isogeny. -/
+namespace PaperIIClean.Manuscript.ToricFactor
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+noncomputable section
+universe u
+variable {S J B : Scheme.{u}} (pull : B ⟶ J) (push : J ⟶ B)
+variable (zeroB : S ⟶ B)
+
+def schemeNormKernel : Scheme := pullback push zeroB
+
+def schemeNormKernelInclusion : schemeNormKernel push zeroB ⟶ J :=
+  pullback.fst push zeroB
+
+def schemeNormKernelStructure : schemeNormKernel push zeroB ⟶ S :=
+  pullback.snd push zeroB
+
+theorem scheme_norm_kernel_commutes :
+    schemeNormKernelInclusion push zeroB ≫ push =
+      schemeNormKernelStructure push zeroB ≫ zeroB :=
+  pullback.condition
+
+set_option backward.isDefEq.respectTransparency false in
+theorem scheme_norm_kernel_closed [IsClosedImmersion zeroB] :
+    IsClosedImmersion (schemeNormKernelInclusion push zeroB) := by
+  change IsClosedImmersion (Limits.pullback.fst push zeroB)
+  exact MorphismProperty.pullback_fst push zeroB (show IsClosedImmersion zeroB from inferInstance)
+
+set_option backward.isDefEq.respectTransparency false in
+theorem scheme_norm_kernel_proper [IsProper push] :
+    IsProper (schemeNormKernelStructure push zeroB) := by
+  change IsProper (Limits.pullback.snd push zeroB)
+  exact MorphismProperty.pullback_snd push zeroB (show IsProper push from inferInstance)
+
+theorem scheme_pull_finite_of_composite (mulN : B ⟶ B)
+    (h : pull ≫ push = mulN) [IsFinite mulN] [IsSeparated push] :
+    IsFinite pull := by
+  letI : IsFinite (pull ≫ push) := h.symm ▸ inferInstance
+  exact IsFinite.of_comp pull push
+
+theorem scheme_pull_kernel_finite (zeroJ : S ⟶ J) (mulN : B ⟶ B)
+    (h : pull ≫ push = mulN) [IsFinite mulN] [IsSeparated push] :
+    IsFinite (pullback.snd pull zeroJ) := by
+  letI : IsFinite pull := scheme_pull_finite_of_composite pull push mulN h
+  infer_instance
+
+end
+end PaperIIClean.Manuscript.ToricFactor
+#print axioms PaperIIClean.Manuscript.ToricFactor.scheme_norm_kernel_commutes
+#print axioms PaperIIClean.Manuscript.ToricFactor.scheme_norm_kernel_closed
+#print axioms PaperIIClean.Manuscript.ToricFactor.scheme_norm_kernel_proper
+#print axioms PaperIIClean.Manuscript.ToricFactor.scheme_pull_finite_of_composite
+#print axioms PaperIIClean.Manuscript.ToricFactor.scheme_pull_kernel_finite
