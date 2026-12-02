@@ -2,6 +2,8 @@ import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import Mathlib.AlgebraicGeometry.FunctionField
+import Mathlib.Topology.Sheaves.LocallySurjective
+import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.RingTheory.DedekindDomain.Dvr
 import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.AlgebraicGeometry.Morphisms.Smooth
@@ -6163,3 +6165,387 @@ theorem ddmm_actual_padic_curve_prerequisites
 end
 end PaperIIClean.Module42
 #print axioms PaperIIClean.Module42.ddmm_actual_padic_curve_prerequisites
+
+
+
+/-! An actual finite principal-open lifting cover for an epimorphism
+of abelian sheaves. Exactness on sections at the middle term is
+left exactness, not a claim that the section functor preserves epis. -/
+namespace PaperIIClean.Manuscript.AffineVanishing
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open TopologicalSpace TopologicalSpace.Opens CategoryTheory.Abelian
+open PaperIIClean.Manuscript.ToricGeometry
+noncomputable section
+universe uActual
+
+section ExactSections
+variable {X : TopCat.{uActual}}
+local notation "J" => Opens.grothendieckTopology X
+local notation "Ab" => AddCommGrpCat.{uActual}
+
+def openSectionFunctor (U : Opens X) : Sheaf J Ab ⥤ Ab :=
+  sheafToPresheaf J Ab ⋙ (evaluation (Opens X)ᵒᵖ Ab).obj (op U)
+
+set_option backward.isDefEq.respectTransparency false in
+theorem section_exact_middle (S : ShortComplex (Sheaf J Ab))
+    (hS : S.ShortExact) (U : Opens X)
+    (x : S.X₂.obj.obj (op U)) (hx : S.g.hom.app (op U) x = 0) :
+    ∃ y : S.X₁.obj.obj (op U), S.f.hom.app (op U) y = x := by
+  let E := openSectionFunctor U
+  have hE : (S.map E).Exact :=
+    hS.exact.map_of_mono_of_preservesKernel E hS.mono_f (by infer_instance)
+  exact ((S.map E).ab_exact_iff.mp hE) x hx
+
+set_option backward.isDefEq.respectTransparency false in
+theorem section_mono_injective {F G : Sheaf J Ab} (a : F ⟶ G)
+    [Mono a] (U : Opens X) : Function.Injective (a.hom.app (op U)) := by
+  let E := openSectionFunctor U
+  have h : Mono (E.map a) := inferInstance
+  exact (AddCommGrpCat.mono_iff_injective (E.map a)).mp h
+
+def sectionRes (F : Sheaf J Ab) {U V : Opens X} (h : U ≤ V)
+    (s : F.obj.obj (op V)) : F.obj.obj (op U) :=
+  F.obj.map (homOfLE h).op s
+
+theorem section_res_trans (F : Sheaf J Ab) {U V W : Opens X}
+    (h : U ≤ V) (k : V ≤ W) (s : F.obj.obj (op W)) :
+    sectionRes F h (sectionRes F k s) = sectionRes F (h.trans k) s := by
+  unfold sectionRes
+  rw [← ConcreteCategory.comp_apply,← Functor.map_comp]
+  congr 1
+
+theorem section_res_add (F : Sheaf J Ab) {U V : Opens X} (h : U ≤ V)
+    (s t : F.obj.obj (op V)) :
+    sectionRes F h (s+t) = sectionRes F h s + sectionRes F h t :=
+  map_add _ _ _
+
+theorem section_res_sub (F : Sheaf J Ab) {U V : Opens X} (h : U ≤ V)
+    (s t : F.obj.obj (op V)) :
+    sectionRes F h (s-t) = sectionRes F h s - sectionRes F h t :=
+  map_sub _ _ _
+
+theorem section_res_natural {F G : Sheaf J Ab} (a : F ⟶ G)
+    {U V : Opens X} (h : U ≤ V) (s : F.obj.obj (op V)) :
+    sectionRes G h (a.hom.app (op V) s) =
+      a.hom.app (op U) (sectionRes F h s) := by
+  unfold sectionRes
+  rw [← NatTrans.naturality_apply]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Differences of genuine local lifts lie in the actual image of
+the coefficient sheaf, by exactness at the middle term. -/
+theorem local_lift_difference {S : ShortComplex (Sheaf J Ab)}
+    (hS : S.ShortExact) {V : Opens X} {ι : Type uActual}
+    (U : ι → Opens X) (inc : ∀ i, U i ≤ V)
+    (s : S.X₃.obj.obj (op V)) (l : ∀ i, S.X₂.obj.obj (op (U i)))
+    (hl : ∀ i, S.g.hom.app (op (U i)) (l i) = sectionRes S.X₃ (inc i) s)
+    (i j : ι) :
+    ∃ c : S.X₁.obj.obj (op (U i ⊓ U j)),
+      S.f.hom.app (op (U i ⊓ U j)) c =
+        sectionRes S.X₂ inf_le_right (l j) -
+          sectionRes S.X₂ inf_le_left (l i) := by
+  apply section_exact_middle S hS
+  rw [map_sub,← section_res_natural,← section_res_natural,hl j,hl i,
+    section_res_trans,section_res_trans,sub_self]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem local_lift_cocycle_on_triple {S : ShortComplex (Sheaf J Ab)}
+    (hS : S.ShortExact) {ι : Type uActual} (U : ι → Opens X)
+    (l : ∀ i, S.X₂.obj.obj (op (U i)))
+    (c : ∀ i j, S.X₁.obj.obj (op (U i ⊓ U j)))
+    (hc : ∀ i j, S.f.hom.app (op (U i ⊓ U j)) (c i j) =
+      sectionRes S.X₂ inf_le_right (l j) -
+        sectionRes S.X₂ inf_le_left (l i))
+    (i j k : ι) (W : Opens X)
+    (hij : W ≤ U i ⊓ U j) (hjk : W ≤ U j ⊓ U k)
+    (hik : W ≤ U i ⊓ U k) :
+    sectionRes S.X₁ hij (c i j) + sectionRes S.X₁ hjk (c j k) =
+      sectionRes S.X₁ hik (c i k) := by
+  letI : Mono S.f := hS.mono_f
+  apply section_mono_injective S.f W
+  rw [map_add,← section_res_natural,← section_res_natural,← section_res_natural,
+    hc i j,hc j k,hc i k]
+  simp only [section_res_sub,section_res_trans]
+  abel
+
+end ExactSections
+
+section PrincipalLifts
+variable (X : Scheme.{uActual})
+variable {I Q : TopCat.Sheaf AddCommGrpCat.{uActual} X}
+variable (q : I ⟶ Q) [Epi q]
+variable {V : X.Opens} (hV : IsAffineOpen V)
+local notation "R" => (X.presheaf.obj (op V))
+
+set_option backward.isDefEq.respectTransparency false in
+/-- A finite principal cover with actual local section lifts, obtained
+from the epi property, the basis of an affine open, and the unit ideal. -/
+theorem finite_principal_lifting_cover (s : Q.obj.obj (op V)) :
+    ∃ t : Finset R, Ideal.span (↑t : Set R) = ⊤ ∧
+      ∀ f ∈ t, Nonempty (X.basicOpen f) ∧
+        ∃ l : I.obj.obj (op (X.basicOpen f)),
+          q.hom.app (op (X.basicOpen f)) l =
+            sectionRes Q (X.basicOpen_le f) s := by
+  classical
+  let B : Set R := {f | Nonempty (X.basicOpen f) ∧
+    ∃ l : I.obj.obj (op (X.basicOpen f)),
+      q.hom.app (op (X.basicOpen f)) l =
+        sectionRes Q (X.basicOpen_le f) s}
+  have hloc := (TopCat.Presheaf.isLocallySurjective_iff q.hom).mp
+    ((TopCat.Sheaf.isLocallySurjective_iff_epi q).mpr inferInstance)
+  have hB : Ideal.span B = ⊤ := by
+    apply (hV.self_le_iSup_basicOpen_iff (s := B)).mp
+    intro x hx
+    obtain ⟨W,hWV,⟨l,hl⟩,hxW⟩ := hloc V s x hx
+    obtain ⟨f,hfW,hxf⟩ := hV.exists_basicOpen_le ⟨x,hxW⟩ hx
+    have hfB : f ∈ B := by
+      refine ⟨⟨⟨x,hxf⟩⟩,sectionRes I hfW l,?_⟩
+      rw [← section_res_natural]
+      change sectionRes Q hfW (q.hom.app (op W) l) = _
+      change q.hom.app (op W) l = sectionRes Q hWV s at hl
+      rw [hl,section_res_trans]
+    exact Opens.mem_iSup.mpr ⟨⟨f,hfB⟩,hxf⟩
+  obtain ⟨t,ht,hspan⟩ := (Ideal.span_eq_top_iff_finite B).mp hB
+  exact ⟨t,hspan,fun f hf => ht hf⟩
+
+end PrincipalLifts
+
+section IntegralAffine
+variable (X : Scheme.{uActual}) [IsIntegral X]
+variable {V : X.Opens} [Nonempty V] (hV : IsAffineOpen V)
+local notation "R" => (X.presheaf.obj (op V))
+local notation "K" => X.functionField
+local notation "F" => schemeAdditiveStructureSheaf X
+
+theorem nonempty_basic_open_germ_ne_zero (f : R) [Nonempty (X.basicOpen f)] :
+    X.germToFunctionField V f ≠ 0 := by
+  intro h
+  have hf : f = 0 := (X.germToFunctionField_injective V) (by simpa using h)
+  have he : X.basicOpen f = ⊥ := basicOpen_eq_bot_iff f |>.mpr hf
+  have hh := (inferInstance : Nonempty (X.basicOpen f))
+  rw [he] at hh
+  simpa using hh
+
+theorem basic_open_generic_mem (f : R) [Nonempty (X.basicOpen f)] :
+    genericPoint X ∈ X.basicOpen f :=
+  ((genericPoint_spec X).mem_open_set_iff (X.basicOpen f).isOpen).mpr
+    (by simpa using (inferInstance : Nonempty (X.basicOpen f)))
+
+set_option backward.isDefEq.respectTransparency false in
+theorem basic_open_overlap_fraction_clear (f g : R)
+    [Nonempty (X.basicOpen f ⊓ X.basicOpen g)]
+    (b : Γ(X,X.basicOpen f ⊓ X.basicOpen g)) :
+    ∃ (m : ℕ) (c : R),
+      X.germToFunctionField (X.basicOpen f ⊓ X.basicOpen g) b *
+        (X.germToFunctionField V (f*g))^m = X.germToFunctionField V c := by
+  have he : X.basicOpen f ⊓ X.basicOpen g = X.basicOpen (f*g) :=
+    (Scheme.basicOpen_mul X f g).symm
+  generalize hW : X.basicOpen f ⊓ X.basicOpen g = W at *
+  subst W
+  revert b
+  rw [he]
+  intro b
+  exact basic_open_fraction_clear X hV (f*g) b
+
+set_option backward.isDefEq.respectTransparency false in
+theorem germ_section_res {U W : X.Opens} [Nonempty U] [Nonempty W]
+    (h : U ≤ W) (b : F.obj.obj (op W)) :
+    X.germToFunctionField U (sectionRes F h b) = X.germToFunctionField W b :=
+  germ_restriction_function_field X (homOfLE h) b
+
+set_option maxHeartbeats 4000000 in
+set_option backward.isDefEq.respectTransparency false in
+/-- Candidate full degree-zero lifting theorem on an integral affine
+open. No section-surjectivity, cocycle splitting, or cohomology
+vanishing is assumed. The finite cover comes from actual sheaf epis. -/
+theorem integral_affine_injective_presentation_lifts
+    (S : ShortComplex (TopCat.Sheaf AddCommGrpCat.{uActual} X))
+    (hF : S.X₁ = F) (hS : S.ShortExact) :
+    Function.Surjective (S.g.hom.app (op V)) := by
+  classical
+  letI : Epi S.g := hS.epi_g
+  intro s
+  obtain ⟨t,ht,hloc⟩ := finite_principal_lifting_cover X S.g hV s
+  let f : t → R := fun i => i.1
+  let U : t → X.Opens := fun i => X.basicOpen (f i)
+  have hf : Ideal.span (Set.range f) = ⊤ := by
+    convert ht using 1
+    ext x
+    simp [f]
+  have hcover : V ≤ iSup U := by
+    have h := (hV.self_le_iSup_basicOpen_iff (s := (↑t : Set R))).mpr ht
+    exact h
+  have inc : ∀ i, U i ≤ V := fun i => X.basicOpen_le (f i)
+  haveI hnon (i : t) : Nonempty (U i) := (hloc i.1 i.2).1
+  have hη (i : t) : genericPoint X ∈ U i :=
+    basic_open_generic_mem X (f i)
+  haveI hnonij (i j : t) : Nonempty (U i ⊓ U j) :=
+    ⟨⟨genericPoint X,hη i,hη j⟩⟩
+  have hl (i : t) : ∃ l : S.X₂.obj.obj (op (U i)),
+      S.g.hom.app (op (U i)) l = sectionRes S.X₃ (inc i) s :=
+    (hloc i.1 i.2).2
+  choose l hl using hl
+  have hc (i j : t) : ∃ c : S.X₁.obj.obj (op (U i ⊓ U j)),
+      S.f.hom.app (op (U i ⊓ U j)) c =
+        sectionRes S.X₂ inf_le_right (l j) -
+          sectionRes S.X₂ inf_le_left (l i) :=
+    local_lift_difference hS U inc s l hl i j
+  choose c hc using hc
+  -- Identify the coefficient object, retaining the actual section maps.
+  let e (i : t) : S.X₁.obj.obj (op (U i)) →+ K :=
+    hF.symm ▸ (X.germToFunctionField (U i)).hom.toAddMonoidHom
+  let eij (i j : t) : S.X₁.obj.obj (op (U i ⊓ U j)) →+ K :=
+    hF.symm ▸ (X.germToFunctionField (U i ⊓ U j)).hom.toAddMonoidHom
+  have hinj (i j : t) : Function.Injective (eij i j) := by
+    dsimp [eij]
+    cases hF
+    exact X.germToFunctionField_injective (U i ⊓ U j)
+  have hleft (i j : t) (b : S.X₁.obj.obj (op (U i))) :
+      eij i j (sectionRes S.X₁ inf_le_left b) = e i b := by
+    dsimp [eij,e]
+    cases hF
+    exact germ_section_res X inf_le_left b
+  have hright (i j : t) (b : S.X₁.obj.obj (op (U j))) :
+      eij i j (sectionRes S.X₁ inf_le_right b) = e j b := by
+    dsimp [eij,e]
+    cases hF
+    exact germ_section_res X inf_le_right b
+  have hlocal (i : t) (m : ℕ) (v : K) (w : R)
+      (hv : v * algebraMap R K (f i)^m = algebraMap R K w) :
+      ∃ b : S.X₁.obj.obj (op (U i)), e i b = v := by
+    dsimp [e]
+    cases hF
+    exact basic_open_fraction_realize X hV (f i)
+      (nonempty_basic_open_germ_ne_zero X (f i)) m v w hv
+  have htriple (i j k : t) :
+      eij i j (c i j) + eij j k (c j k) = eij i k (c i k) := by
+    let W := U i ⊓ U j ⊓ U k
+    have hij : W ≤ U i ⊓ U j := inf_le_left
+    have hjk : W ≤ U j ⊓ U k := le_inf (inf_le_left.trans inf_le_right) inf_le_right
+    have hik : W ≤ U i ⊓ U k := le_inf (inf_le_left.trans inf_le_left) inf_le_right
+    haveI : Nonempty W := ⟨⟨genericPoint X,⟨hη i,hη j⟩,hη k⟩⟩
+    have h := local_lift_cocycle_on_triple hS U l c hc i j k W hij hjk hik
+    dsimp [eij]
+    cases hF
+    have h' := congrArg (X.germToFunctionField W).hom h
+    change X.germToFunctionField W
+      (sectionRes F hij (c i j) + sectionRes F hjk (c j k)) =
+      X.germToFunctionField W (sectionRes F hik (c i k)) at h'
+    rw [map_add,germ_section_res,germ_section_res,germ_section_res] at h'
+    exact h'
+  have hdenom (i j : t) : ∃ (m : ℕ) (w : R),
+      eij i j (c i j) * algebraMap R K (f i*f j)^m = algebraMap R K w := by
+    dsimp [eij]
+    cases hF
+    exact basic_open_overlap_fraction_clear X hV (f i) (f j) (c i j)
+  apply principal_cover_glue_section_lift S.f S.g U V
+    (fun i => homOfLE (inc i)) hcover f hf e eij hinj hleft hright
+    hlocal S.zero s l hl c htriple hdenom
+  intro i j
+  exact (hc i j).symm
+
+end IntegralAffine
+end
+end PaperIIClean.Manuscript.AffineVanishing
+#print axioms PaperIIClean.Manuscript.AffineVanishing.section_exact_middle
+#print axioms PaperIIClean.Manuscript.AffineVanishing.finite_principal_lifting_cover
+#print axioms PaperIIClean.Manuscript.AffineVanishing.local_lift_cocycle_on_triple
+#print axioms PaperIIClean.Manuscript.AffineVanishing.integral_affine_injective_presentation_lifts
+
+/-! Canonical coefficient scalar laws on the actual additive sheaf.
+The section algebra comes from a given ring map into the actual global
+sections, so no transported arbitrary vector space is involved. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian Opposite
+noncomputable section
+universe uCanon
+variable (X : Scheme.{uCanon})
+
+set_option backward.isDefEq.respectTransparency false in
+theorem scalar_end_zero :
+    structureSheafScalarEnd X (0 : Γ(X,⊤)) = 0 := by
+  apply Sheaf.hom_ext
+  ext U x
+  change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (0 : Γ(X,⊤))) * x = 0
+  rw [map_zero,zero_mul]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem scalar_end_one :
+    structureSheafScalarEnd X (1 : Γ(X,⊤)) = 𝟙 (schemeAdditiveStructureSheaf X) := by
+  apply Sheaf.hom_ext
+  ext U x
+  change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (1 : Γ(X,⊤))) * x = x
+  rw [map_one,one_mul]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem scalar_end_add (c d : Γ(X,⊤)) :
+    structureSheafScalarEnd X (c+d) =
+      structureSheafScalarEnd X c + structureSheafScalarEnd X d := by
+  apply Sheaf.hom_ext
+  ext U x
+  change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (c+d)) * x =
+    (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op c) * x +
+    (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op d) * x
+  rw [map_add,add_mul]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem scalar_end_mul (c d : Γ(X,⊤)) :
+    structureSheafScalarEnd X (c*d) =
+      structureSheafScalarEnd X d ≫ structureSheafScalarEnd X c := by
+  apply Sheaf.hom_ext
+  ext U x
+  change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (c*d)) * x =
+    (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op c) *
+      ((X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op d) * x)
+  rw [map_mul,mul_assoc]
+
+variable {L : Type uCanon} [Field L]
+variable (k : L →+* Γ(X,⊤))
+local instance canonicalHasExt :
+    HasExt.{uCanon} (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{uCanon}) :=
+  hasExt_of_enoughInjectives _
+
+/-- The genuine coefficient action on derived sheaf cohomology.
+For a curve over L, k is the structural pullback on global sections. -/
+def actualCohomologyModule (U : X.Opens) (n : ℕ) :
+    Module L ((schemeAdditiveStructureSheaf X).H' n U) :=
+  extScalarActionModule (fun c => structureSheafScalarEnd X (k c))
+    (freeYonedaSheaf (Opens.grothendieckTopology X) U) n
+    (by rw [map_zero,scalar_end_zero])
+    (by rw [map_one,scalar_end_one])
+    (by intro c d; rw [map_add,scalar_end_add])
+    (by intro c d; rw [map_mul,scalar_end_mul])
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.scalar_end_zero
+#print axioms PaperIIClean.Manuscript.ToricGeometry.scalar_end_one
+#print axioms PaperIIClean.Manuscript.ToricGeometry.scalar_end_add
+#print axioms PaperIIClean.Manuscript.ToricGeometry.scalar_end_mul
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actualCohomologyModule
+
+/-! Finite integral coordinate algebras over the polynomial PID.
+This closes the dimension and Noetherian parts of Dedekindness.
+Normality and integrality of the actual curve rings remain explicit. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial
+noncomputable section
+variable (L : Type*) [Field L]
+variable (A : Type*) [CommRing A] [IsDomain A] [Algebra (Polynomial L) A]
+variable [Module.Finite (Polynomial L) A]
+
+theorem finite_polynomial_algebra_dimension_le_one :
+    Ring.DimensionLEOne A := by
+  letI : Algebra.IsIntegral (Polynomial L) A := Algebra.IsIntegral.of_finite
+  exact Ring.DimensionLEOne.of_isIntegral (Polynomial L) A
+
+theorem finite_polynomial_algebra_dedekind [IsIntegrallyClosed A] :
+    IsDedekindDomain A := by
+  letI : Ring.DimensionLEOne A := finite_polynomial_algebra_dimension_le_one L A
+  letI : IsNoetherianRing A := isNoetherianRing_of_finite (Polynomial L) A
+  exact { }
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.finite_polynomial_algebra_dimension_le_one
+#print axioms PaperIIClean.Manuscript.ToricGeometry.finite_polynomial_algebra_dedekind
