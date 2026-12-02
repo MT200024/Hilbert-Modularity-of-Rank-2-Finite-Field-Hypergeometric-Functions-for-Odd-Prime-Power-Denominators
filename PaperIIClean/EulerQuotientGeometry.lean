@@ -456,3 +456,69 @@ end PaperIIClean.Manuscript.JacobianRepresentability
 #print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedProperGroupCommutative
 #print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedGroupMorphism_natural
 #print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedGroupMorphism_unique
+
+/-! Transport natural group homomorphisms through representability.
+For the eventual relative Picard functors the isomorphisms below must
+come from the actual representability witnesses.  In particular this
+does not assert the existence of a Jacobian or of a norm functor. -/
+namespace PaperIIClean.Manuscript.JacobianRepresentability
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open MonoidalCategory CartesianMonoidalCategory MonObj
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+local notation "C" => Over (Spec (CommRingCat.of K))
+variable {A B : Grp C}
+variable {P Q : Cᵒᵖ ⥤ GrpCat.{u}}
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+def representedFunctorMorphism
+    (eP : (yonedaGrp (C := C)).obj A ≅ P)
+    (eQ : (yonedaGrp (C := C)).obj B ≅ Q)
+    (a : P ⟶ Q) : A ⟶ B :=
+  (yonedaGrpFullyFaithful (C := C)).preimage (eP.hom ≫ a ≫ eQ.inv)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+theorem representedFunctorMorphism_map
+    (eP : (yonedaGrp (C := C)).obj A ≅ P)
+    (eQ : (yonedaGrp (C := C)).obj B ≅ Q)
+    (a : P ⟶ Q) :
+    (yonedaGrp (C := C)).map (representedFunctorMorphism eP eQ a) =
+      eP.hom ≫ a ≫ eQ.inv :=
+  (yonedaGrpFullyFaithful (C := C)).map_preimage _
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+theorem representedFunctorMorphism_unique
+    (eP : (yonedaGrp (C := C)).obj A ≅ P)
+    (eQ : (yonedaGrp (C := C)).obj B ≅ Q)
+    (a : P ⟶ Q) (f : A ⟶ B)
+    (hf : (yonedaGrp (C := C)).map f = eP.hom ≫ a ≫ eQ.inv) :
+    representedFunctorMorphism eP eQ a = f := by
+  apply (yonedaGrp (C := C)).map_injective
+  rw [representedFunctorMorphism_map, hf]
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+theorem representedFunctorMorphism_comp
+    {D : Grp C} {R : Cᵒᵖ ⥤ GrpCat.{u}}
+    (eP : (yonedaGrp (C := C)).obj A ≅ P)
+    (eQ : (yonedaGrp (C := C)).obj B ≅ Q)
+    (eR : (yonedaGrp (C := C)).obj D ≅ R)
+    (a : P ⟶ Q) (b : Q ⟶ R) :
+    representedFunctorMorphism eP eR (a ≫ b) =
+      representedFunctorMorphism eP eQ a ≫
+        representedFunctorMorphism eQ eR b := by
+  apply representedFunctorMorphism_unique
+  rw [Functor.map_comp, representedFunctorMorphism_map,
+    representedFunctorMorphism_map]
+  simp [Category.assoc]
+
+end
+end PaperIIClean.Manuscript.JacobianRepresentability
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedFunctorMorphism
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedFunctorMorphism_map
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedFunctorMorphism_unique
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedFunctorMorphism_comp
