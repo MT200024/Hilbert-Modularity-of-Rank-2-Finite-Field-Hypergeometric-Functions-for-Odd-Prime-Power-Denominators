@@ -44,9 +44,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build StacksFrontier.AlgebraicGeometry.Curves.GenusOne.Basic StacksFrontier.AlgebraicGeometry.Chow.ProperPushforwardClosedSubscheme 2>&1 | tee reports/dickson-dependencies.log
+          lake build StacksFrontier.AlgebraicGeometry.Curves.GenusOne.Basic StacksFrontier.AlgebraicGeometry.Chow.ProperPushforwardClosedSubscheme StacksFrontier.RingTheory.NoetherNormalization.Basic StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology StacksFrontier.AlgebraicGeometry.Curves.FunctionFieldCategories StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.PicardOfCurve StacksFrontier.AlgebraicGeometry.Picard.AbelMapFibreEuler 2>&1 | tee reports/dickson-dependencies.log
           lake env lean integration/ExternalDicksonJacobian.lean 2>&1 | tee reports/dickson-axioms.log
-          python3 integration/audit_external.py reports/dickson-axioms.log PaperIIExternal.dickson_branch_point_closed PaperIIExternal.dickson_branch_point_degree PaperIIExternal.dicksonDegreeOneDivisor PaperIIExternal.dickson_divisor_degree PaperIIExternal.dicksonCurveWithDegreeOneDivisor PaperIIExternal.dickson_jacobian_exists PaperIIExternal.dicksonJacobian | tee reports/dickson-audit.txt
+          python3 integration/audit_external.py reports/dickson-axioms.log PaperIIExternal.dickson_branch_point_closed PaperIIExternal.dickson_branch_point_degree PaperIIExternal.dicksonDegreeOneDivisor PaperIIExternal.dickson_divisor_degree PaperIIExternal.dicksonCurveWithDegreeOneDivisor PaperIIExternal.dickson_jacobian_exists PaperIIExternal.dicksonJacobian PaperIIExternal.dickson_affine_krull_dim PaperIIExternal.dickson_curve_dimension PaperIIExternal.dickson_smooth_projective_curve PaperIIExternal.dickson_jacobian_of_separable PaperIIExternal.dickson_jacobian_dimension | tee reports/dickson-audit.txt
       - name: Upload compatibility and axiom evidence
         if: always()
         uses: actions/upload-artifact@v4
