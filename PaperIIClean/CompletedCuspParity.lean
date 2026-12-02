@@ -6001,6 +6001,7 @@ def structureSheafScalarEnd (c : Γ(X,⊤)) :
         intro U V i
         ext x
         change ↥(X.presheaf.obj U) at x
+        symm
         change X.presheaf.map i (scalarSectionAt X c U.unop * x) =
           scalarSectionAt X c V.unop * X.presheaf.map i x
         rw [map_mul]
@@ -6152,7 +6153,7 @@ theorem ddmm_actual_padic_curve_prerequisites
   have hd₀ : (P₀).natDegree = 2*g+2 := by
     calc
       (P₀).natDegree = ((P₀).map (algebraMap ℚ_[p] T)).natDegree :=
-        (Polynomial.natDegree_map_eq_of_injective (algebraMap ℚ_[p] T).injective).symm
+        (Polynomial.natDegree_map_eq_of_injective (algebraMap ℚ_[p] T).injective (P₀)).symm
       _ = 2*g+2 := by rw [hm,hdeg]
   refine ⟨hs₀,g,hd₀,hg,?_,glued_curve_smooth ℚ_[p] (p^a) g xi hd₀ hs₀,
     glued_curve_absolute_proper ℚ_[p] (p^a) g xi hd₀,
