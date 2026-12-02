@@ -7453,7 +7453,7 @@ theorem dedekind_of_ring_equivalence {R T : Type*} [CommRing R] [CommRing T]
   letI : IsNoetherianRing T := isNoetherianRing_of_ringEquiv R e.symm
   letI : Ring.DimensionLEOne T := Ring.DimensionLEOne.of_ringEquiv e
   letI : IsIntegrallyClosed T := IsIntegrallyClosed.of_equiv e.symm
-  exact (isDedekindDomain_iff (FractionRing T)).mpr
+  exact (isDedekindDomain_iff T (FractionRing T)).mpr
     ⟨inferInstance,inferInstance,inferInstance,fun hx =>
       (isIntegrallyClosed_iff (FractionRing T)).mp inferInstance hx⟩
 
@@ -7473,15 +7473,17 @@ theorem globalize_partial_map_restrict (a : X.PartialMap Y)
   have hpre : a.domain.ι ≫ X.topIso.inv ≫ (X.isoOfEq ht.symm).hom =
       X.homOfLE a.le_domain_toRationalMap := by
     apply (cancel_mono f.domain.ι).mp
+    rw [Scheme.homOfLE_ι]
     simp [Category.assoc]
   have ha := a.toPartialMap_toRationalMap_restrict
   change X.homOfLE a.le_domain_toRationalMap ≫ f.toPartialMap.hom = a.hom at ha
   unfold globalizeRationalMap
   change a.domain.ι ≫ X.topIso.inv ≫ (X.isoOfEq ht.symm).hom ≫
       f.toPartialMap.hom = a.hom
-  rw [← Category.assoc a.domain.ι, ← Category.assoc,
-    Category.assoc a.domain.ι, hpre]
-  exact ha
+  calc
+    _ = (a.domain.ι ≫ X.topIso.inv ≫ (X.isoOfEq ht.symm).hom) ≫
+        f.toPartialMap.hom := by simp only [Category.assoc]
+    _ = a.hom := by rw [hpre]; exact ha
 
 set_option backward.isDefEq.respectTransparency false in
 theorem partial_map_function_field_over (a : X.PartialMap Y)
@@ -7490,7 +7492,7 @@ theorem partial_map_function_field_over (a : X.PartialMap Y)
       X.fromSpecStalk (genericPoint X) ≫ sX := by
   rw [Scheme.RationalMap.fromFunctionField_toRationalMap]
   change (a.domain.fromSpecStalkOfMem _ _) ≫ a.hom ≫ sY = _
-  rw [Category.assoc,ha,Scheme.Opens.fromSpecStalkOfMem_ι_assoc]
+  rw [ha,Scheme.Opens.fromSpecStalkOfMem_ι_assoc]
 
 end ExtensionRestriction
 
@@ -7522,7 +7524,7 @@ set_option backward.isDefEq.respectTransparency false in
 theorem actual_old_partial_map_over
     (hdense : Dense (U0 : Set Xn)) :
     (oldDenominatorPartialMap L n k g h xi hd he hdense).hom ≫ sY =
-      U0.ι ≫ sX := by
+      (U0).ι ≫ sX := by
   have hx : i0 ≫ sX = affineCoverMap L (n*(2*k+1)) xi ≫ baseAffineStructure L :=
     glued_curve_structure_left L (n*(2*k+1)) g xi hd
   have hy : j0 ≫ sY = affineCoverMap L n xi ≫ baseAffineStructure L :=
@@ -7539,7 +7541,7 @@ theorem actual_old_denominator_morphism_exists
     ∃ f : Xn ⟶ Yn, i0 ≫ f = oldAffineCurveMap L n k xi ≫ j0 := by
   letI : IsIntegral Xn := glued_curve_integral L (n*(2*k+1)) g xi hd hs
   letI : IsProper sY := glued_curve_absolute_proper L n h xi he
-  letI : Yn.IsSeparated := by
+  letI : (Yn).IsSeparated := by
     have ht : IsSeparated (terminal.from Yn) := by
       rw [← terminal.comp_from sY]
       infer_instance
@@ -7565,13 +7567,18 @@ theorem actual_old_denominator_morphism_exists
   let f := globalizeRationalMap sX sY a.toRationalMap hf hv
   refine ⟨f,?_⟩
   have hr := globalize_partial_map_restrict sX sY a hf hv
-  change U0.ι ≫ f = ((i0).isoImage ⊤).inv ≫ (Scheme.topIso _).hom ≫
+  change (U0).ι ≫ f = ((i0).isoImage ⊤).inv ≫ (Scheme.topIso _).hom ≫
     oldAffineCurveMap L n k xi ≫ j0 at hr
   let q := (Scheme.topIso _).inv ≫ ((i0).isoImage ⊤).hom
-  have hq : q ≫ U0.ι = i0 := by
+  have hq : q ≫ (U0).ι = i0 := by
     simp [q,Category.assoc]
   have hh := congrArg (fun t => q ≫ t) hr
-  simpa [← Category.assoc, hq, q, Category.assoc] using hh
+  calc
+    i0 ≫ f = (q ≫ (U0).ι) ≫ f := by rw [hq]
+    _ = q ≫ ((U0).ι ≫ f) := Category.assoc _ _ _
+    _ = oldAffineCurveMap L n k xi ≫ j0 := by
+      rw [hr]
+      simp [q,Category.assoc]
 
 /-- The actual map, not merely a map between the coordinate rings. -/
 def actualOldDenominatorMorphism
@@ -7584,6 +7591,7 @@ theorem actual_old_denominator_morphism_affine
       oldAffineCurveMap L n k xi ≫ j0 :=
   (actual_old_denominator_morphism_exists L n k g h xi hd he hs).choose_spec
 
+set_option maxHeartbeats 8000000 in
 set_option backward.isDefEq.respectTransparency false in
 theorem actual_old_denominator_morphism_pointed
     (hs : (Module42.manuscriptBranch L (n*(2*k+1)) xi).Separable) :
@@ -7601,3 +7609,85 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_morphism_exists
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_morphism_affine
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_morphism_pointed
+
+
+/-! The DDMM arithmetic prerequisites together with the actual
+integrality and H¹ dimension of the glued curve.  This is a geometric
+input package, not the DDMM reduction theorem or a Jacobian construction. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
+noncomputable section
+universe uDDMMGenus
+variable (L : Type uDDMMGenus) [Field L] [CharZero L]
+variable (N g : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
+local notation "Xc" => gluedQuotientCurve L N g xi hd
+local notation "sC" => gluedCurveStructure L N g xi hd
+local notation "Jc" => Opens.grothendieckTopology (Xc)
+local notation "F" => curveAdditiveStructureSheaf L N g xi hd
+local notation "S" => curveMayerVietorisSquare L N g xi hd
+local instance ddmmGenusHasExt :
+    HasExt.{uDDMMGenus} (Sheaf Jc AddCommGrpCat.{uDDMMGenus}) := hasExt_of_enoughInjectives _
+
+def actualCurveHOneDimension : ℕ :=
+  @Module.finrank L ((F).H' 1 (S).X₄) _ _
+    (actualCohomologyModule (Xc) (structuralCoefficient sC) (S).X₄ 1)
+
+set_option maxHeartbeats 4000000 in
+theorem actual_smooth_proper_integral_genus
+    (hs : (Module42.manuscriptBranch L N xi).Separable) :
+    IsIntegral Xc ∧ Smooth sC ∧ IsProper sC ∧
+      actualCurveHOneDimension L N g xi hd = g := by
+  exact ⟨glued_curve_integral L N g xi hd hs,
+    glued_curve_smooth L N g xi hd hs,
+    glued_curve_absolute_proper L N g xi hd,
+    glued_curve_geometric_genus L N g xi hd hs⟩
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_smooth_proper_integral_genus
+
+namespace PaperIIClean.Module42
+open Polynomial WithZero NumberField IsDedekindDomain AlgebraicGeometry CategoryTheory
+open PaperIIClean.Manuscript.ToricGeometry
+noncomputable section
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (z : K) (xi : ℚ)
+local notation "T" => AlgebraicClosure ℚ_[p]
+local notation "P" => manuscriptBranch T (p^a) xi
+local notation "P₀" => manuscriptBranch ℚ_[p] (p^a) xi
+
+set_option maxHeartbeats 8000000 in
+set_option backward.isDefEq.respectTransparency false in
+theorem ddmm_actual_padic_curve_genus_prerequisites
+    (u : Valuation T ℚᵐ⁰)
+    (hbase : (Padic.mulValuation (p := p)).IsEquiv
+      (u.comap (algebraMap ℚ_[p] T)))
+    (hn : -WithZero.log (u (p : T)) = 1)
+    (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p)
+    (hxi : xi ≠ 0) (hxi1 : xi ≠ 1) (hN : 5 ≤ p^a)
+    (hcase : (5 ≤ p ∧
+      (2*(a : ℚ)+1 ≤ (padicValRat p xi : ℚ) ∨
+       2*(a : ℚ)+1 ≤ (padicValRat p (1-xi) : ℚ))) ∨
+      (p = 3 ∧ 2 ≤ a ∧
+      (2*(a : ℚ)+2 ≤ (padicValRat p xi : ℚ) ∨
+       2*(a : ℚ)+2 ≤ (padicValRat p (1-xi) : ℚ)))) :
+    (P₀).Separable ∧ ∃ (g : ℕ) (hd : (P₀).natDegree = 2*g+2),
+      2 ≤ g ∧ g = (p^a-1)/2 ∧
+      IsIntegral (gluedQuotientCurve ℚ_[p] (p^a) g xi hd) ∧
+      Smooth (gluedCurveStructure ℚ_[p] (p^a) g xi hd) ∧
+      IsProper (gluedCurveStructure ℚ_[p] (p^a) g xi hd) ∧
+      actualCurveHOneDimension ℚ_[p] (p^a) g xi hd = g ∧
+      ∃ R : Finset T,
+        (∀ y : T, (P).eval y = 0 ↔ y ∈ R) ∧ R.card = p^a+1 ∧
+        (∀ C : Finset T, Module34.IsCluster u R C →
+          ((Module41.allChildren u R C).filter (fun S => S.card % 2 = 1)).card ≤ 2) := by
+  obtain ⟨hs,g,hd,hg,hge,hsmooth,hproper,_,R,hr,hcard,hpar⟩ :=
+    ddmm_actual_padic_curve_prerequisites p a z xi u hbase hn hz ho hxi hxi1 hN hcase
+  obtain ⟨hint,_,_,hgen⟩ :=
+    actual_smooth_proper_integral_genus ℚ_[p] (p^a) g xi hd hs
+  exact ⟨hs,g,hd,hg,hge,hint,hsmooth,hproper,hgen,R,hr,hcard,hpar⟩
+
+end
+end PaperIIClean.Module42
+#print axioms PaperIIClean.Module42.ddmm_actual_padic_curve_genus_prerequisites

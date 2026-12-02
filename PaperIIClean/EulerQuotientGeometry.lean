@@ -2,6 +2,8 @@
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.Tactic
+import Mathlib.AlgebraicGeometry.Group.Abelian
+import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 
 /-! Algebraic coordinate calculations for the Euler curve and its quotient.
 These identities take place in a field; they do not assert the existence of
@@ -395,3 +397,51 @@ end
 end PaperIIClean.Manuscript.DicksonQuotient
 #print axioms PaperIIClean.Manuscript.DicksonQuotient.quotient_coordinates_fixed
 #print axioms PaperIIClean.Manuscript.DicksonQuotient.quotient_fixed_field_of_involution
+
+
+/-! A scheme-level representability bridge for the eventual Jacobian.
+The input must be the relative degree-zero Picard functor, with an
+actual representing scheme.  The present construction is general:
+it neither constructs that functor nor proves its representability. -/
+namespace PaperIIClean.Manuscript.JacobianRepresentability
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open MonoidalCategory CartesianMonoidalCategory MonObj
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+local notation "C" => Over (Spec (CommRingCat.of K))
+
+def representedJacobianGroup (J : C) (P : Cᵒᵖ ⥤ GrpCat.{u})
+    (h : (P ⋙ forget _).RepresentableBy J) : GrpObj J :=
+  GrpObj.ofRepresentableBy J P h
+
+theorem representedProperGroupCommutative (J : C) (P : Cᵒᵖ ⥤ GrpCat.{u})
+    (h : (P ⋙ forget _).RepresentableBy J)
+    [IsProper J.hom] [GeometricallyIntegral J.hom] :
+    letI := representedJacobianGroup J P h
+    IsCommMonObj J := by
+  letI := representedJacobianGroup J P h
+  exact AlgebraicGeometry.isCommMonObj_of_isProper_of_geometricallyIntegral J
+
+variable {J B : C} [GrpObj J] [GrpObj B]
+
+def representedGroupMorphism (a : yonedaGrpObj J ⟶ yonedaGrpObj B) : J ⟶ B :=
+  a.app (op J) (𝟙 J)
+
+theorem representedGroupMorphism_natural (a : yonedaGrpObj J ⟶ yonedaGrpObj B)
+    (T : C) (f : T ⟶ J) :
+    a.app (op T) f = f ≫ representedGroupMorphism a := by
+  simpa [representedGroupMorphism] using yonedaGrp_naturality a f (𝟙 J)
+
+theorem representedGroupMorphism_unique (a : yonedaGrpObj J ⟶ yonedaGrpObj B)
+    (g : J ⟶ B)
+    (hg : ∀ (T : C) (f : T ⟶ J), a.app (op T) f = f ≫ g) :
+    representedGroupMorphism a = g := by
+  simpa [representedGroupMorphism] using hg J (𝟙 J)
+
+end
+end PaperIIClean.Manuscript.JacobianRepresentability
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedJacobianGroup
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedProperGroupCommutative
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedGroupMorphism_natural
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedGroupMorphism_unique

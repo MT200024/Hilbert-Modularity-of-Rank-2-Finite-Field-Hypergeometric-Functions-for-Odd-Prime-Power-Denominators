@@ -502,3 +502,15 @@ Clause correspondence checked against the authoritative 4634-line manuscript:
 - #35 (lines 2621–2630): if the normalized Euler curve becomes a Mumford curve after finite extension, apply cited input-raynaud to its Jacobian and #34 to its specified isogeny factor B. This is distinct from the quotient-curve toricity hypotheses in #30/#33. Keep the exact original premise and conclusion.
 
 No new checkboxes, manuscript edits, or merge. Next step after replay is the concrete global Cartesian specialization (including overlap transports), then proper smooth geometry and cohomological genus, followed by the actual Jacobian/Neron and cited-input application. The remaining 25 proofs and two definitions are still open.
+
+
+## Run 442 baseline; parallel development towards 21/43 (2026-12-02)
+
+Run 442 (46858059330), commit 59deea8, and component Run 66 passed. The actual glued curve integrality, structural genus and both Dedekind charts passed strict audit. Run 443 / component Run 67 failed in the new global morphism construction; the next commit repairs those errors and advances the following independent proof obligations in the existing parallel tracks:
+
+- Track B / #15: scheme-level representability bridge and the morphism attached to a natural transformation between represented group functors. The actual relative degree-zero Picard functor, representability for the normalized curve, and its pullback/norm natural transformations still require construction. No representability claim.
+- Track C / #15: repair the actual pointed old-denominator extension, using normal section rings, generic-point compatibility and restriction of the valuative extension.
+- Track C / #30 and #33: combine the actual smooth proper integral model and H¹ dimension with the existing exact p-adic root set, branch degree and parity hypotheses in both cusp ranges. Base-change identification and the typed cited DDMM D2 application to the Jacobian remain open.
+- Track C / #34 and #35: actual scheme fibre of a norm morphism over the identity section, closedness/properness under the specified hypotheses, finiteness of pullback morphism and its scheme kernel under the finite multiplication composite. This is not the connected primitive factor, not a Poincare isogeny, and not a Neron model or toricity theorem. Construct the actual Picard morphisms, connected kernel, common semistable extension and reduction rank identities, then apply the cited input-poincare-toric and input-raynaud statements.
+
+The five labels remain open. No change to the frozen 16/43 certificate count. All new declarations must compile, pass strict audit, and undergo clause-by-clause manuscript review. No new axioms or proof placeholders. Preserve manuscript and main.
