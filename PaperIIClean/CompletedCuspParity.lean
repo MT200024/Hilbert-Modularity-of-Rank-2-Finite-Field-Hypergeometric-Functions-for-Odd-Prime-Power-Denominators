@@ -6720,6 +6720,7 @@ theorem curve_section_boundary_actual_scalar
   exact mayer_vietoris_actual_scalar_natural (Xc) k S c
     ((degreeZeroSectionAddEquiv Jc F U01).symm b)
 
+include k in
 set_option backward.isDefEq.respectTransparency false in
 theorem curve_actual_derived_genus
     [Nonempty U0] [Nonempty U1]
@@ -6794,7 +6795,9 @@ theorem quadratic_branch_irreducible (b : R) (hb : Squarefree b) (hu : ¬ IsUnit
     calc
       q.eval y = (X + C (q.coeff 0)).eval y :=
         congrArg (fun p : Polynomial K => p.eval y) (hq.eq_X_add_C hq1)
-      _ = 0 := by simp [y]
+      _ = 0 := by
+        simp only [Polynomial.eval_add,Polynomial.eval_X,Polynomial.eval_C,y]
+        exact neg_add_cancel _
   obtain ⟨v,hv⟩ := hdiv
   have he := congrArg (fun p : Polynomial K => p.eval y) hv
   change Q.eval y = (q*v).eval y at he
@@ -6858,7 +6861,8 @@ local notation "sY" => gluedCurveStructure L n h xi he
 
 variable [AlgebraicGeometry.IsIntegral (gluedQuotientCurve L (n*(2*k+1)) g xi hd)]
 variable [AlgebraicGeometry.Scheme.IsSeparated (gluedQuotientCurve L n h xi he)]
-variable [IsDedekindDomain Γ(Xn,U0)] [IsDedekindDomain Γ(Xn,U1)]
+variable [IsDedekindDomain ((gluedQuotientCurve L (n*(2*k+1)) g xi hd).presheaf.obj (op ((curveAffineChartInclusion L (n*(2*k+1)) g xi hd) ''ᵁ ⊤)))]
+variable [IsDedekindDomain ((gluedQuotientCurve L (n*(2*k+1)) g xi hd).presheaf.obj (op ((curveInfinityChartInclusion L (n*(2*k+1)) g xi hd) ''ᵁ ⊤)))]
 
 set_option backward.isDefEq.respectTransparency false in
 def oldDenominatorGlobalMapOfDedekind
