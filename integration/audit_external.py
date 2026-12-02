@@ -3,7 +3,7 @@ import pathlib
 import re
 import sys
 
-expected = [
+expected = sys.argv[2:] or [
   "Faltings.Jacobian.nonempty_and_existsUnique_iso",
   "Faltings.Jacobian.topologicalKrullDim_eq_genus",
   "Faltings.Jacobian.exists_baseChange",
