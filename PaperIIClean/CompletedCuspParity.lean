@@ -6191,10 +6191,10 @@ theorem section_exact_middle (S : ShortComplex (Sheaf J AddCommGrpCat.{uActual})
     (x : S.X₂.obj.obj (op U)) (hx : S.g.hom.app (op U) x = 0) :
     ∃ y : S.X₁.obj.obj (op U), S.f.hom.app (op U) y = x := by
   let E := openSectionFunctor U
-  letI : E.PreservesZeroMorphisms := by
-    constructor
-    intros
-    rfl
+  letI : E.PreservesZeroMorphisms where
+    map_zero := by
+      intro A B
+      rfl
   letI : PreservesLimit (parallelPair S.g 0) E := by
     dsimp [E,openSectionFunctor]
     infer_instance
@@ -6344,15 +6344,15 @@ theorem basic_open_generic_mem (f : R) [Nonempty (X.basicOpen f)] :
 include hV in
 set_option backward.isDefEq.respectTransparency false in
 theorem basic_open_overlap_fraction_clear (f g : R)
-    [Nonempty ((X.basicOpen f ⊓ X.basicOpen g : X.Opens) : Set X)]
-    (b : Γ(X,X.basicOpen f ⊓ X.basicOpen g)) :
+    (W : X.Opens) [Nonempty W] (hW : W = X.basicOpen f ⊓ X.basicOpen g)
+    (b : Γ(X,W)) :
     ∃ (m : ℕ) (c : R),
-      X.germToFunctionField (X.basicOpen f ⊓ X.basicOpen g) b *
+      X.germToFunctionField W b *
         (X.germToFunctionField V (f*g))^m = X.germToFunctionField V c := by
-  have he : (X.basicOpen f ⊓ X.basicOpen g : X.Opens) = X.basicOpen (f*g) := by
-    rw [Scheme.basicOpen_mul]
-  letI : Nonempty (X.basicOpen (f*g)) := he ▸ (inferInstance : Nonempty ((X.basicOpen f ⊓ X.basicOpen g : X.Opens) : Set X))
-  let i : X.basicOpen (f*g) ⟶ (X.basicOpen f ⊓ X.basicOpen g : X.Opens) := homOfLE he.ge
+  have he : W = X.basicOpen (f*g) := by
+    rw [hW,Scheme.basicOpen_mul]
+  letI : Nonempty (X.basicOpen (f*g)) := he ▸ (inferInstance : Nonempty W)
+  let i : X.basicOpen (f*g) ⟶ W := homOfLE he.ge
   obtain ⟨m,c,hc⟩ := basic_open_fraction_clear X hV (f*g) (X.presheaf.map i.op b)
   rw [germ_restriction_function_field X i b] at hc
   exact ⟨m,c,hc⟩
@@ -6374,7 +6374,7 @@ theorem integral_affine_injective_presentation_lifts
     (hF : S.X₁ = F) (hS : S.ShortExact) :
     Function.Surjective (S.g.hom.app (op V)) := by
   classical
-  rcases S with ⟨F',I,Q,a,q,hz⟩
+  rcases S with @⟨F',I,Q,a,q,hz⟩
   change F' = F at hF
   subst F'
   let S : ShortComplex (TopCat.Sheaf AddCommGrpCat.{uActual} X) := ShortComplex.mk a q hz
@@ -6396,7 +6396,8 @@ theorem integral_affine_injective_presentation_lifts
   haveI hnon (i : t) : Nonempty (U i) := (hloc i.1 i.2).1
   have hη (i : t) : genericPoint X ∈ U i :=
     basic_open_generic_mem X (f i)
-  haveI hnonij (i j : t) : Nonempty ((U i ⊓ U j : X.Opens) : Set X) :=
+  let W₂ (i j : t) : X.Opens := U i ⊓ U j
+  haveI hnonij (i j : t) : Nonempty (W₂ i j) :=
     ⟨⟨genericPoint X,hη i,hη j⟩⟩
   have hl (i : t) : ∃ l : S.X₂.obj.obj (op (U i)),
       S.g.hom.app (op (U i)) l = sectionRes S.X₃ (inc i) s :=
@@ -6412,10 +6413,10 @@ theorem integral_affine_injective_presentation_lifts
   let e (i : t) : S.X₁.obj.obj (op (U i)) →+ K :=
     (X.germToFunctionField (U i)).hom.toAddMonoidHom
   let eij (i j : t) : S.X₁.obj.obj (op (U i ⊓ U j)) →+ K :=
-    (X.germToFunctionField (U i ⊓ U j)).hom.toAddMonoidHom
+    (X.germToFunctionField (W₂ i j)).hom.toAddMonoidHom
   have hinj (i j : t) : Function.Injective (eij i j) := by
     dsimp [eij]
-    exact X.germToFunctionField_injective (U i ⊓ U j)
+    exact X.germToFunctionField_injective (W₂ i j)
   have hleft (i j : t) (b : S.X₁.obj.obj (op (U i))) :
       eij i j (sectionRes S.X₁ inf_le_left b) = e i b := by
     dsimp [eij,e]
@@ -6448,7 +6449,7 @@ theorem integral_affine_injective_presentation_lifts
   have hdenom (i j : t) : ∃ (m : ℕ) (w : R),
       eij i j (c i j) * algebraMap R K (f i*f j)^m = algebraMap R K w := by
     dsimp [eij]
-    exact basic_open_overlap_fraction_clear X hV (f i) (f j) (c i j)
+    exact basic_open_overlap_fraction_clear X hV (f i) (f j) (W₂ i j) rfl (c i j)
   apply principal_cover_glue_section_lift S.f S.g U V
     (fun i => homOfLE (inc i)) hcover f hf e eij hinj hleft hright
     hlocal S.zero s l hl c htriple hdenom
