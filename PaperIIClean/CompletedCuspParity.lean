@@ -7200,7 +7200,13 @@ theorem squarefree_fraction_coefficient_integral (b : R) (hb : Squarefree b)
     have ha : algebraMap R K a = y * algebraMap R K d :=
       (div_eq_iff hd).mp hfrac
     rw [hc', ha, mul_pow]
-    ac_rfl
+    calc
+      algebraMap R K b * (y^2 * (algebraMap R K d)^2) =
+          algebraMap R K b * ((algebraMap R K d)^2 * y^2) :=
+        congrArg (fun z : K => algebraMap R K b * z)
+          (mul_comm (y^2) ((algebraMap R K d)^2))
+      _ = (algebraMap R K d)^2 * (algebraMap R K b * y^2) :=
+        mul_left_comm (algebraMap R K b) ((algebraMap R K d)^2) (y^2)
   have hdiv : d^2 ∣ b*a^2 := ⟨c,he⟩
   have hrel : IsRelPrime (d^2) (a^2) :=
     (IsFractionRing.num_den_reduced R y).symm.pow
