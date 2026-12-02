@@ -3,6 +3,11 @@ import Mordell.Jacobian.Existence
 import Mordell.Jacobian.Dimension
 import StacksFrontier.AlgebraicGeometry.Curves.GenusOne.Basic
 import StacksFrontier.AlgebraicGeometry.Chow.ProperPushforwardClosedSubscheme
+import StacksFrontier.RingTheory.NoetherNormalization.Basic
+import StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology
+import StacksFrontier.AlgebraicGeometry.Curves.FunctionFieldCategories
+import StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.PicardOfCurve
+import StacksFrontier.AlgebraicGeometry.Picard.AbelMapFibreEuler
 
 /-! Actual Dickson quotient specialization of the external Jacobian construction.
 The three remaining geometric class hypotheses must be established on this
@@ -10,7 +15,7 @@ particular curve; this file does not declare them as axioms or claim #15/#16.
 The rational divisor is constructed from the existing branch-point section.
 -/
 
-open AlgebraicGeometry CategoryTheory
+open AlgebraicGeometry CategoryTheory Polynomial
 open PaperIIClean.Manuscript.ToricGeometry
 
 namespace PaperIIExternal
@@ -70,6 +75,81 @@ def dicksonJacobian
     [Faltings.IsSmoothProjectiveCurve L sc] : Faltings.Jacobian L sc :=
   Classical.choice (dickson_jacobian_exists L N g xi hd)
 
+/-- The rank-two monic affine algebra is integral over the polynomial ring
+and its structure map is injective. Thus the actual affine chart has dimension one. -/
+theorem dickson_affine_krull_dim :
+    topologicalKrullDim (Spec (CommRingCat.of (affineCoordinateRing L N xi))) = 1 := by
+  letI : Module.Finite (Polynomial L) (affineCoordinateRing L N xi) :=
+    affine_double_cover_finite L N xi
+  letI : Algebra.IsIntegral (Polynomial L) (affineCoordinateRing L N xi) :=
+    Algebra.IsIntegral.of_finite _ _
+  have hpos : 0 < (branchEquation L N xi).natDegree := by
+    rw [branchEquation_degree]; decide
+  have hinj : Function.Injective (algebraMap (Polynomial L) (affineCoordinateRing L N xi)) := by
+    simpa only [AdjoinRoot.algebraMap_eq] using
+      (AdjoinRoot.of.injective_of_monic_of_degree_pos (branchEquation_monic L N xi) hpos)
+  have hd' := ringKrullDim_eq_of_injective_isIntegral
+    (algebraMap (Polynomial L) (affineCoordinateRing L N xi)) hinj
+    (algebraMap_isIntegral_iff.mpr inferInstance)
+  change topologicalKrullDim (PrimeSpectrum (affineCoordinateRing L N xi)) = 1
+  rw [PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim, ← hd',
+    Polynomial.ringKrullDim_of_isNoetherianRing, ringKrullDim_eq_zero_of_field]
+  simp
+
+set_option maxHeartbeats 8000000 in
+theorem dickson_curve_dimension
+    (hs : (PaperIIClean.Module42.manuscriptBranch L N xi).Separable) :
+    topologicalKrullDim Xc = 1 := by
+  letI : IsIntegral Xc := glued_curve_integral L N g xi hd hs
+  letI : IsProper sc := glued_curve_absolute_proper L N g xi hd
+  obtain ⟨hA, _, _⟩ := glued_curve_integral_charts L N g xi hd hs
+  letI : IsDomain (affineCoordinateRing L N xi) := hA
+  exact (Stacks.Duality.Lichtenbaum.topologicalKrullDim_eq_of_isOpenImmersion L
+    (curveAffineChartInclusion L N g xi hd) sc).trans
+      (dickson_affine_krull_dim L N xi)
+
+set_option maxHeartbeats 8000000 in
+theorem dickson_smooth_projective_curve
+    (hs : (PaperIIClean.Module42.manuscriptBranch L N xi).Separable) :
+    Faltings.IsSmoothProjectiveCurve L sc := by
+  letI : IsIntegral Xc := glued_curve_integral L N g xi hd hs
+  letI : IsProper sc := glued_curve_absolute_proper L N g xi hd
+  letI : Smooth sc := glued_curve_smooth L N g xi hd hs
+  letI : IsVariety L sc := { }
+  letI : IsCurve L sc := { topologicalKrullDim_eq_one :=
+    dickson_curve_dimension L N g xi hd hs }
+  letI : IsProjectiveVariety L sc :=
+    (isProjectiveVariety_iff_isProjectiveMorphism L sc).2
+      (isProjectiveMorphism_of_isProper_of_isCurve L sc)
+  letI : SmoothOfRelativeDimension 1 sc :=
+    Stacks.Hilbert.smoothOfRelativeDimension_one_of_isCurve sc
+  letI : GeometricallyIrreducible sc :=
+    Stacks.RigidifiedPicard.geometricallyIrreducible_of_isCurve_of_section L sc pc
+      (curve_branch_base_point_section L N g xi hd)
+  letI : GeometricallyIntegral sc := Stacks.AbelMap.geometricallyIntegral_of_smooth sc
+  exact { }
+
+/-- An actual Jacobian of the separable Dickson model, with no assumed
+smooth-projective-curve instance in the statement. -/
+theorem dickson_jacobian_of_separable
+    (hs : (PaperIIClean.Module42.manuscriptBranch L N xi).Separable) :
+    letI := dickson_smooth_projective_curve L N g xi hd hs
+    Nonempty (Faltings.Jacobian L sc) := by
+  letI := dickson_smooth_projective_curve L N g xi hd hs
+  exact dickson_jacobian_exists L N g xi hd
+
+/-- The Jacobian dimension equals the external geometric genus definition.
+The comparison of that definition with the existing Paper II H¹ computation
+is a separate fidelity obligation. -/
+theorem dickson_jacobian_dimension
+    (hs : (PaperIIClean.Module42.manuscriptBranch L N xi).Separable) :
+    letI := dickson_smooth_projective_curve L N g xi hd hs
+    topologicalKrullDim (dicksonJacobian L N g xi hd).J.left =
+      (genus sc : WithBot ℕ∞) := by
+  letI := dickson_smooth_projective_curve L N g xi hd hs
+  exact Faltings.Jacobian.topologicalKrullDim_eq_genus
+    (dicksonCurveWithDegreeOneDivisor L N g xi hd) (dicksonJacobian L N g xi hd)
+
 end
 end PaperIIExternal
 
@@ -80,3 +160,9 @@ end PaperIIExternal
 #print axioms PaperIIExternal.dicksonCurveWithDegreeOneDivisor
 #print axioms PaperIIExternal.dickson_jacobian_exists
 #print axioms PaperIIExternal.dicksonJacobian
+
+#print axioms PaperIIExternal.dickson_affine_krull_dim
+#print axioms PaperIIExternal.dickson_curve_dimension
+#print axioms PaperIIExternal.dickson_smooth_projective_curve
+#print axioms PaperIIExternal.dickson_jacobian_of_separable
+#print axioms PaperIIExternal.dickson_jacobian_dimension
