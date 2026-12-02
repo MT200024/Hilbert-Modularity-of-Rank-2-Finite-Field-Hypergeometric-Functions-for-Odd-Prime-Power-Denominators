@@ -1,0 +1,49 @@
+name: Lean 4.36 external Jacobian integration
+on:
+  push:
+    branches: ["integration-lean436-stacks-mordell"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: external-jacobian-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Compile and audit exact upstream declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          lean --version | tee reports/external-toolchain.txt
+          lake build Mordell.Jacobian.Existence Mordell.Jacobian.Dimension Mordell.Jacobian.BaseChange Mordell.AlgebraicGeometry.PicardPullback 2>&1 | tee reports/external-build.log
+          lake env lean integration/ExternalJacobianSmoke.lean 2>&1 | tee reports/external-axioms.log
+          python3 integration/audit_external.py reports/external-axioms.log | tee reports/external-audit.txt
+      - name: Replay actual Paper II geometry on upgraded Mathlib
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build PaperIIClean.CompletedCuspParity 2>&1 | tee reports/geometry-port.log
+      - name: Upload compatibility and axiom evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-jacobian-evidence
+          path: reports/
+          if-no-files-found: warn
