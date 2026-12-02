@@ -5841,8 +5841,8 @@ variable {U : X.Opens} [Nonempty U]
 variable (hU : IsAffineOpen U) (f : Γ(X,U))
 variable [Nonempty (X.basicOpen f)]
 local notation "V" => X.basicOpen f
-local notation "R" => Γ(X,U)
-local notation "A" => Γ(X,V)
+local notation "R" => (X.presheaf.obj (op U))
+local notation "A" => (X.presheaf.obj (op V))
 local notation "K" => X.functionField
 
 set_option backward.isDefEq.respectTransparency false in
@@ -5853,6 +5853,8 @@ theorem basic_open_germ_algebraMap (b : R) :
     (X.presheaf.map (X.basicOpen_le f).hom.op b) = _
   exact germ_restriction_function_field X (X.basicOpen_le f).hom b
 
+include hU
+
 set_option backward.isDefEq.respectTransparency false in
 theorem basic_open_fraction_clear (b : A) :
     ∃ (m : ℕ) (c : R),
@@ -5862,6 +5864,8 @@ theorem basic_open_fraction_clear (b : A) :
   obtain ⟨m,c,hc⟩ := IsLocalization.Away.surj f b
   refine ⟨m,c,?_⟩
   have h := congrArg (X.germToFunctionField V).hom hc
+  change (X.germToFunctionField V).hom (b * (algebraMap R A f)^m) =
+    (X.germToFunctionField V).hom (algebraMap R A c) at h
   rw [map_mul,map_pow,basic_open_germ_algebraMap X f,
     basic_open_germ_algebraMap X f] at h
   exact h
@@ -5882,6 +5886,8 @@ theorem basic_open_fraction_realize (hf : X.germToFunctionField U f ≠ 0)
   refine ⟨b,?_⟩
   apply mul_right_cancel₀ (pow_ne_zero m hf)
   have h := congrArg (X.germToFunctionField V).hom hb
+  change (X.germToFunctionField V).hom (b * (algebraMap R A f)^m) =
+    (X.germToFunctionField V).hom (algebraMap R A c) at h
   rw [map_mul,map_pow,basic_open_germ_algebraMap X f,
     basic_open_germ_algebraMap X f] at h
   exact h.trans hc.symm
@@ -5985,13 +5991,16 @@ structure sheaf, with naturality under restriction. -/
 def structureSheafScalarEnd (c : Γ(X,⊤)) :
     schemeAdditiveStructureSheaf X ⟶ schemeAdditiveStructureSheaf X :=
   Sheaf.Hom.mk
-    { app := fun U => AddCommGrpCat.ofHom
-        { toFun := fun x => scalarSectionAt X c U.unop * x
-          map_zero' := mul_zero _
-          map_add' := fun x y => mul_add _ x y }
+    { app := fun U => by
+        change AddCommGrpCat.of (X.presheaf.obj U) ⟶ AddCommGrpCat.of (X.presheaf.obj U)
+        exact AddCommGrpCat.ofHom
+          { toFun := fun (x : X.presheaf.obj U) => scalarSectionAt X c U.unop * x
+            map_zero' := mul_zero _
+            map_add' := fun x y => mul_add _ x y }
       naturality := by
         intro U V i
         ext x
+        change ↥(X.presheaf.obj U) at x
         change X.presheaf.map i (scalarSectionAt X c U.unop * x) =
           scalarSectionAt X c V.unop * X.presheaf.map i x
         rw [map_mul]
@@ -6105,6 +6114,8 @@ local notation "T" => AlgebraicClosure ℚ_[p]
 local notation "P" => manuscriptBranch T (p^a) xi
 local notation "P₀" => manuscriptBranch ℚ_[p] (p^a) xi
 
+set_option maxHeartbeats 4000000 in
+set_option backward.isDefEq.respectTransparency false in
 theorem ddmm_actual_padic_curve_prerequisites
     (u : Valuation T ℚᵐ⁰)
     (hbase : (Padic.mulValuation (p := p)).IsEquiv
@@ -6118,7 +6129,7 @@ theorem ddmm_actual_padic_curve_prerequisites
       (p = 3 ∧ 2 ≤ a ∧
       (2*(a : ℚ)+2 ≤ (padicValRat p xi : ℚ) ∨
        2*(a : ℚ)+2 ≤ (padicValRat p (1-xi) : ℚ)))) :
-    P₀.Separable ∧ ∃ (g : ℕ) (hd : P₀.natDegree = 2*g+2),
+    (P₀).Separable ∧ ∃ (g : ℕ) (hd : (P₀).natDegree = 2*g+2),
       2 ≤ g ∧ g = (p^a-1)/2 ∧
       Smooth (gluedCurveStructure ℚ_[p] (p^a) g xi hd) ∧
       IsProper (gluedCurveStructure ℚ_[p] (p^a) g xi hd) ∧
@@ -6126,17 +6137,23 @@ theorem ddmm_actual_padic_curve_prerequisites
         gluedCurveStructure ℚ_[p] (p^a) g xi hd =
           𝟙 (Spec (CommRingCat.of ℚ_[p]))) ∧
       ∃ R : Finset T,
-        (∀ y : T, P.eval y = 0 ↔ y ∈ R) ∧ R.card = p^a+1 ∧
+        (∀ y : T, (P).eval y = 0 ↔ y ∈ R) ∧ R.card = p^a+1 ∧
         (∀ C : Finset T, Module34.IsCluster u R C →
           ((Module41.allChildren u R C).filter (fun S => S.card % 2 = 1)).card ≤ 2) := by
   obtain ⟨_,hs,hd,R,hr,hc,hpar,g,hg,hdeg⟩ :=
     ddmm_two_cusp_prescribed_arithmetic p a z xi u hbase hn hz ho hxi hxi1 hN hcase
-  have hm : P₀.map (algebraMap ℚ_[p] T) = P :=
+  have hm : (P₀).map (algebraMap ℚ_[p] T) = P :=
     manuscriptBranch_map (algebraMap ℚ_[p] T) (p^a) xi
-  have hs₀ : P₀.Separable :=
-    (Polynomial.separable_map (algebraMap ℚ_[p] T)).mp (hm.symm ▸ hs)
-  have hd₀ : P₀.natDegree = 2*g+2 := by
-    rw [← Polynomial.natDegree_map_eq_of_injective (algebraMap ℚ_[p] T).injective,hm,hdeg]
+  have hsmap : (P₀.map (algebraMap ℚ_[p] T)).Separable := by
+    rw [hm]
+    exact hs
+  have hs₀ : (P₀).Separable :=
+    (Polynomial.separable_map (algebraMap ℚ_[p] T)).mp hsmap
+  have hd₀ : (P₀).natDegree = 2*g+2 := by
+    calc
+      (P₀).natDegree = (P₀.map (algebraMap ℚ_[p] T)).natDegree :=
+        (Polynomial.natDegree_map_eq_of_injective (algebraMap ℚ_[p] T).injective).symm
+      _ = 2*g+2 := by rw [hm,hdeg]
   refine ⟨hs₀,g,hd₀,hg,?_,glued_curve_smooth ℚ_[p] (p^a) g xi hd₀ hs₀,
     glued_curve_absolute_proper ℚ_[p] (p^a) g xi hd₀,
     curve_branch_base_point_section ℚ_[p] (p^a) g xi hd₀,R,hr,hc,hpar⟩
