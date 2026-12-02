@@ -8,6 +8,7 @@ import StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology
 import StacksFrontier.AlgebraicGeometry.Curves.FunctionFieldCategories
 import StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.PicardOfCurve
 import StacksFrontier.AlgebraicGeometry.Picard.AbelMapFibreEuler
+import StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower
 
 /-! Actual Dickson quotient specialization of the external Jacobian construction.
 The three remaining geometric class hypotheses must be established on this
@@ -218,3 +219,40 @@ theorem dickson_ddmm_jacobian_prerequisites
 end
 end PaperIIExternal
 #print axioms PaperIIExternal.dickson_ddmm_jacobian_prerequisites
+
+/-! Norm of the actual old-denominator map on the absolute Picard groups.
+Rank and finiteness remain obligations of the specific global map. The
+relative degree-zero Picard functor, connected kernel and RM are not
+claimed by this construction. -/
+namespace PaperIIExternal
+open AlgebraicGeometry CategoryTheory Polynomial
+open PaperIIClean.Manuscript.ToricGeometry
+noncomputable section
+universe u
+variable (L : Type u) [Field L] [CharZero L] (n k g h : ℕ) (xi : ℚ)
+variable (hd : (PaperIIClean.Module42.manuscriptBranch L (n*(2*k+1)) xi).natDegree = 2*g+2)
+variable (he : (PaperIIClean.Module42.manuscriptBranch L n xi).natDegree = 2*h+2)
+variable (hs : (PaperIIClean.Module42.manuscriptBranch L (n*(2*k+1)) xi).Separable)
+local notation "Xn" => gluedQuotientCurve L (n*(2*k+1)) g xi hd
+local notation "Yn" => gluedQuotientCurve L n h xi he
+local notation "qold" => actualOldDenominatorMorphism L n k g h xi hd he hs
+variable [IsFinite qold] [Stacks.Morphisms.IsFiniteLocallyFreeOfRank qold (2*k+1)]
+
+def oldDenominatorDeterminantNorm : Stacks.Norm.MorphismNorm qold (2*k+1) :=
+  (Stacks.Norm.finiteLocallyFreeNormOfRank qold (2*k+1) (by omega)).val
+
+def oldDenominatorPicardNorm : Xn.picardGroup →+ Yn.picardGroup :=
+  (Stacks.Divisors.normPicardData qold (2*k+1)
+    (oldDenominatorDeterminantNorm L n k g h xi hd he hs)).picardMap
+
+theorem old_denominator_picard_norm_pullback :
+    Stacks.Divisors.HasNormPullbackPower qold (2*k+1)
+      (oldDenominatorPicardNorm L n k g h xi hd he hs) :=
+  Stacks.Divisors.hasNormPullbackPower_normPicardData qold (2*k+1)
+    (oldDenominatorDeterminantNorm L n k g h xi hd he hs)
+
+end
+end PaperIIExternal
+#print axioms PaperIIExternal.oldDenominatorDeterminantNorm
+#print axioms PaperIIExternal.oldDenominatorPicardNorm
+#print axioms PaperIIExternal.old_denominator_picard_norm_pullback
