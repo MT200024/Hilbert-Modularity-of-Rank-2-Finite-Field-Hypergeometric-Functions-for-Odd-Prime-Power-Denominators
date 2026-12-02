@@ -7534,7 +7534,7 @@ theorem actual_old_partial_map_over
   simp only [Category.assoc,hy,old_affine_map_over_field,← hx,Scheme.topIso_hom,
     Scheme.Hom.isoImage_inv_ι_assoc]
 
-set_option maxHeartbeats 8000000 in
+set_option maxHeartbeats 32000000 in
 set_option backward.isDefEq.respectTransparency false in
 theorem actual_old_denominator_morphism_exists
     (hs : (Module42.manuscriptBranch L (n*(2*k+1)) xi).Separable) :
@@ -7578,7 +7578,7 @@ theorem actual_old_denominator_morphism_exists
     _ = q ≫ ((U0).ι ≫ f) := Category.assoc _ _ _
     _ = oldAffineCurveMap L n k xi ≫ j0 := by
       rw [hr]
-      simp [q,Category.assoc]
+      simp only [q, Category.assoc, Iso.hom_inv_id_assoc, Iso.inv_hom_id_assoc]
 
 /-- The actual map, not merely a map between the coordinate rings. -/
 def actualOldDenominatorMorphism
