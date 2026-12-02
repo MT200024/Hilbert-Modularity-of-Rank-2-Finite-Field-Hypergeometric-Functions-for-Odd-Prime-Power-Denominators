@@ -425,25 +425,30 @@ theorem representedProperGroupCommutative (J : C) (P : Cᵒᵖ ⥤ GrpCat.{u})
 
 variable {J B : C} [GrpObj J] [GrpObj B]
 
+set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
+set_option backward.isDefEq.respectTransparency.types false in
 def representedGroupMorphism (a : yonedaGrpObj J ⟶ yonedaGrpObj B) : J ⟶ B :=
-  (a.app (op J)).hom (show (yonedaGrpObj J).obj (op J) from 𝟙 J)
+  a.app (op J) (𝟙 J)
 
+set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
+set_option backward.isDefEq.respectTransparency.types false in
 theorem representedGroupMorphism_natural (a : yonedaGrpObj J ⟶ yonedaGrpObj B)
     (T : C) (f : T ⟶ J) :
-    (show T ⟶ B from (a.app (op T)).hom
-      (show (yonedaGrpObj J).obj (op T) from f)) = f ≫ representedGroupMorphism a := by
-  simpa [representedGroupMorphism] using yonedaGrp_naturality a f (𝟙 J)
+    a.app (op T) f = f ≫ representedGroupMorphism a := by
+  simpa only [Category.comp_id, representedGroupMorphism] using
+    (yonedaGrp_naturality a f (𝟙 J))
 
+set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
+set_option backward.isDefEq.respectTransparency.types false in
 theorem representedGroupMorphism_unique (a : yonedaGrpObj J ⟶ yonedaGrpObj B)
     (g : J ⟶ B)
     (hg : ∀ (T : C) (f : T ⟶ J),
-      (show T ⟶ B from (a.app (op T)).hom
-        (show (yonedaGrpObj J).obj (op T) from f)) = f ≫ g) :
+      a.app (op T) f = f ≫ g) :
     representedGroupMorphism a = g := by
-  simpa [representedGroupMorphism] using hg J (𝟙 J)
+  simpa only [representedGroupMorphism, Category.id_comp] using hg J (𝟙 J)
 
 end
 end PaperIIClean.Manuscript.JacobianRepresentability
