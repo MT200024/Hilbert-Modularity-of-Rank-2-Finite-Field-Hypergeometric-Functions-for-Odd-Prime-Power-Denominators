@@ -6144,14 +6144,14 @@ theorem ddmm_actual_padic_curve_prerequisites
     ddmm_two_cusp_prescribed_arithmetic p a z xi u hbase hn hz ho hxi hxi1 hN hcase
   have hm : (P₀).map (algebraMap ℚ_[p] T) = P :=
     manuscriptBranch_map (algebraMap ℚ_[p] T) (p^a) xi
-  have hsmap : (P₀.map (algebraMap ℚ_[p] T)).Separable := by
+  have hsmap : ((P₀).map (algebraMap ℚ_[p] T)).Separable := by
     rw [hm]
     exact hs
   have hs₀ : (P₀).Separable :=
     (Polynomial.separable_map (algebraMap ℚ_[p] T)).mp hsmap
   have hd₀ : (P₀).natDegree = 2*g+2 := by
     calc
-      (P₀).natDegree = (P₀.map (algebraMap ℚ_[p] T)).natDegree :=
+      (P₀).natDegree = ((P₀).map (algebraMap ℚ_[p] T)).natDegree :=
         (Polynomial.natDegree_map_eq_of_injective (algebraMap ℚ_[p] T).injective).symm
       _ = 2*g+2 := by rw [hm,hdeg]
   refine ⟨hs₀,g,hd₀,hg,?_,glued_curve_smooth ℚ_[p] (p^a) g xi hd₀ hs₀,
