@@ -7431,3 +7431,173 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.affine_coordinate_dedekind
 #print axioms PaperIIClean.Manuscript.ToricGeometry.infinity_coordinate_dedekind
 #print axioms PaperIIClean.Manuscript.ToricGeometry.old_affine_map_over_field
+
+
+/-! Global old-denominator morphism on the actual integral smooth proper
+curves.  Transfer Dedekindness to the section rings, prove the affine
+map is over the base, and identify the restriction of its valuative
+extension.  No Picard representability or reduction theorem is asserted
+by these constructions. -/
+namespace PaperIIClean.Manuscript.ToricGeometry
+open Polynomial AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
+noncomputable section
+universe uGlobalOldMap
+
+theorem dedekind_of_ring_equivalence {R T : Type*} [CommRing R] [CommRing T]
+    [IsDedekindDomain R] (e : T ≃+* R) : IsDedekindDomain T := by
+  letI : IsDomain T := by
+    first
+    | exact e.symm.isDomain
+    | exact e.injective.isDomain e.toRingHom
+    | exact?
+  letI : IsNoetherianRing T := isNoetherianRing_of_ringEquiv R e.symm
+  letI : Ring.DimensionLEOne T := Ring.DimensionLEOne.of_ringEquiv e
+  letI : IsIntegrallyClosed T := IsIntegrallyClosed.of_equiv e.symm
+  exact (isDedekindDomain_iff (FractionRing T)).mpr
+    ⟨inferInstance,inferInstance,inferInstance,fun hx =>
+      (isIntegrallyClosed_iff (FractionRing T)).mp inferInstance hx⟩
+
+section ExtensionRestriction
+variable {X Y S : Scheme.{uGlobalOldMap}} [IsIntegral X] [Y.IsSeparated]
+variable (sX : X ⟶ S) (sY : Y ⟶ S) [IsProper sY]
+
+set_option backward.isDefEq.respectTransparency false in
+theorem globalize_partial_map_restrict (a : X.PartialMap Y)
+    (hf : a.toRationalMap.fromFunctionField ≫ sY =
+      X.fromSpecStalk (genericPoint X) ≫ sX)
+    (hv : ∀ x : X, ValuationRing (X.presheaf.stalk x)) :
+    a.domain.ι ≫ globalizeRationalMap sX sY a.toRationalMap hf hv = a.hom := by
+  let f := a.toRationalMap
+  have ht : f.domain = ⊤ :=
+    rational_map_domain_top_of_valuation_stalks sX sY f hf hv
+  have hpre : a.domain.ι ≫ X.topIso.inv ≫ (X.isoOfEq ht.symm).hom =
+      X.homOfLE a.le_domain_toRationalMap := by
+    apply (cancel_mono f.domain.ι).mp
+    simp [Category.assoc]
+  have ha := a.toPartialMap_toRationalMap_restrict
+  change X.homOfLE a.le_domain_toRationalMap ≫ f.toPartialMap.hom = a.hom at ha
+  unfold globalizeRationalMap
+  change a.domain.ι ≫ X.topIso.inv ≫ (X.isoOfEq ht.symm).hom ≫
+      f.toPartialMap.hom = a.hom
+  rw [← Category.assoc a.domain.ι, ← Category.assoc,
+    Category.assoc a.domain.ι, hpre]
+  exact ha
+
+set_option backward.isDefEq.respectTransparency false in
+theorem partial_map_function_field_over (a : X.PartialMap Y)
+    (ha : a.hom ≫ sY = a.domain.ι ≫ sX) :
+    a.toRationalMap.fromFunctionField ≫ sY =
+      X.fromSpecStalk (genericPoint X) ≫ sX := by
+  rw [Scheme.RationalMap.fromFunctionField_toRationalMap]
+  change (a.domain.fromSpecStalkOfMem _ _) ≫ a.hom ≫ sY = _
+  rw [Category.assoc,ha,Scheme.Opens.fromSpecStalkOfMem_ι_assoc]
+
+end ExtensionRestriction
+
+variable (L : Type uGlobalOldMap) [Field L] [CharZero L]
+variable (n k g h : ℕ) (xi : ℚ)
+variable (hd : (Module42.manuscriptBranch L (n*(2*k+1)) xi).natDegree = 2*g+2)
+variable (he : (Module42.manuscriptBranch L n xi).natDegree = 2*h+2)
+local notation "Nw" => n*(2*k+1)
+local notation "Xn" => gluedQuotientCurve L (n*(2*k+1)) g xi hd
+local notation "Yn" => gluedQuotientCurve L n h xi he
+local notation "i0" => curveAffineChartInclusion L (n*(2*k+1)) g xi hd
+local notation "i1" => curveInfinityChartInclusion L (n*(2*k+1)) g xi hd
+local notation "j0" => curveAffineChartInclusion L n h xi he
+local notation "U0" => i0 ''ᵁ ⊤
+local notation "U1" => i1 ''ᵁ ⊤
+local notation "sX" => gluedCurveStructure L (n*(2*k+1)) g xi hd
+local notation "sY" => gluedCurveStructure L n h xi he
+
+set_option backward.isDefEq.respectTransparency false in
+theorem actual_old_affine_chart_dense
+    (hs : (Module42.manuscriptBranch L (n*(2*k+1)) xi).Separable) :
+    Dense (U0 : Set Xn) := by
+  letI : IsIntegral Xn := glued_curve_integral L (n*(2*k+1)) g xi hd hs
+  obtain ⟨hn,_⟩ := glued_curve_nonempty_charts L (n*(2*k+1)) g xi hd hs
+  obtain ⟨x⟩ := hn
+  exact U0.2.dense ⟨x.val,x.property⟩
+
+set_option backward.isDefEq.respectTransparency false in
+theorem actual_old_partial_map_over
+    (hdense : Dense (U0 : Set Xn)) :
+    (oldDenominatorPartialMap L n k g h xi hd he hdense).hom ≫ sY =
+      U0.ι ≫ sX := by
+  have hx : i0 ≫ sX = affineCoverMap L (n*(2*k+1)) xi ≫ baseAffineStructure L :=
+    glued_curve_structure_left L (n*(2*k+1)) g xi hd
+  have hy : j0 ≫ sY = affineCoverMap L n xi ≫ baseAffineStructure L :=
+    glued_curve_structure_left L n h xi he
+  change ((i0).isoImage ⊤).inv ≫ (Scheme.topIso _).hom ≫
+      oldAffineCurveMap L n k xi ≫ j0 ≫ sY = _
+  simp only [Category.assoc,hy,old_affine_map_over_field,← hx,Scheme.topIso_hom,
+    Scheme.Hom.isoImage_inv_ι_assoc]
+
+set_option maxHeartbeats 8000000 in
+set_option backward.isDefEq.respectTransparency false in
+theorem actual_old_denominator_morphism_exists
+    (hs : (Module42.manuscriptBranch L (n*(2*k+1)) xi).Separable) :
+    ∃ f : Xn ⟶ Yn, i0 ≫ f = oldAffineCurveMap L n k xi ≫ j0 := by
+  letI : IsIntegral Xn := glued_curve_integral L (n*(2*k+1)) g xi hd hs
+  letI : IsProper sY := glued_curve_absolute_proper L n h xi he
+  letI : Yn.IsSeparated := by
+    have ht : IsSeparated (terminal.from Yn) := by
+      rw [← terminal.comp_from sY]
+      infer_instance
+    exact ⟨ht⟩
+  letI : IsDedekindDomain (affineCoordinateRing L (n*(2*k+1)) xi) :=
+    affine_coordinate_dedekind L (n*(2*k+1)) g xi hd hs
+  letI : IsDedekindDomain (infinityCoordinateRing L (n*(2*k+1)) xi) :=
+    infinity_coordinate_dedekind L (n*(2*k+1)) g xi hd hs
+  letI : IsDedekindDomain Γ(Xn,U0) := dedekind_of_ring_equivalence
+    (curveAffineSectionIso L (n*(2*k+1)) g xi hd).commRingCatIsoToRingEquiv
+  letI : IsDedekindDomain Γ(Xn,U1) := dedekind_of_ring_equivalence
+    (curveInfinitySectionIso L (n*(2*k+1)) g xi hd).commRingCatIsoToRingEquiv
+  have hA := curve_affine_cover_acyclic_prerequisites L (n*(2*k+1)) g xi hd
+  have h0 : IsAffineOpen U0 := by rw [Scheme.Hom.image_top_eq_opensRange]; exact hA.1
+  have h1 : IsAffineOpen U1 := by rw [Scheme.Hom.image_top_eq_opensRange]; exact hA.2.1
+  let hdense := actual_old_affine_chart_dense L n k g xi hd hs
+  let a := oldDenominatorPartialMap L n k g h xi hd he hdense
+  have ha : a.hom ≫ sY = a.domain.ι ≫ sX :=
+    actual_old_partial_map_over L n k g h xi hd he hdense
+  have hf := partial_map_function_field_over sX sY a ha
+  have hv := valuation_stalks_of_dedekind_two_cover Xn U0 U1 h0 h1
+    (curve_actual_open_cover L (n*(2*k+1)) g xi hd)
+  let f := globalizeRationalMap sX sY a.toRationalMap hf hv
+  refine ⟨f,?_⟩
+  have hr := globalize_partial_map_restrict sX sY a hf hv
+  change U0.ι ≫ f = ((i0).isoImage ⊤).inv ≫ (Scheme.topIso _).hom ≫
+    oldAffineCurveMap L n k xi ≫ j0 at hr
+  let q := (Scheme.topIso _).inv ≫ ((i0).isoImage ⊤).hom
+  have hq : q ≫ U0.ι = i0 := by
+    simp [q,Category.assoc]
+  have hh := congrArg (fun t => q ≫ t) hr
+  simpa [← Category.assoc, hq, q, Category.assoc] using hh
+
+/-- The actual map, not merely a map between the coordinate rings. -/
+def actualOldDenominatorMorphism
+    (hs : (Module42.manuscriptBranch L (n*(2*k+1)) xi).Separable) : Xn ⟶ Yn :=
+  (actual_old_denominator_morphism_exists L n k g h xi hd he hs).choose
+
+theorem actual_old_denominator_morphism_affine
+    (hs : (Module42.manuscriptBranch L (n*(2*k+1)) xi).Separable) :
+    i0 ≫ actualOldDenominatorMorphism L n k g h xi hd he hs =
+      oldAffineCurveMap L n k xi ≫ j0 :=
+  (actual_old_denominator_morphism_exists L n k g h xi hd he hs).choose_spec
+
+set_option backward.isDefEq.respectTransparency false in
+theorem actual_old_denominator_morphism_pointed
+    (hs : (Module42.manuscriptBranch L (n*(2*k+1)) xi).Separable) :
+    curveBranchBasePoint L (n*(2*k+1)) g xi hd ≫
+      actualOldDenominatorMorphism L n k g h xi hd he hs =
+      curveBranchBasePoint L n h xi he := by
+  unfold curveBranchBasePoint
+  rw [Category.assoc,actual_old_denominator_morphism_affine,← Category.assoc,
+    old_affine_point_scheme_compatibility]
+
+end
+end PaperIIClean.Manuscript.ToricGeometry
+#print axioms PaperIIClean.Manuscript.ToricGeometry.dedekind_of_ring_equivalence
+#print axioms PaperIIClean.Manuscript.ToricGeometry.globalize_partial_map_restrict
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_morphism_exists
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_morphism_affine
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_morphism_pointed
