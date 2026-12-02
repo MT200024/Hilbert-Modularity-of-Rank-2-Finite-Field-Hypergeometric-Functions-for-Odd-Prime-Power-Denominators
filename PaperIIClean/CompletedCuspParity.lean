@@ -6713,10 +6713,9 @@ set_option backward.isDefEq.respectTransparency false in
 theorem curve_section_boundary_actual_scalar
     (hcoeff : ∀ c : L, scalarSectionAt (Xc) (k c) U01 = algebraMap L R01 c)
     (c : L) (b : R01) :
-    letI : Module L ((F).H' 1 (S).X₄) := actualCohomologyModule (Xc) k (S).X₄ 1
     curveSectionBoundary L N g xi hd (c • b) =
-      c • curveSectionBoundary L N g xi hd b := by
-  letI : Module L ((F).H' 1 (S).X₄) := actualCohomologyModule (Xc) k (S).X₄ 1
+      (curveSectionBoundary L N g xi hd b).comp
+        (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 1) := by
   let E := degreeZeroSectionAddEquiv Jc F U01
   let D := GrothendieckTopology.MayerVietorisSquare.δ (S) (F) 0 1 (Nat.zero_add 1)
   have hmul : (c • b : R01) = scalarSectionAt (Xc) (k c) U01 * b := by
@@ -6725,13 +6724,15 @@ theorem curve_section_boundary_actual_scalar
   have hE : E.symm (c • b) = (E.symm b).comp
       (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 0) :=
     (congrArg E.symm hmul).trans (degree_zero_inverse_scalar_section (Xc) U01 (k c) b)
-  change D (E.symm (c • b)) = c • D (E.symm b)
+  change D (E.symm (c • b)) = (D (E.symm b)).comp
+    (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 1)
   calc
     D (E.symm (c • b)) = D ((E.symm b).comp
         (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 0)) :=
       congrArg (fun x : (F).H' 0 U01 => D x) hE
-    _ = c • D (E.symm b) :=
-      mayer_vietoris_actual_scalar_natural (Xc) k (S) c (E.symm b)
+    _ = (D (E.symm b)).comp (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 1) :=
+      (Ext.comp_assoc_of_third_deg_zero (S).shortComplex_shortExact.extClass
+        (E.symm b) (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 1)).symm
 
 include k in
 set_option maxHeartbeats 4000000 in
@@ -6739,12 +6740,15 @@ set_option backward.isDefEq.respectTransparency false in
 theorem curve_actual_derived_genus
     [Nonempty U0] [Nonempty U1]
     (hcoeff : ∀ c : L, scalarSectionAt (Xc) (k c) U01 = algebraMap L R01 c) :
-    letI : Module L ((F).H' 1 (S).X₄) := actualCohomologyModule (Xc) k (S).X₄ 1
-    Module.finrank L ((F).H' 1 (S).X₄) = g := by
+    @Module.finrank L ((F).H' 1 (S).X₄) _ _
+      (actualCohomologyModule (Xc) k (S).X₄ 1) = g := by
   letI : Module L ((F).H' 1 (S).X₄) := actualCohomologyModule (Xc) k (S).X₄ 1
   obtain ⟨h0,h1⟩ := curve_actual_affine_vanishing L N g xi hd
   refine curve_derived_finrank_of_affine_vanishing L N g xi hd h0 h1 ?_
   intro c b
+  change curveSectionBoundary L N g xi hd (c • b) =
+    (curveSectionBoundary L N g xi hd b).comp
+      (Ext.mk₀ (structureSheafScalarEnd (Xc) (k c))) (add_zero 1)
   exact curve_section_boundary_actual_scalar L N g xi hd k hcoeff c b
 
 end CurveGenus
@@ -6755,6 +6759,20 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.curve_actual_affine_vanishing
 #print axioms PaperIIClean.Manuscript.ToricGeometry.curve_section_boundary_actual_scalar
 #print axioms PaperIIClean.Manuscript.ToricGeometry.curve_actual_derived_genus
+
+/-! Diagnostic: identify any synthetic recovery term in the theorem
+type or proof; strict audit remains unchanged. -/
+set_option pp.sorrySource true in
+run_cmd Lean.Elab.Command.liftTermElabM do
+  for n in [``PaperIIClean.Manuscript.ToricGeometry.curve_section_boundary_actual_scalar,
+      ``PaperIIClean.Manuscript.ToricGeometry.curve_actual_derived_genus] do
+    let ci ← Lean.getConstInfo n
+    Lean.Meta.forEachSorryM ci.type fun e => do
+      Lean.logInfo m!"GENUSAUDIT TYPE {n}: {← Lean.Meta.ppExpr e}"
+    if let some v := ci.value? then
+      Lean.Meta.forEachSorryM v fun e => do
+        Lean.logInfo m!"GENUSAUDIT PROOF {n}: {← Lean.Meta.ppExpr e}"
+
 
 /-! A squarefree nonconstant branch polynomial is not a square in
 the fraction field of its polynomial base ring. Use integral closure
