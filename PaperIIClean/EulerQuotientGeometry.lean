@@ -409,13 +409,12 @@ open MonoidalCategory CartesianMonoidalCategory MonObj
 noncomputable section
 universe u
 variable {K : Type u} [Field K]
-local notation "JacBase" => Over (Spec (CommRingCat.of K))
 
-def representedJacobianGroup (J : JacBase) (P : JacBaseᵒᵖ ⥤ GrpCat.{u})
+def representedJacobianGroup (J : (Over (Spec (CommRingCat.of K)))) (P : (Over (Spec (CommRingCat.of K)))ᵒᵖ ⥤ GrpCat.{u})
     (h : (P ⋙ forget _).RepresentableBy J) : GrpObj J :=
   GrpObj.ofRepresentableBy J P h
 
-theorem representedProperGroupCommutative (J : JacBase) (P : JacBaseᵒᵖ ⥤ GrpCat.{u})
+theorem representedProperGroupCommutative (J : (Over (Spec (CommRingCat.of K)))) (P : (Over (Spec (CommRingCat.of K)))ᵒᵖ ⥤ GrpCat.{u})
     (h : (P ⋙ forget _).RepresentableBy J)
     [IsProper J.hom] [GeometricallyIntegral J.hom] :
     letI := representedJacobianGroup J P h
@@ -423,35 +422,29 @@ theorem representedProperGroupCommutative (J : JacBase) (P : JacBaseᵒᵖ ⥤ G
   letI := representedJacobianGroup J P h
   exact AlgebraicGeometry.isCommMonObj_of_isProper_of_geometricallyIntegral J
 
-variable {J B : JacBase} [GrpObj J] [GrpObj B]
+variable {J B : (Over (Spec (CommRingCat.of K)))} [GrpObj J] [GrpObj B]
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 set_option backward.isDefEq.respectTransparency.types false in
 def representedGroupMorphism (a : yonedaGrpObj J ⟶ yonedaGrpObj B) : J ⟶ B :=
-  ((yonedaGrpFullyFaithful (C := JacBase)).preimage
-    (X := Grp.mk J) (Y := Grp.mk B) a).hom.hom
+  a.app (op J) (𝟙 J)
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 set_option backward.isDefEq.respectTransparency.types false in
 theorem representedGroupMorphism_natural (a : yonedaGrpObj J ⟶ yonedaGrpObj B)
-    (T : JacBase) (f : T ⟶ J) :
+    (T : (Over (Spec (CommRingCat.of K)))) (f : T ⟶ J) :
     a.app (op T) f = f ≫ representedGroupMorphism a := by
-  let q := (yonedaGrpFullyFaithful (C := JacBase)).preimage
-    (X := Grp.mk J) (Y := Grp.mk B) a
-  have hq : (yonedaGrp (C := JacBase)).map q = a :=
-    (yonedaGrpFullyFaithful (C := JacBase)).map_preimage a
-  change a.app (op T) f = f ≫ q.hom.hom
-  rw [← hq]
-  rfl
+  simpa only [Category.comp_id, representedGroupMorphism] using
+    (yonedaGrp_naturality a f (𝟙 J))
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 set_option backward.isDefEq.respectTransparency.types false in
 theorem representedGroupMorphism_unique (a : yonedaGrpObj J ⟶ yonedaGrpObj B)
     (g : J ⟶ B)
-    (hg : ∀ (T : JacBase) (f : T ⟶ J),
+    (hg : ∀ (T : (Over (Spec (CommRingCat.of K)))) (f : T ⟶ J),
       a.app (op T) f = f ≫ g) :
     representedGroupMorphism a = g := by
   have h := representedGroupMorphism_natural a J (𝟙 J)
@@ -475,46 +468,45 @@ open MonoidalCategory CartesianMonoidalCategory MonObj
 noncomputable section
 universe u
 variable {K : Type u} [Field K]
-local notation "JacBase" => Over (Spec (CommRingCat.of K))
-variable {A B : Grp JacBase}
-variable {P Q : JacBaseᵒᵖ ⥤ GrpCat.{u}}
+variable {A B : Grp (Over (Spec (CommRingCat.of K)))}
+variable {P Q : (Over (Spec (CommRingCat.of K)))ᵒᵖ ⥤ GrpCat.{u}}
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 def representedFunctorMorphism
-    (eP : (yonedaGrp (C := JacBase)).obj A ≅ P)
-    (eQ : (yonedaGrp (C := JacBase)).obj B ≅ Q)
+    (eP : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj A ≅ P)
+    (eQ : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj B ≅ Q)
     (a : P ⟶ Q) : A ⟶ B :=
-  (yonedaGrpFullyFaithful (C := JacBase)).preimage (eP.hom ≫ a ≫ eQ.inv)
+  (yonedaGrpFullyFaithful (C := (Over (Spec (CommRingCat.of K))))).preimage (eP.hom ≫ a ≫ eQ.inv)
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 theorem representedFunctorMorphism_map
-    (eP : (yonedaGrp (C := JacBase)).obj A ≅ P)
-    (eQ : (yonedaGrp (C := JacBase)).obj B ≅ Q)
+    (eP : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj A ≅ P)
+    (eQ : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj B ≅ Q)
     (a : P ⟶ Q) :
-    (yonedaGrp (C := JacBase)).map (representedFunctorMorphism eP eQ a) =
+    (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).map (representedFunctorMorphism eP eQ a) =
       eP.hom ≫ a ≫ eQ.inv :=
-  (yonedaGrpFullyFaithful (C := JacBase)).map_preimage _
+  (yonedaGrpFullyFaithful (C := (Over (Spec (CommRingCat.of K))))).map_preimage _
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 theorem representedFunctorMorphism_unique
-    (eP : (yonedaGrp (C := JacBase)).obj A ≅ P)
-    (eQ : (yonedaGrp (C := JacBase)).obj B ≅ Q)
+    (eP : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj A ≅ P)
+    (eQ : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj B ≅ Q)
     (a : P ⟶ Q) (f : A ⟶ B)
-    (hf : (yonedaGrp (C := JacBase)).map f = eP.hom ≫ a ≫ eQ.inv) :
+    (hf : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).map f = eP.hom ≫ a ≫ eQ.inv) :
     representedFunctorMorphism eP eQ a = f := by
-  apply (yonedaGrp (C := JacBase)).map_injective
+  apply (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).map_injective
   rw [representedFunctorMorphism_map, hf]
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 theorem representedFunctorMorphism_comp
-    {D : Grp JacBase} {R : JacBaseᵒᵖ ⥤ GrpCat.{u}}
-    (eP : (yonedaGrp (C := JacBase)).obj A ≅ P)
-    (eQ : (yonedaGrp (C := JacBase)).obj B ≅ Q)
-    (eR : (yonedaGrp (C := JacBase)).obj D ≅ R)
+    {D : Grp (Over (Spec (CommRingCat.of K)))} {R : (Over (Spec (CommRingCat.of K)))ᵒᵖ ⥤ GrpCat.{u}}
+    (eP : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj A ≅ P)
+    (eQ : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj B ≅ Q)
+    (eR : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj D ≅ R)
     (a : P ⟶ Q) (b : Q ⟶ R) :
     representedFunctorMorphism eP eR (a ≫ b) =
       representedFunctorMorphism eP eQ a ≫
