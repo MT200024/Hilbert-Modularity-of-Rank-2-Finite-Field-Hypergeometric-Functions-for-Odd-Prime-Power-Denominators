@@ -2,6 +2,8 @@
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.Tactic
+import Mathlib.AlgebraicGeometry.Group.Abelian
+import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 
 /-! Algebraic coordinate calculations for the Euler curve and its quotient.
 These identities take place in a field; they do not assert the existence of
@@ -395,3 +397,128 @@ end
 end PaperIIClean.Manuscript.DicksonQuotient
 #print axioms PaperIIClean.Manuscript.DicksonQuotient.quotient_coordinates_fixed
 #print axioms PaperIIClean.Manuscript.DicksonQuotient.quotient_fixed_field_of_involution
+
+
+/-! A scheme-level representability bridge for the eventual Jacobian.
+The input must be the relative degree-zero Picard functor, with an
+actual representing scheme.  The present construction is general:
+it neither constructs that functor nor proves its representability. -/
+namespace PaperIIClean.Manuscript.JacobianRepresentability
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open MonoidalCategory CartesianMonoidalCategory MonObj
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+
+def representedJacobianGroup (J : (Over (Spec (CommRingCat.of K)))) (P : (Over (Spec (CommRingCat.of K)))ᵒᵖ ⥤ GrpCat.{u})
+    (h : (P ⋙ forget _).RepresentableBy J) : GrpObj J :=
+  GrpObj.ofRepresentableBy J P h
+
+theorem representedProperGroupCommutative (J : (Over (Spec (CommRingCat.of K)))) (P : (Over (Spec (CommRingCat.of K)))ᵒᵖ ⥤ GrpCat.{u})
+    (h : (P ⋙ forget _).RepresentableBy J)
+    [IsProper J.hom] [GeometricallyIntegral J.hom] :
+    letI := representedJacobianGroup J P h
+    IsCommMonObj J := by
+  letI := representedJacobianGroup J P h
+  exact AlgebraicGeometry.isCommMonObj_of_isProper_of_geometricallyIntegral J
+
+variable {J B : (Over (Spec (CommRingCat.of K)))} [GrpObj J] [GrpObj B]
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.isDefEq.respectTransparency.types false in
+def representedGroupMorphism (a : yonedaGrpObj J ⟶ yonedaGrpObj B) : J ⟶ B :=
+  a.app (op J) (𝟙 J)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.isDefEq.respectTransparency.types false in
+theorem representedGroupMorphism_natural (a : yonedaGrpObj J ⟶ yonedaGrpObj B)
+    (T : (Over (Spec (CommRingCat.of K)))) (f : T ⟶ J) :
+    a.app (op T) f = f ≫ representedGroupMorphism a := by
+  simpa only [Category.comp_id, representedGroupMorphism] using
+    (yonedaGrp_naturality a f (𝟙 J))
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.isDefEq.respectTransparency.types false in
+theorem representedGroupMorphism_unique (a : yonedaGrpObj J ⟶ yonedaGrpObj B)
+    (g : J ⟶ B)
+    (hg : ∀ (T : (Over (Spec (CommRingCat.of K)))) (f : T ⟶ J),
+      a.app (op T) f = f ≫ g) :
+    representedGroupMorphism a = g := by
+  have h := representedGroupMorphism_natural a J (𝟙 J)
+  rw [Category.id_comp] at h
+  simpa only [Category.id_comp] using h.symm.trans (hg J (𝟙 J))
+
+end
+end PaperIIClean.Manuscript.JacobianRepresentability
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedJacobianGroup
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedProperGroupCommutative
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedGroupMorphism_natural
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedGroupMorphism_unique
+
+/-! Transport natural group homomorphisms through representability.
+For the eventual relative Picard functors the isomorphisms below must
+come from the actual representability witnesses.  In particular this
+does not assert the existence of a Jacobian or of a norm functor. -/
+namespace PaperIIClean.Manuscript.JacobianRepresentability
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open MonoidalCategory CartesianMonoidalCategory MonObj
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+variable {A B : Grp (Over (Spec (CommRingCat.of K)))}
+variable {P Q : (Over (Spec (CommRingCat.of K)))ᵒᵖ ⥤ GrpCat.{u}}
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+def representedFunctorMorphism
+    (eP : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj A ≅ P)
+    (eQ : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj B ≅ Q)
+    (a : P ⟶ Q) : A ⟶ B :=
+  (yonedaGrpFullyFaithful (C := (Over (Spec (CommRingCat.of K))))).preimage (eP.hom ≫ a ≫ eQ.inv)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+theorem representedFunctorMorphism_map
+    (eP : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj A ≅ P)
+    (eQ : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj B ≅ Q)
+    (a : P ⟶ Q) :
+    (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).map (representedFunctorMorphism eP eQ a) =
+      eP.hom ≫ a ≫ eQ.inv :=
+  (yonedaGrpFullyFaithful (C := (Over (Spec (CommRingCat.of K))))).map_preimage _
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+theorem representedFunctorMorphism_unique
+    (eP : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj A ≅ P)
+    (eQ : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj B ≅ Q)
+    (a : P ⟶ Q) (f : A ⟶ B)
+    (hf : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).map f = eP.hom ≫ a ≫ eQ.inv) :
+    representedFunctorMorphism eP eQ a = f := by
+  apply (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).map_injective
+  rw [representedFunctorMorphism_map, hf]
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+theorem representedFunctorMorphism_comp
+    {D : Grp (Over (Spec (CommRingCat.of K)))} {R : (Over (Spec (CommRingCat.of K)))ᵒᵖ ⥤ GrpCat.{u}}
+    (eP : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj A ≅ P)
+    (eQ : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj B ≅ Q)
+    (eR : (yonedaGrp (C := (Over (Spec (CommRingCat.of K))))).obj D ≅ R)
+    (a : P ⟶ Q) (b : Q ⟶ R) :
+    representedFunctorMorphism eP eR (a ≫ b) =
+      representedFunctorMorphism eP eQ a ≫
+        representedFunctorMorphism eQ eR b := by
+  apply representedFunctorMorphism_unique
+  rw [Functor.map_comp, representedFunctorMorphism_map,
+    representedFunctorMorphism_map]
+  simp [Category.assoc]
+
+end
+end PaperIIClean.Manuscript.JacobianRepresentability
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedFunctorMorphism
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedFunctorMorphism_map
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedFunctorMorphism_unique
+#print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedFunctorMorphism_comp
