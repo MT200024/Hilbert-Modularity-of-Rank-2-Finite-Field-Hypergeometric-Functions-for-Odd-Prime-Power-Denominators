@@ -6707,6 +6707,8 @@ theorem curve_actual_affine_vanishing
 
 variable (k : L →+* Γ(Xc,⊤))
 
+include k in
+set_option maxHeartbeats 4000000 in
 set_option backward.isDefEq.respectTransparency false in
 theorem curve_section_boundary_actual_scalar
     (hcoeff : ∀ c : L, scalarSectionAt (Xc) (k c) U01 = algebraMap L R01 c)
@@ -6732,6 +6734,7 @@ theorem curve_section_boundary_actual_scalar
       mayer_vietoris_actual_scalar_natural (Xc) k (S) c (E.symm b)
 
 include k in
+set_option maxHeartbeats 4000000 in
 set_option backward.isDefEq.respectTransparency false in
 theorem curve_actual_derived_genus
     [Nonempty U0] [Nonempty U1]
