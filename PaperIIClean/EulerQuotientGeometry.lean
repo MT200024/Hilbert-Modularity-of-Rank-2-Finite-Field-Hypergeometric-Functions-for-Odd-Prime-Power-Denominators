@@ -409,13 +409,13 @@ open MonoidalCategory CartesianMonoidalCategory MonObj
 noncomputable section
 universe u
 variable {K : Type u} [Field K]
-local notation "C" => Over (Spec (CommRingCat.of K))
+local notation "JacBase" => Over (Spec (CommRingCat.of K))
 
-def representedJacobianGroup (J : C) (P : Cᵒᵖ ⥤ GrpCat.{u})
+def representedJacobianGroup (J : JacBase) (P : JacBaseᵒᵖ ⥤ GrpCat.{u})
     (h : (P ⋙ forget _).RepresentableBy J) : GrpObj J :=
   GrpObj.ofRepresentableBy J P h
 
-theorem representedProperGroupCommutative (J : C) (P : Cᵒᵖ ⥤ GrpCat.{u})
+theorem representedProperGroupCommutative (J : JacBase) (P : JacBaseᵒᵖ ⥤ GrpCat.{u})
     (h : (P ⋙ forget _).RepresentableBy J)
     [IsProper J.hom] [GeometricallyIntegral J.hom] :
     letI := representedJacobianGroup J P h
@@ -423,32 +423,40 @@ theorem representedProperGroupCommutative (J : C) (P : Cᵒᵖ ⥤ GrpCat.{u})
   letI := representedJacobianGroup J P h
   exact AlgebraicGeometry.isCommMonObj_of_isProper_of_geometricallyIntegral J
 
-variable {J B : C} [GrpObj J] [GrpObj B]
+variable {J B : JacBase} [GrpObj J] [GrpObj B]
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 set_option backward.isDefEq.respectTransparency.types false in
 def representedGroupMorphism (a : yonedaGrpObj J ⟶ yonedaGrpObj B) : J ⟶ B :=
-  a.app (op J) (𝟙 J)
+  ((yonedaGrpFullyFaithful (C := JacBase)).preimage
+    (X := Grp.mk J) (Y := Grp.mk B) a).hom.hom
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 set_option backward.isDefEq.respectTransparency.types false in
 theorem representedGroupMorphism_natural (a : yonedaGrpObj J ⟶ yonedaGrpObj B)
-    (T : C) (f : T ⟶ J) :
+    (T : JacBase) (f : T ⟶ J) :
     a.app (op T) f = f ≫ representedGroupMorphism a := by
-  simpa only [Category.comp_id, representedGroupMorphism] using
-    (yonedaGrp_naturality a f (𝟙 J))
+  let q := (yonedaGrpFullyFaithful (C := JacBase)).preimage
+    (X := Grp.mk J) (Y := Grp.mk B) a
+  have hq : (yonedaGrp (C := JacBase)).map q = a :=
+    (yonedaGrpFullyFaithful (C := JacBase)).map_preimage a
+  change a.app (op T) f = f ≫ q.hom.hom
+  rw [← hq]
+  rfl
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 set_option backward.isDefEq.respectTransparency.types false in
 theorem representedGroupMorphism_unique (a : yonedaGrpObj J ⟶ yonedaGrpObj B)
     (g : J ⟶ B)
-    (hg : ∀ (T : C) (f : T ⟶ J),
+    (hg : ∀ (T : JacBase) (f : T ⟶ J),
       a.app (op T) f = f ≫ g) :
     representedGroupMorphism a = g := by
-  simpa only [representedGroupMorphism, Category.id_comp] using hg J (𝟙 J)
+  have h := representedGroupMorphism_natural a J (𝟙 J)
+  rw [Category.id_comp] at h
+  simpa only [Category.id_comp] using h.symm.trans (hg J (𝟙 J))
 
 end
 end PaperIIClean.Manuscript.JacobianRepresentability
@@ -467,46 +475,46 @@ open MonoidalCategory CartesianMonoidalCategory MonObj
 noncomputable section
 universe u
 variable {K : Type u} [Field K]
-local notation "C" => Over (Spec (CommRingCat.of K))
-variable {A B : Grp C}
-variable {P Q : Cᵒᵖ ⥤ GrpCat.{u}}
+local notation "JacBase" => Over (Spec (CommRingCat.of K))
+variable {A B : Grp JacBase}
+variable {P Q : JacBaseᵒᵖ ⥤ GrpCat.{u}}
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 def representedFunctorMorphism
-    (eP : (yonedaGrp (C := C)).obj A ≅ P)
-    (eQ : (yonedaGrp (C := C)).obj B ≅ Q)
+    (eP : (yonedaGrp (C := JacBase)).obj A ≅ P)
+    (eQ : (yonedaGrp (C := JacBase)).obj B ≅ Q)
     (a : P ⟶ Q) : A ⟶ B :=
-  (yonedaGrpFullyFaithful (C := C)).preimage (eP.hom ≫ a ≫ eQ.inv)
+  (yonedaGrpFullyFaithful (C := JacBase)).preimage (eP.hom ≫ a ≫ eQ.inv)
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 theorem representedFunctorMorphism_map
-    (eP : (yonedaGrp (C := C)).obj A ≅ P)
-    (eQ : (yonedaGrp (C := C)).obj B ≅ Q)
+    (eP : (yonedaGrp (C := JacBase)).obj A ≅ P)
+    (eQ : (yonedaGrp (C := JacBase)).obj B ≅ Q)
     (a : P ⟶ Q) :
-    (yonedaGrp (C := C)).map (representedFunctorMorphism eP eQ a) =
+    (yonedaGrp (C := JacBase)).map (representedFunctorMorphism eP eQ a) =
       eP.hom ≫ a ≫ eQ.inv :=
-  (yonedaGrpFullyFaithful (C := C)).map_preimage _
+  (yonedaGrpFullyFaithful (C := JacBase)).map_preimage _
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 theorem representedFunctorMorphism_unique
-    (eP : (yonedaGrp (C := C)).obj A ≅ P)
-    (eQ : (yonedaGrp (C := C)).obj B ≅ Q)
+    (eP : (yonedaGrp (C := JacBase)).obj A ≅ P)
+    (eQ : (yonedaGrp (C := JacBase)).obj B ≅ Q)
     (a : P ⟶ Q) (f : A ⟶ B)
-    (hf : (yonedaGrp (C := C)).map f = eP.hom ≫ a ≫ eQ.inv) :
+    (hf : (yonedaGrp (C := JacBase)).map f = eP.hom ≫ a ≫ eQ.inv) :
     representedFunctorMorphism eP eQ a = f := by
-  apply (yonedaGrp (C := C)).map_injective
+  apply (yonedaGrp (C := JacBase)).map_injective
   rw [representedFunctorMorphism_map, hf]
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 theorem representedFunctorMorphism_comp
-    {D : Grp C} {R : Cᵒᵖ ⥤ GrpCat.{u}}
-    (eP : (yonedaGrp (C := C)).obj A ≅ P)
-    (eQ : (yonedaGrp (C := C)).obj B ≅ Q)
-    (eR : (yonedaGrp (C := C)).obj D ≅ R)
+    {D : Grp JacBase} {R : JacBaseᵒᵖ ⥤ GrpCat.{u}}
+    (eP : (yonedaGrp (C := JacBase)).obj A ≅ P)
+    (eQ : (yonedaGrp (C := JacBase)).obj B ≅ Q)
+    (eR : (yonedaGrp (C := JacBase)).obj D ≅ R)
     (a : P ⟶ Q) (b : Q ⟶ R) :
     representedFunctorMorphism eP eR (a ≫ b) =
       representedFunctorMorphism eP eQ a ≫
