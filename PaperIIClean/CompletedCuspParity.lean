@@ -6191,10 +6191,8 @@ theorem section_exact_middle (S : ShortComplex (Sheaf J AddCommGrpCat.{uActual})
     (x : S.X₂.obj.obj (op U)) (hx : S.g.hom.app (op U) x = 0) :
     ∃ y : S.X₁.obj.obj (op U), S.f.hom.app (op U) y = x := by
   let E := openSectionFunctor U
-  letI : E.PreservesZeroMorphisms where
-    map_zero := by
-      intro A B
-      rfl
+  letI : E.PreservesZeroMorphisms :=
+    { map_zero := fun A B => by rfl }
   letI : PreservesLimit (parallelPair S.g 0) E := by
     dsimp [E,openSectionFunctor]
     infer_instance
