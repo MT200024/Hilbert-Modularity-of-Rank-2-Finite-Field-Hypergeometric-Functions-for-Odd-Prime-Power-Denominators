@@ -6983,6 +6983,7 @@ theorem affine_base_coordinate_nonzero :
   exact Polynomial.X_ne_zero h
 
 set_option backward.isDefEq.respectTransparency false in
+include hd in
 theorem glued_curve_integral_charts
     (hsep : (Module42.manuscriptBranch L N xi).Separable) :
     IsDomain A0 ∧ IsDomain A1 ∧ IsDomain A := by
@@ -6993,7 +6994,7 @@ theorem glued_curve_integral_charts
   have hpos : 0 < (infinityBranch (L := L) N xi).natDegree :=
     squarefree_reverse_positive _ hsep.squarefree (by omega)
   exact ⟨h0,infinity_coordinate_isDomain_of_separable L N xi hrev hpos,
-    Localization.Away.isDomain (affine_base_coordinate_nonzero L N g xi hd)⟩
+    Localization.Away.isDomain (affine_base_coordinate_nonzero L N xi)⟩
 
 set_option maxHeartbeats 4000000 in
 set_option backward.isDefEq.respectTransparency false in
@@ -7098,7 +7099,6 @@ theorem structural_coefficient_affine (f : Spec R ⟶ X) [IsOpenImmersion f]
       f.appTop ≫ (Scheme.ΓSpecIso R).hom := by
     rw [affine_open_section_hom,← Category.assoc,Scheme.Hom.map_appLE]
     congr 1
-    simp [Scheme.Hom.appLE]
   have h : (Scheme.ΓSpecIso (CommRingCat.of L)).inv ≫ s.appTop ≫
       f.appTop ≫ (Scheme.ΓSpecIso R).hom = a := by
     rw [← Scheme.Hom.comp_appTop_assoc,hf,Scheme.ΓSpecIso_naturality]
@@ -7126,8 +7126,6 @@ theorem curve_overlap_structure :
   simp only [affineOverlapInclusion,affineCoverMap,baseAffineStructure,
     ← Spec.map_comp,← CommRingCat.ofHom_comp,Category.assoc]
   congr 1
-  ext c
-  rfl
 
 set_option maxHeartbeats 4000000 in
 set_option backward.isDefEq.respectTransparency false in
@@ -7192,9 +7190,10 @@ theorem squarefree_fraction_coefficient_integral (b : R) (hb : Squarefree b)
     (inferInstance : IsIntegrallyClosed R) hy
   have he : b*a^2 = d^2*c := by
     apply IsFractionRing.injective R K
-    simp only [map_mul,map_pow,hc,← hfrac]
-    field_simp
-    <;> ring
+    change algebraMap R K b * (algebraMap R K a)^2 =
+      (algebraMap R K d)^2 * algebraMap R K c
+    rw [hc, ← hfrac]
+    field_simp [hd] <;> ring
   have hdiv : d^2 ∣ b*a^2 := ⟨c,he⟩
   have hrel : IsRelPrime (d^2) (a^2) :=
     (IsFractionRing.num_den_reduced R y).symm.pow
@@ -7214,7 +7213,8 @@ def quadraticFractionEmbedding : A →+* Q :=
   AdjoinRoot.lift (algebraMap R Q) (⟨0,1⟩ : Q) (by
     simp only [Polynomial.eval₂_sub,Polynomial.eval₂_pow,Polynomial.eval₂_X,Polynomial.eval₂_C]
     apply sub_eq_zero.mpr
-    ext <;> simp [pow_two,QuadraticAlgebra.algebraMap_eq])
+    rw [IsScalarTower.algebraMap_apply R K Q]
+    ext <;> simp [pow_two])
 
 set_option backward.isDefEq.respectTransparency false in
 theorem quadratic_fraction_embedding_coordinates (a d : R) :
@@ -7222,16 +7222,18 @@ theorem quadratic_fraction_embedding_coordinates (a d : R) :
       (⟨algebraMap R K a,algebraMap R K d⟩ : Q) := by
   rw [map_add,map_mul,quadraticFractionEmbedding,AdjoinRoot.lift_of,AdjoinRoot.lift_of,
     AdjoinRoot.lift_root]
+  simp only [IsScalarTower.algebraMap_apply R K Q]
   ext <;> simp
 
 set_option backward.isDefEq.respectTransparency false in
 theorem quadratic_fraction_embedding_injective :
     Function.Injective (quadraticFractionEmbedding b) := by
   intro x y hxy
-  have hm : P.Monic := monic_X_pow_sub_C _ (by decide : (2 : ℕ) ≠ 0)
-  have hd : P.natDegree = 2 := by compute_degree!
+  have hm : (P).Monic := monic_X_pow_sub_C _ (by decide : (2 : ℕ) ≠ 0)
+  have hd : (P).natDegree = 2 := by compute_degree!
   obtain ⟨a,c,hx⟩ := quadratic_power_basis_decomposition P hm hd x
   obtain ⟨d,e,hy⟩ := quadratic_power_basis_decomposition P hm hd y
+  simp only [AdjoinRoot.algebraMap_eq] at hx hy
   rw [hx,hy] at hxy ⊢
   change quadraticFractionEmbedding b (AdjoinRoot.of P a + AdjoinRoot.of P c * AdjoinRoot.root P) =
     quadraticFractionEmbedding b (AdjoinRoot.of P d + AdjoinRoot.of P e * AdjoinRoot.root P) at hxy
@@ -7240,10 +7242,10 @@ theorem quadratic_fraction_embedding_injective :
   have hc := IsFractionRing.injective R K (congrArg QuadraticAlgebra.im hxy)
   rw [ha,hc]
 
-/-- Any integral element of the quadratic fraction algebra has
+/- Any integral element of the quadratic fraction algebra has
 integral coefficients. The trace gives the real coefficient since
 2 is invertible; norm then gives the squarefree denominator test. -/
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 8000000 in
 set_option backward.isDefEq.respectTransparency false in
 theorem quadratic_integral_coefficients
     (hb : Squarefree b) (h2 : IsUnit (2 : R)) (z : Q)
@@ -7251,13 +7253,15 @@ theorem quadratic_integral_coefficients
     ∃ a d : R, (⟨algebraMap R K a,algebraMap R K d⟩ : Q) = z := by
   let conj : Q →+* Q :=
     { toFun := star
-      map_zero' := star_zero
-      map_one' := star_one
+      map_zero' := star_zero Q
+      map_one' := star_one Q
       map_add' := star_add
       map_mul' := fun x y => by rw [star_mul,mul_comm] }
   have hcomm : conj.comp (algebraMap R Q) = algebraMap R Q := by
-    ext r
-    change star (algebraMap R Q r) = _
+    apply RingHom.ext
+    intro r
+    change star (algebraMap R Q r) = algebraMap R Q r
+    rw [IsScalarTower.algebraMap_apply R K Q]
     ext <;> simp
   have hzstar : IsIntegral R (star z) := by
     have h := (show (algebraMap R Q).IsIntegralElem z from hz).map conj
@@ -7269,12 +7273,13 @@ theorem quadratic_integral_coefficients
   have hnQ : IsIntegral R (algebraMap K Q (QuadraticAlgebra.norm z)) := by
     rw [QuadraticAlgebra.algebraMap_norm_eq_mul_star]
     exact hz.mul hzstar
-  have ht : IsIntegral R (QuadraticAlgebra.trace z) := by
-    apply IsIntegral.tower_bot QuadraticAlgebra.algebraMap_injective
-    exact htQ
-  have hn : IsIntegral R (QuadraticAlgebra.norm z) := by
-    apply IsIntegral.tower_bot QuadraticAlgebra.algebraMap_injective
-    exact hnQ
+  have hinj : Function.Injective (algebraMap K Q) := by
+    intro x y hxy
+    simpa using congrArg QuadraticAlgebra.re hxy
+  have ht : IsIntegral R (QuadraticAlgebra.trace z) :=
+    IsIntegral.tower_bot (A := K) (B := Q) hinj htQ
+  have hn : IsIntegral R (QuadraticAlgebra.norm z) :=
+    IsIntegral.tower_bot (A := K) (B := Q) hinj hnQ
   obtain ⟨u,hu⟩ := h2
   have htr : QuadraticAlgebra.trace z = (2 : K)*z.re := by simp [QuadraticAlgebra.trace_def]
   have hinv : algebraMap R K (↑u⁻¹ : R) * (2 : K) = 1 := by
@@ -7308,9 +7313,11 @@ theorem squarefree_quadratic_coordinate_normal
   have hψ (x : A) : ψ (algebraMap A (FractionRing A) x) = φ x :=
     IsFractionRing.lift_algebraMap (quadratic_fraction_embedding_injective b) x
   have hcomp : ψ.comp (algebraMap R (FractionRing A)) = algebraMap R Q := by
-    ext r
+    apply RingHom.ext
+    intro r
     rw [RingHom.comp_apply,IsScalarTower.algebraMap_apply R A (FractionRing A),hψ]
-    exact AdjoinRoot.lift_of _
+    change quadraticFractionEmbedding b (AdjoinRoot.of P r) = algebraMap R Q r
+    simp [quadraticFractionEmbedding]
   letI : Algebra.IsIntegral R A := AdjoinRoot.isIntegral_of_monic
     (monic_X_pow_sub_C b (by decide : (2 : ℕ) ≠ 0))
   apply (isIntegrallyClosed_iff (FractionRing A)).mpr
@@ -7348,9 +7355,11 @@ local notation "A1" => infinityCoordinateRing L N xi
 
 theorem polynomial_two_unit : IsUnit (2 : Polynomial L) := by
   have h : IsUnit (2 : L) := isUnit_iff_ne_zero.mpr (by norm_num)
-  simpa using h.map (Polynomial.C : L →+* Polynomial L)
+  rw [← map_ofNat (Polynomial.C : L →+* Polynomial L) 2]
+  exact h.map (Polynomial.C : L →+* Polynomial L)
 
 set_option backward.isDefEq.respectTransparency false in
+include hd in
 theorem affine_coordinate_dedekind
     (hsep : (Module42.manuscriptBranch L N xi).Separable) :
     IsDedekindDomain A0 := by
@@ -7366,6 +7375,7 @@ theorem affine_coordinate_dedekind
   exact finite_polynomial_algebra_dedekind L A0
 
 set_option backward.isDefEq.respectTransparency false in
+include hd in
 theorem infinity_coordinate_dedekind
     (hsep : (Module42.manuscriptBranch L N xi).Separable) :
     IsDedekindDomain A1 := by
@@ -7388,7 +7398,7 @@ theorem old_affine_ring_map_constants (n k : ℕ) (c : L) :
       algebraMap L (affineCoordinateRing L (n*(2*k+1)) xi) c := by
   change oldAffineRingMap L n k xi (AdjoinRoot.of (branchEquation L n xi) (C c)) = _
   rw [oldAffineRingMap,AdjoinRoot.lift_of]
-  simp [oldAffineBaseMap,Polynomial.C_comp]
+  simp [oldAffineBaseMap,Polynomial.C_comp] <;> rfl
 
 set_option backward.isDefEq.respectTransparency false in
 theorem old_affine_map_over_field (n k : ℕ) :
