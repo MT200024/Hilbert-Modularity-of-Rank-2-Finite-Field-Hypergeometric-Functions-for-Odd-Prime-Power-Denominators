@@ -7018,17 +7018,17 @@ theorem glued_curve_integral
     rw [Scheme.Hom.image_top_eq_opensRange]
     change IsIrreducible (Set.range i0)
     rw [← Set.image_univ]
-    exact (IrreducibleSpace.isIrreducible_univ _).image i0 i0.base.continuous.continuousOn
+    exact (IrreducibleSpace.isIrreducible_univ _).image i0 (i0).continuous.continuousOn
   have hI1 : IsIrreducible (U1 : Set Xc) := by
     rw [Scheme.Hom.image_top_eq_opensRange]
     change IsIrreducible (Set.range i1)
     rw [← Set.image_univ]
-    exact (IrreducibleSpace.isIrreducible_univ _).image i1 i1.base.continuous.continuousOn
+    exact (IrreducibleSpace.isIrreducible_univ _).image i1 (i1).continuous.continuousOn
   have hI01 : IsIrreducible (U01 : Set Xc) := by
     rw [Scheme.Hom.image_top_eq_opensRange]
     change IsIrreducible (Set.range i01)
     rw [← Set.image_univ]
-    exact (IrreducibleSpace.isIrreducible_univ _).image i01 i01.base.continuous.continuousOn
+    exact (IrreducibleSpace.isIrreducible_univ _).image i01 (i01).continuous.continuousOn
   have hinter : (U01 : Set Xc) = (U0 : Set Xc) ∩ (U1 : Set Xc) := by
     rw [curve_actual_open_intersection]
     rfl
@@ -7039,7 +7039,8 @@ theorem glued_curve_integral
   have hsub1 : (U1 : Set Xc) ⊆ closure (U01 : Set Xc) := by
     rw [hinter,Set.inter_comm]
     apply subset_closure_inter_of_isPreirreducible_of_isOpen hI1.isPreirreducible U0.2
-    rw [Set.inter_comm,← hinter]
+    change ((U1 : Set Xc) ∩ (U0 : Set Xc)).Nonempty
+    rw [Set.inter_comm, ← hinter]
     exact hI01.nonempty
   have hc : closure (U01 : Set Xc) = Set.univ := by
     apply Set.eq_univ_of_univ_subset
@@ -7048,8 +7049,10 @@ theorem glued_curve_integral
     rcases hx' with hx' | hx'
     · exact hsub0 hx'
     · exact hsub1 hx'
-  letI : IrreducibleSpace Xc := (irreducibleSpace_def Xc).mpr
-    (hc ▸ hI01.closure)
+  have hUniv : IsIrreducible (Set.univ : Set Xc) := by
+    rw [← hc]
+    exact hI01.closure
+  letI : IrreducibleSpace Xc := (irreducibleSpace_def Xc).mpr hUniv
   exact isIntegral_of_irreducibleSpace_of_isReduced Xc
 
 set_option backward.isDefEq.respectTransparency false in
@@ -7190,10 +7193,13 @@ theorem squarefree_fraction_coefficient_integral (b : R) (hb : Squarefree b)
     (inferInstance : IsIntegrallyClosed R) hy
   have he : b*a^2 = d^2*c := by
     apply IsFractionRing.injective R K
+    simp only [map_mul, map_pow]
     change algebraMap R K b * (algebraMap R K a)^2 =
       (algebraMap R K d)^2 * algebraMap R K c
-    rw [hc, ← hfrac]
-    field_simp [hd] <;> ring
+    have hc' : algebraMap R K c = algebraMap R K b * y^2 := hc
+    rw [hc', ← hfrac, div_pow]
+    have hd2 : (algebraMap R K d)^2 ≠ 0 := pow_ne_zero _ hd
+    field_simp [hd, hd2] <;> ring
   have hdiv : d^2 ∣ b*a^2 := ⟨c,he⟩
   have hrel : IsRelPrime (d^2) (a^2) :=
     (IsFractionRing.num_den_reduced R y).symm.pow
@@ -7277,16 +7283,19 @@ theorem quadratic_integral_coefficients
     intro x y hxy
     simpa using congrArg QuadraticAlgebra.re hxy
   have ht : IsIntegral R (QuadraticAlgebra.trace z) :=
-    IsIntegral.tower_bot (A := K) (B := Q) hinj htQ
+    IsIntegral.tower_bot hinj htQ
   have hn : IsIntegral R (QuadraticAlgebra.norm z) :=
-    IsIntegral.tower_bot (A := K) (B := Q) hinj hnQ
+    IsIntegral.tower_bot hinj hnQ
   obtain ⟨u,hu⟩ := h2
   have htr : QuadraticAlgebra.trace z = (2 : K)*z.re := by simp [QuadraticAlgebra.trace_def]
   have hinv : algebraMap R K (↑u⁻¹ : R) * (2 : K) = 1 := by
     rw [← map_ofNat (algebraMap R K) 2,← map_mul,← hu]
     simp
-  have hre : IsIntegral R z.re := IsIntegral.of_mul_unit hinv
-    (by rw [mul_comm,← htr]; exact ht)
+  have hscaled : IsIntegral R (algebraMap R K (↑u⁻¹ : R) * QuadraticAlgebra.trace z) :=
+    (isIntegral_algebraMap (x := (↑u⁻¹ : R))).mul ht
+  have hre : IsIntegral R z.re := by
+    rw [htr, ← mul_assoc, hinv, one_mul] at hscaled
+    exact hscaled
   have him : IsIntegral R (algebraMap R K b * z.im^2) := by
     have h := (hre.pow 2).sub hn
     convert h using 1
