@@ -6181,13 +6181,12 @@ universe uActual
 section ExactSections
 variable {X : TopCat.{uActual}}
 local notation "J" => Opens.grothendieckTopology X
-local notation "Ab" => AddCommGrpCat.{uActual}
 
-def openSectionFunctor (U : Opens X) : Sheaf J Ab ⥤ Ab :=
-  sheafToPresheaf J Ab ⋙ (evaluation (Opens X)ᵒᵖ Ab).obj (op U)
+def openSectionFunctor (U : Opens X) : Sheaf J AddCommGrpCat.{uActual} ⥤ AddCommGrpCat.{uActual} :=
+  sheafToPresheaf J AddCommGrpCat.{uActual} ⋙ (evaluation (Opens X)ᵒᵖ AddCommGrpCat.{uActual}).obj (op U)
 
 set_option backward.isDefEq.respectTransparency false in
-theorem section_exact_middle (S : ShortComplex (Sheaf J Ab))
+theorem section_exact_middle (S : ShortComplex (Sheaf J AddCommGrpCat.{uActual}))
     (hS : S.ShortExact) (U : Opens X)
     (x : S.X₂.obj.obj (op U)) (hx : S.g.hom.app (op U) x = 0) :
     ∃ y : S.X₁.obj.obj (op U), S.f.hom.app (op U) y = x := by
@@ -6197,34 +6196,34 @@ theorem section_exact_middle (S : ShortComplex (Sheaf J Ab))
   exact ((S.map E).ab_exact_iff.mp hE) x hx
 
 set_option backward.isDefEq.respectTransparency false in
-theorem section_mono_injective {F G : Sheaf J Ab} (a : F ⟶ G)
+theorem section_mono_injective {F G : Sheaf J AddCommGrpCat.{uActual}} (a : F ⟶ G)
     [Mono a] (U : Opens X) : Function.Injective (a.hom.app (op U)) := by
   let E := openSectionFunctor U
   have h : Mono (E.map a) := inferInstance
   exact (AddCommGrpCat.mono_iff_injective (E.map a)).mp h
 
-def sectionRes (F : Sheaf J Ab) {U V : Opens X} (h : U ≤ V)
+def sectionRes (F : Sheaf J AddCommGrpCat.{uActual}) {U V : Opens X} (h : U ≤ V)
     (s : F.obj.obj (op V)) : F.obj.obj (op U) :=
   F.obj.map (homOfLE h).op s
 
-theorem section_res_trans (F : Sheaf J Ab) {U V W : Opens X}
+theorem section_res_trans (F : Sheaf J AddCommGrpCat.{uActual}) {U V W : Opens X}
     (h : U ≤ V) (k : V ≤ W) (s : F.obj.obj (op W)) :
     sectionRes F h (sectionRes F k s) = sectionRes F (h.trans k) s := by
   unfold sectionRes
   rw [← ConcreteCategory.comp_apply,← Functor.map_comp]
   congr 1
 
-theorem section_res_add (F : Sheaf J Ab) {U V : Opens X} (h : U ≤ V)
+theorem section_res_add (F : Sheaf J AddCommGrpCat.{uActual}) {U V : Opens X} (h : U ≤ V)
     (s t : F.obj.obj (op V)) :
     sectionRes F h (s+t) = sectionRes F h s + sectionRes F h t :=
   map_add _ _ _
 
-theorem section_res_sub (F : Sheaf J Ab) {U V : Opens X} (h : U ≤ V)
+theorem section_res_sub (F : Sheaf J AddCommGrpCat.{uActual}) {U V : Opens X} (h : U ≤ V)
     (s t : F.obj.obj (op V)) :
     sectionRes F h (s-t) = sectionRes F h s - sectionRes F h t :=
   map_sub _ _ _
 
-theorem section_res_natural {F G : Sheaf J Ab} (a : F ⟶ G)
+theorem section_res_natural {F G : Sheaf J AddCommGrpCat.{uActual}} (a : F ⟶ G)
     {U V : Opens X} (h : U ≤ V) (s : F.obj.obj (op V)) :
     sectionRes G h (a.hom.app (op V) s) =
       a.hom.app (op U) (sectionRes F h s) := by
@@ -6234,7 +6233,7 @@ theorem section_res_natural {F G : Sheaf J Ab} (a : F ⟶ G)
 set_option backward.isDefEq.respectTransparency false in
 /-- Differences of genuine local lifts lie in the actual image of
 the coefficient sheaf, by exactness at the middle term. -/
-theorem local_lift_difference {S : ShortComplex (Sheaf J Ab)}
+theorem local_lift_difference {S : ShortComplex (Sheaf J AddCommGrpCat.{uActual})}
     (hS : S.ShortExact) {V : Opens X} {ι : Type uActual}
     (U : ι → Opens X) (inc : ∀ i, U i ≤ V)
     (s : S.X₃.obj.obj (op V)) (l : ∀ i, S.X₂.obj.obj (op (U i)))
@@ -6249,7 +6248,7 @@ theorem local_lift_difference {S : ShortComplex (Sheaf J Ab)}
     section_res_trans,section_res_trans,sub_self]
 
 set_option backward.isDefEq.respectTransparency false in
-theorem local_lift_cocycle_on_triple {S : ShortComplex (Sheaf J Ab)}
+theorem local_lift_cocycle_on_triple {S : ShortComplex (Sheaf J AddCommGrpCat.{uActual})}
     (hS : S.ShortExact) {ι : Type uActual} (U : ι → Opens X)
     (l : ∀ i, S.X₂.obj.obj (op (U i)))
     (c : ∀ i j, S.X₁.obj.obj (op (U i ⊓ U j)))
@@ -6276,6 +6275,7 @@ variable {I Q : TopCat.Sheaf AddCommGrpCat.{uActual} X}
 variable (q : I ⟶ Q) [Epi q]
 variable {V : X.Opens} (hV : IsAffineOpen V)
 local notation "R" => (X.presheaf.obj (op V))
+include q hV
 
 set_option backward.isDefEq.respectTransparency false in
 /-- A finite principal cover with actual local section lifts, obtained
@@ -6331,28 +6331,29 @@ theorem basic_open_generic_mem (f : R) [Nonempty (X.basicOpen f)] :
   ((genericPoint_spec X).mem_open_set_iff (X.basicOpen f).isOpen).mpr
     (by simpa using (inferInstance : Nonempty (X.basicOpen f)))
 
+include hV in
 set_option backward.isDefEq.respectTransparency false in
 theorem basic_open_overlap_fraction_clear (f g : R)
-    [Nonempty (X.basicOpen f ⊓ X.basicOpen g)]
+    [Nonempty (↥(X.basicOpen f ⊓ X.basicOpen g : X.Opens))]
     (b : Γ(X,X.basicOpen f ⊓ X.basicOpen g)) :
     ∃ (m : ℕ) (c : R),
       X.germToFunctionField (X.basicOpen f ⊓ X.basicOpen g) b *
         (X.germToFunctionField V (f*g))^m = X.germToFunctionField V c := by
-  have he : X.basicOpen f ⊓ X.basicOpen g = X.basicOpen (f*g) :=
-    (Scheme.basicOpen_mul X f g).symm
-  generalize hW : X.basicOpen f ⊓ X.basicOpen g = W at *
-  subst W
-  revert b
-  rw [he]
-  intro b
-  exact basic_open_fraction_clear X hV (f*g) b
+  have he : (X.basicOpen f ⊓ X.basicOpen g : X.Opens) = X.basicOpen (f*g) := by
+    rw [Scheme.basicOpen_mul]
+  letI : Nonempty (X.basicOpen (f*g)) := he ▸ (inferInstance : Nonempty (↥(X.basicOpen f ⊓ X.basicOpen g : X.Opens)))
+  let i : X.basicOpen (f*g) ⟶ (X.basicOpen f ⊓ X.basicOpen g : X.Opens) := homOfLE he.ge
+  obtain ⟨m,c,hc⟩ := basic_open_fraction_clear X hV (f*g) (X.presheaf.map i.op b)
+  rw [germ_restriction_function_field X i b] at hc
+  exact ⟨m,c,hc⟩
 
 set_option backward.isDefEq.respectTransparency false in
 theorem germ_section_res {U W : X.Opens} [Nonempty U] [Nonempty W]
-    (h : U ≤ W) (b : F.obj.obj (op W)) :
+    (h : U ≤ W) (b : (F).obj.obj (op W)) :
     X.germToFunctionField U (sectionRes F h b) = X.germToFunctionField W b :=
   germ_restriction_function_field X (homOfLE h) b
 
+include hV in
 set_option maxHeartbeats 4000000 in
 set_option backward.isDefEq.respectTransparency false in
 /-- Candidate full degree-zero lifting theorem on an integral affine
@@ -6466,6 +6467,7 @@ theorem scalar_end_zero :
     structureSheafScalarEnd X (0 : Γ(X,⊤)) = 0 := by
   apply Sheaf.hom_ext
   ext U x
+  change ↥(X.presheaf.obj U) at x
   change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (0 : Γ(X,⊤))) * x = 0
   rw [map_zero,zero_mul]
 
@@ -6474,6 +6476,7 @@ theorem scalar_end_one :
     structureSheafScalarEnd X (1 : Γ(X,⊤)) = 𝟙 (schemeAdditiveStructureSheaf X) := by
   apply Sheaf.hom_ext
   ext U x
+  change ↥(X.presheaf.obj U) at x
   change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (1 : Γ(X,⊤))) * x = x
   rw [map_one,one_mul]
 
@@ -6483,6 +6486,7 @@ theorem scalar_end_add (c d : Γ(X,⊤)) :
       structureSheafScalarEnd X c + structureSheafScalarEnd X d := by
   apply Sheaf.hom_ext
   ext U x
+  change ↥(X.presheaf.obj U) at x
   change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (c+d)) * x =
     (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op c) * x +
     (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op d) * x
@@ -6494,6 +6498,7 @@ theorem scalar_end_mul (c d : Γ(X,⊤)) :
       structureSheafScalarEnd X d ≫ structureSheafScalarEnd X c := by
   apply Sheaf.hom_ext
   ext U x
+  change ↥(X.presheaf.obj U) at x
   change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (c*d)) * x =
     (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op c) *
       ((X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op d) * x)
@@ -6533,16 +6538,17 @@ noncomputable section
 variable (L : Type*) [Field L]
 variable (A : Type*) [CommRing A] [IsDomain A] [Algebra (Polynomial L) A]
 variable [Module.Finite (Polynomial L) A]
-
+include L in
 theorem finite_polynomial_algebra_dimension_le_one :
     Ring.DimensionLEOne A := by
   letI : Algebra.IsIntegral (Polynomial L) A := Algebra.IsIntegral.of_finite
   exact Ring.DimensionLEOne.of_isIntegral (Polynomial L) A
 
+include L in
 theorem finite_polynomial_algebra_dedekind [IsIntegrallyClosed A] :
     IsDedekindDomain A := by
   letI : Ring.DimensionLEOne A := finite_polynomial_algebra_dimension_le_one L A
-  letI : IsNoetherianRing A := isNoetherianRing_of_finite (Polynomial L) A
+  letI : IsNoetherianRing A := IsNoetherianRing.of_finite (Polynomial L) A
   exact { }
 
 end
