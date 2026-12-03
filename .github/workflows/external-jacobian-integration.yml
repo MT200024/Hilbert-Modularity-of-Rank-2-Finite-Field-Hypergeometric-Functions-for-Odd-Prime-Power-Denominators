@@ -17,7 +17,7 @@ jobs:
   stacks_basic:
     name: 1 - Stacks basic geometry
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -43,7 +43,10 @@ jobs:
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
           key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
+          restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic-partial-
       - name: Compile stacks_basic
+        id: external-build
         shell: bash
         run: |
           set -euo pipefail
@@ -58,7 +61,15 @@ jobs:
           (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-stacks_basic.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          /usr/bin/time -v lake --fail-fast build +StacksFrontier.AlgebraicGeometry.Curves.GenusOne.Basic:olean +StacksFrontier.AlgebraicGeometry.Chow.ProperPushforwardClosedSubscheme:olean +StacksFrontier.RingTheory.NoetherNormalization.Basic:olean 2>&1 | tee reports/build-compile-stacks_basic.log
+          set +e
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 200m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Curves.GenusOne.Basic:olean +StacksFrontier.AlgebraicGeometry.Chow.ProperPushforwardClosedSubscheme:olean +StacksFrontier.RingTheory.NoetherNormalization.Basic:olean 2>&1 | tee reports/build-compile-stacks_basic.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -eq 124 ]; then
+            echo "timed_out=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Controlled build timeout; retain partial checkpoint and retry this stage."
+          fi
+          exit "$rc"
       - name: Save completed external checkpoint
         if: steps.external-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -67,6 +78,14 @@ jobs:
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
           key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Save resumable partial checkpoint after controlled timeout
+        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload stage evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -78,7 +97,7 @@ jobs:
     name: 2 - Stacks dimension and projectivity
     needs: stacks_basic
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -105,8 +124,10 @@ jobs:
             .lake/packages/Mordell/.lake/build
           key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
           restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves-partial-
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
       - name: Compile stacks_curves
+        id: external-build
         shell: bash
         run: |
           set -euo pipefail
@@ -121,7 +142,15 @@ jobs:
           (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-stacks_curves.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          /usr/bin/time -v lake --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology:olean +StacksFrontier.AlgebraicGeometry.Curves.FunctionFieldCategories:olean 2>&1 | tee reports/build-compile-stacks_curves.log
+          set +e
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 200m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology:olean +StacksFrontier.AlgebraicGeometry.Curves.FunctionFieldCategories:olean 2>&1 | tee reports/build-compile-stacks_curves.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -eq 124 ]; then
+            echo "timed_out=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Controlled build timeout; retain partial checkpoint and retry this stage."
+          fi
+          exit "$rc"
       - name: Save completed external checkpoint
         if: steps.external-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -130,6 +159,14 @@ jobs:
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
           key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Save resumable partial checkpoint after controlled timeout
+        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload stage evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -141,7 +178,7 @@ jobs:
     name: 3 - Stacks Picard curve geometry
     needs: stacks_curves
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -168,9 +205,11 @@ jobs:
             .lake/packages/Mordell/.lake/build
           key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_picard
           restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_picard-partial-
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
       - name: Compile stacks_picard
+        id: external-build
         shell: bash
         run: |
           set -euo pipefail
@@ -185,7 +224,15 @@ jobs:
           (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-stacks_picard.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          /usr/bin/time -v lake --fail-fast build +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.PicardOfCurve:olean +StacksFrontier.AlgebraicGeometry.Picard.AbelMapFibreEuler:olean 2>&1 | tee reports/build-compile-stacks_picard.log
+          set +e
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 200m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.PicardOfCurve:olean +StacksFrontier.AlgebraicGeometry.Picard.AbelMapFibreEuler:olean 2>&1 | tee reports/build-compile-stacks_picard.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -eq 124 ]; then
+            echo "timed_out=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Controlled build timeout; retain partial checkpoint and retry this stage."
+          fi
+          exit "$rc"
       - name: Save completed external checkpoint
         if: steps.external-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -194,6 +241,14 @@ jobs:
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
           key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Save resumable partial checkpoint after controlled timeout
+        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_picard-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload stage evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -205,7 +260,7 @@ jobs:
     name: 4 - Stacks Picard descent dependencies
     needs: stacks_picard
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -232,10 +287,12 @@ jobs:
             .lake/packages/Mordell/.lake/build
           key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_descent
           restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_descent-partial-
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_picard
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
       - name: Compile stacks_descent
+        id: external-build
         shell: bash
         run: |
           set -euo pipefail
@@ -250,7 +307,15 @@ jobs:
           (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-stacks_descent.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          /usr/bin/time -v lake --fail-fast build +StacksFrontier.AlgebraicGeometry.Chow.VoevodskyNilpotence.SmashPowerSymmetricPower:olean +StacksFrontier.AlgebraicGeometry.Picard.GaloisDescent.FiniteStageContinuity:olean 2>&1 | tee reports/build-compile-stacks_descent.log
+          set +e
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 200m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Chow.VoevodskyNilpotence.SmashPowerSymmetricPower:olean +StacksFrontier.AlgebraicGeometry.Picard.GaloisDescent.FiniteStageContinuity:olean 2>&1 | tee reports/build-compile-stacks_descent.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -eq 124 ]; then
+            echo "timed_out=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Controlled build timeout; retain partial checkpoint and retry this stage."
+          fi
+          exit "$rc"
       - name: Save completed external checkpoint
         if: steps.external-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -259,6 +324,14 @@ jobs:
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
           key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Save resumable partial checkpoint after controlled timeout
+        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_descent-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload stage evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -270,7 +343,7 @@ jobs:
     name: 5 - Stacks Abel map dependencies
     needs: stacks_descent
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -297,11 +370,13 @@ jobs:
             .lake/packages/Mordell/.lake/build
           key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_abel
           restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_abel-partial-
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_descent
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_picard
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
       - name: Compile stacks_abel
+        id: external-build
         shell: bash
         run: |
           set -euo pipefail
@@ -316,7 +391,15 @@ jobs:
           (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-stacks_abel.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          /usr/bin/time -v lake --fail-fast build +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.AbelSurjective:olean +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.CohomologyClassDivisor:olean 2>&1 | tee reports/build-compile-stacks_abel.log
+          set +e
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 200m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.AbelSurjective:olean +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.CohomologyClassDivisor:olean 2>&1 | tee reports/build-compile-stacks_abel.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -eq 124 ]; then
+            echo "timed_out=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Controlled build timeout; retain partial checkpoint and retry this stage."
+          fi
+          exit "$rc"
       - name: Save completed external checkpoint
         if: steps.external-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -325,6 +408,14 @@ jobs:
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
           key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Save resumable partial checkpoint after controlled timeout
+        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_abel-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload stage evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -336,7 +427,7 @@ jobs:
     name: 6 - Mordell existence and dimension
     needs: stacks_abel
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -363,12 +454,14 @@ jobs:
             .lake/packages/Mordell/.lake/build
           key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-mordell_jacobian
           restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-mordell_jacobian-partial-
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_abel
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_descent
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_picard
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
       - name: Compile mordell_jacobian
+        id: external-build
         shell: bash
         run: |
           set -euo pipefail
@@ -383,7 +476,15 @@ jobs:
           (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-mordell_jacobian.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          /usr/bin/time -v lake --fail-fast build +Mordell.Jacobian.Existence:olean +Mordell.Jacobian.Dimension:olean 2>&1 | tee reports/build-compile-mordell_jacobian.log
+          set +e
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 200m lake --rehash --fail-fast build +Mordell.Jacobian.Existence:olean +Mordell.Jacobian.Dimension:olean 2>&1 | tee reports/build-compile-mordell_jacobian.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -eq 124 ]; then
+            echo "timed_out=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Controlled build timeout; retain partial checkpoint and retry this stage."
+          fi
+          exit "$rc"
       - name: Save completed external checkpoint
         if: steps.external-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -392,6 +493,14 @@ jobs:
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
           key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Save resumable partial checkpoint after controlled timeout
+        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-mordell_jacobian-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Audit upstream existence and dimension
         shell: bash
         run: |
@@ -510,7 +619,7 @@ jobs:
     name: 8 - Primitive factor Picard norm
     needs: actual_jacobian
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -537,6 +646,7 @@ jobs:
             .lake/packages/Mordell/.lake/build
           key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-primitive_norm
           restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-primitive_norm-partial-
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-mordell_jacobian
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_abel
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_descent
@@ -544,6 +654,7 @@ jobs:
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
       - name: Compile norm dependencies
+        id: external-build
         shell: bash
         run: |
           set -euo pipefail
@@ -558,7 +669,15 @@ jobs:
           (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-norm-dependencies.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          /usr/bin/time -v lake --fail-fast build +StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower:olean 2>&1 | tee reports/build-compile-norm-dependencies.log
+          set +e
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 200m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower:olean 2>&1 | tee reports/build-compile-norm-dependencies.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -eq 124 ]; then
+            echo "timed_out=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Controlled build timeout; retain partial checkpoint and retry this stage."
+          fi
+          exit "$rc"
       - name: Save completed external checkpoint
         if: steps.external-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -567,6 +686,14 @@ jobs:
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
           key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Save resumable partial checkpoint after controlled timeout
+        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-primitive_norm-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Restore exact Paper II geometry checkpoint
         id: geometry-cache
         uses: actions/cache/restore@v4
@@ -723,7 +850,7 @@ jobs:
     name: 10 - Mordell base change and Picard pullback
     needs: actual_jacobian
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -750,6 +877,7 @@ jobs:
             .lake/packages/Mordell/.lake/build
           key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-mordell_extra
           restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-mordell_extra-partial-
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-mordell_jacobian
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_abel
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_descent
@@ -757,6 +885,7 @@ jobs:
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
       - name: Compile mordell_extra
+        id: external-build
         shell: bash
         run: |
           set -euo pipefail
@@ -771,7 +900,15 @@ jobs:
           (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-mordell_extra.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          /usr/bin/time -v lake --fail-fast build +Mordell.Jacobian.BaseChange:olean +Mordell.AlgebraicGeometry.PicardPullback:olean 2>&1 | tee reports/build-compile-mordell_extra.log
+          set +e
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 200m lake --rehash --fail-fast build +Mordell.Jacobian.BaseChange:olean +Mordell.AlgebraicGeometry.PicardPullback:olean 2>&1 | tee reports/build-compile-mordell_extra.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -eq 124 ]; then
+            echo "timed_out=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Controlled build timeout; retain partial checkpoint and retry this stage."
+          fi
+          exit "$rc"
       - name: Save completed external checkpoint
         if: steps.external-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -780,6 +917,14 @@ jobs:
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
           key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Save resumable partial checkpoint after controlled timeout
+        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-mordell_extra-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Audit base change and pullback together with existence
         shell: bash
         run: |
