@@ -1,4 +1,4 @@
-name: Lean 4.36 Dickson Jacobian specialization
+name: Lean 4.36 staged Dickson Jacobian verification
 on:
   push:
     branches: ["integration-lean436-dickson-jacobian"]
@@ -11,10 +11,13 @@ concurrency:
   group: external-jacobian-refs/heads/integration-lean436-stacks-mordell
   cancel-in-progress: false
 
+# Each successful stage persists a pinned build checkpoint. Never promote
+# compilation or an explicit hypothesis to a manuscript certificate.
 jobs:
-  probe:
+  stacks_basic:
+    name: 1 - Stacks basic geometry
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -26,23 +29,37 @@ jobs:
           lint: false
           use-mathlib-cache: true
           use-github-cache: false
-      # Cache only pinned external build products. The compiler and axiom
-      # checks below always execute, including on a cache hit.
-      - name: Restore pinned external Lean build cache
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Restore pinned external checkpoint
         id: external-cache
         uses: actions/cache/restore@v4
         with:
           path: |
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-v1-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}
-      - name: Compile pinned external dependency targets
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
+      - name: Compile stacks_basic
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p reports
-          lake build Mordell.Jacobian.Existence Mordell.Jacobian.Dimension Mordell.Jacobian.BaseChange Mordell.AlgebraicGeometry.PicardPullback StacksFrontier.AlgebraicGeometry.Curves.GenusOne.Basic StacksFrontier.AlgebraicGeometry.Chow.ProperPushforwardClosedSubscheme StacksFrontier.RingTheory.NoetherNormalization.Basic StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology StacksFrontier.AlgebraicGeometry.Curves.FunctionFieldCategories StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.PicardOfCurve StacksFrontier.AlgebraicGeometry.Picard.AbelMapFibreEuler StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower 2>&1 | tee reports/external-build.log
-      - name: Save pinned external Lean build cache
+          snapshot() {
+            date -u
+            free -m
+            df -h .
+            df -i .
+            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
+          }
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-stacks_basic.log &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
+          /usr/bin/time -v lake --fail-fast build +StacksFrontier.AlgebraicGeometry.Curves.GenusOne.Basic:olean +StacksFrontier.AlgebraicGeometry.Chow.ProperPushforwardClosedSubscheme:olean +StacksFrontier.RingTheory.NoetherNormalization.Basic:olean 2>&1 | tee reports/build-compile-stacks_basic.log
+      - name: Save completed external checkpoint
         if: steps.external-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
@@ -50,29 +67,729 @@ jobs:
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
           key: ${{ steps.external-cache.outputs.cache-primary-key }}
-      - name: Compile and audit exact upstream declarations
+      - name: Upload stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-stacks_basic-evidence
+          path: reports/
+          if-no-files-found: warn
+  stacks_curves:
+    name: 2 - Stacks dimension and projectivity
+    needs: stacks_basic
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Record toolchain and initial resources
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p reports
-          lean --version | tee reports/external-toolchain.txt
-          lake env lean integration/ExternalJacobianSmoke.lean 2>&1 | tee reports/external-axioms.log
-          python3 integration/audit_external.py reports/external-axioms.log | tee reports/external-audit.txt
-      - name: Replay actual Paper II geometry on upgraded Mathlib
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Restore pinned external checkpoint
+        id: external-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
+          restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
+      - name: Compile stacks_curves
         shell: bash
         run: |
           set -euo pipefail
-          lake build PaperIIClean.CompletedCuspParity 2>&1 | tee reports/geometry-port.log
-      - name: Construct and strictly audit the actual Dickson divisor and Jacobian bridge
-        shell: bash
-        run: |
-          set -euo pipefail
-          lake env lean integration/ExternalDicksonJacobian.lean 2>&1 | tee reports/dickson-axioms.log
-          python3 integration/audit_external.py reports/dickson-axioms.log PaperIIExternal.dickson_branch_point_closed PaperIIExternal.dickson_branch_point_degree PaperIIExternal.dicksonDegreeOneDivisor PaperIIExternal.dickson_divisor_degree PaperIIExternal.dicksonCurveWithDegreeOneDivisor PaperIIExternal.dickson_jacobian_exists PaperIIExternal.dicksonJacobian PaperIIExternal.dickson_affine_krull_dim PaperIIExternal.dickson_curve_dimension PaperIIExternal.dickson_smooth_projective_curve PaperIIExternal.dickson_jacobian_of_separable PaperIIExternal.dickson_jacobian_dimension PaperIIExternal.dickson_ddmm_jacobian_prerequisites PaperIIExternal.oldDenominatorDeterminantNorm PaperIIExternal.oldDenominatorPicardNorm PaperIIExternal.old_denominator_picard_norm_pullback | tee reports/dickson-audit.txt
-      - name: Upload compatibility and axiom evidence
+          mkdir -p reports
+          snapshot() {
+            date -u
+            free -m
+            df -h .
+            df -i .
+            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
+          }
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-stacks_curves.log &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
+          /usr/bin/time -v lake --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology:olean +StacksFrontier.AlgebraicGeometry.Curves.FunctionFieldCategories:olean 2>&1 | tee reports/build-compile-stacks_curves.log
+      - name: Save completed external checkpoint
+        if: steps.external-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Upload stage evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: external-jacobian-evidence
+          name: external-stacks_curves-evidence
+          path: reports/
+          if-no-files-found: warn
+  stacks_picard:
+    name: 3 - Stacks Picard curve geometry
+    needs: stacks_curves
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Restore pinned external checkpoint
+        id: external-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_picard
+          restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
+      - name: Compile stacks_picard
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          snapshot() {
+            date -u
+            free -m
+            df -h .
+            df -i .
+            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
+          }
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-stacks_picard.log &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
+          /usr/bin/time -v lake --fail-fast build +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.PicardOfCurve:olean +StacksFrontier.AlgebraicGeometry.Picard.AbelMapFibreEuler:olean 2>&1 | tee reports/build-compile-stacks_picard.log
+      - name: Save completed external checkpoint
+        if: steps.external-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Upload stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-stacks_picard-evidence
+          path: reports/
+          if-no-files-found: warn
+  stacks_descent:
+    name: 4 - Stacks Picard descent dependencies
+    needs: stacks_picard
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Restore pinned external checkpoint
+        id: external-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_descent
+          restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_picard
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
+      - name: Compile stacks_descent
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          snapshot() {
+            date -u
+            free -m
+            df -h .
+            df -i .
+            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
+          }
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-stacks_descent.log &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
+          /usr/bin/time -v lake --fail-fast build +StacksFrontier.AlgebraicGeometry.Chow.VoevodskyNilpotence.SmashPowerSymmetricPower:olean +StacksFrontier.AlgebraicGeometry.Picard.GaloisDescent.FiniteStageContinuity:olean 2>&1 | tee reports/build-compile-stacks_descent.log
+      - name: Save completed external checkpoint
+        if: steps.external-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Upload stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-stacks_descent-evidence
+          path: reports/
+          if-no-files-found: warn
+  stacks_abel:
+    name: 5 - Stacks Abel map dependencies
+    needs: stacks_descent
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Restore pinned external checkpoint
+        id: external-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_abel
+          restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_descent
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_picard
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
+      - name: Compile stacks_abel
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          snapshot() {
+            date -u
+            free -m
+            df -h .
+            df -i .
+            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
+          }
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-stacks_abel.log &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
+          /usr/bin/time -v lake --fail-fast build +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.AbelSurjective:olean +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.CohomologyClassDivisor:olean 2>&1 | tee reports/build-compile-stacks_abel.log
+      - name: Save completed external checkpoint
+        if: steps.external-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Upload stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-stacks_abel-evidence
+          path: reports/
+          if-no-files-found: warn
+  mordell_jacobian:
+    name: 6 - Mordell existence and dimension
+    needs: stacks_abel
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Restore pinned external checkpoint
+        id: external-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-mordell_jacobian
+          restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_abel
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_descent
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_picard
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
+      - name: Compile mordell_jacobian
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          snapshot() {
+            date -u
+            free -m
+            df -h .
+            df -i .
+            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
+          }
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-mordell_jacobian.log &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
+          /usr/bin/time -v lake --fail-fast build +Mordell.Jacobian.Existence:olean +Mordell.Jacobian.Dimension:olean 2>&1 | tee reports/build-compile-mordell_jacobian.log
+      - name: Save completed external checkpoint
+        if: steps.external-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Audit upstream existence and dimension
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -e '/import Mordell.Jacobian.BaseChange/d' -e '/import Mordell.AlgebraicGeometry.PicardPullback/d' -e '/#print axioms Faltings.Jacobian.exists_baseChange/d' -e '/#print axioms Faltings.schemePullbackClassHom_comp_left/d' integration/ExternalJacobianSmoke.lean > integration/GeneratedSmoke.lean
+          lake env lean integration/GeneratedSmoke.lean 2>&1 | tee reports/upstream-axioms.log
+          python3 integration/audit_external.py reports/upstream-axioms.log Faltings.Jacobian.nonempty_and_existsUnique_iso Faltings.Jacobian.topologicalKrullDim_eq_genus PaperIIExternal.jacobian_exists | tee reports/upstream-audit.txt
+      - name: Upload stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-mordell_jacobian-evidence
+          path: reports/
+          if-no-files-found: warn
+  actual_jacobian:
+    name: 7 - Actual Dickson Jacobian
+    needs: mordell_jacobian
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Restore pinned external checkpoint
+        id: external-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-mordell_jacobian
+          restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_abel
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_descent
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_picard
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
+      - name: Restore exact Paper II geometry checkpoint
+        id: geometry-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: ${{ runner.os }}-paper-geometry-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'PaperIIClean.lean', 'PaperIIClean/**/*.lean') }}
+      - name: Replay Paper II geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          snapshot() {
+            date -u
+            free -m
+            df -h .
+            df -i .
+            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
+          }
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-replay-paper-ii-geometry.log &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
+          /usr/bin/time -v lake --fail-fast build +PaperIIClean.CompletedCuspParity:olean 2>&1 | tee reports/build-replay-paper-ii-geometry.log
+      - name: Save compiled Paper II geometry
+        if: steps.geometry-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .lake/build
+          key: ${{ steps.geometry-cache.outputs.cache-primary-key }}
+      - name: Compile and strictly audit jacobian declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("integration/ExternalDicksonJacobian.lean").read_text()
+          ddmm = "/-! Both manuscript cusp ranges,"
+          norm = "/-! Norm of the actual old-denominator map"
+          assert source.count(ddmm) == source.count(norm) == 1
+          base, rest = source.split(ddmm)
+          ddmm_body, norm_body = rest.split(norm)
+          base = base.replace("import StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower\n", "")
+          kind = "jacobian"
+          if kind == "jacobian":
+              selected = base
+          elif kind == "ddmm":
+              selected = "\n".join(line for line in base.splitlines() if not line.startswith("#print axioms")) + "\n" + ddmm + ddmm_body
+          elif kind == "norm":
+              selected = "import PaperIIClean.CompletedCuspParity\nimport StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower\n" + norm + norm_body
+          else:
+              raise ValueError(kind)
+          expected = ["PaperIIExternal.dickson_branch_point_closed","PaperIIExternal.dickson_branch_point_degree","PaperIIExternal.dicksonDegreeOneDivisor","PaperIIExternal.dickson_divisor_degree","PaperIIExternal.dicksonCurveWithDegreeOneDivisor","PaperIIExternal.dickson_jacobian_exists","PaperIIExternal.dicksonJacobian","PaperIIExternal.dickson_affine_krull_dim","PaperIIExternal.dickson_curve_dimension","PaperIIExternal.dickson_smooth_projective_curve","PaperIIExternal.dickson_jacobian_of_separable","PaperIIExternal.dickson_jacobian_dimension"]
+          actual = [line.removeprefix("#print axioms ").strip() for line in selected.splitlines() if line.startswith("#print axioms ")]
+          assert len(actual) == len(expected) and set(actual) == set(expected), (actual, expected)
+          Path("integration/Generatedjacobian.lean").write_text(selected)
+          PY
+          /usr/bin/time -v lake env lean integration/Generatedjacobian.lean 2>&1 | tee reports/jacobian-axioms.log
+          python3 integration/audit_external.py reports/jacobian-axioms.log PaperIIExternal.dickson_branch_point_closed PaperIIExternal.dickson_branch_point_degree PaperIIExternal.dicksonDegreeOneDivisor PaperIIExternal.dickson_divisor_degree PaperIIExternal.dicksonCurveWithDegreeOneDivisor PaperIIExternal.dickson_jacobian_exists PaperIIExternal.dicksonJacobian PaperIIExternal.dickson_affine_krull_dim PaperIIExternal.dickson_curve_dimension PaperIIExternal.dickson_smooth_projective_curve PaperIIExternal.dickson_jacobian_of_separable PaperIIExternal.dickson_jacobian_dimension | tee reports/jacobian-audit.txt
+      - name: Upload stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-actual-jacobian-evidence
+          path: reports/
+          if-no-files-found: warn
+  primitive_norm:
+    name: 8 - Primitive factor Picard norm
+    needs: actual_jacobian
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Restore pinned external checkpoint
+        id: external-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-primitive_norm
+          restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-mordell_jacobian
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_abel
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_descent
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_picard
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
+      - name: Compile norm dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          snapshot() {
+            date -u
+            free -m
+            df -h .
+            df -i .
+            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
+          }
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-norm-dependencies.log &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
+          /usr/bin/time -v lake --fail-fast build +StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower:olean 2>&1 | tee reports/build-compile-norm-dependencies.log
+      - name: Save completed external checkpoint
+        if: steps.external-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Restore exact Paper II geometry checkpoint
+        id: geometry-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: ${{ runner.os }}-paper-geometry-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'PaperIIClean.lean', 'PaperIIClean/**/*.lean') }}
+      - name: Replay norm curve geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          snapshot() {
+            date -u
+            free -m
+            df -h .
+            df -i .
+            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
+          }
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-replay-norm-curve-geometry.log &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
+          /usr/bin/time -v lake --fail-fast build +PaperIIClean.CompletedCuspParity:olean 2>&1 | tee reports/build-replay-norm-curve-geometry.log
+      - name: Compile and strictly audit norm declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("integration/ExternalDicksonJacobian.lean").read_text()
+          ddmm = "/-! Both manuscript cusp ranges,"
+          norm = "/-! Norm of the actual old-denominator map"
+          assert source.count(ddmm) == source.count(norm) == 1
+          base, rest = source.split(ddmm)
+          ddmm_body, norm_body = rest.split(norm)
+          base = base.replace("import StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower\n", "")
+          kind = "norm"
+          if kind == "jacobian":
+              selected = base
+          elif kind == "ddmm":
+              selected = "\n".join(line for line in base.splitlines() if not line.startswith("#print axioms")) + "\n" + ddmm + ddmm_body
+          elif kind == "norm":
+              selected = "import PaperIIClean.CompletedCuspParity\nimport StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower\n" + norm + norm_body
+          else:
+              raise ValueError(kind)
+          expected = ["PaperIIExternal.oldDenominatorDeterminantNorm","PaperIIExternal.oldDenominatorPicardNorm","PaperIIExternal.old_denominator_picard_norm_pullback"]
+          actual = [line.removeprefix("#print axioms ").strip() for line in selected.splitlines() if line.startswith("#print axioms ")]
+          assert len(actual) == len(expected) and set(actual) == set(expected), (actual, expected)
+          Path("integration/Generatednorm.lean").write_text(selected)
+          PY
+          /usr/bin/time -v lake env lean integration/Generatednorm.lean 2>&1 | tee reports/norm-axioms.log
+          python3 integration/audit_external.py reports/norm-axioms.log PaperIIExternal.oldDenominatorDeterminantNorm PaperIIExternal.oldDenominatorPicardNorm PaperIIExternal.old_denominator_picard_norm_pullback | tee reports/norm-audit.txt
+      - name: Upload stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-primitive-norm-evidence
+          path: reports/
+          if-no-files-found: warn
+  ddmm_inputs:
+    name: 9 - Geometric DDMM Jacobian prerequisites
+    needs: actual_jacobian
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Restore pinned external checkpoint
+        id: external-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-mordell_jacobian
+          restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_abel
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_descent
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_picard
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
+      - name: Restore exact Paper II geometry checkpoint
+        id: geometry-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: ${{ runner.os }}-paper-geometry-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'PaperIIClean.lean', 'PaperIIClean/**/*.lean') }}
+      - name: Replay DDMM curve geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          snapshot() {
+            date -u
+            free -m
+            df -h .
+            df -i .
+            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
+          }
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-replay-ddmm-curve-geometry.log &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
+          /usr/bin/time -v lake --fail-fast build +PaperIIClean.CompletedCuspParity:olean 2>&1 | tee reports/build-replay-ddmm-curve-geometry.log
+      - name: Compile and strictly audit ddmm declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("integration/ExternalDicksonJacobian.lean").read_text()
+          ddmm = "/-! Both manuscript cusp ranges,"
+          norm = "/-! Norm of the actual old-denominator map"
+          assert source.count(ddmm) == source.count(norm) == 1
+          base, rest = source.split(ddmm)
+          ddmm_body, norm_body = rest.split(norm)
+          base = base.replace("import StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower\n", "")
+          kind = "ddmm"
+          if kind == "jacobian":
+              selected = base
+          elif kind == "ddmm":
+              selected = "\n".join(line for line in base.splitlines() if not line.startswith("#print axioms")) + "\n" + ddmm + ddmm_body
+          elif kind == "norm":
+              selected = "import PaperIIClean.CompletedCuspParity\nimport StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower\n" + norm + norm_body
+          else:
+              raise ValueError(kind)
+          expected = ["PaperIIExternal.dickson_ddmm_jacobian_prerequisites"]
+          actual = [line.removeprefix("#print axioms ").strip() for line in selected.splitlines() if line.startswith("#print axioms ")]
+          assert len(actual) == len(expected) and set(actual) == set(expected), (actual, expected)
+          Path("integration/Generatedddmm.lean").write_text(selected)
+          PY
+          /usr/bin/time -v lake env lean integration/Generatedddmm.lean 2>&1 | tee reports/ddmm-axioms.log
+          python3 integration/audit_external.py reports/ddmm-axioms.log PaperIIExternal.dickson_ddmm_jacobian_prerequisites | tee reports/ddmm-audit.txt
+      - name: Upload stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-ddmm-inputs-evidence
+          path: reports/
+          if-no-files-found: warn
+  mordell_extra:
+    name: 10 - Mordell base change and Picard pullback
+    needs: actual_jacobian
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Restore pinned external checkpoint
+        id: external-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-mordell_extra
+          restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-mordell_jacobian
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_abel
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_descent
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_picard
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_curves
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
+      - name: Compile mordell_extra
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          snapshot() {
+            date -u
+            free -m
+            df -h .
+            df -i .
+            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
+          }
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-mordell_extra.log &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
+          /usr/bin/time -v lake --fail-fast build +Mordell.Jacobian.BaseChange:olean +Mordell.AlgebraicGeometry.PicardPullback:olean 2>&1 | tee reports/build-compile-mordell_extra.log
+      - name: Save completed external checkpoint
+        if: steps.external-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Audit base change and pullback together with existence
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean integration/ExternalJacobianSmoke.lean 2>&1 | tee reports/external-axioms.log
+          python3 integration/audit_external.py reports/external-axioms.log | tee reports/external-audit.txt
+      - name: Upload stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-mordell_extra-evidence
           path: reports/
           if-no-files-found: warn
