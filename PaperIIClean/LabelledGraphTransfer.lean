@@ -561,3 +561,38 @@ theorem quotient_correspondence_unique
 end PaperIIClean.Manuscript.RealMultiplication
 #print axioms PaperIIClean.Manuscript.RealMultiplication.symmetric_deck_commutes
 #print axioms PaperIIClean.Manuscript.RealMultiplication.quotient_correspondence_unique
+
+
+/-! Priority group B, manuscript #18: derive equivariance of the
+pushforward from pullback equivariance, the involution on the paired
+character spaces, and the two transfer identities. The identification
+with geometric cohomology remains a separate obligation. -/
+namespace PaperIIClean.Manuscript.LabelledGraph
+open Module6B
+variable {K G V W Z : Type*} [Field K] [CharZero K] [Group G]
+  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+  [AddCommGroup Z] [Module K Z]
+
+theorem labelled_pushforward_equivariant (J : V ≃ₗ[K] W)
+    (pull : Z →ₗ[K] (V × W)) (push : (V × W) →ₗ[K] Z)
+    (hpush : ∀ z, push (pull z) = (2 : K) • z)
+    (hpull : ∀ u, pull (push u) = u + graphSwap J u)
+    (A : Representation K G Z) (B : Representation K G V)
+    (C : Representation K G W)
+    (hJ : ∀ g v, C g (J v) = J (B g v))
+    (heq : ∀ g z, pull (A g z) = (B g (pull z).1, C g (pull z).2))
+    (g : G) (u : V × W) :
+    push (B g u.1, C g u.2) = A g (push u) := by
+  have hJs : J.symm (C g u.2) = B g (J.symm u.2) := by
+    apply J.injective
+    rw [J.apply_symm_apply, ← hJ, J.apply_symm_apply]
+  apply transfer_pull_injective pull push hpush
+  rw [hpull, heq, hpull]
+  apply Prod.ext
+  · change B g u.1 + J.symm (C g u.2) = B g (u.1 + J.symm u.2)
+    rw [hJs, map_add]
+  · change C g u.2 + J (B g u.1) = C g (u.2 + J u.1)
+    rw [← hJ g u.1, map_add]
+
+end PaperIIClean.Manuscript.LabelledGraph
+#print axioms PaperIIClean.Manuscript.LabelledGraph.labelled_pushforward_equivariant

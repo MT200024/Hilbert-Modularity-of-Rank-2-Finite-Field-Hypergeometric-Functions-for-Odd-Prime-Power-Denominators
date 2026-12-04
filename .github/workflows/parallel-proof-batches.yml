@@ -26,24 +26,21 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 4
       matrix:
         include:
-          - track: A-normalization-residual
-            labels: "4,5,8,20,24"
-            modules: "GPRVGeometricIrreducibility GPRVDatumArithmetic EulerResidualTrace ResidualFrobeniusDensity"
-          - track: B-motive-geometry
-            labels: "14,15,17,18,19,22,23"
-            modules: "GPRVEulerGeometry EulerQuotientGeometry LabelledGraphTransfer ResidualDescentAndPairing ResidualFrobeniusDensity"
-          - track: C-total-toricity
-            labels: "30,33,34,35"
-            modules: "CompletedCuspParity RaynaudTorsionAlgebra"
-          - track: D-Raynaud-ordinarity
-            labels: "36,37,38,39,40"
-            modules: "RaynaudDescent RaynaudTorsionAlgebra LocalOrdinaryAlgebra PrincipalUnitTopology"
-          - track: E-modularity-assembly
-            labels: "45,46,48,1,2"
-            modules: "FrobeniusPower ResidualFrobeniusDensity ResidualDescentAndPairing LocalOrdinaryAlgebra PrincipalUnitTopology"
+          - track: A-normalization-traces
+            labels: "5,8,20,24"
+            modules: "GPRVGeometricIrreducibility GPRVDatumArithmetic EulerResidualTrace ResidualFrobeniusDensity ResidualDescentAndPairing FrobeniusPower Batch9Candidates"
+          - track: B-geometric-representations
+            labels: "18,19,23,22"
+            modules: "LabelledGraphTransfer ResidualDescentAndPairing ResidualFrobeniusDensity FrobeniusPower"
+          - track: C-ordinarity-lifting
+            labels: "6,36,37,38,39,45,48"
+            modules: "RaynaudDescent RaynaudTorsionAlgebra LocalOrdinaryAlgebra PrincipalUnitTopology ResidualDescentAndPairing ResidualFrobeniusDensity FrobeniusPower Batch9Candidates"
+          - track: D-curves-abelian-geometry
+            labels: "14,15,16,17,34"
+            modules: "GPRVEulerGeometry EulerQuotientGeometry LabelledGraphTransfer CompletedCuspParity RaynaudTorsionAlgebra"
     steps:
       - uses: actions/checkout@v4
       - name: Configure pinned Lean and Mathlib

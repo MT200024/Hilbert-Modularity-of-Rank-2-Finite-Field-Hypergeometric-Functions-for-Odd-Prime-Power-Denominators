@@ -473,3 +473,44 @@ theorem actual_period_quotient_equivalence
 end
 end PaperIIClean.Manuscript.RaynaudPeriod
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.actual_period_quotient_equivalence
+
+
+/-! Priority group C, manuscript #36: upgrade the existing quotient
+linear equivalence to an equivariant identification with the supplied
+Raynaud period map. Geometric uniformization supplies the map and
+its listed hypotheses; the equivariance of the identification is
+proved here rather than postulated. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod
+noncomputable section
+variable {K G V W : Type*} [Field K] [Group G]
+  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+
+theorem period_quotient_equivariant
+    (rho : G → V →ₗ[K] V) (H : Subgroup G) (chi : G →* K)
+    (hmul : ∀ g h v, rho (g*h) v = rho g (rho h v))
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H)
+    (q : V →ₗ[K] W) (hq : Function.Surjective q)
+    (hker : ∀ v, q v = 0 → ∀ h ∈ H, rho h v = chi h • v)
+    (hquot : ∀ h ∈ H, ∀ v, q (rho h v) = q v)
+    (hnt : ∃ h ∈ H, chi h ≠ 1)
+    (sigma : Representation K G W)
+    (hqeq : ∀ g v, q (rho g v) = sigma g (q v)) :
+    ∃ e : (V ⧸ Module13.characterSubspace rho (H : Set G) chi) ≃ₗ[K] W,
+      (∀ v : V, e (Submodule.Quotient.mk v) = q v) ∧
+      (∀ g x, e (Module57.descendedOperator rho H chi hmul hnormal g x) =
+        sigma g (e x)) := by
+  have he := Module13.kernel_eq_characterSubspace rho (H : Set G) chi q hker hquot hnt
+  have hE : ∃ e : (V ⧸ q.ker) ≃ₗ[K] W,
+      ∀ v : V, e (Submodule.Quotient.mk v) = q v :=
+    ⟨q.quotKerEquivOfSurjective hq, fun v => rfl⟩
+  rw [he] at hE
+  obtain ⟨e,hmk⟩ := hE
+  refine ⟨e,hmk,?_⟩
+  intro g x
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [Module57.descendedOperator_mk,hmk,hmk]
+  exact hqeq g v
+
+end
+end PaperIIClean.Manuscript.RaynaudPeriod
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.period_quotient_equivariant

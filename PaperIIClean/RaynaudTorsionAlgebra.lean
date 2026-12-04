@@ -1030,3 +1030,33 @@ end PaperIIClean.Manuscript.ToricFactor
 #print axioms PaperIIClean.Manuscript.ToricFactor.scheme_norm_kernel_proper
 #print axioms PaperIIClean.Manuscript.ToricFactor.scheme_pull_finite_of_composite
 #print axioms PaperIIClean.Manuscript.ToricFactor.scheme_pull_kernel_finite
+
+
+/-! Priority group D, manuscript #16 and #34: the scheme norm
+kernel has the universal factorization property, on every test
+scheme. This is a scheme-level statement, not merely a statement on
+geometric points. The norm must still be constructed on Picard
+varieties, and the connected abelian factor and reduction properties
+must be proved. -/
+namespace PaperIIClean.Manuscript.ToricFactor
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+noncomputable section
+universe u
+variable {S J B T : Scheme.{u}} (push : J ⟶ B) (zeroB : S ⟶ B)
+
+theorem scheme_norm_kernel_factorization
+    (f : T ⟶ J) (t : T ⟶ S) (h : f ≫ push = t ≫ zeroB) :
+    ∃! lift : T ⟶ schemeNormKernel push zeroB,
+      lift ≫ schemeNormKernelInclusion push zeroB = f ∧
+      lift ≫ schemeNormKernelStructure push zeroB = t := by
+  refine ⟨pullback.lift f t h, ⟨?_,?_⟩, ?_⟩
+  · exact pullback.lift_fst f t h
+  · exact pullback.lift_snd f t h
+  · intro v hv
+    apply pullback.hom_ext
+    · exact hv.1.trans (pullback.lift_fst f t h).symm
+    · exact hv.2.trans (pullback.lift_snd f t h).symm
+
+end
+end PaperIIClean.Manuscript.ToricFactor
+#print axioms PaperIIClean.Manuscript.ToricFactor.scheme_norm_kernel_factorization

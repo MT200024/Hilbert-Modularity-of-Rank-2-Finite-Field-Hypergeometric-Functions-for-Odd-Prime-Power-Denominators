@@ -547,3 +547,15 @@ The current frozen count is 16/43 (15 proofs and one definition). Complete all n
 Use the verified Lean 4.34 baseline for independent work; external Stacks/Mordell integration remains separate and is not a gate on unrelated development. Reuse exact pinned Mathlib results, and identify literature hypotheses on the actual mathematical objects. Do not replace proofs by abstract surrogate claims. All existing acceptance criteria remain unchanged.
 
 First development on #5, commits 025f5c4 and 512e1f1: GPRVDatumArithmetic.lean adds generator_unit_lift (pinned Mathlib ZMod.unitsMap_surjective), paired_top_exponents, inverse_generator_gauss_sum, inverse_generator_gauss_sum_for_parameters. These are candidates pending kernel replay and strict audit. Manuscript lines 607–676 require the actual finite-field multiplicative character and Gauss-sum identification, precise GPRV equation (34), and its cited geometric Frobenius trace application; the new arithmetic results alone do not certify #5. No new boxes checked. Original LaTeX, statements and main unchanged.
+
+
+## Parallel deployment of user priority groups A–D (2026-12-03)
+
+All 20 open priority labels are assigned exactly once in the four-job component audit matrix: A (#5,#8,#20,#24), B (#18,#19,#23,#22), C (#6,#36,#37,#38,#39,#45,#48), D (#14,#15,#16,#17,#34). Fail-fast is disabled; independent jobs run on the existing Lean 4.34 baseline with pinned Mathlib. The strict full audit is unchanged; parallel component checks do not certify statements by themselves.
+
+Group A includes the four previously submitted normalization candidates for #5, and the existing Frobenius, Euler trace and residual modules. New candidate components for the other tracks:
+- B / #18: labelled_pushforward_equivariant derives pushforward equivariance using the two transfer identities, the actual paired-space involution and pullback equivariance. The underlying Euler cohomology, projectors and transfer maps remain to be identified.
+- C / #36: period_quotient_equivariant constructs an equivariant quotient identification extending the actual supplied period map, using the previously verified kernel equality. The geometric Raynaud realization, induced coefficient action and labelled comparison remain open.
+- D / #16,#34: scheme_norm_kernel_factorization proves the universal factorization through the existing scheme fibre for every test scheme. The actual relative Picard norm, connected kernel, abelian factor and Neron reduction remain open.
+
+All new declarations await kernel replay, strict axiom audit and manuscript correspondence review. No additional certificate is recorded. The 16/43 baseline, original manuscript, cited-input policy and main branch remain unchanged.
