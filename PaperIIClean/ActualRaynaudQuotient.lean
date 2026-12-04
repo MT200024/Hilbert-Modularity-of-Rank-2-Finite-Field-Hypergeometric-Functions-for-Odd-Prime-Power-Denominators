@@ -4,6 +4,75 @@ import PaperIIClean.LocalOrdinaryAlgebra
 import PaperIIClean.CompletionDegreeBound
 import Mathlib
 
+/-! Reused from Paper I, HilbertModularity/NumberTheory/CyclotomicPadic.lean,
+commit 30039f342690da7b4a9c34295105beee8eaee81e (assembled by AxiomProver).
+The four polynomial proofs below are retained verbatim apart from the
+namespace and ordinary section wrapper. Both projects pin Mathlib
+5ed2965256430c3649e86755f9576b54eca72435.
+Only the self-contained polynomial portion is ported; no admission or
+geometric literature dependency from Paper I is imported. -/
+noncomputable section
+namespace Polynomial.PaperIReuse
+
+variable (p : ℕ) [Fact p.Prime]
+
+/-- The prime-power cyclotomic polynomial shifted by one is Eisenstein over `Z_p`. -/
+theorem cyclotomic_prime_pow_comp_X_add_one_isEisensteinAt_padic (k : ℕ) :
+    ((cyclotomic (p ^ (k + 1)) ℤ_[p]).comp (X + 1)).IsEisensteinAt
+      (IsLocalRing.maximalIdeal ℤ_[p]) := by
+  have hm : ((cyclotomic (p ^ (k + 1)) ℤ_[p]).comp (X + 1)).Monic := by
+    simpa using (cyclotomic.monic (p ^ (k + 1)) ℤ_[p]).comp_X_add_C 1
+  refine hm.isEisensteinAt_of_mem_of_notMem (Ideal.IsMaximal.ne_top (inferInstance : (IsLocalRing.maximalIdeal ℤ_[p]).IsMaximal)) ?_ ?_
+  · have hw := (cyclotomic_prime_pow_comp_X_add_one_isEisensteinAt p k).isWeaklyEisensteinAt.map
+      (Int.castRingHom ℤ_[p])
+    simp only [map_comp, map_cyclotomic, Polynomial.map_add, map_X, Polynomial.map_one,
+      Ideal.map_span, Set.image_singleton, map_natCast] at hw
+    rw [← PadicInt.maximalIdeal_eq_span_p] at hw
+    intro n hn
+    exact hw.mem hn
+  · rw [coeff_zero_eq_eval_zero, eval_comp, eval_add, eval_X, eval_one, zero_add,
+      eval_one_cyclotomic_prime_pow, PadicInt.maximalIdeal_eq_span_p,
+      Ideal.span_singleton_pow, Ideal.mem_span_singleton]
+    intro h
+    have hp0 : (p : ℤ_[p]) ≠ 0 := PadicInt.prime_p.ne_zero
+    have : (p : ℤ_[p]) ∣ 1 := by
+      apply (mul_dvd_mul_iff_left hp0).mp
+      simpa only [pow_two, mul_one] using h
+    exact PadicInt.prime_p.not_isUnit (isUnit_of_dvd_one this)
+
+/-- The prime cyclotomic polynomial shifted by one is Eisenstein over `Z_p`. -/
+theorem cyclotomic_comp_X_add_one_isEisensteinAt_padic :
+    ((cyclotomic p ℤ_[p]).comp (X + 1)).IsEisensteinAt
+      (IsLocalRing.maximalIdeal ℤ_[p]) := by
+  simpa only [Nat.zero_add, pow_one] using
+    cyclotomic_prime_pow_comp_X_add_one_isEisensteinAt_padic p 0
+
+/-- The prime-power cyclotomic polynomial is irreducible over the `p`-adic numbers. -/
+theorem cyclotomic_prime_pow_irreducible_padic (k : ℕ) :
+    Irreducible (cyclotomic (p ^ (k + 1)) ℚ_[p]) := by
+  have hm : ((cyclotomic (p ^ (k + 1)) ℤ_[p]).comp (X + 1)).Monic := by
+    simpa using (cyclotomic.monic (p ^ (k + 1)) ℤ_[p]).comp_X_add_C 1
+  have hd : 0 < ((cyclotomic (p ^ (k + 1)) ℤ_[p]).comp (X + 1)).natDegree := by
+    rw [natDegree_comp, show (X + 1 : ℤ_[p][X]) = X + C 1 by simp,
+      natDegree_X_add_C, mul_one, natDegree_cyclotomic]
+    exact Nat.totient_pos.mpr (pow_pos (Fact.out : p.Prime).pos _)
+  have hi := (cyclotomic_prime_pow_comp_X_add_one_isEisensteinAt_padic p k).irreducible
+    (inferInstance : (IsLocalRing.maximalIdeal ℤ_[p]).IsPrime) hm.isPrimitive hd
+  have hq := (hm.irreducible_iff_irreducible_map_fraction_map (K := ℚ_[p])).mp hi
+  simp only [map_comp, map_cyclotomic, Polynomial.map_add, map_X, Polynomial.map_one] at hq
+  apply (MulEquiv.irreducible_iff (f := (taylorEquiv (1 : ℚ_[p])).toMulEquiv)).mp
+  change Irreducible (taylor (1 : ℚ_[p]) (cyclotomic (p ^ (k + 1)) ℚ_[p]))
+  rw [taylor_apply, C_1]
+  exact hq
+
+/-- The prime cyclotomic polynomial is irreducible over the `p`-adic numbers. -/
+theorem cyclotomic_irreducible_padic : Irreducible (cyclotomic p ℚ_[p]) := by
+  simpa only [Nat.zero_add, pow_one] using cyclotomic_prime_pow_irreducible_padic p 0
+
+end Polynomial.PaperIReuse
+
+end
+
 /-! #36 and #38: make the finite quotient of the constructed Raynaud
 period representation explicit. This is a conditional algebraic
 consequence of the actual Tate filtration; no de Rham or automorphy
@@ -1370,29 +1439,45 @@ def actualTowerOfRootDegrees
   degree := hd
   fixesRoots g hg n := actual_character_one_fixes_primitive p g hg n (z n) (hz n)
 
-/-- Construct the actual cyclotomic tower without an independent
-degree hypothesis, by choosing the prime of the global cyclotomic
-field over p and applying the proved local root degree comparison. -/
+/-- The actual root-generated local field degree, directly from the
+Paper I prime-power Eisenstein proof. This avoids the auxiliary global
+number field, its chosen prime, and the completion typeclass bridge.
+It is independent of the longer Module46 completion comparison. -/
+theorem actual_local_root_degree_paperI
+    (n : ℕ) (z : M) (hz : IsPrimitiveRoot z (p^(n+1))) :
+    Module.finrank ℚ_[p] (IntermediateField.adjoin ℚ_[p] ({z} : Set M)) =
+      p^n*(p-1) := by
+  letI : NeZero (p^(n+1)) :=
+    ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
+  let R := IntermediateField.adjoin ℚ_[p] ({z} : Set M)
+  letI : IsCyclotomicExtension {p^(n+1)} ℚ_[p] R :=
+    (IntermediateField.isCyclotomicExtension_singleton_iff_eq_adjoin
+      (n := p^(n+1)) (K := ℚ_[p]) (L := M) R hz).2 rfl
+  have h := IsCyclotomicExtension.finrank R
+    (Polynomial.PaperIReuse.cyclotomic_prime_pow_irreducible_padic p n)
+  change Module.finrank ℚ_[p] R = (p^(n+1)).totient at h
+  rw [Nat.totient_prime_pow_succ (Fact.out : Nat.Prime p)] at h
+  exact h
+
+/-- Construct the actual cyclotomic tower from the reused Paper I
+Eisenstein theorem, without an independent degree hypothesis. -/
+def actualTowerFromPaperI
+    [∀ n, HasEnoughRootsOfUnity M (p^n)]
+    (z : ℕ → M)
+    (hz : ∀ n, IsPrimitiveRoot (z n) (p^(n+1))) :
+    CyclotomicTower p (actualLocalCyclotomicCharacter p (K := K) (M := M)) :=
+  actualTowerOfRootDegrees p z hz
+    (fun n => actual_local_root_degree_paperI p n (z n) (hz n))
+
+/-- Compatibility name retained for existing callers. The original
+completion degree theorem remains independently in Module46; this
+tower uses the shorter Paper I proof of the same actual field degree. -/
 def actualTowerFromCompletionDegrees
     [∀ n, HasEnoughRootsOfUnity M (p^n)]
     (z : ℕ → M)
     (hz : ∀ n, IsPrimitiveRoot (z n) (p^(n+1))) :
     CyclotomicTower p (actualLocalCyclotomicCharacter p (K := K) (M := M)) :=
-  actualTowerOfRootDegrees p z hz (by
-    intro n
-    let pp : Nat.Primes := ⟨p, Fact.out⟩
-    letI : NeZero (p^(n+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
-    let F := CyclotomicField (p^(n+1)) ℚ
-    letI : IsCyclotomicExtension {pp.1^(n+1)} ℚ F := by
-      change IsCyclotomicExtension {p^(n+1)} ℚ (CyclotomicField (p^(n+1)) ℚ)
-      infer_instance
-    letI := Module32.primeAbove_liesOver F p
-    have h := Module46.actual_local_root_adjoin_degree pp n F
-      (Module32.primeAbove F p) (z n) (hz n)
-    change Module.finrank ℚ_[p] (IntermediateField.adjoin ℚ_[p] ({z n} : Set M)) =
-      (p^(n+1)).totient at h
-    rw [Nat.totient_prime_pow_succ (Fact.out : Nat.Prime p)] at h
-    exact h)
+  actualTowerFromPaperI p z hz
 
 end ActualCyclotomic
 
@@ -1578,3 +1663,8 @@ end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.primitive_tate_image_of_actual_maps
 
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actualTowerFromCompletionDegrees
+
+#print axioms Polynomial.PaperIReuse.cyclotomic_prime_pow_comp_X_add_one_isEisensteinAt_padic
+#print axioms Polynomial.PaperIReuse.cyclotomic_prime_pow_irreducible_padic
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actual_local_root_degree_paperI
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actualTowerFromPaperI
