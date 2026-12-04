@@ -504,3 +504,222 @@ end PaperIIClean.Manuscript.ToricFactor.Focus34
 #print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.splitCoordinates_of_groupIso
 #print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.exact_kernel_iso_of_unit_iso
 #print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.lemma34_exact_relative
+
+
+/-! Manuscript #34: independent literature interfaces and actual
+applications. Do not confuse the relative certificate candidate below
+with formal proofs of the cited general geometric theorems. -/
+namespace PaperIIClean.Manuscript.ToricFactor.Focus34
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open MonoidalCategory CartesianMonoidalCategory MonObj
+open scoped ValuativeRel
+noncomputable section
+universe u
+set_option maxHeartbeats 12000000
+set_option maxRecDepth 2048
+
+variable {K : Type u} [Field K] [ValuativeRel K]
+    [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+
+/-- Poincare reducibility is used before any reduction hypothesis on B.
+The product is specified by group projections and a binary fan. -/
+structure PoincareComplement (J B : AbelianVarietyData K) where
+  C : AbelianVarietyData K
+  productGroup : GroupOverRing K
+  fst : productGroup ⟶ B.G
+  snd : productGroup ⟶ C.G
+  productLimit : IsLimit (BinaryFan.mk
+    ((CommGrp.forget _).map fst) ((CommGrp.forget _).map snd))
+  isogeny : productGroup ⟶ J.G
+  finiteIsogeny : IsFinite isogeny.hom.hom.hom.left
+  surjIsogeny : AlgebraicGeometry.Surjective isogeny.hom.hom.hom.left
+
+/-- The common semistable stage is tied to the previously obtained
+complement and isogeny, not a new unrelated complementary factor.
+Base change compatibility is explicit in all three diagrams. -/
+structure ComplementSemistableStage {J B : AbelianVarietyData K}
+    (P : PoincareComplement J B) where
+  stage : GeometricCommonStage J B
+  Cbase : (groupBaseChange (algebraMap K stage.extension.ext.fieldType)).obj P.C.G ≅
+    stage.Cext.G
+  productBase :
+    (groupBaseChange (algebraMap K stage.extension.ext.fieldType)).obj P.productGroup ≅
+      stage.productGroup
+  fstComm :
+    (groupBaseChange (algebraMap K stage.extension.ext.fieldType)).map P.fst ≫ stage.Bbase.hom =
+      productBase.hom ≫ stage.productFst
+  sndComm :
+    (groupBaseChange (algebraMap K stage.extension.ext.fieldType)).map P.snd ≫ Cbase.hom =
+      productBase.hom ≫ stage.productSnd
+  isogenyComm :
+    (groupBaseChange (algebraMap K stage.extension.ext.fieldType)).map P.isogeny ≫ stage.Jbase.hom =
+      productBase.hom ≫ stage.isogeny
+  exactJ : SemiabelianExact stage.redJ
+  exactB : SemiabelianExact stage.redB
+  exactC : SemiabelianExact stage.redC
+
+/-- A finite etale lift of the *specified* residue extension. This
+does not refer to any torus or abelian variety. The residue-field
+identification is over the original residue field. -/
+structure ResidueExtensionLift (F : FiniteExtension 𝓀[K]) where
+  extension : LocalExtension K
+  unramified : unramifiedIntegers extension
+  residueIso : F.fieldType ≃+* 𝓀[extension.ext.fieldType]
+  residueComm :
+    residueIso.toRingHom.comp (algebraMap 𝓀[K] F.fieldType) = localResidueMap extension
+
+/-- The semistable identity component after a specified finite
+extension. No splitting of a torus is required as an input here. -/
+structure IdentityBaseChangeData {A : AbelianVarietyData K}
+    (R : GeometricReduction A) (E : LocalExtension K) where
+  Aext : AbelianVarietyData E.ext.fieldType
+  baseIso : (groupBaseChange (algebraMap K E.ext.fieldType)).obj A.G ≅ Aext.G
+  reduction : GeometricReduction Aext
+  exactReduction : SemiabelianExact reduction
+  identityIso :
+    (groupBaseChange (localResidueMap E)).obj R.identity.component ≅
+      reduction.identity.component
+
+/-- Composition of genuine group-scheme base-change functors,
+obtained from the pullback-composition comparison in Mathlib. -/
+def groupBaseChangeCompIso {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
+    (f : R →+* S) (g : S →+* T) :
+    groupBaseChange (g.comp f) ≅ groupBaseChange f ⋙ groupBaseChange g := by
+  unfold groupBaseChange
+  change (Over.pullback (Spec.map (CommRingCat.ofHom f ≫ CommRingCat.ofHom g))).mapCommGrp ≅ _
+  rw [Spec.map_comp]
+  exact (Functor.mapCommGrpNatIso (Over.pullbackComp
+    (Spec.map (CommRingCat.ofHom g)) (Spec.map (CommRingCat.ofHom f)))) ≪≫
+    Functor.mapCommGrpCompIso
+
+/-- Exactness gives the group-scheme isomorphism, not merely a
+numerical rank or an isomorphism of underlying spaces. -/
+def torusGroupIsoOfUnitIso {A : AbelianVarietyData K}
+    {R : GeometricReduction A} (h : SemiabelianExact R)
+    (hu : IsIso (η[R.abelianQuotient.G.X])) :
+    R.torus ≅ R.identity.component := by
+  letI : IsIso ((CommGrp.forget _).map R.torusInclusion) :=
+    exact_kernel_iso_of_unit_iso h hu
+  let e := asIso ((CommGrp.forget _).map R.torusInclusion)
+  letI : IsMonHom e.hom := by
+    change IsMonHom R.torusInclusion.hom.hom.hom
+    infer_instance
+  exact CommGrp.mkIso' e
+
+/-- Literature statements, not axioms or declarations with admissions.
+Each field is a universal explicit proposition. No field states
+Lemma #34, nor asserts that a subquotient of a totally toric variety
+has totally toric reduction. Semistability, rank comparison,
+zero-dimensional abelian variety, etale lifting, and split-torus
+base change have independent mathematical scopes. -/
+structure Lemma34LiteratureInputs : Prop where
+  poincare :
+    ∀ (L : Type u) [Field L] [ValuativeRel L] [TopologicalSpace L]
+      [IsNonarchimedeanLocalField L] (J B : AbelianVarietyData L),
+      IsAbelianSubquotient J B → Nonempty (PoincareComplement J B)
+  commonSemistability :
+    ∀ (L : Type u) [Field L] [ValuativeRel L] [TopologicalSpace L]
+      [IsNonarchimedeanLocalField L] {J B : AbelianVarietyData L}
+      (P : PoincareComplement J B) (RJ : GeometricReduction J),
+      SemiabelianExact RJ → Nonempty (ComplementSemistableStage P)
+  rankStable :
+    ∀ (L : Type u) [Field L] [ValuativeRel L] [TopologicalSpace L]
+      [IsNonarchimedeanLocalField L] {A : AbelianVarietyData L}
+      (R : GeometricReduction A) (E : LocalExtension L)
+      (Aext : AbelianVarietyData E.ext.fieldType)
+      (Rext : GeometricReduction Aext),
+      ((groupBaseChange (algebraMap L E.ext.fieldType)).obj A.G ≅ Aext.G) →
+      SemiabelianExact R → SemiabelianExact Rext →
+      Rext.toricRank = R.toricRank
+  dimIsoProduct :
+    ∀ (L : Type u) [Field L] [ValuativeRel L] [TopologicalSpace L]
+      [IsNonarchimedeanLocalField L] {J B : AbelianVarietyData L}
+      (S : GeometricCommonStage J B),
+      S.Jext.dim = S.Bext.dim + S.Cext.dim
+  rankIsoProduct :
+    ∀ (L : Type u) [Field L] [ValuativeRel L] [TopologicalSpace L]
+      [IsNonarchimedeanLocalField L] {J B : AbelianVarietyData L}
+      (S : GeometricCommonStage J B),
+      SemiabelianExact S.redJ → SemiabelianExact S.redB → SemiabelianExact S.redC →
+      S.redJ.toricRank = S.redB.toricRank + S.redC.toricRank
+  zeroDimUnit :
+    ∀ (k : Type u) [Field k] (A : AbelianVarietyData k),
+      A.dim = 0 → IsIso (η[A.G.X])
+  liftResidue :
+    ∀ (L : Type u) [Field L] [ValuativeRel L] [TopologicalSpace L]
+      [IsNonarchimedeanLocalField L] (F : FiniteExtension 𝓀[L]),
+      Nonempty (ResidueExtensionLift (K := L) F)
+  splitBaseChange :
+    ∀ (k k' : Type u) [Field k] [Field k'] (f : k →+* k')
+      (n : ℕ) (G : GroupOverRing k),
+      splitCoordinates n G → splitCoordinates n ((groupBaseChange f).obj G)
+  identityBaseChange :
+    ∀ (L : Type u) [Field L] [ValuativeRel L] [TopologicalSpace L]
+      [IsNonarchimedeanLocalField L] {A : AbelianVarietyData L}
+      (R : GeometricReduction A) (E : LocalExtension L),
+      SemiabelianExact R → Nonempty (IdentityBaseChangeData R E)
+
+/-- Apply residue lifting to the actual splitting field furnished
+by the torus, then transport the split coordinates along the
+residue-field isomorphism. This removes the earlier packaged
+hypothesis that a splitting extension of the specific torus exists. -/
+theorem split_after_actual_residue_lift (H : Lemma34LiteratureInputs.{u})
+    {n : ℕ} {T : GroupOverRing 𝓀[K]} (hs : FiniteResidueSplit n T) :
+    ∃ E : LocalExtension K, unramifiedIntegers E ∧
+      splitCoordinates n ((groupBaseChange (localResidueMap E)).obj T) := by
+  obtain ⟨F,hF⟩ := hs
+  obtain ⟨D⟩ := H.liftResidue K F
+  have h := H.splitBaseChange F.fieldType 𝓀[D.extension.ext.fieldType]
+    D.residueIso.toRingHom n ((groupBaseChange (algebraMap 𝓀[K] F.fieldType)).obj T) hF
+  let e := (groupBaseChangeCompIso (algebraMap 𝓀[K] F.fieldType)
+    D.residueIso.toRingHom).app T
+  have h' := splitCoordinates_of_groupIso e.symm h
+  rw [D.residueComm] at h'
+  exact ⟨D.extension,D.unramified,h'⟩
+
+/-- Manuscript lemma #34, lines 2589--2617, relative to the
+independent general geometric inputs listed above. The isogeny
+is obtained first, the semistable extension second, and the
+vanishing of the abelian parts is proved, not assumed. The final
+split component belongs to the actual further local extension. -/
+theorem lemma34_certification_candidate (H : Lemma34LiteratureInputs.{u})
+    {J B : AbelianVarietyData K}
+    (RJ : GeometricReduction J) (hRJ : SemiabelianExact RJ)
+    (hJ : RJ.toricRank = J.dim) (hsub : IsAbelianSubquotient J B) :
+    ∃ S : GeometricCommonStage J B,
+      SemiabelianExact S.redB ∧
+      S.redB.toricRank = B.dim ∧ S.redB.abelianQuotient.dim = 0 ∧
+      Nonempty (S.redB.torus ≅ S.redB.identity.component) ∧
+      ∃ E : LocalExtension S.extension.ext.fieldType, unramifiedIntegers E ∧
+        ∃ D : IdentityBaseChangeData S.redB E,
+          splitCoordinates B.dim D.reduction.identity.component := by
+  obtain ⟨P⟩ := H.poincare K J B hsub
+  obtain ⟨W⟩ := H.commonSemistability K P RJ hRJ
+  let S := W.stage
+  have ht : S.redJ.toricRank = S.Jext.dim := by
+    calc
+      S.redJ.toricRank = RJ.toricRank :=
+        H.rankStable K RJ S.extension S.Jext S.redJ S.Jbase hRJ W.exactJ
+      _ = J.dim := hJ
+      _ = S.Jext.dim := S.dimJ.symm
+  obtain ⟨hb,_,ha,_⟩ := abelian_parts_vanish
+    S.Jext.dim S.Bext.dim S.Cext.dim
+    S.redJ.toricRank S.redB.toricRank S.redC.toricRank
+    S.redB.abelianQuotient.dim S.redC.abelianQuotient.dim
+    (H.dimIsoProduct K S) (H.rankIsoProduct K S W.exactJ W.exactB W.exactC)
+    ht S.redB.dimension_sum S.redC.dimension_sum
+  let e := torusGroupIsoOfUnitIso W.exactB
+    (H.zeroDimUnit 𝓀[S.extension.ext.fieldType] S.redB.abelianQuotient ha)
+  obtain ⟨E,hE,hs⟩ := split_after_actual_residue_lift H W.exactB.torusSplit
+  obtain ⟨D⟩ := H.identityBaseChange S.extension.ext.fieldType S.redB E W.exactB
+  let e' := (groupBaseChange (localResidueMap E)).mapIso e ≪≫ D.identityIso
+  have hsplit := splitCoordinates_of_groupIso e' hs
+  have hr : S.redB.toricRank = B.dim := hb.trans S.dimB
+  exact ⟨S,W.exactB,hr,ha,⟨e⟩,E,hE,D,hr ▸ hsplit⟩
+
+end
+end PaperIIClean.Manuscript.ToricFactor.Focus34
+#print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.groupBaseChangeCompIso
+#print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.torusGroupIsoOfUnitIso
+#print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.split_after_actual_residue_lift
+#print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.lemma34_certification_candidate

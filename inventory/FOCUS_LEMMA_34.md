@@ -38,3 +38,25 @@ Reopened original manuscript 2589–2617. Checked literature statements directly
 New exactness declarations: SemiabelianExact binds the torus to the actual fibre over the unit and requires a finite residue splitting field. exact_kernel_iso_of_unit_iso derives the underlying isomorphism from the pullback. splitCoordinates_of_groupIso transports multiplication and naturality. FurtherNeronStage requires the actual further base-changed abelian variety and identity-component comparison. lemma34_exact_relative derives split reduction of the actual further identity component from the torus splitting and the rank argument.
 
 Remaining certification conditions: new strict replay must pass. Common-stage existence and the further splitting/lifting theorem are still packaged explicit typed literature inputs; confirm all source-to-Lean representations (including finite residue splitting transport and the group-level zero-quotient criterion) and review the quantifiers before marking the manuscript. No certificate of unconditional formalization of SGA 7 or Mumford is claimed. Do not mark #34 complete until this review is finished. No new sorry or axioms introduced. Main and original LaTeX unchanged.
+
+
+## Final focused literature-application candidate
+
+Run 480 was still compiling when this independent final batch was prepared. The frozen successful baseline remains Run 479. Original source lines 2589–2617 reread. SGA 7 IX 2.1.5, 2.1.9–10, 2.2.6–7 and 3.3, 3.6, Stacks 04GK, and the Poincare complement argument were rechecked against the source pages linked above.
+
+New PoincareComplement separates the complement and its product isogeny from reduction. ComplementSemistableStage identifies the base changes of the same complement, product and isogeny by commuting group-scheme diagrams and includes exactness for all three reductions. ResidueExtensionLift attaches a specified finite residue extension to an actual local extension with residue field isomorphism over the base. IdentityBaseChangeData describes the specified further extension without assuming splitting. groupBaseChangeCompIso uses actual Mathlib functor composition, torusGroupIsoOfUnitIso uses the exact kernel and the zero-dimensional abelian variety unit, and split_after_actual_residue_lift applies general residue lift and split-base-change statements to the finite splitting witness. lemma34_certification_candidate applies the nine individually named universal literature propositions, derives the rank equality, constructs the group isomorphism, and transfers split coordinates to the actual further special identity component.
+
+### Clause-level audit of the candidate
+
+- Hypotheses: local field typeclass, genuine abelian group schemes, original exact semistable reduction RJ, full toric rank, actual subquotient group morphisms.
+- Mumford §19: poincare; applies to subvariety, quotient and isogeny. No reduction hypothesis.
+- SGA 7 IX 3.6 and standard base-change of product/isogeny: commonSemistability; uses the supplied complement, common finite extension and actual base-change diagrams, not total toricity of B.
+- SGA 7 IX 3.3: rankStable and identityBaseChange (semistable identity components, not whole model).
+- Product/isogeny dimension: dimIsoProduct; SGA 7 IX 2.2.6–7: rankIsoProduct. Applies to exact semistable groups, derives equality by existing abelian_parts_vanish.
+- Zero-dimensional abelian variety is the trivial group: zeroDimUnit; actual kernel gives group iso. The conclusion is derived independently of GeometricReduction.inclusion_iso_of_zero.
+- SGA 3 torus classification: finite residue splitting is contained in SemiabelianExact. Stacks 04GK plus local-field theory: liftResidue is quantified over arbitrary finite residue extensions, not a torus-specific splitting assertion. Standard split torus base change: splitBaseChange. Actual residue map and groupBaseChangeCompIso relate the splitting witness to the lifted extension.
+- Conclusion: B has semistable reduction with zero abelian quotient and identity component isomorphic as a group to its torus of rank dim B, then split identity component over a further finite unramified extension.
+
+### Certification gate
+
+This is a candidate relative to explicit literature assumptions, not a theorem proving those general results. The exactness interfaces, common-stage theorem (including base-change diagrams) and finite-etale lift must be accepted as precise translations of the listed sources. In particular the dimension/product and semistability input is packaged from multiple standard results, and the zero-dimensional abelian variety and split-torus base-change facts are explicit external inputs. All new Lean declarations must pass compilation and strict audit at this commit before recording any certificate. No certificate or count change in this batch. Preserve all earlier declarations, main, and original LaTeX.
