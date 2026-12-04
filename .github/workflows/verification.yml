@@ -2,7 +2,7 @@ name: Lean Formal Verification
 
 on:
   push:
-    branches: ["main", "strict-axiom-verification"]
+    branches: ["main", "strict-axiom-verification", "integration-paper-i-geometry"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:

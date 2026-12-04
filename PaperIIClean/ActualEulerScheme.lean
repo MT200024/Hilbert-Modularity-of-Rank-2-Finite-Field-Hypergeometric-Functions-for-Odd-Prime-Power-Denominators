@@ -170,3 +170,60 @@ end PaperIIClean.Manuscript.EulerScheme
 #print axioms PaperIIClean.Manuscript.EulerScheme.generic_euler_root_power
 #print axioms PaperIIClean.Manuscript.EulerScheme.genericDeck
 #print axioms PaperIIClean.Manuscript.EulerScheme.generic_deck_inverse
+
+
+/-! Paper I reuse: the generic-cover degree and the deck equivalence
+follow the mathematical approach of AxiomProver's
+HilbertModularity/Hypergeometric/EulerCover/FunctionField.lean and
+RingTheory/AdjoinRoot/RootsOfUnity.lean. This independently formulated
+bridge uses only the pinned Mathlib and Paper II declarations. -/
+namespace PaperIIClean.Manuscript.EulerScheme
+open Polynomial
+noncomputable section
+variable (F : Type*) [Field F] (N : ℕ) (xi : F)
+
+theorem generic_euler_monic (hN : N ≠ 0) :
+    (genericEulerPolynomial F N xi).Monic :=
+  Polynomial.monic_X_pow_sub_C _ hN
+
+theorem generic_euler_degree :
+    (genericEulerPolynomial F N xi).natDegree = N :=
+  Polynomial.natDegree_X_pow_sub_C
+
+theorem generic_euler_finite (hN : N ≠ 0) :
+    Module.Finite (RatFunc F) (genericEulerAlgebra F N xi) :=
+  (generic_euler_monic F N xi hN).finite_adjoinRoot
+
+/-- Degree of the generic fibre over the actual rational-function field. -/
+theorem generic_euler_finrank (hN : N ≠ 0) :
+    Module.finrank (RatFunc F) (genericEulerAlgebra F N xi) = N := by
+  rw [(AdjoinRoot.powerBasis' (generic_euler_monic F N xi hN)).finrank]
+  exact generic_euler_degree F N xi
+
+/-- The generic algebra remains a field over algebraically closed constants.
+This does not assert integrality of the whole affine or proper scheme. -/
+theorem generic_euler_geometric_field (p a : ℕ) (hp : Nat.Prime p)
+    (hp2 : p ≠ 2) (ha : a ≠ 0) :
+    IsField (genericEulerAlgebra (AlgebraicClosure F) (p^a)
+      (algebraMap F (AlgebraicClosure F) xi)) :=
+  generic_euler_isField (AlgebraicClosure F)
+    (algebraMap F (AlgebraicClosure F) xi) p a hp hp2 ha
+
+/-- Upgrade the already constructed deck endomorphism to an equivalence. -/
+def genericDeckEquiv (hN : N ≠ 0) (z : RatFunc F) (hz : z^N = 1) :
+    genericEulerAlgebra F N xi ≃+* genericEulerAlgebra F N xi := by
+  have hz' : z ≠ 0 := by
+    intro h
+    simp [h, hN] at hz
+  exact RingEquiv.ofRingHom (genericDeck F N xi z hz)
+    (genericDeck F N xi z⁻¹ (by rw [inv_pow, hz, inv_one]))
+    (generic_deck_inverse F N xi z z⁻¹ hz
+      (by rw [inv_pow, hz, inv_one]) (mul_inv_cancel₀ hz'))
+    (generic_deck_inverse F N xi z⁻¹ z
+      (by rw [inv_pow, hz, inv_one]) hz (inv_mul_cancel₀ hz'))
+
+end
+end PaperIIClean.Manuscript.EulerScheme
+#print axioms PaperIIClean.Manuscript.EulerScheme.generic_euler_finrank
+#print axioms PaperIIClean.Manuscript.EulerScheme.generic_euler_geometric_field
+#print axioms PaperIIClean.Manuscript.EulerScheme.genericDeckEquiv
