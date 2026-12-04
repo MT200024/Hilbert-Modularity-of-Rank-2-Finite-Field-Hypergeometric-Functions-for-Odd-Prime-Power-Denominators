@@ -23,8 +23,12 @@ abbrev affineEulerRing := Localization.Away (denominatorClass F N xi)
 
 def affineEulerScheme : Scheme := Spec (CommRingCat.of (affineEulerRing F N xi))
 
-def affineEulerBaseMap : F →+* affineEulerRing F N xi :=
-  (algebraMap (equationRing F N xi) (affineEulerRing F N xi)).comp
+set_option backward.isDefEq.respectTransparency false in
+def affineEulerBaseMap : F →+* affineEulerRing F N xi := by
+  letI : Algebra F (Polynomial (Polynomial F)) := Polynomial.algebraOfAlgebra
+  letI : Algebra F (equationRing F N xi) :=
+    Ideal.Quotient.algebra F (I := equationIdeal F N xi)
+  exact (algebraMap (equationRing F N xi) (affineEulerRing F N xi)).comp
     (algebraMap F (equationRing F N xi))
 
 def affineEulerStructure : affineEulerScheme F N xi ⟶ Spec (CommRingCat.of F) :=

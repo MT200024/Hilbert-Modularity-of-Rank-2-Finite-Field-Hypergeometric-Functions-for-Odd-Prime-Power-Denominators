@@ -616,3 +616,7 @@ Apply the actual completion comparison to the real cyclotomic field and usual p-
 ## Run 465 / Run 89 repair
 
 Run 89 passed seven tracks; individual strict PASS for all eight named ActualGaloisBridge declarations and both aligned character normalization theorems. Failed tracks: raynaud-rank, HT-ordinary, curve-geometry. Repair completion notation and explicit finrank transport; use canonical quotient algebraMap rather than incompatible quotient Ring instance; generalize finite quotient factorization from group target to monoid target via multiplication in source group. This permits actual endomorphism representation without assuming invertibility of every endomorphism. Full Run 465 failed. Await new replay. 16/43 unchanged; original manuscript and main untouched.
+
+## Run 466 / Run 90 follow-up
+
+The two actual Raynaud finite-quotient declarations now have individual strict PASS rows in HT-ordinary Run 90. The rational/p-adic finrank transport and general p-adic upper bound have standard-axiom print evidence, but their module failed on a notation macro in the real cyclotomic specialization. Repair by expanding the field expression explicitly. Euler scheme construction and affine equation have standard-axiom print evidence; its structure map still fails elaboration. Supply explicit polynomial and quotient algebra instances. All changes await replay. No new manuscript certificates. 16/43 unchanged.

@@ -91,14 +91,13 @@ variable (p : Nat.Primes) (a : ℕ)
 variable (F : Type*) [Field F] [NumberField F]
   [IsCyclotomicExtension {p.1^(a+1)} ℚ F]
 local instance : NeZero (p.1^(a+1)) := ⟨pow_ne_zero _ p.2.ne_zero⟩
-local notation "K" => (Module44.realCyclotomicField ((Subtype.val p)^(a+1)) F)
-variable (w : HeightOneSpectrum (𝓞 K))
+variable (w : HeightOneSpectrum (𝓞 (Module44.realCyclotomicField (p.1^(a+1)) F)))
   [w.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ))]
-local instance : Algebra ℚ_[p.1] (w.adicCompletion K) :=
+local instance : Algebra ℚ_[p.1] (w.adicCompletion (Module44.realCyclotomicField (p.1^(a+1)) F)) :=
   (Module38.padicEmbedding w p).toAlgebra
 
 theorem actual_real_completion_degree_upper (hN : 2 < p.1^(a+1)) :
-    Module.finrank ℚ_[p.1] (w.adicCompletion K) ≤ (p.1^(a+1)).totient/2 := by
+    Module.finrank ℚ_[p.1] (w.adicCompletion (Module44.realCyclotomicField (p.1^(a+1)) F)) ≤ (p.1^(a+1)).totient/2 := by
   rw [← Module44.real_global_degree (p.1^(a+1)) F hN]
   exact actual_padic_degree_le_global w p
 
