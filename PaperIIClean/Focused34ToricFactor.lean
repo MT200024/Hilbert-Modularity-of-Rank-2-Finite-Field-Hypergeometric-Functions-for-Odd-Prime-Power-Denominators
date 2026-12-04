@@ -152,9 +152,11 @@ explicit hypotheses; no admitted theorem is imported. -/
 namespace PaperIIClean.Manuscript.ToricFactor.Focus34
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
 open MonoidalCategory CartesianMonoidalCategory MonObj
-open scoped Valued
+open scoped ValuativeRel
 noncomputable section
 universe u
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 2048
 
 abbrev GroupOverRing (R : Type u) [CommRing R] :=
   CommGrp (Over (Spec (CommRingCat.of R)))
@@ -218,7 +220,7 @@ structure NeronModelData (A : AbelianVarietyData K) where
       ∀ f : (Over.pullback (Spec.map (CommRingCat.ofHom (𝒪[K]).subtype))).obj T ⟶ A.G.X,
       ∃! g : T ⟶ model.X,
         (Over.pullback (Spec.map (CommRingCat.ofHom (𝒪[K]).subtype))).map g ≫
-          genericIso.hom.hom.hom.hom = f
+          (CommGrp.forget _).map genericIso.hom = f
 
 /-- The identity component of the genuine special fibre, with the
 open immersion as a group morphism and its exact underlying range. -/
