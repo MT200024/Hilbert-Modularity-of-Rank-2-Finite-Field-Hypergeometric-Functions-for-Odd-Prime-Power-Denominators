@@ -1,5 +1,6 @@
 import PaperIIClean.GPRVGenericity
 import Mathlib.Data.ZMod.Units
+import Mathlib.NumberTheory.GaussSum
 import PaperIIClean.CyclotomicDescent
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 
@@ -435,3 +436,49 @@ end PaperIIClean.Manuscript.Normalization
 #print axioms PaperIIClean.Manuscript.Normalization.paired_top_exponents
 #print axioms PaperIIClean.Manuscript.Normalization.inverse_generator_gauss_sum
 #print axioms PaperIIClean.Manuscript.Normalization.inverse_generator_gauss_sum_for_parameters
+
+/-! Proposition #5: arbitrary admissible changes of generator, and
+the actual lower Gauss factors of GPRV's normalized sum. The remaining
+finite-field character identification and geometric trace comparison
+must be proved on the manuscript objects. -/
+namespace PaperIIClean.Manuscript.Normalization
+open scoped BigOperators
+variable {E : Type*} [Field E]
+
+theorem opposite_generator_congruence (N d m : ℕ) [NeZero (N*d)]
+    (u : (ZMod (N*d))ˣ)
+    (hu : N ∣ (u : ZMod (N*d)).val + 1) :
+    ((u : ZMod (N*d))+1)*((m*d : ℕ) : ZMod (N*d)) = 0 := by
+  obtain ⟨c,hc⟩ := hu
+  have hz : N*d ∣ ((u : ZMod (N*d)).val+1)*(m*d) := by
+    refine ⟨c*m,?_⟩
+    rw [hc]
+    ring
+  have hz' := (ZMod.natCast_eq_zero_iff _ (N*d)).mpr hz
+  simpa only [Nat.cast_mul,Nat.cast_add,Nat.cast_one,ZMod.natCast_zmod_val] using hz'
+
+theorem admissible_generator_normalization (N d m : ℕ) [NeZero (N*d)]
+    (hm : m ≤ N) (u : (ZMod (N*d))ˣ)
+    (hu : N ∣ (u : ZMod (N*d)).val + 1)
+    (g v : ZMod (N*d) → E) :
+    gaussSum (N*d) (fun j => g ((u : ZMod (N*d))*j))
+      (fun j => v ((u : ZMod (N*d))*j))
+      ((m*d : ℕ) : ZMod (N*d)) (((N-m)*d : ℕ) : ZMod (N*d)) =
+    gaussSum (N*d) g v ((m*d : ℕ) : ZMod (N*d))
+      (((N-m)*d : ℕ) : ZMod (N*d)) := by
+  have hk : (((N-m)*d : ℕ) : ZMod (N*d)) = -((m*d : ℕ) : ZMod (N*d)) :=
+    eq_neg_of_add_eq_zero_left (by rw [add_comm]; exact paired_top_exponents N d m hm)
+  rw [hk]
+  exact change_generator_opposite (N*d) u g v _
+    (opposite_generator_congruence N d m u hu)
+
+theorem actual_trivial_lower_gauss_square {F : Type*} [Field F] [Fintype F]
+    (psi : AddChar F E) (hpsi : psi ≠ 1) :
+    (_root_.gaussSum (1 : MulChar F E) psi)^2 = 1 := by
+  rw [_root_.gaussSum_one_left hpsi]
+  ring
+
+end PaperIIClean.Manuscript.Normalization
+#print axioms PaperIIClean.Manuscript.Normalization.opposite_generator_congruence
+#print axioms PaperIIClean.Manuscript.Normalization.admissible_generator_normalization
+#print axioms PaperIIClean.Manuscript.Normalization.actual_trivial_lower_gauss_square

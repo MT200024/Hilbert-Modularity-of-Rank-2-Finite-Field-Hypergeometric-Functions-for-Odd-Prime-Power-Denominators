@@ -522,3 +522,36 @@ end PaperIIClean.Manuscript.JacobianRepresentability
 #print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedFunctorMorphism_map
 #print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedFunctorMorphism_unique
 #print axioms PaperIIClean.Manuscript.JacobianRepresentability.representedFunctorMorphism_comp
+
+/-! Proposition #14: identify every nonzero Euler-cover fibre with
+the actual group of Nth roots as a type by choosing a fibre point.
+This is the unramified-fibre calculation, not the normalized
+projective curve or the etale-cohomology rank theorem. -/
+namespace PaperIIClean.Manuscript.EulerCover
+variable {K : Type*} [Field K]
+
+def deckFibreEquiv (N : ℕ) (hN : N ≠ 0) (r : K) (hr : r ≠ 0)
+    (u : Fibre N r) : {z : K // z^N = 1} ≃ Fibre N r where
+  toFun z := deck N r z.val z.property u
+  invFun v := ⟨v.val/u.val,by rw [div_pow,v.property,u.property,div_self hr]⟩
+  left_inv := by
+    intro z
+    apply Subtype.ext
+    change (z.val*u.val)/u.val = z.val
+    have hu : u.val ≠ 0 := by
+      intro hz
+      apply hr
+      rw [← u.property,hz,zero_pow hN]
+    exact mul_div_cancel_right₀ _ hu
+  right_inv := by
+    intro v
+    apply Subtype.ext
+    change (v.val/u.val)*u.val = v.val
+    have hu : u.val ≠ 0 := by
+      intro hz
+      apply hr
+      rw [← u.property,hz,zero_pow hN]
+    exact div_mul_cancel₀ _ hu
+
+end PaperIIClean.Manuscript.EulerCover
+#print axioms PaperIIClean.Manuscript.EulerCover.deckFibreEquiv

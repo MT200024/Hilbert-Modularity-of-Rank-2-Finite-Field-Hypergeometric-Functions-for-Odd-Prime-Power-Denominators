@@ -561,3 +561,18 @@ Group A includes the four previously submitted normalization candidates for #5, 
 All new declarations await kernel replay, strict axiom audit and manuscript correspondence review. No additional certificate is recorded. The 16/43 baseline, original manuscript, cited-input policy and main branch remain unchanged.
 
 Atomic four-track source/workflow deployment revision: 4e816c3958db544dfd86b602e0355fb900420407. Trigger a fresh full and four-track component replay of this source snapshot. Record run IDs only when GitHub reports them. No certificate added.
+
+
+## Run 456 / Run 80 strict evidence and next parallel proof batch
+
+At frozen revision 343141c40b0b46daf2604b73b5b90f9e9fa9a9a9, full Run 456 (47236661481) recorded 8988 successful build jobs and 3984 accepted audit rows; the four intentionally invalid regression rows were rejected as expected. All four components passed in Run 80 (47236661531). All seven named recent normalization, labelled pushforward, Raynaud quotient and scheme norm-kernel declarations have PASS rows. This is verified component evidence, not complete manuscript certificates.
+
+Reopened original November 24 LaTeX lines 607–676 (#5), 1439–1503 (#18), 1847–1909 (#23), 2667–2702 (#36), 2703–2738 (#37). Clause-level review:
+- #5: unit lifting and complementary exponent reindexing pass. Need the actual finite-field character generator, McCarthy/GPRV sum identification and precise G2 geometric Frobenius trace. Add arbitrary admissible unit congruence/reindexing and actual trivial lower Gauss-square.
+- #18: both graph arrows and pushforward equivariance pass given transfer maps. Add inverse-deck eigenvalue transport; actual geometric transfer and primitive RM-labelled cohomology remain open.
+- #23: determinant/dual/oddness and restricted eigenspace pairing components pass. Add self-adjoint symmetric deck correspondence and nondegeneracy on a self-adjoint idempotent image. Actual rational polarization, Rosati and Weil pairing on B remain open.
+- #36: exact linear quotient equivalence and equivariance pass given the Raynaud maps. Add independence for two subgroups and a common smaller subgroup of equal dimension. Actual geometric uniformization, subgroup and dimension instantiation and RM action remain open.
+- #37: period rank and faithful action pass under the supplied scalar tower/dimension hypotheses. Add rank preservation under genuine tensor-product coefficient extension. Need actual period rank and local coefficient degree comparison.
+- D / #14: add explicit equivalence of nonzero Euler fibre with Nth roots, using a chosen fibre point. Normalized projective Euler curve, ramification, cohomology and Jacobian construction remain open.
+
+All 20 labels remain assigned exactly once in the existing independent A–D audit matrix. The new declarations are candidates until kernel replay. External integration Run 15 (47239090395) is independent of the main Lean 4.34 branch. Do not mark any new manuscript checkbox on component audit alone. The frozen certification remains 16/43, and the original LaTeX and main remain unchanged.

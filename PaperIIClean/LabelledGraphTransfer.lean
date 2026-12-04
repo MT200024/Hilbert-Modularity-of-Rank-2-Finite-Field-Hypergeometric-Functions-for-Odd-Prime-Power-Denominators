@@ -596,3 +596,27 @@ theorem labelled_pushforward_equivariant (J : V ≃ₗ[K] W)
 
 end PaperIIClean.Manuscript.LabelledGraph
 #print axioms PaperIIClean.Manuscript.LabelledGraph.labelled_pushforward_equivariant
+
+/-! Lemma #18: the deck inversion relation actually interchanges
+opposite eigenvalues. No geometric cohomology or comparison map
+is constructed in this linear-algebra lemma. -/
+namespace PaperIIClean.Manuscript.LabelledGraph
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+theorem inverse_deck_eigenvalue (s : V ≃ₗ[K] V)
+    (a : K) (ha : a ≠ 0) (v : V) (hv : s v = a • v) :
+    s.symm v = a⁻¹ • v := by
+  apply s.injective
+  rw [s.apply_symm_apply,map_smul,hv,smul_smul,inv_mul_cancel₀ ha,one_smul]
+
+theorem involution_swaps_deck_eigenvalues (s i : V ≃ₗ[K] V)
+    (hconj : ∀ v, i (s v) = s.symm (i v))
+    (a : K) (ha : a ≠ 0) (v : V) (hv : s v = a • v) :
+    s (i v) = a⁻¹ • i v := by
+  have hi : s.symm (i v) = a • i v := by
+    rw [← hconj,hv,map_smul]
+  simpa only [LinearEquiv.symm_symm] using inverse_deck_eigenvalue s.symm a ha (i v) hi
+
+end PaperIIClean.Manuscript.LabelledGraph
+#print axioms PaperIIClean.Manuscript.LabelledGraph.inverse_deck_eigenvalue
+#print axioms PaperIIClean.Manuscript.LabelledGraph.involution_swaps_deck_eigenvalues

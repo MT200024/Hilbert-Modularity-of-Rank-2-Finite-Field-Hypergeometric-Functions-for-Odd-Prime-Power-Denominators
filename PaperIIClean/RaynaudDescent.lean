@@ -1,5 +1,6 @@
 import Mathlib.Tactic
 import Mathlib.RepresentationTheory.Basic
+import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 Paper II, authoritative manuscript uploaded 2026-11-24.
@@ -514,3 +515,38 @@ theorem period_quotient_equivariant
 end
 end PaperIIClean.Manuscript.RaynaudPeriod
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.period_quotient_equivariant
+
+/-! Lemmas #36 and #37: independence of the toric subspace under
+change of splitting extension, and rank of the labelled scalar
+extension of a period line. The actual Galois subgroups, equal
+geometric dimensions, and period module must still be identified. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod
+open scoped TensorProduct
+variable {K G V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+theorem character_subspace_independent_of_common_extension
+    (rho : G → V →ₗ[K] V) (chi : G → K)
+    (H J M : Set G) (hMH : M ⊆ H) (hMJ : M ⊆ J)
+    [FiniteDimensional K V]
+    (hH : Module.finrank K (Module13.characterSubspace rho H chi) =
+      Module.finrank K (Module13.characterSubspace rho M chi))
+    (hJ : Module.finrank K (Module13.characterSubspace rho J chi) =
+      Module.finrank K (Module13.characterSubspace rho M chi)) :
+    Module13.characterSubspace rho H chi = Module13.characterSubspace rho J chi := by
+  have eH : Module13.characterSubspace rho H chi = Module13.characterSubspace rho M chi :=
+    Submodule.eq_of_le_of_finrank_le
+      (Module13.characterSubspace_mono_subgroup rho chi H M hMH) hH.ge
+  have eJ : Module13.characterSubspace rho J chi = Module13.characterSubspace rho M chi :=
+    Submodule.eq_of_le_of_finrank_le
+      (Module13.characterSubspace_mono_subgroup rho chi J M hMJ) hJ.ge
+  exact eH.trans eJ.symm
+
+theorem period_line_after_coefficient_extension
+    {E L Y : Type*} [Field E] [Field L] [Algebra E L]
+    [AddCommGroup Y] [Module E Y] (h : Module.finrank E Y = 1) :
+    Module.finrank L (L ⊗[E] Y) = 1 := by
+  rw [Module.finrank_baseChange,h]
+
+end PaperIIClean.Manuscript.RaynaudPeriod
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.character_subspace_independent_of_common_extension
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.period_line_after_coefficient_extension

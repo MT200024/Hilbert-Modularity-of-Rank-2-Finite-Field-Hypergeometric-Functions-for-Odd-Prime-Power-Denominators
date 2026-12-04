@@ -683,3 +683,42 @@ theorem determinant_dual_and_odd
 end PaperIIClean.Manuscript.BDet
 #print axioms PaperIIClean.Manuscript.BDet.alternating_coordinate_formula
 #print axioms PaperIIClean.Manuscript.BDet.determinant_dual_and_odd
+
+/-! Lemma #23: derive self-adjointness of the symmetric deck
+correspondence from invariance of a bilinear pairing. The pairing
+on the actual Tate module and rational polarization remain geometric
+obligations, rather than assumptions concealed in a definition. -/
+namespace PaperIIClean.Manuscript.BDet
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+theorem deck_symmetric_selfadjoint
+    (B : V →ₗ[K] V →ₗ[K] K) (s : V ≃ₗ[K] V)
+    (hs : ∀ x y, B (s x) (s y) = B x y) (x y : V) :
+    B (s x+s.symm x) y = B x (s y+s.symm y) := by
+  have h1 := hs x (s.symm y)
+  rw [s.apply_symm_apply] at h1
+  have h2 := hs (s.symm x) y
+  rw [s.apply_symm_apply] at h2
+  simp only [map_add,LinearMap.add_apply]
+  rw [h1,← h2,add_comm]
+
+theorem primitive_projector_pairing_nondegenerate
+    (B : V →ₗ[K] V →ₗ[K] K)
+    (hnd : ∀ x, (∀ y, B x y = 0) → x = 0)
+    (e : Module.End K V) (he : e*e = e)
+    (hself : ∀ x y, B (e x) y = B x (e y))
+    (x : V) (hx : x ∈ e.range)
+    (hz : ∀ y ∈ e.range, B x y = 0) : x = 0 := by
+  have hfix : e x = x := by
+    obtain ⟨v,rfl⟩ := hx
+    exact congrArg (fun f : Module.End K V => f v) he
+  apply hnd x
+  intro y
+  calc
+    B x y = B (e x) y := by rw [hfix]
+    _ = B x (e y) := hself x y
+    _ = 0 := hz (e y) ⟨y,rfl⟩
+
+end PaperIIClean.Manuscript.BDet
+#print axioms PaperIIClean.Manuscript.BDet.deck_symmetric_selfadjoint
+#print axioms PaperIIClean.Manuscript.BDet.primitive_projector_pairing_nondegenerate
