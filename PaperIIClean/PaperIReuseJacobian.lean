@@ -67,7 +67,9 @@ theorem old_denominator_over_base
       rw [actual_old_denominator_morphism_affine]
     _ = oldAffineCurveMap K n k xi ≫
         (affineCoverMap K n xi ≫ baseAffineStructure K) := by
-      rw [Category.assoc, glued_curve_structure_left]
+      have hchart : j0 ≫ sY = affineCoverMap K n xi ≫ baseAffineStructure K :=
+        glued_curve_structure_left K n h xi he
+      rw [Category.assoc, hchart]
     _ = affineCoverMap K (n*(2*k+1)) xi ≫ baseAffineStructure K :=
       old_affine_map_over_field K xi n k
     _ = i0 ≫ sX := (glued_curve_structure_left K (n*(2*k+1)) g xi hd).symm
