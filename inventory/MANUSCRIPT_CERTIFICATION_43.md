@@ -53,7 +53,7 @@ Target: 43 internal manuscript statements (including definitions), relative to t
 
 - [ ] #30, line 2279, theorem, `thm:deep-toric` — Apply the cited DDMM criterion to the actual deep-cusp curve and prove the asserted toricity.
 - [ ] #33, line 2557, theorem, `thm:ternary-toric` — Apply the cited DDMM criterion in the ternary case with genus and root hypotheses checked.
-- [ ] #34, line 2589, lemma, `lem:toric-factor` — Verify cited isogeny/toric-rank facts apply to the specified Jacobian factors.
+- [ ] #34, line 2589, lemma, `lem:toric-factor` — Verify cited isogeny/toric-rank facts apply to the specified Jacobian factors. Final relative candidate and source correspondence review recorded in [FOCUS_LEMMA_34.md](FOCUS_LEMMA_34.md); repaired proof commit b978100014532a814b187880069cbab984824e42, Run 482 pending strict replay. Not yet certified.
 - [ ] #35, line 2621, corollary, `cor:B-toric` — Derive the exact toric conclusion for B from the preceding results.
 
 ### E. Raynaud descent and ordinarity
