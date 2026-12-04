@@ -576,3 +576,5 @@ Reopened original November 24 LaTeX lines 607–676 (#5), 1439–1503 (#18), 184
 - D / #14: add explicit equivalence of nonzero Euler fibre with Nth roots, using a chosen fibre point. Normalized projective Euler curve, ramification, cohomology and Jacobian construction remain open.
 
 All 20 labels remain assigned exactly once in the existing independent A–D audit matrix. The new declarations are candidates until kernel replay. External integration Run 15 (47239090395) is independent of the main Lean 4.34 branch. Do not mark any new manuscript checkbox on component audit alone. The frozen certification remains 16/43, and the original LaTeX and main remain unchanged.
+
+Atomic next four-track proof batch revision: c139bb106f977f3af1232765a131a235bff6380f. Request full strict replay and independent A–D component audits; this revision adds ten candidates, not ten manuscript certificates.
