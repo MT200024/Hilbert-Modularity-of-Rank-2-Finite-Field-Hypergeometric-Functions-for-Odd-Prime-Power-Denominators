@@ -604,3 +604,7 @@ Definitions #6 and #16 remain required for the 36/43 milestone. Maintain origina
 ## Ten-track dependency deployment
 
 Runs 461/85 failed on beta reduction in unitExponentEquiv and repeated power rewriting in selfadjoint_endomorphism_pow. Repair both without changing statements. Expand component matrix to ten tracks covering all 20 outstanding priority statements. These are independent component audits, not proofs of missing geometric hypotheses or automatic manuscript certificates. External Jacobian integration remains separate. Certification unchanged at 16/43.
+
+## Five actual-geometry bridge workstreams
+
+Run 463 and ten-track Run 87 passed, 8988 build jobs, 4044 accepted rows and four negative-control rejections. Deploy actual continuous Galois restriction bridge, actual completion tensor comparison and upper bound, prescribed-character actual Gauss sum, affine Euler equation scheme, and finite quotient of the constructed Raynaud representation. Exact geometric, local-degree, Hodge and SW cited-input obligations are recorded in inventory/ACTUAL_GEOMETRIC_BRIDGES.md. New candidates await strict replay. No new manuscript certificate; frozen 16/43. Preserve original LaTeX and main.

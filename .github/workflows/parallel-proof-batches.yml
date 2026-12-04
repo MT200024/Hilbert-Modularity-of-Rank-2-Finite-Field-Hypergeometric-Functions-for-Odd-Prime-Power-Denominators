@@ -31,34 +31,34 @@ jobs:
         include:
           - track: character
             labels: "5"
-            modules: "GPRVDatumArithmetic"
+            modules: "GPRVDatumArithmetic ActualCharacterNormalization"
           - track: frobenius-traces
             labels: "8,20,24"
-            modules: "GPRVDatumArithmetic EulerResidualTrace ResidualFrobeniusDensity FrobeniusPower"
+            modules: "GPRVDatumArithmetic EulerResidualTrace ResidualFrobeniusDensity FrobeniusPower ActualGaloisBridge"
           - track: curve-geometry
             labels: "14,15"
-            modules: "GPRVEulerGeometry EulerQuotientGeometry CompletedCuspParity"
+            modules: "GPRVEulerGeometry EulerQuotientGeometry CompletedCuspParity ActualEulerScheme"
           - track: jacobian-RM
             labels: "16,17"
             modules: "EulerQuotientGeometry CompletedCuspParity LabelledGraphTransfer"
           - track: labelled-comparison
             labels: "18,19,22"
-            modules: "LabelledGraphTransfer GPRVGeometricIrreducibility ResidualFrobeniusDensity"
+            modules: "LabelledGraphTransfer GPRVGeometricIrreducibility ResidualFrobeniusDensity ActualGaloisBridge"
           - track: pairing-toricity
             labels: "23,34"
             modules: "ResidualDescentAndPairing CompletedCuspParity RaynaudTorsionAlgebra"
           - track: raynaud-rank
             labels: "36,37"
-            modules: "RaynaudDescent RaynaudTorsionAlgebra RealCyclotomicPrimes PadicBaseCompletion"
+            modules: "RaynaudDescent RaynaudTorsionAlgebra RealCyclotomicPrimes PadicBaseCompletion ActualCompletionDegree ActualRaynaudQuotient"
           - track: HT-ordinary
             labels: "6,38,39"
-            modules: "RaynaudDescent RaynaudTorsionAlgebra LocalOrdinaryAlgebra"
+            modules: "RaynaudDescent RaynaudTorsionAlgebra LocalOrdinaryAlgebra ActualRaynaudQuotient"
           - track: SW-hypotheses
             labels: "45"
-            modules: "LocalOrdinaryAlgebra PrincipalUnitTopology ResidualDescentAndPairing Batch9Candidates"
+            modules: "LocalOrdinaryAlgebra PrincipalUnitTopology ResidualDescentAndPairing Batch9Candidates ActualGaloisBridge"
           - track: automorphic-comparison
             labels: "48"
-            modules: "Batch9Candidates ResidualFrobeniusDensity ResidualDescentAndPairing"
+            modules: "Batch9Candidates ResidualFrobeniusDensity ResidualDescentAndPairing ActualGaloisBridge"
     steps:
       - uses: actions/checkout@v4
       - name: Configure pinned Lean and Mathlib
