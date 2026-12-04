@@ -1005,3 +1005,242 @@ end
 end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.same_uniformization_rm_commutes
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.lemma36_unified_geometric_descent
+
+
+/-! Finite-free lattice coordinates, actual cyclotomic character, and
+the algebraic generator of the primitive real multiplication.
+These are further correspondence proofs, not a manuscript certificate. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+open AlgebraicGeometry CategoryTheory
+open MonoidalCategory CartesianMonoidalCategory MonObj
+open PaperIIClean.Manuscript.ToricFactor.Focus34
+open PaperIIClean.Manuscript.RaynaudNaturality
+open scoped TensorProduct
+noncomputable section
+set_option maxHeartbeats 12000000
+set_option synthInstance.maxHeartbeats 200000
+set_option maxRecDepth 2048
+
+section Lattice
+variable {T : Type*} [AddCommGroup T] (Y : AddSubgroup T)
+  {d : ℕ} (b : Module.Basis (Fin d) ℤ Y)
+
+/-- Reduction in the coordinates of the actual integral lattice. -/
+def latticeResidue (m : ℕ) : Y →+ (Fin d → ZMod m) where
+  toFun y i := (b.equivFun y i : ZMod m)
+  map_zero' := by ext i; simp
+  map_add' x y := by ext i; simp [map_add]
+
+theorem latticeResidue_surjective (m : ℕ) :
+    Function.Surjective (latticeResidue Y b m) := by
+  intro x
+  choose z hz using fun i => ZMod.intCast_surjective (x i)
+  refine ⟨b.equivFun.symm z, ?_⟩
+  funext i
+  change (b.equivFun (b.equivFun.symm z) i : ZMod m) = x i
+  rw [LinearEquiv.apply_symm_apply]
+  exact hz i
+
+theorem latticeResidue_kernel (m : ℕ) :
+    (latticeResidue Y b m).ker = Module56.multiples Y m := by
+  classical
+  ext y
+  change latticeResidue Y b m y = 0 ↔ ∃ z : Y, m • z = y
+  constructor
+  · intro h
+    have hd : ∀ i, (m : ℤ) ∣ b.equivFun y i := by
+      intro i
+      apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ m).mp
+      exact congrFun h i
+    choose z hz using hd
+    refine ⟨b.equivFun.symm z, ?_⟩
+    apply b.equivFun.injective
+    rw [map_nsmul, LinearEquiv.apply_symm_apply]
+    funext i
+    change m • z i = b.equivFun y i
+    simpa only [nsmul_eq_mul] using (hz i).symm
+  · rintro ⟨z,rfl⟩
+    rw [map_nsmul]
+    funext i
+    change m • (b.equivFun z i : ZMod m) = 0
+    rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]
+
+/-- The actual quotient Y/mY, rather than an abstract vector space. -/
+def latticeQuotientCoordinates (m : ℕ) :
+    (Y ⧸ Module56.multiples Y m) ≃+ (Fin d → ZMod m) :=
+  (QuotientAddGroup.quotientAddEquivOfEq (latticeResidue_kernel Y b m).symm).trans
+    (QuotientAddGroup.quotientKerEquivOfSurjective (latticeResidue Y b m)
+      (latticeResidue_surjective Y b m))
+
+theorem latticeQuotientCoordinates_mk (m : ℕ) (y : Y) :
+    latticeQuotientCoordinates Y b m (y : Y ⧸ Module56.multiples Y m) =
+      latticeResidue Y b m y := rfl
+
+theorem latticeQuotientCoordinates_transition (p n : ℕ)
+    (x : Y ⧸ Module56.multiples Y (p^(n+1))) (i : Fin d) :
+    latticeQuotientCoordinates Y b (p^n) (Module88.periodTransition Y p n x) i =
+      ZMod.cast (latticeQuotientCoordinates Y b (p^(n+1)) x i) := by
+  refine Quotient.inductionOn' x ?_
+  intro y
+  rw [Module88.periodTransition_mk, latticeQuotientCoordinates_mk,
+    latticeQuotientCoordinates_mk]
+  change (b.equivFun y i : ZMod (p^n)) =
+    ZMod.cast (b.equivFun y i : ZMod (p^(n+1)))
+  exact (ZMod.cast_intCast (pow_dvd_pow p (Nat.le_succ n)) _).symm
+
+/-- Once the compatible residue coordinates have been assembled into
+the p-adic basis comparison, rationalization is the standard
+cancellation of consecutive base changes, not a dimension argument. -/
+def rationalizeCompletedLattice {p : ℕ} [Fact (Nat.Prime p)]
+    [Module ℤ_[p] (Module88.PeriodCompletion Y p)]
+    (e : Module88.PeriodCompletion Y p ≃ₗ[ℤ_[p]] (ℤ_[p] ⊗[ℤ] Y)) :
+    (ℚ_[p] ⊗[ℤ_[p]] Module88.PeriodCompletion Y p) ≃ₗ[ℚ_[p]]
+      (ℚ_[p] ⊗[ℤ] Y) :=
+  (TensorProduct.AlgebraTensorModule.congr
+    (LinearEquiv.refl ℚ_[p] ℚ_[p]) e).trans
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange ℤ ℤ_[p] ℚ_[p] ℚ_[p] Y)
+
+end Lattice
+
+section PadicLimit
+variable (p : ℕ) [Fact (Nat.Prime p)]
+
+/-- All compatible coefficient residues, with the actual ring
+structure inherited from the product of the finite residue rings. -/
+def padicResidueLimit : Subring (∀ n : ℕ, ZMod (p^n)) where
+  carrier := {x | ∀ m n (h : m ≤ n),
+    ZMod.castHom (pow_dvd_pow p h) (ZMod (p^m)) (x n) = x m}
+  zero_mem' := by intro m n h; exact map_zero _
+  one_mem' := by intro m n h; exact map_one _
+  add_mem' := by
+    intro x y hx hy m n h
+    change _ (x n + y n) = x m + y m
+    rw [map_add,hx m n h,hy m n h]
+  mul_mem' := by
+    intro x y hx hy m n h
+    change _ (x n * y n) = x m * y m
+    rw [map_mul,hx m n h,hy m n h]
+  neg_mem' := by
+    intro x hx m n h
+    change _ (-x n) = -x m
+    rw [map_neg,hx m n h]
+
+def padicLimitEval (n : ℕ) : padicResidueLimit p →+* ZMod (p^n) where
+  toFun x := x.val n
+  map_zero' := rfl
+  map_one' := rfl
+  map_add' _ _ := rfl
+  map_mul' _ _ := rfl
+
+theorem padicLimitEval_compatible (m n : ℕ) (h : m ≤ n) :
+    (ZMod.castHom (pow_dvd_pow p h) _).comp (padicLimitEval p n) =
+      padicLimitEval p m := by
+  ext x
+  exact x.property m n h
+
+def padicLimitReduce : ℤ_[p] →+* padicResidueLimit p where
+  toFun x := ⟨fun n => PadicInt.toZModPow n x, by
+    intro m n h
+    exact PadicInt.cast_toZModPow m n h x⟩
+  map_zero' := by apply Subtype.ext; funext n; exact map_zero _
+  map_one' := by apply Subtype.ext; funext n; exact map_one _
+  map_add' x y := by apply Subtype.ext; funext n; exact map_add _ x y
+  map_mul' x y := by apply Subtype.ext; funext n; exact map_mul _ x y
+
+def padicLimitLift : padicResidueLimit p →+* ℤ_[p] :=
+  PadicInt.lift (padicLimitEval_compatible p)
+
+theorem padicLimitLift_eval (x : padicResidueLimit p) (n : ℕ) :
+    PadicInt.toZModPow n (padicLimitLift p x) = x.val n :=
+  DFunLike.congr_fun (PadicInt.lift_spec (padicLimitEval_compatible p) n) x
+
+/-- The actual inverse limit of Z/p^n, proved by Mathlib's universal
+property of the p-adic integers. -/
+def padicResidueLimitEquiv : padicResidueLimit p ≃+* ℤ_[p] :=
+  RingEquiv.ofRingHom (padicLimitLift p) (padicLimitReduce p)
+    (by
+      ext x n
+      exact padicLimitLift_eval p x n)
+    (by
+      ext x
+      apply PadicInt.ext_of_toZModPow.mp
+      intro n
+      exact padicLimitLift_eval p (padicLimitReduce p x) n)
+
+end PadicLimit
+
+section ActualCyclotomic
+variable {K M : Type} [Field K] [Field M] [Algebra K M] [IsGalois K M]
+  (p : ℕ) [Fact (Nat.Prime p)] [Algebra ℚ_[p] K] [Algebra ℚ_[p] M]
+  [IsScalarTower ℚ_[p] K M]
+
+/-- The actual Mathlib p-adic cyclotomic character, restricted to
+Gal(M/K) and embedded in Q_p. -/
+def actualLocalCyclotomicCharacter : (M ≃ₐ[K] M) →* ℚ_[p] where
+  toFun g := ((cyclotomicCharacter M p g.toRingEquiv).val : ℚ_[p])
+  map_one' := by
+    change ((cyclotomicCharacter M p (1 : M ≃+* M)).val : ℚ_[p]) = 1
+    simp
+  map_mul' g h := by
+    change ((cyclotomicCharacter M p (g.toRingEquiv * h.toRingEquiv)).val : ℚ_[p]) =
+      ((cyclotomicCharacter M p g.toRingEquiv).val : ℚ_[p]) *
+      ((cyclotomicCharacter M p h.toRingEquiv).val : ℚ_[p])
+    simp
+
+theorem actual_character_one_fixes_primitive
+    [∀ n, HasEnoughRootsOfUnity M (p^n)]
+    (g : M ≃ₐ[K] M) (hg : actualLocalCyclotomicCharacter p g = 1)
+    (n : ℕ) (z : M) (hz : IsPrimitiveRoot z (p^(n+1))) :
+    g z = z := by
+  have h1 : (cyclotomicCharacter M p g.toRingEquiv).val = (1 : ℤ_[p]) := by
+    apply PadicInt.ext
+    exact hg
+  have hp : 1 < p^(n+1) :=
+    one_lt_pow₀ (Fact.out : Nat.Prime p).one_lt (Nat.succ_ne_zero n)
+  change g.toRingEquiv z = z
+  rw [cyclotomicCharacter.spec p g.toRingEquiv z hz.pow_eq_one, h1, map_one,
+    ZMod.val_one'' hp.ne', pow_one]
+
+/-- No independent character-fixing condition: derive it from the
+actual character. The exact degree of the adjoined local root is
+still an explicit prior-manuscript dependency. -/
+def actualTowerOfRootDegrees
+    [∀ n, HasEnoughRootsOfUnity M (p^n)]
+    (z : ℕ → M)
+    (hz : ∀ n, IsPrimitiveRoot (z n) (p^(n+1)))
+    (hd : ∀ n, Module.finrank ℚ_[p]
+      (IntermediateField.adjoin ℚ_[p] ({z n} : Set M)) = p^n*(p-1)) :
+    CyclotomicTower p (actualLocalCyclotomicCharacter p (K := K) (M := M)) where
+  roots := z
+  primitive := hz
+  degree := hd
+  fixesRoots g hg n := actual_character_one_fixes_primitive p g hg n (z n) (hz n)
+
+end ActualCyclotomic
+
+section PrimitiveGenerator
+variable {F V : Type*} [Field F] [AddCommGroup V] [Module F V]
+
+/-- Once the symmetric deck operator has been identified, every
+polynomial in it commutes with an operator commuting with it.
+This is the algebraic generation step in prop:RM-algebraic. -/
+theorem commute_polynomial_in_generator
+    (S T : Module.End F V) (h : Commute S T) (P : Polynomial F) :
+    Commute S (P.eval₂ (algebraMap F (Module.End F V)) T) := by
+  induction P using Polynomial.induction_on' with
+  | add P Q hP hQ =>
+    rw [Polynomial.eval₂_add]
+    exact hP.add_right hQ
+  | monomial n a =>
+    rw [Polynomial.eval₂_monomial]
+    exact (Algebra.commutes a S).symm.mul_right (h.pow_right n)
+
+end PrimitiveGenerator
+end
+end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.latticeResidue_kernel
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.latticeQuotientCoordinates_transition
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.rationalizeCompletedLattice
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.padicResidueLimitEquiv
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actualTowerOfRootDegrees
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.commute_polynomial_in_generator
