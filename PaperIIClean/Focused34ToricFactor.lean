@@ -394,22 +394,26 @@ theorem splitCoordinates_of_groupIso {k : Type u} [Field k]
         have hi : F.map e.inv ≫ F.map e.hom = 𝟙 H.X :=
           (F.mapIso e).inv_hom_id
         change (g ≫ F.map e.inv) ≫ F.map e.hom = g
-        calc
-          (g ≫ F.map e.inv) ≫ F.map e.hom =
-              g ≫ (F.map e.inv ≫ F.map e.hom) := Category.assoc _ _ _
-          _ = g ≫ 𝟙 H.X := congrArg (fun z : H.X ⟶ H.X => g ≫ z) hi
-          _ = g := Category.comp_id g
+        have h₁ : (g ≫ F.map e.inv) ≫ F.map e.hom =
+            g ≫ (F.map e.inv ≫ F.map e.hom) :=
+          Category.assoc g (F.map e.inv) (F.map e.hom)
+        have h₂ : g ≫ (F.map e.inv ≫ F.map e.hom) = g ≫ 𝟙 H.X :=
+          congrArg (fun z : H.X ⟶ H.X => g ≫ z) hi
+        have h₃ : g ≫ 𝟙 H.X = g := Category.comp_id g
+        exact Eq.trans h₁ (Eq.trans h₂ h₃)
       right_inv := by
         intro g
         let F := CommGrp.forget (Over (Spec (CommRingCat.of k)))
         have hi : F.map e.hom ≫ F.map e.inv = 𝟙 G.X :=
           (F.mapIso e).hom_inv_id
         change (g ≫ F.map e.hom) ≫ F.map e.inv = g
-        calc
-          (g ≫ F.map e.hom) ≫ F.map e.inv =
-              g ≫ (F.map e.hom ≫ F.map e.inv) := Category.assoc _ _ _
-          _ = g ≫ 𝟙 G.X := congrArg (fun z : G.X ⟶ G.X => g ≫ z) hi
-          _ = g := Category.comp_id g
+        have h₁ : (g ≫ F.map e.hom) ≫ F.map e.inv =
+            g ≫ (F.map e.hom ≫ F.map e.inv) :=
+          Category.assoc g (F.map e.hom) (F.map e.inv)
+        have h₂ : g ≫ (F.map e.hom ≫ F.map e.inv) = g ≫ 𝟙 G.X :=
+          congrArg (fun z : G.X ⟶ G.X => g ≫ z) hi
+        have h₃ : g ≫ 𝟙 G.X = g := Category.comp_id g
+        exact Eq.trans h₁ (Eq.trans h₂ h₃)
       map_mul' := by
         intro x y
         change (x*y) ≫ e.inv.hom.hom.hom =
