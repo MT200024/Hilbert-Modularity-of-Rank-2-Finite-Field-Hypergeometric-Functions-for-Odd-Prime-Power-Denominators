@@ -362,3 +362,145 @@ end PaperIIClean.Manuscript.ToricFactor.Focus34
 #print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.local_residue_map_commutes
 #print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.geometric_rank_argument
 #print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.lemma34_geometric_relative
+
+
+/-! Final correspondence refinement of #34. SGA 7 I IX 2.1.5,
+2.1.10, 2.2.6--7, 3.3, 3.6; Mumford Abelian Varieties §19;
+Stacks 04GK (finite etale lifts over henselian local rings).
+The exactness and torus conditions are on the actual geometric groups.
+All imported geometric results remain explicit typed hypotheses. -/
+namespace PaperIIClean.Manuscript.ToricFactor.Focus34
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open MonoidalCategory CartesianMonoidalCategory MonObj
+open scoped ValuativeRel
+noncomputable section
+universe u
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 2048
+
+/-- Splitting is invariant under isomorphism of commutative group
+schemes, including multiplication and naturality on all test schemes. -/
+theorem splitCoordinates_of_groupIso {k : Type u} [Field k]
+    {n : ℕ} {G H : GroupOverRing k} (e : G ≅ H)
+    (h : splitCoordinates n G) : splitCoordinates n H := by
+  obtain ⟨a,ha⟩ := h
+  let b : ∀ T : Over (Spec (CommRingCat.of k)),
+      (T ⟶ H.X) ≃* (T ⟶ G.X) := fun T =>
+    { toFun := fun g => g ≫ (CommGrp.forget _).map e.inv
+      invFun := fun g => g ≫ (CommGrp.forget _).map e.hom
+      left_inv := by
+        intro g
+        rw [Category.assoc,← Functor.map_comp,e.inv_hom_id,Functor.map_id,Category.comp_id]
+      right_inv := by
+        intro g
+        rw [Category.assoc,← Functor.map_comp,e.hom_inv_id,Functor.map_id,Category.comp_id]
+      map_mul' := by
+        intro x y
+        change (x*y) ≫ e.inv.hom.hom.hom =
+          (x ≫ e.inv.hom.hom.hom)*(y ≫ e.inv.hom.hom.hom)
+        exact MonObj.mul_comp _ _ _ }
+  refine ⟨fun T => (b T).trans (a T),?_⟩
+  intro T U f g i
+  change a T ((f ≫ g) ≫ (CommGrp.forget _).map e.inv) i =
+    Units.map f.left.appTop.hom.toMonoidHom
+      (a U (g ≫ (CommGrp.forget _).map e.inv) i)
+  rw [Category.assoc]
+  exact ha T U f (g ≫ (CommGrp.forget _).map e.inv) i
+
+/-- Finite splitting is an intrinsic condition on the torus, not on B
+or on the toric rank equality. It is supplied by the standard torus
+character classification over a field. -/
+def FiniteResidueSplit {k : Type u} [Field k] (n : ℕ)
+    (G : GroupOverRing k) : Prop :=
+  ∃ F : FiniteExtension k,
+    splitCoordinates n ((groupBaseChange (algebraMap k F.fieldType)).obj G)
+
+variable {K : Type u} [Field K] [ValuativeRel K]
+    [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+
+/-- The semistable sequence is exact as a sequence of group schemes:
+the torus is the fibre over the unit, with the quotient smooth and
+surjective. The torus is split after a finite residue extension. -/
+structure SemiabelianExact {A : AbelianVarietyData K}
+    (R : GeometricReduction A) : Prop where
+  smoothQuotient : Smooth R.quotient.hom.hom.hom.left
+  kernel : IsPullback
+    ((CommGrp.forget _).map R.torusInclusion)
+    (toUnit R.torus.X)
+    ((CommGrp.forget _).map R.quotient)
+    (η[R.abelianQuotient.G.X])
+  torusSplit : FiniteResidueSplit R.toricRank R.torus
+
+/-- From the actual kernel square and the zero-dimensional abelian
+quotient's unit isomorphism, the torus inclusion is an isomorphism
+of underlying schemes over the residue field. This is not a new
+geometric rank assumption. -/
+theorem exact_kernel_iso_of_unit_iso {A : AbelianVarietyData K}
+    {R : GeometricReduction A} (h : SemiabelianExact R)
+    (hunit : IsIso (η[R.abelianQuotient.G.X])) :
+    IsIso ((CommGrp.forget _).map R.torusInclusion) :=
+  h.kernel.isIso_fst_of_isIso hunit
+
+/-- The further finite unramified extension comes with the actual
+abelian variety base change and its Neron identity-component
+base-change isomorphism (SGA 7 IX 3.3). -/
+structure FurtherNeronStage {A : AbelianVarietyData K}
+    (R : GeometricReduction A) where
+  extension : LocalExtension K
+  unramified : unramifiedIntegers extension
+  Aext : AbelianVarietyData extension.ext.fieldType
+  baseIso : (groupBaseChange (algebraMap K extension.ext.fieldType)).obj A.G ≅ Aext.G
+  reduction : GeometricReduction Aext
+  identityIso :
+    (groupBaseChange (localResidueMap extension)).obj R.identity.component ≅
+      reduction.identity.component
+
+/-- Final manuscript-shaped conclusion, with the actual further
+base-changed Neron identity component split. The semistable exact
+sequence, finite splitting/lifting, dimension and rank comparison
+are separate, named external inputs, not an assumption that B has
+the claimed reduction. -/
+theorem lemma34_exact_relative {J B : AbelianVarietyData K}
+    (RJ : GeometricReduction J) (hJ : RJ.toricRank = J.dim)
+    (hsub : IsAbelianSubquotient J B)
+    (common : IsAbelianSubquotient J B → Nonempty (GeometricCommonStage J B))
+    (preserve : ∀ S : GeometricCommonStage J B,
+      RJ.toricRank = J.dim → S.redJ.toricRank = S.Jext.dim)
+    (dimIsoProduct : ∀ S : GeometricCommonStage J B,
+      S.Jext.dim = S.Bext.dim + S.Cext.dim)
+    (rankIsoProduct : ∀ S : GeometricCommonStage J B,
+      S.redJ.toricRank = S.redB.toricRank + S.redC.toricRank)
+    (exactSeq : ∀ S : GeometricCommonStage J B, SemiabelianExact S.redB)
+    (zeroDimUnit : ∀ S : GeometricCommonStage J B,
+      S.redB.abelianQuotient.dim = 0 →
+        IsIso (η[S.redB.abelianQuotient.G.X]))
+    (liftSplit : ∀ S : GeometricCommonStage J B,
+      FiniteResidueSplit S.redB.toricRank S.redB.torus →
+      ∃ E : FurtherNeronStage S.redB,
+        splitCoordinates S.redB.toricRank
+          ((groupBaseChange (localResidueMap E.extension)).obj S.redB.torus)) :
+    ∃ S : GeometricCommonStage J B,
+      S.redB.toricRank = B.dim ∧ S.redB.abelianQuotient.dim = 0 ∧
+      IsIso ((CommGrp.forget _).map S.redB.torusInclusion) ∧
+      IsIso S.redB.torusInclusion ∧
+      ∃ E : FurtherNeronStage S.redB,
+        splitCoordinates B.dim E.reduction.identity.component := by
+  obtain ⟨S⟩ := common hsub
+  obtain ⟨hb,ha,hi⟩ := geometric_rank_argument S (preserve S hJ)
+    (dimIsoProduct S) (rankIsoProduct S)
+  have hExact := exactSeq S
+  have hUnderlying := exact_kernel_iso_of_unit_iso hExact (zeroDimUnit S ha)
+  obtain ⟨E,hs⟩ := liftSplit S hExact.torusSplit
+  letI : IsIso S.redB.torusInclusion := hi
+  let e : (groupBaseChange (localResidueMap E.extension)).obj S.redB.torus ≅
+      E.reduction.identity.component :=
+    (groupBaseChange (localResidueMap E.extension)).mapIso
+      (asIso S.redB.torusInclusion) ≪≫ E.identityIso
+  have hs' := splitCoordinates_of_groupIso e hs
+  exact ⟨S,hb,ha,hUnderlying,hi,E,hb ▸ hs'⟩
+
+end
+end PaperIIClean.Manuscript.ToricFactor.Focus34
+#print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.splitCoordinates_of_groupIso
+#print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.exact_kernel_iso_of_unit_iso
+#print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.lemma34_exact_relative
