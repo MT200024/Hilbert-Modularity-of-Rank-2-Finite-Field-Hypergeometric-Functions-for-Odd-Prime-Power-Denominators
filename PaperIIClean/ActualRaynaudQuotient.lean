@@ -1114,15 +1114,15 @@ def padicResidueLimit : Subring (∀ n : ℕ, ZMod (p^n)) where
   one_mem' := by intro m n h; exact map_one _
   add_mem' := by
     intro x y hx hy m n h
-    change _ (x n + y n) = x m + y m
+    change ZMod.castHom (pow_dvd_pow p h) (ZMod (p^m)) (x n + y n) = x m + y m
     rw [map_add,hx m n h,hy m n h]
   mul_mem' := by
     intro x y hx hy m n h
-    change _ (x n * y n) = x m * y m
+    change ZMod.castHom (pow_dvd_pow p h) (ZMod (p^m)) (x n * y n) = x m * y m
     rw [map_mul,hx m n h,hy m n h]
   neg_mem' := by
     intro x hx m n h
-    change _ (-x n) = -x m
+    change ZMod.castHom (pow_dvd_pow p h) (ZMod (p^m)) (-x n) = -x m
     rw [map_neg,hx m n h]
 
 def padicLimitEval (n : ℕ) : padicResidueLimit p →+* ZMod (p^n) where
@@ -1159,13 +1159,19 @@ property of the p-adic integers. -/
 def padicResidueLimitEquiv : padicResidueLimit p ≃+* ℤ_[p] :=
   RingEquiv.ofRingHom (padicLimitLift p) (padicLimitReduce p)
     (by
-      ext x n
-      exact padicLimitLift_eval p x n)
-    (by
-      ext x
+      apply RingHom.ext
+      intro x
+      change padicLimitLift p (padicLimitReduce p x) = x
       apply PadicInt.ext_of_toZModPow.mp
       intro n
       exact padicLimitLift_eval p (padicLimitReduce p x) n)
+    (by
+      apply RingHom.ext
+      intro x
+      apply Subtype.ext
+      funext n
+      change PadicInt.toZModPow n (padicLimitLift p x) = x.val n
+      exact padicLimitLift_eval p x n)
 
 end PadicLimit
 
@@ -1233,7 +1239,9 @@ theorem commute_polynomial_in_generator
     exact hP.add_right hQ
   | monomial n a =>
     rw [Polynomial.eval₂_monomial]
-    exact (Algebra.commutes a S).symm.mul_right (h.pow_right n)
+    have hc : Commute S (algebraMap F (Module.End F V) a) :=
+      (Algebra.commutes a S).symm
+    exact hc.mul_right (h.pow_right n)
 
 end PrimitiveGenerator
 end
