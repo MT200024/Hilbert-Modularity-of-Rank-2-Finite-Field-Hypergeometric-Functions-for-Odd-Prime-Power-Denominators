@@ -566,8 +566,12 @@ variable {F E : Type*} [Field F] [Fintype F] [Field E]
 def unitExponentEquiv (Q : ℕ) (u : (ZMod Q)ˣ) : ZMod Q ≃+ ZMod Q where
   toFun x := (u : ZMod Q)*x
   invFun x := ((u⁻¹ : (ZMod Q)ˣ) : ZMod Q)*x
-  left_inv x := by rw [← mul_assoc,Units.inv_mul,one_mul]
-  right_inv x := by rw [← mul_assoc,Units.mul_inv,one_mul]
+  left_inv x := by
+    change ((u⁻¹ : (ZMod Q)ˣ) : ZMod Q) * ((u : ZMod Q) * x) = x
+    rw [← mul_assoc,Units.inv_mul,one_mul]
+  right_inv x := by
+    change (u : ZMod Q) * (((u⁻¹ : (ZMod Q)ˣ) : ZMod Q) * x) = x
+    rw [← mul_assoc,Units.mul_inv,one_mul]
   map_add' x y := mul_add _ _ _
 
 theorem prescribed_character_alignment (Q N : ℕ) [NeZero Q]

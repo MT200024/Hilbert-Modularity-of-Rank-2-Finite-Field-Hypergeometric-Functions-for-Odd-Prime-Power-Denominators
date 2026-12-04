@@ -600,3 +600,7 @@ Remaining nine propositions:
 Remaining nine lemmas:
 #8 smooth proper base change and geometric Frobenius convention; #18 actual cohomological transfer/primitive projectors; #19 purity and rank-one global contradiction on actual representation; #20 geometric fixed-point formula and character sums; #23 actual polarization, Rosati and Weil pairing; #34 cited toricity under isogeny and subquotients on actual abelian varieties; #36 actual Raynaud sequence and Galois descent; #37 local degree and rank of actual period module; #38 finite image and Hodge–Tate comparison.
 Definitions #6 and #16 remain required for the 36/43 milestone. Maintain original LaTeX, main, no unapproved axioms. External Run 16 (47251211507) independent. Do not treat cited results as new unrestricted axioms or reintroduce the conclusion as a hypothesis.
+
+## Ten-track dependency deployment
+
+Runs 461/85 failed on beta reduction in unitExponentEquiv and repeated power rewriting in selfadjoint_endomorphism_pow. Repair both without changing statements. Expand component matrix to ten tracks covering all 20 outstanding priority statements. These are independent component audits, not proofs of missing geometric hypotheses or automatic manuscript certificates. External Jacobian integration remains separate. Certification unchanged at 16/43.

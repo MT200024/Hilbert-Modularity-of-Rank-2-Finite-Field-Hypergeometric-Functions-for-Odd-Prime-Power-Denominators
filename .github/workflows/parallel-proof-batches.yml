@@ -26,21 +26,39 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 10
       matrix:
         include:
-          - track: A-normalization-traces
-            labels: "5,8,20,24"
-            modules: "GPRVGeometricIrreducibility GPRVDatumArithmetic EulerResidualTrace ResidualFrobeniusDensity ResidualDescentAndPairing FrobeniusPower Batch9Candidates"
-          - track: B-geometric-representations
-            labels: "18,19,23,22"
-            modules: "LabelledGraphTransfer ResidualDescentAndPairing ResidualFrobeniusDensity FrobeniusPower"
-          - track: C-ordinarity-lifting
-            labels: "6,36,37,38,39,45,48"
-            modules: "RaynaudDescent RaynaudTorsionAlgebra LocalOrdinaryAlgebra PrincipalUnitTopology ResidualDescentAndPairing ResidualFrobeniusDensity FrobeniusPower Batch9Candidates"
-          - track: D-curves-abelian-geometry
-            labels: "14,15,16,17,34"
-            modules: "GPRVEulerGeometry EulerQuotientGeometry LabelledGraphTransfer CompletedCuspParity RaynaudTorsionAlgebra"
+          - track: character
+            labels: "5"
+            modules: "GPRVDatumArithmetic"
+          - track: frobenius-traces
+            labels: "8,20,24"
+            modules: "GPRVDatumArithmetic EulerResidualTrace ResidualFrobeniusDensity FrobeniusPower"
+          - track: curve-geometry
+            labels: "14,15"
+            modules: "GPRVEulerGeometry EulerQuotientGeometry CompletedCuspParity"
+          - track: jacobian-RM
+            labels: "16,17"
+            modules: "EulerQuotientGeometry CompletedCuspParity LabelledGraphTransfer"
+          - track: labelled-comparison
+            labels: "18,19,22"
+            modules: "LabelledGraphTransfer GPRVGeometricIrreducibility ResidualFrobeniusDensity"
+          - track: pairing-toricity
+            labels: "23,34"
+            modules: "ResidualDescentAndPairing CompletedCuspParity RaynaudTorsionAlgebra"
+          - track: raynaud-rank
+            labels: "36,37"
+            modules: "RaynaudDescent RaynaudTorsionAlgebra RealCyclotomicPrimes PadicBaseCompletion"
+          - track: HT-ordinary
+            labels: "6,38,39"
+            modules: "RaynaudDescent RaynaudTorsionAlgebra LocalOrdinaryAlgebra"
+          - track: SW-hypotheses
+            labels: "45"
+            modules: "LocalOrdinaryAlgebra PrincipalUnitTopology ResidualDescentAndPairing Batch9Candidates"
+          - track: automorphic-comparison
+            labels: "48"
+            modules: "Batch9Candidates ResidualFrobeniusDensity ResidualDescentAndPairing"
     steps:
       - uses: actions/checkout@v4
       - name: Configure pinned Lean and Mathlib

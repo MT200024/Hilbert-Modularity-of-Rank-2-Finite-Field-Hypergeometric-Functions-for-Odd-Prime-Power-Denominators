@@ -765,8 +765,7 @@ theorem selfadjoint_endomorphism_pow
   induction n generalizing x y with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ',pow_succ]
-    change B (T ((T^n) x)) y = B x ((T^n) (T y))
+    simp only [pow_succ', Module.End.mul_apply]
     rw [hT,ih]
 
 theorem selfadjoint_power_combination
