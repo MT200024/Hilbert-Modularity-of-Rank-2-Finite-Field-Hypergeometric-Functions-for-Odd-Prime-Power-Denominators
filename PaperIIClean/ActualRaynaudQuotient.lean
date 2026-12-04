@@ -1,4 +1,5 @@
 import PaperIIClean.RaynaudDescent
+import PaperIIClean.Focused34ToricFactor
 import PaperIIClean.LocalOrdinaryAlgebra
 import Mathlib
 
@@ -115,3 +116,276 @@ end
 end PaperIIClean.Manuscript.RaynaudPeriod
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.period_difference_mem_characterSubspace
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.raynaud_descent_from_exact_period_map
+
+
+/-! Focus #36: geometric points and the actual integral Tate and
+period completions, cyclotomic nontriviality on actual fixing
+subgroups, and a unital RM ring action on the descended quotient.
+The analytic uniformization and comparison after rationalization
+are explicit geometric literature inputs, not admitted theorems. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+open AlgebraicGeometry CategoryTheory
+open MonoidalCategory CartesianMonoidalCategory MonObj
+open scoped TensorProduct
+open PaperIIClean.Manuscript.ToricFactor.Focus34
+noncomputable section
+universe u
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 2048
+
+/-- The group of points of a commutative group scheme over an actual
+extension field, in additive notation. -/
+abbrev GeometricPoints {K M : Type u} [Field K] [Field M] [Algebra K M]
+    (A : GroupOverRing K) :=
+  Additive ((Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K M)))) ⟶ A.X)
+
+/-- Input of split analytic Raynaud uniformization on geometric points.
+The lattice and all finite-level torsion groups belong to these
+actual groups. The geometric point quotient is an external input;
+the integral exact sequence is a previously proved theorem. -/
+structure UniformizationPoints {K M : Type u} [Field K] [Field M] [Algebra K M]
+    (B : AbelianVarietyData K) (L : IntermediateField K M) (p : ℕ) where
+  torus : GroupOverRing L
+  split : splitCoordinates B.dim torus
+  lattice : AddSubgroup (GeometricPoints (M := M) torus)
+  latticeBasis : Module.Basis (Fin B.dim) ℤ lattice
+  quotient : GeometricPoints (M := M) torus →+ GeometricPoints (M := M) B.G
+  quotientSurj : Function.Surjective quotient
+  quotientKer : ∀ t, quotient t = 0 ↔ t ∈ lattice
+  latticeFree : ∀ n y, y ∈ lattice → p^n • y = 0 → y = 0
+  torusDivisible : ∀ t : GeometricPoints (M := M) torus,
+    ∃ s : GeometricPoints (M := M) torus, p • s = t
+  latticeRoots : ∀ n (y : GeometricPoints (M := M) torus),
+    y ∈ lattice → ∃ t : GeometricPoints (M := M) torus, p^n • t = y
+
+theorem actual_integral_raynaud_exact
+    {K M : Type u} [Field K] [Field M] [Algebra K M]
+    {B : AbelianVarietyData K} {L : IntermediateField K M} {p : ℕ}
+    (U : UniformizationPoints B L p) :
+    Function.Injective (Module88.tateMap U.quotient p) ∧
+      (∀ y, Module88.periodMap U.quotient U.lattice U.quotientKer U.quotientSurj p y = 0 ↔
+        ∃ x, Module88.tateMap U.quotient p x = y) ∧
+      Function.Surjective
+        (Module88.periodMap U.quotient U.lattice U.quotientKer U.quotientSurj p) :=
+  Module88.integral_period_sequence U.quotient U.lattice U.quotientKer
+    U.quotientSurj p U.latticeFree U.torusDivisible U.latticeRoots
+
+section Cyclotomic
+variable {F K M : Type u} [Field F] [Field K] [Field M]
+  [Algebra F K] [Algebra K M] [Algebra F M] [IsScalarTower F K M]
+  [IsGalois K M]
+
+/-- The local cyclotomic degree input is on the actual root-generated
+subfields of the common algebraic closure. If the character is one,
+it fixes each of the compatible primitive roots. -/
+structure CyclotomicTower (p : ℕ) (chi : (M ≃ₐ[K] M) →* F) where
+  roots : ℕ → M
+  primitive : ∀ n, IsPrimitiveRoot (roots n) (p^(n+1))
+  degree : ∀ n, Module.finrank F (IntermediateField.adjoin F ({roots n} : Set M)) =
+    p^n * (p-1)
+  fixesRoots : ∀ g, chi g = 1 → ∀ n, g (roots n) = roots n
+
+/-- Elementary growth of the actual prime-power local degree. -/
+theorem cyclotomic_degree_unbounded (p : ℕ) (hp : 2 ≤ p) (d : ℕ) :
+    ∃ n : ℕ, d < p^n * (p-1) := by
+  have h : ∀ n : ℕ, n+1 ≤ p^n := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ]
+      have hh : (n+1)*2 ≤ p^n*p := Nat.mul_le_mul ih hp
+      omega
+  have hp' : 1 ≤ p-1 := by omega
+  refine ⟨d,?_⟩
+  have hh : p^d*1 ≤ p^d*(p-1) := Nat.mul_le_mul_left _ hp'
+  simp only [mul_one] at hh
+  omega
+
+/-- If the cyclotomic character vanished on G_L, every root would
+belong to L by the infinite Galois correspondence. Its generated
+F-subfield would then have degree at most [L:F], contradicting growth.
+This does not assume a nontrivial element of the splitting subgroup. -/
+theorem cyclotomic_nontrivial_on_fixingSubgroup
+    {p : ℕ} (hp : 2 ≤ p) {chi : (M ≃ₐ[K] M) →* F}
+    (C : CyclotomicTower p chi) (L : IntermediateField K M)
+    [FiniteDimensional F L] :
+    ∃ g ∈ L.fixingSubgroup, chi g ≠ 1 := by
+  classical
+  by_contra h
+  push_neg at h
+  obtain ⟨n,hn⟩ := cyclotomic_degree_unbounded p hp (Module.finrank F L)
+  have hz : C.roots n ∈ IntermediateField.fixedField L.fixingSubgroup := by
+    rw [IntermediateField.mem_fixedField_iff]
+    intro g hg
+    exact C.fixesRoots g (h g hg) n
+  rw [InfiniteGalois.fixedField_fixingSubgroup L] at hz
+  have hle : IntermediateField.adjoin F ({C.roots n} : Set M) ≤ L.restrictScalars F :=
+    IntermediateField.adjoin_le_iff.mpr (by
+      intro x hx
+      have he : x = C.roots n := Set.mem_singleton_iff.mp hx
+      subst x
+      exact hz)
+  have hd : Module.finrank F (IntermediateField.adjoin F ({C.roots n} : Set M)) ≤
+      Module.finrank F L :=
+    LinearMap.finrank_le_finrank_of_injective
+      (IntermediateField.inclusion hle).toLinearMap
+      (IntermediateField.inclusion hle).injective
+  rw [C.degree n] at hd
+  exact (not_lt_of_ge hd) hn
+
+end Cyclotomic
+
+section RingAction
+variable {F E G V : Type*} [Field F] [Field E] [Group G]
+  [AddCommGroup V] [Module F V]
+
+/-- Induce the whole field action on the intrinsic quotient, not
+just separate commuting endomorphisms. The input is the original
+RM action on V and its commutation with the Galois representation. -/
+def descendedRM (rho : Representation F G V) (H : Subgroup G) (chi : G →* F)
+    (rm : E →+* Module.End F V)
+    (hc : ∀ a g v, rho g (rm a v) = rm a (rho g v)) :
+    E →+* Module.End F
+      (V ⧸ Module13.characterSubspace (fun g => rho g) (H : Set G) chi) where
+  toFun a := periodQuotientEndomorphism rho H chi (rm a) (hc a)
+  map_zero' := by
+    apply LinearMap.ext
+    intro x
+    obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    change Submodule.Quotient.mk (rm 0 v) = 0
+    rw [map_zero, LinearMap.zero_apply]
+    rfl
+  map_one' := by
+    apply LinearMap.ext
+    intro x
+    obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    change Submodule.Quotient.mk (rm 1 v) = Submodule.Quotient.mk v
+    rw [map_one]
+    rfl
+  map_add' a b := by
+    apply LinearMap.ext
+    intro x
+    obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    change Submodule.Quotient.mk (rm (a+b) v) =
+      Submodule.Quotient.mk (rm a v) + Submodule.Quotient.mk (rm b v)
+    rw [map_add, LinearMap.add_apply]
+    rfl
+  map_mul' a b := by
+    apply LinearMap.ext
+    intro x
+    obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    change Submodule.Quotient.mk (rm (a*b) v) =
+      Submodule.Quotient.mk (rm a (rm b v))
+    rw [map_mul]
+    rfl
+
+theorem descendedRM_equivariant
+    (rho : Representation F G V) (H : Subgroup G) (chi : G →* F)
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H)
+    (rm : E →+* Module.End F V)
+    (hc : ∀ a g v, rho g (rm a v) = rm a (rho g v))
+    (a : E) (g : G)
+    (x : V ⧸ Module13.characterSubspace (fun g => rho g) (H : Set G) chi) :
+    descendedPeriodRepresentation rho H chi hnormal g (descendedRM rho H chi rm hc a x) =
+      descendedRM rho H chi rm hc a (descendedPeriodRepresentation rho H chi hnormal g x) :=
+  periodQuotientEndomorphism_commutes rho H chi hnormal (rm a) (hc a) g x
+
+end RingAction
+
+section CommonExtension
+variable {F K M V : Type*} [Field F] [Field K] [Field M] [Algebra K M]
+  [IsGalois K M] [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+
+/-- The rational split Raynaud comparison on the actual subgroup
+fixing L. This is the literature input on the rational Tate module,
+whose geometric and integral precursor is UniformizationPoints.
+It specifies the period map and toric kernel, not descended actions. -/
+structure SplitPeriodComparison
+    (rho : Representation F (M ≃ₐ[K] M) V) (chi : (M ≃ₐ[K] M) →* F)
+    (L : IntermediateField K M) (d : ℕ) where
+  W : Type*
+  [instAdd : AddCommGroup W]
+  [instModule : Module F W]
+  q : V →ₗ[F] W
+  surj : Function.Surjective q
+  kernelChar : ∀ v, q v = 0 → ∀ h ∈ L.fixingSubgroup, rho h v = chi h • v
+  quotientTrivial : ∀ h ∈ L.fixingSubgroup, ∀ v, q (rho h v) = q v
+  kernelRank : Module.finrank F q.ker = d
+
+attribute [instance] SplitPeriodComparison.instAdd SplitPeriodComparison.instModule
+
+/-- Apply the previously verified intrinsic kernel argument over
+the actual compositum of the two fields. The equal dimensions are
+those of the toric kernels, not assumed equality of the subspaces. -/
+theorem independent_actual_compositum
+    (rho : Representation F (M ≃ₐ[K] M) V) (chi : (M ≃ₐ[K] M) →* F)
+    (L J : IntermediateField K M) (d : ℕ)
+    (A : SplitPeriodComparison rho chi L d)
+    (B : SplitPeriodComparison rho chi J d)
+    (C : SplitPeriodComparison rho chi (L ⊔ J) d)
+    (hL : ∃ g ∈ L.fixingSubgroup, chi g ≠ 1)
+    (hJ : ∃ g ∈ J.fixingSubgroup, chi g ≠ 1)
+    (hC : ∃ g ∈ (L ⊔ J).fixingSubgroup, chi g ≠ 1) :
+    A.q.ker = B.q.ker := by
+  have eA := Module13.kernel_eq_characterSubspace (fun g => rho g)
+    (L.fixingSubgroup : Set (M ≃ₐ[K] M)) chi A.q A.kernelChar A.quotientTrivial hL
+  have eB := Module13.kernel_eq_characterSubspace (fun g => rho g)
+    (J.fixingSubgroup : Set (M ≃ₐ[K] M)) chi B.q B.kernelChar B.quotientTrivial hJ
+  have eC := Module13.kernel_eq_characterSubspace (fun g => rho g)
+    ((L ⊔ J).fixingSubgroup : Set (M ≃ₐ[K] M)) chi C.q C.kernelChar C.quotientTrivial hC
+  have hA : Module.finrank F
+      (Module13.characterSubspace (fun g => rho g) (L.fixingSubgroup : Set _) chi) =
+      Module.finrank F
+      (Module13.characterSubspace (fun g => rho g) ((L ⊔ J).fixingSubgroup : Set _) chi) := by
+    rw [← eA, ← eC, A.kernelRank, C.kernelRank]
+  have hB : Module.finrank F
+      (Module13.characterSubspace (fun g => rho g) (J.fixingSubgroup : Set _) chi) =
+      Module.finrank F
+      (Module13.characterSubspace (fun g => rho g) ((L ⊔ J).fixingSubgroup : Set _) chi) := by
+    rw [← eB, ← eC, B.kernelRank, C.kernelRank]
+  rw [eA,eB]
+  exact character_subspace_independent_of_common_extension (fun g => rho g) chi
+    (L.fixingSubgroup : Set _) (J.fixingSubgroup : Set _) ((L ⊔ J).fixingSubgroup : Set _)
+    (IntermediateField.fixingSubgroup_antitone le_sup_left)
+    (IntermediateField.fixingSubgroup_antitone le_sup_right) hA hB
+
+/-- The quotient is the actual finite Galois group of a splitting
+extension, using Mathlib restriction and its kernel. -/
+theorem actual_galois_period_descent
+    (rho : Representation F (M ≃ₐ[K] M) V) (chi : (M ≃ₐ[K] M) →* F)
+    (L : IntermediateField K M) [FiniteDimensional K L] [IsGalois K L]
+    (d : ℕ) (A : SplitPeriodComparison rho chi L d)
+    (hnt : ∃ g ∈ L.fixingSubgroup, chi g ≠ 1)
+    (hnormal : ∀ g h : M ≃ₐ[K] M, h ∈ L.fixingSubgroup → g⁻¹*h*g ∈ L.fixingSubgroup) :
+    A.q.ker = Module13.characterSubspace (fun g => rho g)
+      (L.fixingSubgroup : Set (M ≃ₐ[K] M)) chi ∧
+    (∀ g v, v ∈ A.q.ker → rho g v ∈ A.q.ker) ∧
+    (∀ (f : V →ₗ[F] V), (∀ g v, rho g (f v) = f (rho g v)) →
+      ∀ v, v ∈ A.q.ker → f v ∈ A.q.ker) ∧
+    Nonempty ((V ⧸ Module13.characterSubspace (fun g => rho g)
+      (L.fixingSubgroup : Set (M ≃ₐ[K] M)) chi) ≃ₗ[F] A.W) ∧
+    (∀ h ∈ L.fixingSubgroup, descendedPeriodRepresentation rho L.fixingSubgroup chi hnormal h = 1) ∧
+    (Set.range (descendedPeriodRepresentation rho L.fixingSubgroup chi hnormal)).Finite := by
+  let pi : (M ≃ₐ[K] M) →* (L ≃ₐ[K] L) := AlgEquiv.restrictNormalHom L
+  have hp : Function.Surjective pi := AlgEquiv.restrictNormalHom_surjective M
+  have hk : ∀ g, pi g = 1 → g ∈ L.fixingSubgroup := by
+    intro g hg
+    have hh : g ∈ pi.ker := hg
+    change g ∈ (AlgEquiv.restrictNormalHom L).ker at hh
+    rw [L.restrictNormalHom_ker] at hh
+    exact hh
+  obtain ⟨h1,h2,h3,h4,h5,_,h7⟩ :=
+    raynaud_descent_from_exact_period_map rho L.fixingSubgroup chi A.q A.surj
+      A.kernelChar A.quotientTrivial hnt hnormal pi hp hk
+  exact ⟨h1,h2,h3,h4,h5,h7⟩
+
+end CommonExtension
+end
+end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actual_integral_raynaud_exact
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.cyclotomic_nontrivial_on_fixingSubgroup
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.descendedRM
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.descendedRM_equivariant
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.independent_actual_compositum
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actual_galois_period_descent
