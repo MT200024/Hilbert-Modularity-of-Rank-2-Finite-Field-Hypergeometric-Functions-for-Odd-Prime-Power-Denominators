@@ -1,5 +1,8 @@
 import PaperIIClean.RaynaudDescent
 import PaperIIClean.RaynaudTorsionAlgebra
+import Mathlib.RingTheory.FractionalIdeal.Operations
+import Mathlib.NumberTheory.LocalField.Basic
+import Mathlib.RingTheory.Valuation.ValuationRing
 
 /-!
 Paper II (2026-11-24), def:DO, lem:Y-rankone, lem:Y-HT0, prop:DO,
@@ -374,3 +377,714 @@ end PaperIIClean.Module14
 #print axioms PaperIIClean.Module14.finite_twist_weight_arithmetic
 #print axioms PaperIIClean.Module14.hilbert_weight_two
 #print axioms PaperIIClean.Module14.parallel_weight_two
+
+/-! Module 64: reduction of an actual linear quotient of a lattice
+modulo an ideal. The lattice's finite generation, freeness and
+identification with a Galois-stable integral lattice are separate.
+Manuscript lem:lattice-ordinary-ordering. -/
+namespace PaperIIClean.Module64
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N]
+
+/-- Reduction modulo I of a linear map: the two congruence
+submodules are the ideal multiples of the entire modules. -/
+theorem ideal_multiple_preserved (I : Ideal R) (q : M →ₗ[R] N) :
+    I • (⊤ : Submodule R M) ≤ (I • (⊤ : Submodule R N)).comap q := by
+  rw [← Submodule.map_le_iff_le_comap, Submodule.map_smul'']
+  exact smul_mono_right I (le_top : (⊤ : Submodule R M).map q ≤ ⊤)
+
+def reducedMap (I : Ideal R) (q : M →ₗ[R] N) :
+    (M ⧸ (I • (⊤ : Submodule R M))) →ₗ[R]
+      (N ⧸ (I • (⊤ : Submodule R N))) :=
+  Submodule.mapQ _ _ q (ideal_multiple_preserved I q)
+
+theorem reducedMap_mk (I : Ideal R) (q : M →ₗ[R] N) (x : M) :
+    reducedMap I q (Submodule.Quotient.mk x) = Submodule.Quotient.mk (q x) := rfl
+
+theorem reducedMap_surjective (I : Ideal R) (q : M →ₗ[R] N)
+    (hq : Function.Surjective q) : Function.Surjective (reducedMap I q) := by
+  intro y
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  obtain ⟨x,rfl⟩ := hq v
+  exact ⟨Submodule.Quotient.mk x,rfl⟩
+
+theorem reducedMap_comp (I : Ideal R) (q : M →ₗ[R] N)
+    (f : M →ₗ[R] M) (g : N →ₗ[R] N) (h : ∀ x, q (f x) = g (q x))
+    (x : M ⧸ (I • (⊤ : Submodule R M))) :
+    reducedMap I q (reducedMap I f x) = reducedMap I g (reducedMap I q x) := by
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  simp only [reducedMap_mk,h]
+
+/-- A section of the integral quotient remains a section after reduction. -/
+theorem reducedMap_section (I : Ideal R) (q : M →ₗ[R] N) (s : N →ₗ[R] M)
+    (h : ∀ y, q (s y) = y) (y : N ⧸ (I • (⊤ : Submodule R N))) :
+    reducedMap I q (reducedMap I s y) = y := by
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  simp only [reducedMap_mk,h]
+
+/-- Exactness of the reduced split sequence, expressed on the actual
+quotient modules. -/
+theorem reducedMap_exact_of_section (I : Ideal R) (q : M →ₗ[R] N)
+    (s : N →ₗ[R] M) (h : ∀ y, q (s y) = y)
+    (x : M ⧸ (I • (⊤ : Submodule R M))) :
+    reducedMap I q x = 0 ↔
+      ∃ u : M, q u = 0 ∧ Submodule.Quotient.mk u = x := by
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  constructor
+  · intro hv
+    rw [reducedMap_mk] at hv
+    have hm := (Submodule.Quotient.mk_eq_zero _).mp hv
+    refine ⟨v-s (q v),by rw [map_sub,h,sub_self],?_⟩
+    have hs := ideal_multiple_preserved I s hm
+    apply (Submodule.Quotient.eq _).mpr
+    change v - s (q v) - v ∈ I • (⊤ : Submodule R M)
+    have he : v - s (q v) - v = -(s (q v)) := by abel
+    rw [he]
+    exact Submodule.neg_mem _ hs
+  · rintro ⟨u,hu,he⟩
+    rw [← he,reducedMap_mk,hu,Submodule.Quotient.mk_zero]
+
+end PaperIIClean.Module64
+#print axioms PaperIIClean.Module64.reducedMap
+#print axioms PaperIIClean.Module64.reducedMap_surjective
+#print axioms PaperIIClean.Module64.reducedMap_comp
+#print axioms PaperIIClean.Module64.reducedMap_section
+#print axioms PaperIIClean.Module64.reducedMap_exact_of_section
+
+/-! lem:lattice-ordinary-ordering. The image of a genuine integral
+linear map is a finitely generated module when its source is finite.
+For a rank-one image with a chosen generator, construct the splitting,
+reduce it modulo the ideal, and prove the residual ordering from an
+upper-triangular coordinate realization of the composition series.
+The DVR freeness and arithmetic lattice construction remain inputs. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N]
+
+theorem image_finite [Module.Finite R M] (q : M →ₗ[R] N) :
+    Module.Finite R q.range :=
+  Module.Finite.of_surjective q.rangeRestrict (by
+    intro y
+    obtain ⟨x, hx⟩ := y.property
+    exact ⟨x, Subtype.ext hx⟩)
+
+theorem reduced_rank_one_quotient (I : Ideal R) (q : M →ₗ[R] R)
+    (hq : Function.Surjective q) :
+    ∃ s : R →ₗ[R] M, (∀ a, q (s a) = a) ∧
+      Function.Surjective (Module64.reducedMap I q) ∧
+      (∀ y, Module64.reducedMap I q (Module64.reducedMap I s y) = y) ∧
+      (∀ x : M ⧸ (I • (⊤ : Submodule R M)),
+        Module64.reducedMap I q x = 0 ↔
+          ∃ u : M, q u = 0 ∧ Submodule.Quotient.mk u = x) := by
+  obtain ⟨v,hv⟩ := hq 1
+  let s : R →ₗ[R] M :=
+    { toFun := fun a => a • v
+      map_add' := fun a b => add_smul a b v
+      map_smul' := fun a b => by change (a*b) • v = a • (b • v); rw [mul_smul] }
+  have hs : ∀ a, q (s a) = a := by
+    intro a
+    change q (a • v) = a
+    rw [map_smul,hv,smul_eq_mul,mul_one]
+  exact ⟨s,hs,Module64.reducedMap_surjective I q hq,
+    Module64.reducedMap_section I q s hs,
+    Module64.reducedMap_exact_of_section I q s hs⟩
+
+theorem residual_ordering_from_integral_quotient {k G : Type*} [Field k]
+    (f : R →+* k) (a b x y : R) (u v w psi : G → R)
+    (hs : a*x+b*y = 1) (h1 : ∀ g, a*u g = psi g*a)
+    (h2 : ∀ g, a*v g+b*w g = psi g*b)
+    (hd : (fun g => f (u g)) ≠ (fun g => f (w g))) :
+    ((fun g => f (psi g)) = (fun g => f (u g)) ∧
+      (fun g => f (psi g)) ≠ (fun g => f (w g))) ∨
+    ((fun g => f (psi g)) = (fun g => f (w g)) ∧
+      (fun g => f (psi g)) ≠ (fun g => f (u g))) :=
+  Module14.residual_ordering_unique _ _ _ hd
+    (Module14.integral_residual_ordering f a b x y u v w psi hs h1 h2)
+
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.image_finite
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.reduced_rank_one_quotient
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residual_ordering_from_integral_quotient
+
+
+/-! Manuscript #44: construct the actual image lattice in the quotient
+field.  A finite nonzero submodule of a fraction field over a PID is a
+nonzero principal fractional ideal.  Its rank-one generator is derived
+rather than supplied as an additional hypothesis. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+open scoped nonZeroDivisors
+noncomputable section
+variable {R E M : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+  [Field E] [Algebra R E] [IsFractionRing R E]
+  [AddCommGroup M] [Module R M] [Module.Finite R M]
+
+theorem image_lattice_principal (q : M →ₗ[R] E) (hq : q ≠ 0) :
+    ∃ c : E, c ≠ 0 ∧ q.range = Submodule.span R {c} := by
+  have hfg : q.range.FG := Module.Finite.iff_fg.mp (image_finite q)
+  let I : FractionalIdeal R⁰ E := ⟨q.range,FractionalIdeal.isFractional_of_fg hfg⟩
+  letI : q.range.IsPrincipal := (inferInstance : (I : Submodule R E).IsPrincipal)
+  obtain ⟨c,hc⟩ := (show q.range.IsPrincipal from inferInstance).principal
+  have hc0 : c ≠ 0 := by
+    intro h
+    subst c
+    have hz : q.range = ⊥ := by simpa using hc
+    exact hq (LinearMap.range_eq_bot.mp hz)
+  exact ⟨c,hc0,hc⟩
+
+/-- Equivariance makes the actual image a stable submodule, and the
+existing exact reduction lemma applies to its rank-one coordinates. -/
+theorem image_lattice_stable {G : Type*} [Group G]
+    (rho : Representation R G M) (psi : G →* Eˣ)
+    (q : M →ₗ[R] E)
+    (heq : ∀ g v, q (rho g v) = (psi g : E) * q v) :
+    ∀ g : G, ∀ y ∈ q.range, (psi g : E) * y ∈ q.range := by
+  intro g y hy
+  obtain ⟨v,rfl⟩ := hy
+  exact ⟨rho g v,heq g v⟩
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.image_lattice_principal
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.image_lattice_stable
+
+
+/-! The principal image lattice gives an actual surjective integral
+coordinate quotient; the prior split-reduction theorem now applies
+without presupposing a generator or an integral surjection. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+noncomputable section
+variable {R E M : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+  [Field E] [Algebra R E] [IsFractionRing R E]
+  [AddCommGroup M] [Module R M] [Module.Finite R M]
+
+theorem integral_coordinate_quotient (q : M →ₗ[R] E) (hq : q ≠ 0) :
+    ∃ (c : E) (q₀ : M →ₗ[R] R),
+      c ≠ 0 ∧ Function.Surjective q₀ ∧
+      (∀ x : M, q x = (q₀ x) • c) ∧
+      ∀ I : Ideal R, Function.Surjective (Module64.reducedMap I q₀) := by
+  obtain ⟨c,hc,hspan⟩ := image_lattice_principal q hq
+  have hmem : c ∈ q.range := by
+    rw [hspan]
+    exact Submodule.subset_span (Set.mem_singleton _)
+  let e : R →ₗ[R] q.range :=
+    { toFun := fun a => ⟨a • c,q.range.smul_mem a hmem⟩
+      map_add' := fun a b => Subtype.ext (add_smul a b c)
+      map_smul' := fun a b => Subtype.ext (mul_smul a b c) }
+  have he : Function.Bijective e := by
+    constructor
+    · intro a b h
+      have hh : a • c = b • c :=
+        congrArg (fun y : q.range => (y : E)) h
+      rw [Algebra.smul_def,Algebra.smul_def] at hh
+      exact IsFractionRing.injective R E (mul_right_cancel₀ hc hh)
+    · intro y
+      have hy : (y : E) ∈ Submodule.span R {c} := hspan ▸ y.property
+      rw [Submodule.mem_span_singleton] at hy
+      obtain ⟨a,ha⟩ := hy
+      exact ⟨a,Subtype.ext ha⟩
+  let eqv := LinearEquiv.ofBijective e he
+  let q₀ := eqv.symm.toLinearMap.comp q.rangeRestrict
+  have hq₀ : Function.Surjective q₀ := by
+    apply eqv.symm.surjective.comp
+    intro y
+    obtain ⟨x,hx⟩ := y.property
+    exact ⟨x,Subtype.ext hx⟩
+  refine ⟨c,q₀,hc,hq₀,?_,?_⟩
+  · intro x
+    have hh := eqv.apply_symm_apply (q.rangeRestrict x)
+    exact (congrArg (fun y : q.range => (y : E)) hh).symm
+  · intro I
+    exact Module64.reducedMap_surjective I q₀ hq₀
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.integral_coordinate_quotient
+
+
+/-! The residual ordering is proved on the actual reduced module from
+its two-step stable filtration, not by assuming an upper triangular
+integral lift of that filtration. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+variable {k G W : Type*} [Field k] [Group G] [AddCommGroup W] [Module k W]
+
+theorem residual_ordering_from_filtration
+    (rho : Representation k G W) (S : Submodule k W)
+    (chi1 chi2 psi : G → k) (q : W →ₗ[k] k)
+    (hq : Function.Surjective q)
+    (heq : ∀ g x, q (rho g x) = psi g * q x)
+    (hsub : ∀ g (x : W), x ∈ S → rho g x = chi1 g • x)
+    (hquot : ∀ g (x : W), rho g x - chi2 g • x ∈ S)
+    (hd : chi1 ≠ chi2) :
+    (psi = chi1 ∧ psi ≠ chi2) ∨ (psi = chi2 ∧ psi ≠ chi1) := by
+  classical
+  by_cases h : ∀ x : W, x ∈ S → q x = 0
+  · have he : psi = chi2 := by
+      funext g
+      obtain ⟨x,hx⟩ := hq 1
+      have hh := h (rho g x - chi2 g • x) (hquot g x)
+      simp only [map_sub,heq,map_smul,smul_eq_mul,hx,mul_one] at hh
+      exact sub_eq_zero.mp hh
+    exact Or.inr ⟨he,fun hh => hd (hh.symm.trans he)⟩
+  · push_neg at h
+    obtain ⟨x,hx,hq0⟩ := h
+    have he : psi = chi1 := by
+      funext g
+      have hh := heq g x
+      rw [hsub g x hx,map_smul,smul_eq_mul] at hh
+      exact (mul_right_cancel₀ hq0 hh).symm
+    exact Or.inl ⟨he,fun hh => hd (he.symm.trans hh)⟩
+
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residual_ordering_from_filtration
+
+
+/-! Restrict the characteristic-zero surjection to the actual spanning
+lattice. Nonzeroness of the restricted quotient follows from spanning,
+so the existing principal-image theorem applies. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+noncomputable section
+variable {R E V : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+  [Field E] [Algebra R E] [IsFractionRing R E]
+  [AddCommGroup V] [Module E V] [Module R V] [IsScalarTower R E V]
+
+theorem spanning_lattice_restriction_nonzero
+    (L : Submodule R V) (hspan : Submodule.span E (L : Set V) = ⊤)
+    (q : V →ₗ[E] E) (hq : Function.Surjective q) :
+    (q.restrictScalars R).comp L.subtype ≠ 0 := by
+  intro h
+  have hle : Submodule.span E (L : Set V) ≤ q.ker := by
+    apply Submodule.span_le.mpr
+    intro x hx
+    change q x = 0
+    have hh := LinearMap.congr_fun h (⟨x,hx⟩ : L)
+    exact hh
+  obtain ⟨v,hv⟩ := hq 1
+  have hm : v ∈ Submodule.span E (L : Set V) := by
+    rw [hspan]
+    exact Submodule.mem_top
+  have hz : q v = 0 := hle hm
+  exact one_ne_zero (hv.symm.trans hz)
+
+theorem spanning_lattice_integral_quotient
+    (L : Submodule R V) [Module.Finite R L]
+    (hspan : Submodule.span E (L : Set V) = ⊤)
+    (q : V →ₗ[E] E) (hq : Function.Surjective q) :
+    ∃ (c : E) (q₀ : L →ₗ[R] R),
+      c ≠ 0 ∧ Function.Surjective q₀ ∧
+      (∀ x : L, q (x : V) = (q₀ x) • c) ∧
+      ∀ I : Ideal R, Function.Surjective (Module64.reducedMap I q₀) := by
+  exact integral_coordinate_quotient ((q.restrictScalars R).comp L.subtype)
+    (spanning_lattice_restriction_nonzero L hspan q hq)
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.spanning_lattice_restriction_nonzero
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.spanning_lattice_integral_quotient
+
+
+/-! Equivariant reduction of the actual image lattice, in its principal
+coordinates. The integral action is the restriction of the characteristic
+zero action; the intertwining identity is proved by cancelling its nonzero
+generator. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+noncomputable section
+variable {R E V G : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+  [Field E] [Algebra R E] [IsFractionRing R E]
+  [AddCommGroup V] [Module E V] [Module R V] [IsScalarTower R E V] [Group G]
+
+theorem spanning_lattice_equivariant_reduction
+    (L : Submodule R V) [Module.Finite R L]
+    (hspan : Submodule.span E (L : Set V) = ⊤)
+    (rho : Representation R G L) (q : V →ₗ[E] E)
+    (hq : Function.Surjective q) (psi : G →* Rˣ)
+    (heq : ∀ g (x : L), q (rho g x : V) = algebraMap R E (psi g : R) * q (x : V)) :
+    ∃ (c : E) (q₀ : L →ₗ[R] R),
+      c ≠ 0 ∧ Function.Surjective q₀ ∧
+      (∀ x : L, q (x : V) = (q₀ x) • c) ∧
+      (∀ g x, q₀ (rho g x) = (psi g : R) * q₀ x) ∧
+      ∀ I : Ideal R, Function.Surjective (Module64.reducedMap I q₀) ∧
+        (∀ g x, Module64.reducedMap I q₀ (Module64.reducedMap I (rho g) x) =
+          Module64.reducedMap I ((psi g : R) • (LinearMap.id : R →ₗ[R] R))
+            (Module64.reducedMap I q₀ x)) := by
+  obtain ⟨c,q₀,hc,hq₀,hcoords,hred⟩ :=
+    spanning_lattice_integral_quotient L hspan q hq
+  have hcomm : ∀ g x, q₀ (rho g x) = (psi g : R) * q₀ x := by
+    intro g x
+    have h := heq g x
+    rw [hcoords,hcoords,Algebra.smul_def,Algebra.smul_def,← mul_assoc,← map_mul] at h
+    exact IsFractionRing.injective R E (mul_right_cancel₀ hc h)
+  refine ⟨c,q₀,hc,hq₀,hcoords,hcomm,?_⟩
+  intro I
+  refine ⟨hred I,?_⟩
+  intro g x
+  apply Module64.reducedMap_comp
+  intro y
+  simpa using hcomm g y
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.spanning_lattice_equivariant_reduction
+
+
+/-! Identify the reduction of the free rank-one target with the actual
+residue field.  In particular the residual quotient is obtained from
+the integral map, not chosen independently. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+noncomputable section
+variable {R M G : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Group G]
+
+theorem ideal_multiple_ring_top (I : Ideal R) :
+    I • (⊤ : Submodule R R) = (I : Submodule R R) := by
+  apply le_antisymm
+  · apply Submodule.smul_le.mpr
+    intro r hr a ha
+    change r*a ∈ I
+    rw [mul_comm]
+    exact I.mul_mem_left a hr
+  · intro r hr
+    have h := Submodule.smul_mem_smul hr
+      (show (1 : R) ∈ (⊤ : Submodule R R) from Submodule.mem_top)
+    simpa only [smul_eq_mul,mul_one] using h
+
+def residueCoordinate (I : Ideal R) (q : M →ₗ[R] R) :
+    (M ⧸ (I • (⊤ : Submodule R M))) →ₗ[R] (R ⧸ I) :=
+  (I • (⊤ : Submodule R M)).liftQ (I.mkQ.comp q) (by
+    intro x hx
+    apply LinearMap.mem_ker.mpr
+    change Submodule.Quotient.mk (q x) = 0
+    apply (Submodule.Quotient.mk_eq_zero I).mpr
+    have hh := Module64.ideal_multiple_preserved I q hx
+    change q x ∈ I • (⊤ : Submodule R R) at hh
+    rw [ideal_multiple_ring_top] at hh
+    exact hh)
+
+theorem residueCoordinate_mk (I : Ideal R) (q : M →ₗ[R] R) (x : M) :
+    residueCoordinate I q (Submodule.Quotient.mk x) = Ideal.Quotient.mk I (q x) := rfl
+
+theorem residueCoordinate_surjective (I : Ideal R) (q : M →ₗ[R] R)
+    (hq : Function.Surjective q) : Function.Surjective (residueCoordinate I q) := by
+  intro y
+  obtain ⟨a,rfl⟩ := Ideal.Quotient.mk_surjective y
+  obtain ⟨x,rfl⟩ := hq a
+  exact ⟨Submodule.Quotient.mk x,residueCoordinate_mk I q x⟩
+
+theorem residueCoordinate_equivariant (I : Ideal R) (q : M →ₗ[R] R)
+    (rho : Representation R G M) (psi : G →* Rˣ)
+    (heq : ∀ g x, q (rho g x) = (psi g : R) * q x)
+    (g : G) (x : M ⧸ (I • (⊤ : Submodule R M))) :
+    residueCoordinate I q (Module64.reducedMap I (rho g) x) =
+      Ideal.Quotient.mk I (psi g : R) * residueCoordinate I q x := by
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [Module64.reducedMap_mk,residueCoordinate_mk,residueCoordinate_mk,heq,map_mul]
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.ideal_multiple_ring_top
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residueCoordinate
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residueCoordinate_surjective
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residueCoordinate_equivariant
+
+
+/-! The characteristic-zero character takes integral unit values as
+a consequence of stability of the spanning lattice.  No integral
+unit-valued quotient character is assumed in this construction. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+noncomputable section
+variable {R E V G : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+  [Field E] [Algebra R E] [IsFractionRing R E]
+  [AddCommGroup V] [Module E V] [Module R V] [IsScalarTower R E V] [Group G]
+
+theorem lattice_quotient_character_integral
+    (L : Submodule R V) [Module.Finite R L]
+    (hspan : Submodule.span E (L : Set V) = ⊤)
+    (rho : Representation R G L) (q : V →ₗ[E] E)
+    (hq : Function.Surjective q) (psi : G →* Eˣ)
+    (heq : ∀ g (x : L), q (rho g x : V) = (psi g : E) * q (x : V)) :
+    ∃ psiR : G →* Rˣ, ∀ g, algebraMap R E (psiR g : R) = (psi g : E) := by
+  classical
+  obtain ⟨c,q₀,hc,hq₀,hcoords,_⟩ := spanning_lattice_integral_quotient L hspan q hq
+  obtain ⟨x,hx⟩ := hq₀ 1
+  have hvalues : ∀ g : G, ∃ a : R, algebraMap R E a = (psi g : E) := by
+    intro g
+    refine ⟨q₀ (rho g x),?_⟩
+    have h := heq g x
+    rw [hcoords,hcoords,hx,one_smul,Algebra.smul_def] at h
+    exact mul_right_cancel₀ hc h
+  choose a ha using hvalues
+  have hinv : ∀ g, a g * a g⁻¹ = 1 := by
+    intro g
+    apply IsFractionRing.injective R E
+    rw [map_mul,ha,ha,map_one,map_inv]
+    exact Units.mul_inv (psi g)
+  let u : G → Rˣ := fun g => Units.mkOfMulEqOne (a g) (a g⁻¹) (hinv g)
+  have hu : ∀ g, algebraMap R E (u g : R) = (psi g : E) := ha
+  let psiR : G →* Rˣ :=
+    { toFun := u
+      map_one' := by
+        apply Units.ext
+        apply IsFractionRing.injective R E
+        change algebraMap R E (u 1 : R) = algebraMap R E (1 : R)
+        simpa only [hu, map_one, Units.val_one]
+      map_mul' := by
+        intro g h
+        apply Units.ext
+        apply IsFractionRing.injective R E
+        change algebraMap R E (u (g*h) : R) =
+          algebraMap R E ((u g : R)*(u h : R))
+        rw [map_mul,hu,hu,hu,map_mul]
+        rfl }
+  exact ⟨psiR,hu⟩
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.lattice_quotient_character_integral
+
+
+/-! Residual ordering directly on the actual quotient module.
+A composition series with the two given characters can be expressed
+over R by lifting residue-field scalars; the resulting order is
+independent of these lifts. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+open IsLocalRing
+noncomputable section
+variable {R M G : Type*} [CommRing R] [IsLocalRing R]
+  [AddCommGroup M] [Module R M] [Group G]
+local notation "I" => maximalIdeal R
+local notation "W" => (M ⧸ (I • (⊤ : Submodule R M)))
+local notation "k" => (R ⧸ I)
+
+theorem residueCoordinate_ordering
+    (q : M →ₗ[R] R) (hq : Function.Surjective q)
+    (rho : Representation R G M) (psi : G →* Rˣ)
+    (heq : ∀ g x, q (rho g x) = (psi g : R) * q x)
+    (S : Submodule R W) (a b : G → R)
+    (hsub : ∀ g (x : W), x ∈ S → Module64.reducedMap I (rho g) x = a g • x)
+    (hquot : ∀ g (x : W), Module64.reducedMap I (rho g) x - b g • x ∈ S)
+    (hd : (fun g => Ideal.Quotient.mk I (a g)) ≠ (fun g => Ideal.Quotient.mk I (b g))) :
+    let c : G → k := fun g => Ideal.Quotient.mk I (psi g : R)
+    let c₁ : G → k := fun g => Ideal.Quotient.mk I (a g)
+    let c₂ : G → k := fun g => Ideal.Quotient.mk I (b g)
+    (c = c₁ ∧ c ≠ c₂) ∨ (c = c₂ ∧ c ≠ c₁) := by
+  let qbar := residueCoordinate I q
+  have hsurj : Function.Surjective qbar := residueCoordinate_surjective I q hq
+  have hact : ∀ g (x : W), qbar (Module64.reducedMap I (rho g) x) =
+      Ideal.Quotient.mk I (psi g : R) * qbar x :=
+    residueCoordinate_equivariant I q rho psi heq
+  have hscalar : ∀ (r : R) (x : W), qbar (r • x) =
+      Ideal.Quotient.mk I r * qbar x := by
+    intro r x
+    rw [map_smul]
+    rfl
+  by_cases h : ∀ x : W, x ∈ S → qbar x = 0
+  · have he : (fun g => Ideal.Quotient.mk I (psi g : R)) =
+        (fun g => Ideal.Quotient.mk I (b g)) := by
+      funext g
+      obtain ⟨x,hx⟩ := hsurj 1
+      have hh := h _ (hquot g x)
+      rw [map_sub,hact,hscalar,hx,mul_one,mul_one] at hh
+      exact sub_eq_zero.mp hh
+    exact Or.inr ⟨he,fun hh => hd (hh.symm.trans he)⟩
+  · push_neg at h
+    obtain ⟨x,hx,hne⟩ := h
+    have he : (fun g => Ideal.Quotient.mk I (psi g : R)) =
+        (fun g => Ideal.Quotient.mk I (a g)) := by
+      funext g
+      have hh := hact g x
+      rw [hsub g x hx,hscalar] at hh
+      exact (mul_right_cancel₀ hne hh).symm
+    exact Or.inl ⟨he,fun hh => hd (he.symm.trans hh)⟩
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residueCoordinate_ordering
+
+
+/-! Full lattice assembly for lem:lattice-ordinary-ordering. The
+composition series is written on the actual reduction of L; a,b are
+lifts of its two distinct residual characters. No integral character,
+principal generator or reduced quotient is supplied as a hypothesis. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+open IsLocalRing
+noncomputable section
+variable {R E V G : Type*} [CommRing R] [IsLocalRing R]
+  [IsDomain R] [IsPrincipalIdealRing R]
+  [Field E] [Algebra R E] [IsFractionRing R E]
+  [AddCommGroup V] [Module E V] [Module R V] [IsScalarTower R E V] [Group G]
+local notation "I" => maximalIdeal R
+
+theorem manuscript_lattice_ordering
+    (L : Submodule R V) [Module.Finite R L]
+    (hspan : Submodule.span E (L : Set V) = ⊤)
+    (rho : Representation R G L) (q : V →ₗ[E] E)
+    (hq : Function.Surjective q) (psi : G →* Eˣ)
+    (heq : ∀ g (x : L), q (rho g x : V) = (psi g : E) * q (x : V))
+    (S : Submodule R (L ⧸ (I • (⊤ : Submodule R L)))) (a b : G → R)
+    (hsub : ∀ g (x : L ⧸ (I • (⊤ : Submodule R L))), x ∈ S →
+      Module64.reducedMap I (rho g) x = a g • x)
+    (hquot : ∀ g (x : L ⧸ (I • (⊤ : Submodule R L))),
+      Module64.reducedMap I (rho g) x - b g • x ∈ S)
+    (hd : (fun g => Ideal.Quotient.mk I (a g)) ≠ (fun g => Ideal.Quotient.mk I (b g))) :
+    ∃ (psiR : G →* Rˣ) (c : E) (q₀ : L →ₗ[R] R),
+      (∀ g, algebraMap R E (psiR g : R) = (psi g : E)) ∧
+      c ≠ 0 ∧ Function.Surjective q₀ ∧
+      (∀ x : L, q (x : V) = (q₀ x) • c) ∧
+      (∀ g x, q₀ (rho g x) = (psiR g : R) * q₀ x) ∧
+      Function.Surjective (residueCoordinate I q₀) ∧
+      (∀ g x, residueCoordinate I q₀ (Module64.reducedMap I (rho g) x) =
+        Ideal.Quotient.mk I (psiR g : R) * residueCoordinate I q₀ x) ∧
+      (let chi := fun g => Ideal.Quotient.mk I (psiR g : R)
+       let chi₁ := fun g => Ideal.Quotient.mk I (a g)
+       let chi₂ := fun g => Ideal.Quotient.mk I (b g)
+       (chi = chi₁ ∧ chi ≠ chi₂) ∨ (chi = chi₂ ∧ chi ≠ chi₁)) := by
+  obtain ⟨psiR,hpsiR⟩ := lattice_quotient_character_integral L hspan rho q hq psi heq
+  have heqR : ∀ g (x : L),
+      q (rho g x : V) = algebraMap R E (psiR g : R) * q (x : V) := by
+    intro g x
+    rw [hpsiR]
+    exact heq g x
+  obtain ⟨c,q₀,hc,hq₀,hcoords,hcomm,_⟩ :=
+    spanning_lattice_equivariant_reduction L hspan rho q hq psiR heqR
+  exact ⟨psiR,c,q₀,hpsiR,hc,hq₀,hcoords,hcomm,
+    residueCoordinate_surjective I q₀ hq₀,
+    residueCoordinate_equivariant I q₀ rho psiR hcomm,
+    residueCoordinate_ordering q₀ hq₀ rho psiR hcomm S a b hsub hquot hd⟩
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.manuscript_lattice_ordering
+
+
+/-! Residue scalars act canonically on the actual lattice reduction.
+The following construction removes the need to supply arbitrary
+lifts of the residual characters as extra manuscript hypotheses. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+open IsLocalRing
+noncomputable section
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+def residueScalarAction (I : Ideal R) (a : R ⧸ I)
+    (x : M ⧸ (I • (⊤ : Submodule R M))) :
+    M ⧸ (I • (⊤ : Submodule R M)) :=
+  Classical.choose (Ideal.Quotient.mk_surjective a) • x
+
+theorem residueScalarAction_mk (I : Ideal R) (a : R)
+    (x : M ⧸ (I • (⊤ : Submodule R M))) :
+    residueScalarAction I (Ideal.Quotient.mk I a) x = a • x := by
+  let b := Classical.choose (Ideal.Quotient.mk_surjective (Ideal.Quotient.mk I a))
+  have hb : Ideal.Quotient.mk I b = Ideal.Quotient.mk I a :=
+    Classical.choose_spec (Ideal.Quotient.mk_surjective (Ideal.Quotient.mk I a))
+  have hd : b-a ∈ I := by
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    rw [map_sub,hb,sub_self]
+  change b • x = a • x
+  apply sub_eq_zero.mp
+  rw [← sub_smul]
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change Submodule.Quotient.mk ((b-a) • v) = 0
+  exact (Submodule.Quotient.mk_eq_zero _).mpr
+    (Submodule.smul_mem_smul hd Submodule.mem_top)
+
+variable {G : Type*} [Group G] [IsLocalRing R]
+local notation "I" => maximalIdeal R
+local notation "W" => (M ⧸ (I • (⊤ : Submodule R M)))
+local notation "k" => (R ⧸ I)
+
+theorem residual_filtration_scalar_lifts
+    (rho : Representation R G M) (S : Submodule R W)
+    (chi₁ chi₂ : G → k)
+    (hsub : ∀ g (x : W), x ∈ S →
+      Module64.reducedMap I (rho g) x = residueScalarAction I (chi₁ g) x)
+    (hquot : ∀ g (x : W),
+      Module64.reducedMap I (rho g) x - residueScalarAction I (chi₂ g) x ∈ S)
+    (hd : chi₁ ≠ chi₂) :
+    ∃ a b : G → R,
+      (∀ g, Ideal.Quotient.mk I (a g) = chi₁ g) ∧
+      (∀ g, Ideal.Quotient.mk I (b g) = chi₂ g) ∧
+      (∀ g (x : W), x ∈ S → Module64.reducedMap I (rho g) x = a g • x) ∧
+      (∀ g (x : W), Module64.reducedMap I (rho g) x - b g • x ∈ S) ∧
+      (fun g => Ideal.Quotient.mk I (a g)) ≠ (fun g => Ideal.Quotient.mk I (b g)) := by
+  classical
+  choose a ha using (fun g => Ideal.Quotient.mk_surjective (chi₁ g))
+  choose b hb using (fun g => Ideal.Quotient.mk_surjective (chi₂ g))
+  refine ⟨a,b,ha,hb,?_,?_,?_⟩
+  · intro g x hx
+    rw [hsub g x hx,← ha g,residueScalarAction_mk]
+  · intro g x
+    simpa only [← hb g,residueScalarAction_mk] using hquot g x
+  · simpa only [ha,hb] using hd
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residueScalarAction_mk
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.residual_filtration_scalar_lifts
+
+/-! Specialize the coefficient structures to the actual valuation
+integer ring of a nonarchimedean normed coefficient field. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+open scoped NormedField Valued
+variable {E : Type*} [NontriviallyNormedField E] [IsUltrametricDist E]
+  [IsDiscreteValuationRing 𝒪[E]]
+
+theorem coefficient_dvr_fraction_field : IsFractionRing (Valued.integer E) E :=
+  (Valuation.integer.integers (NormedField.valuation (K := E))).isFractionRing
+
+theorem coefficient_dvr_local_principal :
+    IsLocalRing (Valued.integer E) ∧ IsPrincipalIdealRing (Valued.integer E) :=
+  ⟨inferInstance,inferInstance⟩
+
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.coefficient_dvr_fraction_field
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.coefficient_dvr_local_principal
+
+
+/-! The coefficient-DVR version with residue-valued characters.
+The two-step residual filtration is the Jordan--Hölder realization
+of the given residual semisimplification. All other integral and
+residual quotient data are constructed from the characteristic-zero
+quotient of the original spanning lattice. -/
+namespace PaperIIClean.Manuscript.LatticeOrdering
+open IsLocalRing
+open scoped NormedField Valued
+noncomputable section
+variable {E V G : Type*} [NontriviallyNormedField E] [IsUltrametricDist E]
+  [IsDiscreteValuationRing 𝒪[E]]
+  [AddCommGroup V] [Module E V] [Module (Valued.integer E) V]
+  [IsScalarTower (Valued.integer E) E V] [Group G]
+local notation "Ocoeff" => (Valued.integer E)
+local notation "I" => maximalIdeal Ocoeff
+local notation "k" => (Ocoeff ⧸ I)
+
+theorem coefficient_dvr_lattice_ordering
+    (L : Submodule Ocoeff V) [Module.Finite Ocoeff L]
+    (hspan : Submodule.span E (L : Set V) = ⊤)
+    (rho : Representation Ocoeff G L) (q : V →ₗ[E] E)
+    (hq : Function.Surjective q) (psi : G →* Eˣ)
+    (heq : ∀ g (x : L), q (rho g x : V) = (psi g : E) * q (x : V))
+    (S : Submodule Ocoeff (L ⧸ (I • (⊤ : Submodule Ocoeff L))))
+    (chi₁ chi₂ : G → k)
+    (hsub : ∀ g (x : L ⧸ (I • (⊤ : Submodule Ocoeff L))), x ∈ S →
+      Module64.reducedMap I (rho g) x = residueScalarAction I (chi₁ g) x)
+    (hquot : ∀ g (x : L ⧸ (I • (⊤ : Submodule Ocoeff L))),
+      Module64.reducedMap I (rho g) x - residueScalarAction I (chi₂ g) x ∈ S)
+    (hd : chi₁ ≠ chi₂) :
+    ∃ (psiR : G →* Ocoeffˣ) (c : E) (q₀ : L →ₗ[Ocoeff] Ocoeff),
+      (∀ g, algebraMap Ocoeff E (psiR g : Ocoeff) = (psi g : E)) ∧
+      c ≠ 0 ∧ Function.Surjective q₀ ∧
+      (∀ x : L, q (x : V) = (q₀ x) • c) ∧
+      (∀ g x, q₀ (rho g x) = (psiR g : Ocoeff) * q₀ x) ∧
+      Function.Surjective (residueCoordinate I q₀) ∧
+      (∀ g x, residueCoordinate I q₀ (Module64.reducedMap I (rho g) x) =
+        Ideal.Quotient.mk I (psiR g : Ocoeff) * residueCoordinate I q₀ x) ∧
+      (let chi := fun g => Ideal.Quotient.mk I (psiR g : Ocoeff)
+       (chi = chi₁ ∧ chi ≠ chi₂) ∨ (chi = chi₂ ∧ chi ≠ chi₁)) := by
+  letI : IsFractionRing Ocoeff E := coefficient_dvr_fraction_field
+  obtain ⟨a,b,ha,hb,hsub',hquot',hd'⟩ :=
+    residual_filtration_scalar_lifts rho S chi₁ chi₂ hsub hquot hd
+  obtain ⟨psiR,c,q₀,hpsiR,hc,hq₀,hcoords,hcomm,hsurj,hact,horder⟩ :=
+    manuscript_lattice_ordering L hspan rho q hq psi heq S a b hsub' hquot' hd'
+  refine ⟨psiR,c,q₀,hpsiR,hc,hq₀,hcoords,hcomm,hsurj,hact,?_⟩
+  simpa only [ha,hb] using horder
+
+end
+end PaperIIClean.Manuscript.LatticeOrdering
+#print axioms PaperIIClean.Manuscript.LatticeOrdering.coefficient_dvr_lattice_ordering

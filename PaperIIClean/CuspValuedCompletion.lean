@@ -449,7 +449,76 @@ theorem completed_ternary_twins (hz : IsPrimitiveRoot z (3^a)) (hx : x ≠ 0)
   have hpv' : WithZero.log (w (3 : E)) ≠ 0 := by exact_mod_cast hpv
   exact Module31.ternary_twins w a hz' s (x : E) (Rat.cast_ne_zero.mpr hx) hpv' hk' b
     (fun i => (hb i).trans hd)
+
 end Ternary
+
+section ManuscriptDepths
+variable {K : Type*} [Field K] [NumberField K]
+variable (p a : ℕ) [Fact (Nat.Prime p)] (s : Bool) (z : K) (x : ℚ)
+local notation "d" => (cuspPerturbation (K := K) s x)
+local notation "E" => (ScaleCompletion (p^a) s z d p)
+local notation "f" => (scaleEmbedding (p^a) s z d p)
+local notation "w" => (Valued.v : Valuation E ℤᵐ⁰)
+
+/-- The actual completed root family, with every depth expressed in the
+original rational parameter's p-adic valuation, not the perturbation.
+This supplies the depth and exhaustiveness part of both manuscript cusp
+propositions in the constructed finite complete field. -/
+theorem manuscript_cusp_depths (hz : IsPrimitiveRoot z (p^a)) (ho : Odd p)
+    (hx : x ≠ 0)
+    (hk : 2*(2/((p : ℚ)-1)) ≤ (padicValRat p x : ℚ)-2*(a : ℚ)) :
+    ∃ F : Module31.CuspRootFamily w p a s (f z) (f d),
+      (∀ i : Fin (p^a/2), ∀ b : Bool,
+        Module25.vnorm w p (F.roots (some (i,b))-Module31.centre s (f z) i.val) =
+          ((padicValRat p x : ℚ)-2*(a : ℚ)+Module31.centreDepth w p (f z) i.val)/2) ∧
+      (∀ i : Fin (p^a/2),
+        Module25.vnorm w p (F.roots (some (i,true))-F.roots (some (i,false))) =
+          ((padicValRat p x : ℚ)-2*(a : ℚ)+Module31.centreDepth w p (f z) i.val)/2) ∧
+      Module25.vnorm w p (F.roots none-Module31.endpoint E s) =
+        (padicValRat p x : ℚ)-2*(a : ℚ) := by
+  obtain ⟨F⟩ := completed_cusp_family p a s z x hz ho hx hk
+  have hd : f d = (if s then -(4*(x : E)) else 4*(x : E)) := by
+    have hmap (g : K →+* E) (t : Bool) :
+        g (cuspPerturbation (K := K) t x) =
+          (if t then -(4*(x : E)) else 4*(x : E)) := by
+      have hfour : g (4 : K) = (4 : E) := map_natCast g 4
+      have hxg : g (x : K) = (x : E) := map_ratCast g x
+      have hmul : g (4 * (x : K)) = 4 * (x : E) :=
+        (g.map_mul _ _).trans (congrArg₂ (· * ·) hfour hxg)
+      cases t
+      · exact hmul
+      · exact (g.map_neg _).trans (congrArg Neg.neg hmul)
+    exact hmap f s
+  have hpv := scale_completion_prime_log (p^a) s z d p
+  have hdepth : Module25.vnorm w p (f d) = (padicValRat p x : ℚ) := by
+    rw [hd,Module31.signed_perturbation_order w p s (x : E)
+      (Rat.cast_ne_zero.mpr hx) ho hpv]
+    exact scale_completion_rat_order (p^a) s z d p x hx
+  refine ⟨F,?_,?_,?_⟩
+  · intro i b
+    rw [F.twin_depth i b,hdepth]
+  · intro i
+    rw [F.pair_depth i,hdepth]
+  · rw [F.simple_depth,hdepth]
+
+/-- For the p>=5 cusp bound, all three exact depth formulas hold for
+the complete root family, without a square-scale hypothesis. -/
+theorem manuscript_deep_cusp_depths (hz : IsPrimitiveRoot z (p^a))
+    (ho : Odd p) (hp : 5 ≤ p) (hx : x ≠ 0)
+    (hk : 2*(a : ℚ)+1 ≤ (padicValRat p x : ℚ)) :
+    ∃ F : Module31.CuspRootFamily w p a s (f z) (f d),
+      (∀ i : Fin (p^a/2), ∀ b : Bool,
+        Module25.vnorm w p (F.roots (some (i,b))-Module31.centre s (f z) i.val) =
+          ((padicValRat p x : ℚ)-2*(a : ℚ)+Module31.centreDepth w p (f z) i.val)/2) ∧
+      (∀ i : Fin (p^a/2),
+        Module25.vnorm w p (F.roots (some (i,true))-F.roots (some (i,false))) =
+          ((padicValRat p x : ℚ)-2*(a : ℚ)+Module31.centreDepth w p (f z) i.val)/2) ∧
+      Module25.vnorm w p (F.roots none-Module31.endpoint E s) =
+        (padicValRat p x : ℚ)-2*(a : ℚ) :=
+  manuscript_cusp_depths p a s z x hz ho hx
+    (Module31.deep_general (p := p) a (padicValRat p x : ℚ) hp hk)
+
+end ManuscriptDepths
 end
 end PaperIIClean.Module32
 
@@ -486,3 +555,5 @@ end PaperIIClean.Module32
 #print axioms PaperIIClean.Module32.completed_cusp_family
 #print axioms PaperIIClean.Module32.completed_deep_cusp
 #print axioms PaperIIClean.Module32.completed_ternary_twins
+#print axioms PaperIIClean.Module32.manuscript_cusp_depths
+#print axioms PaperIIClean.Module32.manuscript_deep_cusp_depths

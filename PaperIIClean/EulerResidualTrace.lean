@@ -1,3 +1,4 @@
+import Mathlib.NumberTheory.JacobiSum.Basic
 
 import Mathlib
 
@@ -214,3 +215,139 @@ end PaperIIClean.Module7
 #print axioms PaperIIClean.Module7.reducedEulerSum_count
 #print axioms PaperIIClean.Module7.card_cast_one
 #print axioms PaperIIClean.Module7.reducedEulerSum_eq_two
+
+/-! lem:Euler-trace-direct. The finite weighted fixed-point calculation
+in characteristic zero. The deck-indexed counts must come from the
+geometric Frobenius fixed-point formula; the geometry and Fourier/Gauss
+sum comparison are separate obligations. -/
+namespace PaperIIClean.Manuscript.EulerTrace
+open scoped BigOperators
+noncomputable section
+variable {E Z F : Type*} [Field E] [CharZero E] [Fintype Z] [DecidableEq Z]
+  [Field F] [Fintype F]
+
+theorem unramified_projector_weight (N : ℕ) (hN : N ≠ 0)
+    (weight : Z → E) (z : Z) (count : Z → ℕ)
+    (hc : ∀ j, count j = if j = z then N else 0) :
+    (N : E)⁻¹ * (∑ j, weight j * (count j : E)) = weight z := by
+  classical
+  have hsum : (∑ j, weight j * (count j : E)) = weight z * (N : E) := by
+    rw [Finset.sum_eq_single z]
+    · rw [hc z,if_pos rfl]
+    · intro j hj hne
+      rw [hc j,if_neg hne,Nat.cast_zero,mul_zero]
+    · simp
+  rw [hsum]
+  have hn : (N : E) ≠ 0 := by exact_mod_cast hN
+  calc
+    (N : E)⁻¹ * (weight z * (N : E)) =
+        weight z * ((N : E)⁻¹ * (N : E)) := by ring
+    _ = weight z := by rw [inv_mul_cancel₀ hn,mul_one]
+
+theorem branch_projector_weight (N : ℕ) (weight : Z → E)
+    (hw : ∑ j, weight j = 0) :
+    (N : E)⁻¹ * (∑ j, weight j * (1 : E)) = 0 := by
+  simp [hw]
+
+/-- The integral affine Euler sum is exactly the weighted sum over
+the unramified fibres. The negative sign is the degree-one trace
+sign, while the branch fibres have zero total projector weight. -/
+theorem euler_sum_from_fixed_point_weights (N : ℕ) (hN : N ≠ 0)
+    (t : F) (ht : t ≠ 0) (A : F → E) (hzero : A 0 = 0)
+    (weight : Z → E) (choice : F → Z) (count : F → Z → ℕ)
+    (hc : ∀ x ∈ Module7.eulerSupport t, ∀ j,
+      count x j = if j = choice x then N else 0)
+    (hw : ∀ x ∈ Module7.eulerSupport t,
+      weight (choice x) = A (Module7.eulerR t x)) :
+    -(∑ x ∈ Module7.eulerSupport t,
+        (N : E)⁻¹ * (∑ j, weight j * (count x j : E))) =
+      -(∑ x ∈ (Module7.affineDomain : Finset F), A (Module7.eulerR t x)) := by
+  classical
+  have hsum :
+      (∑ x ∈ Module7.eulerSupport t,
+        (N : E)⁻¹ * (∑ j, weight j * (count x j : E))) =
+      ∑ x ∈ Module7.eulerSupport t, A (Module7.eulerR t x) := by
+    apply Finset.sum_congr rfl
+    intro x hx
+    exact (unramified_projector_weight N hN weight (choice x) (count x)
+      (hc x hx)).trans (hw x hx)
+  rw [hsum]
+  congr 1
+  apply Finset.sum_subset (Module7.eulerSupport_subset t)
+  intro x hx hnot
+  have hx1 : x ≠ 1 := by simpa [Module7.affineDomain] using hx
+  have hr : Module7.eulerR t x = 0 := by
+    apply (Module7.eulerR_zero_iff t x ht hx1).mpr
+    by_contra hn
+    push Not at hn
+    exact hnot ((Module7.mem_eulerSupport t x).mpr ⟨hn.2,hn.1,hx1⟩)
+  rw [hr,hzero]
+
+end
+end PaperIIClean.Manuscript.EulerTrace
+#print axioms PaperIIClean.Manuscript.EulerTrace.unramified_projector_weight
+#print axioms PaperIIClean.Manuscript.EulerTrace.euler_sum_from_fixed_point_weights
+
+
+/-! Independent finite-field normalization track (#5 and #20).
+Use Mathlib's actual multiplicative and additive characters and
+Gauss/Jacobi sums, rather than arbitrary tables of values.
+The Fourier reindexing and geometric trace comparison remain open. -/
+namespace PaperIIClean.Manuscript.EulerTrace
+noncomputable section
+variable {F E : Type*} [Field F] [Fintype F] [Field E] [CharZero E]
+
+theorem actual_gauss_reflection (A : MulChar F E)
+    (hA : A ≠ 1) (theta : AddChar F E) (htheta : theta.IsPrimitive) :
+    _root_.gaussSum A theta * _root_.gaussSum A⁻¹ theta =
+      A (-1) * (Fintype.card F : E) := by
+  have hp : A ^ (orderOf A - 1) = A⁻¹ := by
+    refine (inv_eq_of_mul_eq_one_right ?_).symm
+    rw [← pow_succ', Nat.sub_one_add_one_eq_of_pos A.orderOf_pos, pow_orderOf_eq_one]
+  simpa only [hp] using gaussSum_mul_gaussSum_pow_orderOf_sub_one hA htheta
+
+theorem actual_gauss_nonzero (A : MulChar F E)
+    (hA : A ≠ 1) (theta : AddChar F E) (htheta : theta.IsPrimitive) :
+    _root_.gaussSum A theta ≠ 0 :=
+  gaussSum_ne_zero_of_nontrivial (by exact_mod_cast Fintype.card_ne_zero) hA htheta
+
+theorem actual_trivial_fourier_jacobi (A : MulChar F E)
+    (hA : A ≠ 1) (hneg : A (-1) = 1) :
+    -jacobiSum A A⁻¹ * jacobiSum (1 : MulChar F E) A = -1 := by
+  rw [jacobiSum_nontrivial_inv hA,jacobiSum_one_nontrivial hA,hneg]
+  norm_num
+
+theorem actual_nontrivial_jacobi_formula
+    (A B : MulChar F E) (hAB : A*B ≠ 1)
+    (theta : AddChar F E) (htheta : theta.IsPrimitive) :
+    jacobiSum A B =
+      _root_.gaussSum A theta * _root_.gaussSum B theta /
+        _root_.gaussSum (A*B) theta :=
+  jacobiSum_eq_gaussSum_mul_gaussSum_div_gaussSum
+    (by exact_mod_cast Fintype.card_ne_zero) hAB htheta
+
+/-- The algebraic cancellation of the two reflected Gauss factors
+in the generic Fourier coefficient. No nonzero denominators are
+silently assumed. -/
+theorem generic_fourier_gauss_cancellation
+    (q a b c d e f : E) (hq : q ≠ 0)
+    (hab : a*b = q) (hce : c*e = q) (hdf : d*f = q) :
+    -(a*b*c)/(e*f) = -(c^2*d)/q := by
+  have he : e ≠ 0 := by intro h; rw [h,mul_zero] at hce; exact hq hce.symm
+  have hf : f ≠ 0 := by intro h; rw [h,mul_zero] at hdf; exact hq hdf.symm
+  apply (div_eq_div_iff (mul_ne_zero he hf) hq).mpr
+  calc
+    -(a*b*c)*q = -(q^2*c) := by rw [hab]; ring
+    _ = -(c^2*d)*(e*f) := by
+      calc
+        -(q^2*c) = -(q*q*c) := by ring
+        _ = -((c*e)*(d*f)*c) := by rw [hce,hdf]
+        _ = _ := by ring
+
+end
+end PaperIIClean.Manuscript.EulerTrace
+#print axioms PaperIIClean.Manuscript.EulerTrace.actual_gauss_reflection
+#print axioms PaperIIClean.Manuscript.EulerTrace.actual_gauss_nonzero
+#print axioms PaperIIClean.Manuscript.EulerTrace.actual_trivial_fourier_jacobi
+#print axioms PaperIIClean.Manuscript.EulerTrace.actual_nontrivial_jacobi_formula
+#print axioms PaperIIClean.Manuscript.EulerTrace.generic_fourier_gauss_cancellation

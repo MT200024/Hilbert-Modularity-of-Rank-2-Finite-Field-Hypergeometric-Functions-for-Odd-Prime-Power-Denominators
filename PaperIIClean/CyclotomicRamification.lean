@@ -227,3 +227,32 @@ end PaperIIClean.Module16
 #print axioms PaperIIClean.Module16.cyclotomic_prime_fixed
 #print axioms PaperIIClean.Module16.normalized_uniformizer_value
 #print axioms PaperIIClean.Module16.root_unity_value_from_index
+
+/-! The at-p reduction clause of lem:cyclotomic-local-facts,
+instantiated at the actual quotient of the integer ring of any
+number field, not an arbitrary assumed characteristic-p ring map. -/
+namespace PaperIIClean.Manuscript.CyclotomicLocalFacts
+open NumberField Ideal
+noncomputable section
+variable (p : ℕ) [Fact (Nat.Prime p)]
+variable (L : Type*) [Field L] [NumberField L]
+variable (P : Ideal (𝓞 L)) [P.IsMaximal]
+variable [P.LiesOver (Ideal.span ({(p : ℤ)} : Set ℤ))]
+
+theorem reduction_at_prime_above_p (a : ℕ) (u : 𝓞 L)
+    (hu : u^(p^a) = 1) : Ideal.Quotient.mk P u = 1 := by
+  letI := Ideal.Quotient.field P
+  have hm : (p : ℤ) ∈ Ideal.span ({(p : ℤ)} : Set ℤ) :=
+    Ideal.subset_span (Set.mem_singleton _)
+  have hpP : algebraMap ℤ (𝓞 L) (p : ℤ) ∈ P :=
+    (P.mem_of_liesOver (Ideal.span ({(p : ℤ)} : Set ℤ)) (p : ℤ)).mp hm
+  have hp0 : (p : 𝓞 L ⧸ P) = 0 := by
+    have h := (Ideal.Quotient.eq_zero_iff_mem).2 hpP
+    simpa using h
+  letI : CharP (𝓞 L ⧸ P) p :=
+    (CharP.charP_iff_prime_eq_zero (Fact.out : Nat.Prime p)).2 hp0
+  exact Module16.reduction_at_p (p := p) (Ideal.Quotient.mk P) u a hu
+
+end
+end PaperIIClean.Manuscript.CyclotomicLocalFacts
+#print axioms PaperIIClean.Manuscript.CyclotomicLocalFacts.reduction_at_prime_above_p

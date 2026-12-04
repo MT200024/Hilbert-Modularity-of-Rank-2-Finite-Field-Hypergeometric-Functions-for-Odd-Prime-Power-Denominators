@@ -504,3 +504,284 @@ end PaperIIClean.Module15
 #print axioms PaperIIClean.Module15.euler_residual_polynomial
 #print axioms PaperIIClean.Module15.terminal_strict_audit
 #print axioms PaperIIClean.Module15.terminal_strict_audit_ternary
+
+/-! Modules 61--62: residual ordering and the ratio as actual unit
+characters. These statements isolate the order-independent sign and
+its restriction to decomposition groups in prop:SWcheck.
+The construction of the residual representation and the arithmetic
+identification of the sign with cyclotomic restriction are separate. -/
+namespace PaperIIClean.Module62
+variable {G k : Type*} [Group G] [Field k]
+
+def ratio (chi1 chi2 : G →* kˣ) : G →* kˣ where
+  toFun g := chi1 g * (chi2 g)⁻¹
+  map_one' := by simp
+  map_mul' g h := by
+    simp only [map_mul,mul_inv_rev]
+    ac_rfl
+
+/-- Both possible residual orders have the same ratio when the
+characters are the trivial character and a quadratic character. -/
+theorem ratio_either_order (chi1 chi2 delta : G →* kˣ)
+    (hs : ∀ g, delta g * delta g = 1)
+    (h : (chi1 = 1 ∧ chi2 = delta) ∨ (chi1 = delta ∧ chi2 = 1)) :
+    ratio chi1 chi2 = delta ∧ ratio chi2 chi1 = delta := by
+  have hi : ∀ g, (delta g)⁻¹ = delta g := by
+    intro g
+    calc
+      (delta g)⁻¹ = (delta g)⁻¹ * (delta g * delta g) := by rw [hs,mul_one]
+      _ = delta g := by group
+  rcases h with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+  all_goals
+    constructor <;> ext g <;> simp [ratio,hi]
+
+theorem ratio_kernel_of_either_order (chi1 chi2 delta : G →* kˣ)
+    (hs : ∀ g, delta g * delta g = 1)
+    (h : (chi1 = 1 ∧ chi2 = delta) ∨ (chi1 = delta ∧ chi2 = 1)) :
+    (ratio chi1 chi2).ker = delta.ker ∧ (ratio chi2 chi1).ker = delta.ker := by
+  obtain ⟨h1,h2⟩ := ratio_either_order chi1 chi2 delta hs h
+  rw [h1,h2]
+  exact ⟨rfl,rfl⟩
+
+/-- The same residual order satisfies the oddness and decomposition
+group nontriviality checks, once the cyclotomic sign has those values.
+This does not establish the field cut out by that sign. -/
+theorem ratio_local_and_odd (chi1 chi2 delta : G →* kˣ)
+    (hs : ∀ g, delta g * delta g = 1)
+    (h : (chi1 = 1 ∧ chi2 = delta) ∨ (chi1 = delta ∧ chi2 = 1))
+    (c : G) (hc : delta c = -1)
+    (D : Subgroup G) (d : D) (hd : delta d ≠ 1) :
+    ratio chi1 chi2 c = -1 ∧ ratio chi2 chi1 c = -1 ∧
+      (ratio chi1 chi2).comp D.subtype ≠ 1 ∧
+      (ratio chi2 chi1).comp D.subtype ≠ 1 := by
+  obtain ⟨h1,h2⟩ := ratio_either_order chi1 chi2 delta hs h
+  rw [h1,h2]
+  have hn : delta.comp D.subtype ≠ 1 := by
+    intro he
+    apply hd
+    have hv := congrArg (fun f : D →* kˣ => f d) he
+    simpa using hv
+  exact ⟨hc,hc,hn,hn⟩
+
+end PaperIIClean.Module62
+#print axioms PaperIIClean.Module62.ratio
+#print axioms PaperIIClean.Module62.ratio_either_order
+#print axioms PaperIIClean.Module62.ratio_kernel_of_either_order
+#print axioms PaperIIClean.Module62.ratio_local_and_odd
+
+/-! Manuscript lem:ratio-field: the exact global ratio field and the
+nontrivial action of the real-subfield fixing group on the p-th root
+of unity. The action has exactly the two values corresponding to +1
+and -1. Surjectivity of absolute and local Galois restriction to this
+finite quotient is a separate arithmetic obligation. -/
+namespace PaperIIClean.Manuscript.RatioField
+noncomputable section
+variable (p b : ℕ) (F : Type*) [Field F] [Algebra ℚ F]
+variable [NeZero (p^(b+1))] [IsCyclotomicExtension {p^(b+1)} ℚ F]
+local notation "z" => IsCyclotomicExtension.zeta (p^(b+1)) ℚ F
+local notation "u" => (z^(p^b))
+local notation "A" => IntermediateField.adjoin ℚ ({z+z⁻¹} : Set F)
+
+/-- The actual fixing subgroup of the real cyclotomic field acts
+on the primitive p-th root with precisely the two distinct values. -/
+theorem ratio_field_and_two_values (hp : 2 < p) :
+    IntermediateField.adjoin ℚ ({z+z⁻¹,u} : Set F) = ⊤ ∧
+    IsPrimitiveRoot u p ∧ u ≠ u⁻¹ ∧
+    (∀ σ : F ≃ₐ[ℚ] F, σ ∈ (A).fixingSubgroup →
+      σ u = u ∨ σ u = u⁻¹) ∧
+    (∃ σ : F ≃ₐ[ℚ] F, σ ∈ (A).fixingSubgroup ∧ σ u = u⁻¹) := by
+  have hz := IsCyclotomicExtension.zeta_spec (p^(b+1)) ℚ F
+  let c := Step11.cyclotomicInversion (p^(b+1)) F
+  have hc : c z = z⁻¹ := IsCyclotomicExtension.fromZetaAut_spec _ _
+  have hu : IsPrimitiveRoot u p := Module15.prime_root_from_power p b hp hz
+  have hcu : c u = u⁻¹ := Module4.inversion_map_pow c hc (p^b)
+  have hzmem : z+z⁻¹ ∈ A :=
+    IntermediateField.mem_adjoin_of_mem ℚ (Set.mem_singleton_iff.mpr rfl)
+  refine ⟨Module15.prime_power_ratio_field p b hp,hu,
+    Module15.primitive_ne_inverse hu hp,?_,?_⟩
+  · intro σ hσ
+    have hfix := (IntermediateField.mem_fixingSubgroup_iff A σ).mp hσ _ hzmem
+    rcases (Module4.fixes_symmetric_sum_iff hz c hc σ).mp hfix with h | h
+    · left
+      rw [h]
+      rfl
+    · right
+      rw [h]
+      exact hcu
+  · refine ⟨c,?_,hcu⟩
+    rw [← Step11.fixedField_of_inversion hz c hc]
+    exact (IntermediateField.mem_fixingSubgroup_iff _ c).mpr
+      (fun y hy => (IntermediateField.mem_fixedField_iff _ _).mp hy c ⟨1,by simp⟩)
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.ratio_field_and_two_values
+
+/-! lem:B-det: the actual bilinear form on a two-dimensional
+coefficient space determines the determinant. The geometric existence
+and nondegeneracy of the restricted Weil pairing remain inputs. -/
+namespace PaperIIClean.Manuscript.BDet
+variable {k : Type*} [Field k]
+
+theorem alternating_coordinate_formula
+    (B : (k × k) →ₗ[k] (k × k) →ₗ[k] k)
+    (ha : ∀ x, B x x = 0) (x y : k × k) :
+    B x y = B (1,0) (0,1) * (x.1*y.2-x.2*y.1) := by
+  let e : k × k := (1,0)
+  let f : k × k := (0,1)
+  have hsum := ha (e+f)
+  simp only [map_add,LinearMap.add_apply,ha,zero_add,add_zero] at hsum
+  have hskew : B f e = -B e f := by linear_combination hsum
+  have hx : x = x.1 • e + x.2 • f := by ext <;> simp [e,f]
+  have hy : y = y.1 • e + y.2 • f := by ext <;> simp [e,f]
+  calc
+    B x y = B (x.1 • e + x.2 • f) (y.1 • e + y.2 • f) :=
+      congrArg₂ (fun a b => B a b) hx hy
+    _ = B e f * (x.1*y.2-x.2*y.1) := by
+      simp only [map_add,map_smul,LinearMap.add_apply,LinearMap.smul_apply,
+        smul_eq_mul,ha,hskew]
+      ring
+    _ = _ := rfl
+
+theorem determinant_of_alternating_pairing
+    (B : (k × k) →ₗ[k] (k × k) →ₗ[k] k)
+    (ha : ∀ x, B x x = 0)
+    (hnd : ∀ x, (∀ y, B x y = 0) → x = 0)
+    (a b c d eps : k)
+    (h : ∀ x y, B (Module8.action a b c d x) (Module8.action a b c d y) = eps * B x y) :
+    a*d-b*c = eps := by
+  have hn : B (1,0) (0,1) ≠ 0 := by
+    intro hz
+    have hzero : ((1,0) : k × k) = 0 := hnd (1,0) (fun y => by
+      rw [alternating_coordinate_formula B ha,hz,zero_mul])
+    have h1 := congrArg Prod.fst hzero
+    exact one_ne_zero h1
+  have he := h (1,0) (0,1)
+  rw [alternating_coordinate_formula B ha (Module8.action a b c d (1,0))
+    (Module8.action a b c d (0,1))] at he
+  have he' : B (1,0) (0,1) * (a*d-b*c) = B (1,0) (0,1) * eps := by
+    simpa [Module8.action,mul_comm eps,mul_comm c b] using he
+  exact mul_left_cancel₀ hn he'
+
+theorem determinant_dual_and_odd
+    (B : (k × k) →ₗ[k] (k × k) →ₗ[k] k)
+    (ha : ∀ x, B x x = 0)
+    (hnd : ∀ x, (∀ y, B x y = 0) → x = 0)
+    (a b c d eps : k) (heps : eps ≠ 0)
+    (h : ∀ x y, B (Module8.action a b c d x) (Module8.action a b c d y) = eps * B x y) :
+    a*d-b*c = eps ∧
+    (d/(a*d-b*c))*(a/(a*d-b*c))-(-c/(a*d-b*c))*(-b/(a*d-b*c)) = eps⁻¹ ∧
+    (eps = -1 → a*d-b*c = -1 ∧ eps⁻¹ = -1) := by
+  have hd := determinant_of_alternating_pairing B ha hnd a b c d eps h
+  refine ⟨hd,?_,?_⟩
+  · have hne : a*d-b*c ≠ 0 := hd ▸ heps
+    rw [Module15.dual_determinant a b c d hne,hd]
+  · intro hh
+    rw [hd,hh]
+    simp
+
+end PaperIIClean.Manuscript.BDet
+#print axioms PaperIIClean.Manuscript.BDet.alternating_coordinate_formula
+#print axioms PaperIIClean.Manuscript.BDet.determinant_dual_and_odd
+
+/-! Lemma #23: derive self-adjointness of the symmetric deck
+correspondence from invariance of a bilinear pairing. The pairing
+on the actual Tate module and rational polarization remain geometric
+obligations, rather than assumptions concealed in a definition. -/
+namespace PaperIIClean.Manuscript.BDet
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+theorem deck_symmetric_selfadjoint
+    (B : V →ₗ[K] V →ₗ[K] K) (s : V ≃ₗ[K] V)
+    (hs : ∀ x y, B (s x) (s y) = B x y) (x y : V) :
+    B (s x+s.symm x) y = B x (s y+s.symm y) := by
+  have h1 := hs x (s.symm y)
+  rw [s.apply_symm_apply] at h1
+  have h2 := hs (s.symm x) y
+  rw [s.apply_symm_apply] at h2
+  simp only [map_add,LinearMap.add_apply]
+  rw [h1,← h2,add_comm]
+
+theorem primitive_projector_pairing_nondegenerate
+    (B : V →ₗ[K] V →ₗ[K] K)
+    (hnd : ∀ x, (∀ y, B x y = 0) → x = 0)
+    (e : Module.End K V) (he : e*e = e)
+    (hself : ∀ x y, B (e x) y = B x (e y))
+    (x : V) (hx : x ∈ e.range)
+    (hz : ∀ y ∈ e.range, B x y = 0) : x = 0 := by
+  have hfix : e x = x := by
+    obtain ⟨v,rfl⟩ := hx
+    exact congrArg (fun f : Module.End K V => f v) he
+  apply hnd x
+  intro y
+  calc
+    B x y = B (e x) y := by rw [hfix]
+    _ = B x (e y) := hself x y
+    _ = 0 := hz (e y) ⟨y,rfl⟩
+
+end PaperIIClean.Manuscript.BDet
+#print axioms PaperIIClean.Manuscript.BDet.deck_symmetric_selfadjoint
+#print axioms PaperIIClean.Manuscript.BDet.primitive_projector_pairing_nondegenerate
+
+
+/-! #23: transfer self-adjointness from the symmetric deck action to
+the quotient pairing, using the degree-two scaling of pullback.
+The geometric polarization and degree-two pairing identity still
+have to be instantiated on the actual Jacobians. -/
+namespace PaperIIClean.Manuscript.BDet
+variable {K V Z : Type*} [Field K] [CharZero K]
+  [AddCommGroup V] [Module K V] [AddCommGroup Z] [Module K Z]
+
+theorem quotient_symmetric_selfadjoint
+    (B : V →ₗ[K] V →ₗ[K] K) (BZ : Z →ₗ[K] Z →ₗ[K] K)
+    (s : V ≃ₗ[K] V) (hs : ∀ x y, B (s x) (s y) = B x y)
+    (pull : Z →ₗ[K] V) (T : Z →ₗ[K] Z)
+    (hT : ∀ x, pull (T x) = s (pull x)+s.symm (pull x))
+    (hscale : ∀ x y, B (pull x) (pull y) = 2 * BZ x y) (x y : Z) :
+    BZ (T x) y = BZ x (T y) := by
+  apply mul_left_cancel₀ (show (2 : K) ≠ 0 by norm_num)
+  calc
+    2 * BZ (T x) y = B (pull (T x)) (pull y) := (hscale (T x) y).symm
+    _ = B (s (pull x)+s.symm (pull x)) (pull y) := by rw [hT]
+    _ = B (pull x) (s (pull y)+s.symm (pull y)) :=
+      deck_symmetric_selfadjoint B s hs (pull x) (pull y)
+    _ = B (pull x) (pull (T y)) := by rw [hT]
+    _ = 2 * BZ x (T y) := hscale x (T y)
+
+end PaperIIClean.Manuscript.BDet
+#print axioms PaperIIClean.Manuscript.BDet.quotient_symmetric_selfadjoint
+
+
+/-! #23: polynomial combinations of a self-adjoint endomorphism
+remain self-adjoint; this is the finite linear-combination step
+needed for the primitive rational idempotent. -/
+namespace PaperIIClean.Manuscript.BDet
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+theorem selfadjoint_endomorphism_pow
+    (B : V →ₗ[K] V →ₗ[K] K) (T : Module.End K V)
+    (hT : ∀ x y, B (T x) y = B x (T y)) (n : ℕ) (x y : V) :
+    B ((T^n) x) y = B x ((T^n) y) := by
+  induction n generalizing x y with
+  | zero => simp
+  | succ n ih =>
+    simp only [pow_succ', Module.End.mul_apply]
+    rw [hT,ih]
+    exact congrArg (fun f : Module.End K V => B x (f y))
+      ((pow_succ T n).symm.trans (pow_succ' T n))
+
+theorem selfadjoint_power_combination
+    (B : V →ₗ[K] V →ₗ[K] K) (T : Module.End K V)
+    (hT : ∀ x y, B (T x) y = B x (T y))
+    (s : Finset ℕ) (c : ℕ → K) (x y : V) :
+    B ((∑ n ∈ s, c n • T^n) x) y =
+      B x ((∑ n ∈ s, c n • T^n) y) := by
+  classical
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul, smul_eq_mul]
+  apply Finset.sum_congr rfl
+  intro n hn
+  rw [selfadjoint_endomorphism_pow B T hT n x y]
+
+end PaperIIClean.Manuscript.BDet
+#print axioms PaperIIClean.Manuscript.BDet.selfadjoint_endomorphism_pow
+#print axioms PaperIIClean.Manuscript.BDet.selfadjoint_power_combination

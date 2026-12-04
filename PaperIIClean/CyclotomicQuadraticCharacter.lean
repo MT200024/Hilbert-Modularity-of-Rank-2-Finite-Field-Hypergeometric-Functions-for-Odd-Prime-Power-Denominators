@@ -347,3 +347,158 @@ end PaperIIClean.Module17
 #print axioms PaperIIClean.Module17.restriction_surjective
 #print axioms PaperIIClean.Module17.lifted_sign_nontrivial
 #print axioms PaperIIClean.Module17.lifted_sign_kernel
+
+ 
+/-! Batch A: actual normal-overfield restriction of the relative
+cyclotomic sign. Identification of the chosen local decomposition
+subgroup with the local restriction map remains separate. -/
+namespace PaperIIClean.Manuscript.RatioField
+noncomputable section
+open Module17
+variable {L : Type*} [Field L] [Algebra ℚ L]
+variable {N : ℕ} [NeZero N] [IsCyclotomicExtension {N} ℚ L]
+variable {z : L} {k : Type*} [Field k]
+-- Use the canonical intermediate-field algebra and scalar tower induced by Algebra L M.
+variable {M : Type*} [Field M] [Algebra L M]
+  [Normal (realField z) L] [Normal (realField z) M]
+
+set_option maxHeartbeats 800000 in
+/-- The lifted relative cyclotomic sign on a normal overfield has
+exactly two values and cuts out the actual relative extension. -/
+theorem lifted_relative_sign (hz : IsPrimitiveRoot z N) (hN : 2 < N)
+    (c : L ≃ₐ[ℚ] L) (hc : c z = z⁻¹) (h2 : (-1 : k) ≠ 1) :
+    let chi := (cyclotomicSign k hz hN c hc).comp
+      (AlgEquiv.restrictNormalHom (F := ↥(realField z)) (K₁ := M) L)
+    (∀ g, chi g = 1 ∨ chi g = -1) ∧
+      (∃ g, chi g = -1) ∧
+      (∀ g, chi g = 1 ↔ ∀ x : L, g (algebraMap L M x) = algebraMap L M x) := by
+  dsimp only
+  refine ⟨?_,?_,?_⟩
+  · intro g
+    exact cyclotomicSign_values k hz hN c hc (AlgEquiv.restrictNormalHom (F := ↥(realField z)) (K₁ := M) L g)
+  · exact lifted_sign_nontrivial (F := ↥(realField z)) (E := L) (M := M) (cyclotomicSign k hz hN c hc)
+      _ (cyclotomicSign_inversion k hz hN c hc)
+  · intro g
+    exact lifted_sign_kernel (F := ↥(realField z)) (E := L) (M := M) (cyclotomicSign k hz hN c hc)
+      (cyclotomicSign_eq_one_iff k hz hN c hc h2) g
+
+/-- A character determined by its action on the primitive pth root
+agrees with the sign, not just with its kernel. -/
+theorem sign_identified_by_prime_root (p b : ℕ)
+    (hz : IsPrimitiveRoot z N) (hN : 2 < N) (hp : 2 < p)
+    (c : L ≃ₐ[ℚ] L) (hc : c z = z⁻¹)
+    (hu : IsPrimitiveRoot (z^(p^b)) p)
+    (eps : (L ≃ₐ[realField z] L) →* k)
+    (heps : ∀ g, (eps g = 1 ∧ g (z^(p^b)) = z^(p^b)) ∨
+      (eps g = -1 ∧ g (z^(p^b)) = (z^(p^b))⁻¹)) :
+    eps = cyclotomicSign k hz hN c hc := by
+  ext g
+  rcases heps g with he | he <;>
+    rcases cyclotomicSign_power_action k hz hN c hc g (p^b) with hs | hs
+  · exact he.1.trans hs.1.symm
+  · exact (Module15.primitive_ne_inverse hu hp (he.2.symm.trans hs.2)).elim
+  · exact (Module15.primitive_ne_inverse hu hp (hs.2.symm.trans he.2)).elim
+  · exact he.1.trans hs.1.symm
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.lifted_relative_sign
+#print axioms PaperIIClean.Manuscript.RatioField.sign_identified_by_prime_root
+
+
+/-! Ratio-field lemma: identify the finite and absolute characters with
+Mathlib's genuine modular cyclotomic character (autToPow). The
+nontrivial global value is obtained by surjectivity of restriction
+to the relative quadratic cyclotomic field, not postulated. -/
+namespace PaperIIClean.Manuscript.RatioField
+open Module17
+noncomputable section
+
+variable {L : Type*} [Field L] [Algebra ℚ L]
+variable {p b : ℕ} [Fact (Nat.Prime p)] [NeZero (p^(b+1))]
+variable [IsCyclotomicExtension {p^(b+1)} ℚ L]
+local instance : NeZero p := ⟨(Fact.out : Nat.Prime p).ne_zero⟩
+variable {z : L}
+variable {M : Type*} [Field M] [Algebra L M]
+  [Normal (realField z) L] [Normal (realField z) M]
+
+/-- In a normal overfield, the actual mod-p character has exactly the
+two values 1 and -1 and its kernel fixes the cyclotomic extension.
+The character is the action on the embedded primitive p-th root. -/
+theorem absolute_modp_cyclotomic_ratio
+    (hz : IsPrimitiveRoot z (p^(b+1))) (hp : 2 < p)
+    (hN : 2 < p^(b+1)) (c : L ≃ₐ[ℚ] L) (hc : c z = z⁻¹) :
+    let hu := (Module15.prime_root_from_power p b hp hz).map_of_injective
+      (algebraMap L M).injective
+    let chi := hu.autToPow (realField z)
+    (∀ g : M ≃ₐ[realField z] M,
+      (chi g : ZMod p) = 1 ∨ (chi g : ZMod p) = -1) ∧
+    (∃ g : M ≃ₐ[realField z] M, (chi g : ZMod p) = -1) ∧
+    (∀ g : M ≃ₐ[realField z] M, (chi g : ZMod p) = 1 ↔
+      ∀ x : L, g (algebraMap L M x) = algebraMap L M x) := by
+  dsimp only
+  let v := algebraMap L M (z^p^b)
+  have hv : IsPrimitiveRoot v p :=
+    (Module15.prime_root_from_power p b hp hz).map_of_injective (algebraMap L M).injective
+  let chi := hv.autToPow (realField z)
+  let eta := (cyclotomicSign (ZMod p) hz hN c hc).comp
+      (AlgEquiv.restrictNormalHom (F := ↥(realField z)) (K₁ := M) L)
+  have h2 : (-1 : ZMod p) ≠ 1 := by
+    intro h
+    have ht : (2 : ZMod p) = 0 := by linear_combination -h
+    have hv2 := congrArg ZMod.val ht
+    rw [ZMod.val_two_eq_two_mod, Nat.mod_eq_of_lt hp] at hv2
+    simp at hv2
+  have hpow : v^(p-1) = v⁻¹ := by
+    have hv0 : v ≠ 0 := hv.ne_zero (NeZero.ne p)
+    have hm : v^(p-1) * v = 1 := by
+      rw [← pow_succ, show p-1+1=p by omega]
+      exact hv.pow_eq_one
+    calc
+      v^(p-1) = (v^(p-1) * v) * v⁻¹ := by rw [mul_assoc, mul_inv_cancel₀ hv0, mul_one]
+      _ = v⁻¹ := by rw [hm, one_mul]
+  have hvalneg : (-1 : ZMod p).val = p-1 := by
+    obtain ⟨n,rfl⟩ : ∃ n, p = n+1 := ⟨p-1,by omega⟩
+    exact ZMod.val_neg_one n
+  have hvalone : (1 : ZMod p).val = 1 := ZMod.val_one'' (by omega)
+  have heq (g : M ≃ₐ[realField z] M) : (chi g : ZMod p) = eta g := by
+    let r := AlgEquiv.restrictNormalHom (F := ↥(realField z)) (K₁ := M) L g
+    have hcomm : algebraMap L M (r (z^p^b)) = g v :=
+      AlgEquiv.restrictNormal_commutes g L _
+    have hspec : v^(chi g : ZMod p).val = g v :=
+      hv.autToPow_spec (realField z) g
+    rcases cyclotomicSign_power_action (ZMod p) hz hN c hc r (p^b) with h | h
+    · change (chi g : ZMod p) = cyclotomicSign (ZMod p) hz hN c hc r
+      rw [h.1]
+      apply ZMod.val_injective
+      apply hv.pow_inj (ZMod.val_lt _) (ZMod.val_lt _)
+      rw [hspec, hvalone,pow_one]
+      rw [h.2] at hcomm
+      exact hcomm.symm
+    · change (chi g : ZMod p) = cyclotomicSign (ZMod p) hz hN c hc r
+      rw [h.1]
+      apply ZMod.val_injective
+      apply hv.pow_inj (ZMod.val_lt _) (ZMod.val_lt _)
+      rw [hspec,hvalneg,hpow]
+      rw [h.2,map_inv₀] at hcomm
+      exact hcomm.symm
+  obtain ⟨hvalues,hnontriv,hker⟩ :=
+    lifted_relative_sign (M := M) hz hN c hc h2
+  refine ⟨?_,?_,?_⟩
+  · intro g
+    change (chi g : ZMod p) = 1 ∨ (chi g : ZMod p) = -1
+    rw [heq]
+    exact hvalues g
+  · obtain ⟨g,hg⟩ := hnontriv
+    refine ⟨g,?_⟩
+    change (chi g : ZMod p) = -1
+    rw [heq]
+    exact hg
+  · intro g
+    change (chi g : ZMod p) = 1 ↔ _
+    rw [heq]
+    exact hker g
+
+end
+end PaperIIClean.Manuscript.RatioField
+#print axioms PaperIIClean.Manuscript.RatioField.absolute_modp_cyclotomic_ratio
