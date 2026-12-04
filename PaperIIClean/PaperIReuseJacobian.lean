@@ -57,10 +57,20 @@ theorem old_denominator_over_base
   letI : IsDominant i0 := ⟨by
     have hh := actual_old_affine_chart_dense K n k g xi hd hs
     simpa [DenseRange, Scheme.Hom.image_top_eq_opensRange] using hh⟩
-  apply Scheme.ext_of_isDominant i0
-  rw [← Category.assoc, actual_old_denominator_morphism_affine,
-    Category.assoc, glued_curve_structure_left, old_affine_map_over_field,
-    glued_curve_structure_left]
+  apply AlgebraicGeometry.ext_of_isDominant_of_isSeparated
+    (terminal.from (Spec (CommRingCat.of K))) (terminal.hom_ext _ _) i0
+  calc
+    i0 ≫ (actualOldDenominatorMorphism K n k g h xi hd he hs ≫ sY) =
+        (i0 ≫ actualOldDenominatorMorphism K n k g h xi hd he hs) ≫ sY :=
+      (Category.assoc _ _ _).symm
+    _ = (oldAffineCurveMap K n k xi ≫ j0) ≫ sY := by
+      rw [actual_old_denominator_morphism_affine]
+    _ = oldAffineCurveMap K n k xi ≫
+        (affineCoverMap K n xi ≫ baseAffineStructure K) := by
+      rw [Category.assoc, glued_curve_structure_left]
+    _ = affineCoverMap K (n*(2*k+1)) xi ≫ baseAffineStructure K :=
+      old_affine_map_over_field K xi n k
+    _ = i0 ≫ sX := (glued_curve_structure_left K (n*(2*k+1)) g xi hd).symm
 
 def oldDenominatorOver
     (hs : (Module42.manuscriptBranch K (n*(2*k+1)) xi).Separable) :
@@ -72,7 +82,10 @@ theorem old_denominator_over_pointed
     (hs : (Module42.manuscriptBranch K (n*(2*k+1)) xi).Separable) :
     dicksonOrigin K (n*(2*k+1)) g xi hd ≫ oldDenominatorOver K n k g h xi hd he hs =
       dicksonOrigin K n h xi he := by
-  apply Over.hom_ext
+  apply (Over.forget (Spec (CommRingCat.of K))).map_injective
+  change curveBranchBasePoint K (n*(2*k+1)) g xi hd ≫
+    actualOldDenominatorMorphism K n k g h xi hd he hs =
+    curveBranchBasePoint K n h xi he
   exact actual_old_denominator_morphism_pointed K n k g h xi hd he hs
 
 /-- The universal property supplies the map on actual Jacobians associated
