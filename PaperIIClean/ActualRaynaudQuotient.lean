@@ -912,3 +912,95 @@ end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.tate_actions_commute
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.rational_tate_actions_commute
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.geometric_rm_commutes
+
+
+/-! Unified geometric descent. The comparison for the geometric actions
+uses exactly the Z_p-module and the ambient rational Tate equivalence
+from the Raynaud uniformization; a second independent comparison is
+not introduced. The separate commuting-endomorphism hypothesis is
+replaced by the verified geometric functoriality theorem. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+open AlgebraicGeometry CategoryTheory
+open MonoidalCategory CartesianMonoidalCategory MonObj
+open PaperIIClean.Manuscript.ToricFactor.Focus34
+open PaperIIClean.Manuscript.RaynaudNaturality
+open scoped TensorProduct
+noncomputable section
+set_option maxHeartbeats 12000000
+set_option maxRecDepth 2048
+
+section Unified
+variable {K M V E : Type} [Field K] [Field M] [Algebra K M]
+  {p : ℕ} [Fact (Nat.Prime p)] [Field E]
+  [AddCommGroup V] [Module ℚ_[p] V]
+  {B : AbelianVarietyData K} {L : IntermediateField K M}
+  (rho : Representation ℚ_[p] (M ≃ₐ[K] M) V)
+  (chi : (M ≃ₐ[K] M) →* ℚ_[p])
+  (rm : E →+* Module.End ℚ_[p] V)
+
+/-- Geometric action comparison on the *same* integral abelian Tate
+module as the Raynaud sequence, with equality of ambient maps. This
+packages comparison data only, not Galois commutation or descent. -/
+structure SameUniformizationActions
+    (D : RationalUniformizationData (B := B) (L := L) rho chi) where
+  comparison : letI : Module ℤ_[p] (IntegralAbelian D.U) := D.abelianModule
+               GeometricActionComparison B rho rm
+  sameAmbient : comparison.ambient = D.ambientEquiv
+
+theorem same_uniformization_rm_commutes
+    (D : RationalUniformizationData (B := B) (L := L) rho chi)
+    (A : SameUniformizationActions rho chi rm D) :
+    ∀ a g v, rho g (rm a v) = rm a (rho g v) := by
+  letI : Module ℤ_[p] (IntegralAbelian D.U) := D.abelianModule
+  exact geometric_rm_commutes B rho rm A.comparison
+
+end Unified
+
+section UnifiedCertificate
+variable {K M V E : Type} [Field K] [Field M] [Algebra K M] [IsGalois K M]
+  {p : ℕ} [Fact (Nat.Prime p)]
+  [Algebra ℚ_[p] K] [Algebra ℚ_[p] M] [IsScalarTower ℚ_[p] K M]
+  [Field E] [AddCommGroup V] [Module ℚ_[p] V] [FiniteDimensional ℚ_[p] V]
+  {B : AbelianVarietyData K}
+  (rho : Representation ℚ_[p] (M ≃ₐ[K] M) V)
+  (chi : (M ≃ₐ[K] M) →* ℚ_[p])
+  (rm : E →+* Module.End ℚ_[p] V)
+
+/-- Manuscript lemma 36, with the geometric RM comparison on the same
+rational uniformization. The commuting action is a theorem, not an
+independent premise. The remaining external inputs and prior
+manuscript dependencies are listed in FOCUS_LEMMA_36.md. -/
+theorem lemma36_unified_geometric_descent
+    (L : IntermediateField K M) [FiniteDimensional K L] [IsGalois K L]
+    [FiniteDimensional ℚ_[p] L]
+    (D : RationalUniformizationData (B := B) (L := L) rho chi)
+    (C : CyclotomicTower p chi)
+    (A : SameUniformizationActions rho chi rm D) :
+    let S := Module13.characterSubspace (fun g => rho g) (L.fixingSubgroup : Set _) chi
+    let hn := fixingSubgroup_conjugation L
+    let hc := same_uniformization_rm_commutes rho chi rm D A
+    Function.Injective (actualRationalInclusion rho chi D) ∧
+    (actualRationalPeriod rho chi D).ker = S ∧
+    Function.Exact (actualRationalInclusion rho chi D) (actualRationalPeriod rho chi D) ∧
+    Function.Surjective (actualRationalPeriod rho chi D) ∧
+    (∀ g v, v ∈ S → rho g v ∈ S) ∧
+    (∀ a v, v ∈ S → rm a v ∈ S) ∧
+    Nonempty ((V ⧸ S) ≃ₗ[ℚ_[p]] (ℚ_[p] ⊗[ℤ] D.U.lattice)) ∧
+    (∀ h ∈ L.fixingSubgroup, descendedPeriodRepresentation rho L.fixingSubgroup chi hn h = 1) ∧
+    (Set.range (descendedPeriodRepresentation rho L.fixingSubgroup chi hn)).Finite ∧
+    (∀ a g x, descendedPeriodRepresentation rho L.fixingSubgroup chi hn g
+      (descendedRM rho L.fixingSubgroup chi rm hc a x) =
+      descendedRM rho L.fixingSubgroup chi rm hc a
+        (descendedPeriodRepresentation rho L.fixingSubgroup chi hn g x)) := by
+  dsimp only
+  obtain ⟨hi,_,hq⟩ := transported_raynaud_exact rho chi D
+  obtain ⟨hk,he,hg,hr,hw,ht,hfin,hcomm⟩ :=
+    lemma36_rational_descent_candidate rho chi L D C rm
+      (same_uniformization_rm_commutes rho chi rm D A)
+  exact ⟨hi,hk,he,hq,hg,hr,hw,ht,hfin,hcomm⟩
+
+end UnifiedCertificate
+end
+end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.same_uniformization_rm_commutes
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.lemma36_unified_geometric_descent
