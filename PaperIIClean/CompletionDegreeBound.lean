@@ -459,10 +459,10 @@ theorem full_padic_completion_generated_by_root
     apply IsScalarTower.of_algebraMap_eq
     intro x
     exact (RingHom.map_rat_algebraMap (algebraMap ℚ_[p.1] C) x).symm
-  letI : ContinuousSMul Qr C where
+  letI : ContinuousSMul Qr C := {
     continuous_smul := by
       change Continuous (fun x : Qr × C => Module33.completionMap v w x.1 * x.2)
-      exact ((Module33.continuous_completionMap v w).comp continuous_fst).mul continuous_snd
+      exact ((Module33.continuous_completionMap v w).comp continuous_fst).mul continuous_snd }
   let z := IsCyclotomicExtension.zeta (p.1^(a+1)) ℚ F
   let S := IntermediateField.adjoin ℚ_[p.1] ({algebraMap F C z} : Set C)
   let S0 : Subalgebra ℚ F :=
@@ -526,9 +526,9 @@ theorem actual_local_root_adjoin_degree
   let S := IntermediateField.adjoin ℚ_[p.1] ({u} : Set C)
   let R := IntermediateField.adjoin ℚ_[p.1] ({z} : Set M)
   letI : IsCyclotomicExtension {p.1^(a+1)} ℚ_[p.1] S :=
-    (IntermediateField.isCyclotomicExtension_singleton_iff_eq_adjoin S hu).2 rfl
+    (IntermediateField.isCyclotomicExtension_singleton_iff_eq_adjoin (p.1^(a+1)) S hu).2 rfl
   letI : IsCyclotomicExtension {p.1^(a+1)} ℚ_[p.1] R :=
-    (IntermediateField.isCyclotomicExtension_singleton_iff_eq_adjoin R hz).2 rfl
+    (IntermediateField.isCyclotomicExtension_singleton_iff_eq_adjoin (p.1^(a+1)) R hz).2 rfl
   have e := IsCyclotomicExtension.algEquiv {p.1^(a+1)} ℚ_[p.1] R S
   have he : S = ⊤ := full_padic_completion_generated_by_root p a F w
   calc
