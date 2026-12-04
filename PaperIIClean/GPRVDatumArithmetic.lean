@@ -1,4 +1,5 @@
 import PaperIIClean.GPRVGenericity
+import Mathlib.Data.ZMod.Units
 import PaperIIClean.CyclotomicDescent
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 
@@ -381,3 +382,56 @@ theorem odd_correction_all_places
 end
 end PaperIIClean.Manuscript.OddCorrection
 #print axioms PaperIIClean.Manuscript.OddCorrection.odd_correction_all_places
+
+/-! Normalization of the exact paired top exponents in Proposition #5.
+The unit-lifting argument is supplied by Mathlib, and inversion of the
+chosen order-N character is implemented by an explicit unit of the
+full exponent ring. These are arithmetic prerequisites, not a claim
+that the geometric GPRV trace comparison has been certified. -/
+namespace PaperIIClean.Manuscript.Normalization
+open scoped BigOperators
+noncomputable section
+variable {E : Type*} [Field E]
+
+theorem generator_unit_lift (Q N : ℕ) [NeZero Q] (hN : N ∣ Q)
+    (a : (ZMod N)ˣ) : ∃ u : (ZMod Q)ˣ, ZMod.unitsMap hN u = a :=
+  ZMod.unitsMap_surjective hN a
+
+theorem paired_top_exponents (N d m : ℕ) [NeZero (N*d)]
+    (hm : m ≤ N) :
+    ((m*d : ℕ) : ZMod (N*d)) +
+      (((N-m)*d : ℕ) : ZMod (N*d)) = 0 := by
+  rw [← Nat.cast_add, ← Nat.add_mul, Nat.add_sub_of_le hm]
+  simp
+
+theorem inverse_generator_gauss_sum (Q : ℕ) [NeZero Q]
+    (g v : ZMod Q → E) (h : ZMod Q) :
+    gaussSum Q (fun j => g (-j)) (fun j => v (-j)) h (-h) =
+      gaussSum Q g v h (-h) := by
+  let u : (ZMod Q)ˣ := ⟨-1, -1, by simp, by simp⟩
+  have hu : ((u : ZMod Q)+1)*h = 0 := by
+    change (-1+1)*h = 0
+    simp
+  have H := change_generator_opposite Q u g v h hu
+  change gaussSum Q (fun j => g ((-1 : ZMod Q)*j))
+    (fun j => v ((-1 : ZMod Q)*j)) h (-h) = gaussSum Q g v h (-h) at H
+  simpa only [neg_one_mul] using H
+
+theorem inverse_generator_gauss_sum_for_parameters (N d m : ℕ)
+    [NeZero (N*d)] (hm : m ≤ N) (g v : ZMod (N*d) → E) :
+    gaussSum (N*d) (fun j => g (-j)) (fun j => v (-j))
+      ((m*d : ℕ) : ZMod (N*d)) (((N-m)*d : ℕ) : ZMod (N*d)) =
+    gaussSum (N*d) g v
+      ((m*d : ℕ) : ZMod (N*d)) (((N-m)*d : ℕ) : ZMod (N*d)) := by
+  have hk : (((N-m)*d : ℕ) : ZMod (N*d)) =
+      -((m*d : ℕ) : ZMod (N*d)) :=
+    eq_neg_of_add_eq_zero_left (paired_top_exponents N d m hm)
+  rw [hk]
+  exact inverse_generator_gauss_sum (N*d) g v _
+
+end
+end PaperIIClean.Manuscript.Normalization
+#print axioms PaperIIClean.Manuscript.Normalization.generator_unit_lift
+#print axioms PaperIIClean.Manuscript.Normalization.paired_top_exponents
+#print axioms PaperIIClean.Manuscript.Normalization.inverse_generator_gauss_sum
+#print axioms PaperIIClean.Manuscript.Normalization.inverse_generator_gauss_sum_for_parameters
