@@ -1,6 +1,7 @@
 import PaperIIClean.RaynaudDescent
 import PaperIIClean.Focused34ToricFactor
 import PaperIIClean.LocalOrdinaryAlgebra
+import PaperIIClean.CompletionDegreeBound
 import Mathlib
 
 /-! #36 and #38: make the finite quotient of the constructed Raynaud
@@ -1369,6 +1370,27 @@ def actualTowerOfRootDegrees
   degree := hd
   fixesRoots g hg n := actual_character_one_fixes_primitive p g hg n (z n) (hz n)
 
+/-- Construct the actual cyclotomic tower without an independent
+degree hypothesis, by choosing the prime of the global cyclotomic
+field over p and applying the proved local root degree comparison. -/
+def actualTowerFromCompletionDegrees
+    [∀ n, HasEnoughRootsOfUnity M (p^n)]
+    (z : ℕ → M)
+    (hz : ∀ n, IsPrimitiveRoot (z n) (p^(n+1))) :
+    CyclotomicTower p (actualLocalCyclotomicCharacter p (K := K) (M := M)) :=
+  actualTowerOfRootDegrees p z hz (by
+    intro n
+    let pp : Nat.Primes := ⟨p, Fact.out⟩
+    letI : NeZero (p^(n+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
+    let F := CyclotomicField (p^(n+1)) ℚ
+    letI := Module32.primeAbove_liesOver F p
+    have h := Module46.actual_local_root_adjoin_degree pp n F
+      (Module32.primeAbove F p) (z n) (hz n)
+    change Module.finrank ℚ_[p] (IntermediateField.adjoin ℚ_[p] ({z n} : Set M)) =
+      (p^(n+1)).totient at h
+    rw [Nat.totient_prime_pow_succ (Fact.out : Nat.Prime p)] at h
+    exact h)
+
 end ActualCyclotomic
 
 section PrimitiveGenerator
@@ -1551,3 +1573,5 @@ end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.rationalGeometricTateMap
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.split_projector_range
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.primitive_tate_image_of_actual_maps
+
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actualTowerFromCompletionDegrees
