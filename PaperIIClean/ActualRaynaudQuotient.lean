@@ -198,8 +198,10 @@ theorem cyclotomic_degree_unbounded (p : ℕ) (hp : 2 ≤ p) (d : ℕ) :
       omega
   have hp' : 1 ≤ p-1 := by omega
   refine ⟨d,?_⟩
-  have hh : p^d*1 ≤ p^d*(p-1) := Nat.mul_le_mul_left _ hp'
-  omega
+  have hd : d < p^d := Nat.lt_of_succ_le (h d)
+  have hh : p^d ≤ p^d*(p-1) := by
+    simpa only [mul_one] using (Nat.mul_le_mul_left (p^d) hp')
+  exact lt_of_lt_of_le hd hh
 
 /-- If the cyclotomic character vanished on G_L, every root would
 belong to L by the infinite Galois correspondence. Its generated
@@ -394,6 +396,8 @@ integral module structures and linearity of the integral maps are
 explicit compatibility data. Exactness over Q_p is proved from
 Mathlib localization flatness, not a new exactness hypothesis. -/
 namespace PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+open AlgebraicGeometry CategoryTheory
+open MonoidalCategory CartesianMonoidalCategory MonObj
 open PaperIIClean.Manuscript.ToricFactor.Focus34
 open scoped TensorProduct
 noncomputable section
@@ -405,12 +409,15 @@ section Rationalization
 variable {K M : Type u} [Field K] [Field M] [Algebra K M]
   {B : AbelianVarietyData K} {L : IntermediateField K M}
   {p : ℕ} [Fact (Nat.Prime p)]
-  (U : UniformizationPoints B L p)
 
-abbrev IntegralTorus := Module88.TateGroup (GeometricPoints (M := M) U.torus) p
-abbrev IntegralAbelian := Module88.TateGroup (GeometricPoints (M := M) B.G) p
-abbrev IntegralPeriod := Module88.PeriodCompletion U.lattice p
+abbrev IntegralTorus (U : UniformizationPoints B L p) :=
+  Module88.TateGroup (GeometricPoints (M := M) U.torus) p
+abbrev IntegralAbelian (_U : UniformizationPoints B L p) :=
+  Module88.TateGroup (GeometricPoints (M := M) B.G) p
+abbrev IntegralPeriod (U : UniformizationPoints B L p) :=
+  Module88.PeriodCompletion U.lattice p
 
+variable (U : UniformizationPoints B L p)
 variable [Module ℤ_[p] (IntegralTorus U)]
   [Module ℤ_[p] (IntegralAbelian U)] [Module ℤ_[p] (IntegralPeriod U)]
 
