@@ -451,6 +451,8 @@ theorem full_padic_completion_generated_by_root
         Set (w.adicCompletion F)) = ⊤ := by
   classical
   let v := Module33.restrictedPrime (K := ℚ) w
+  letI : v.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ)) :=
+    Module33.restrictedPrime_above p.1 w
   let C := w.adicCompletion F
   let Qr := v.adicCompletion ℚ
   letI : Algebra Qr C := Module33.completionAlgebra v w
@@ -526,9 +528,9 @@ theorem actual_local_root_adjoin_degree
   let S := IntermediateField.adjoin ℚ_[p.1] ({u} : Set C)
   let R := IntermediateField.adjoin ℚ_[p.1] ({z} : Set M)
   letI : IsCyclotomicExtension {p.1^(a+1)} ℚ_[p.1] S :=
-    (IntermediateField.isCyclotomicExtension_singleton_iff_eq_adjoin (p.1^(a+1)) S hu).2 rfl
+    (IntermediateField.isCyclotomicExtension_singleton_iff_eq_adjoin (p.1^(a+1)) ℚ_[p.1] C S hu).2 rfl
   letI : IsCyclotomicExtension {p.1^(a+1)} ℚ_[p.1] R :=
-    (IntermediateField.isCyclotomicExtension_singleton_iff_eq_adjoin (p.1^(a+1)) R hz).2 rfl
+    (IntermediateField.isCyclotomicExtension_singleton_iff_eq_adjoin (p.1^(a+1)) ℚ_[p.1] M R hz).2 rfl
   have e := IsCyclotomicExtension.algEquiv {p.1^(a+1)} ℚ_[p.1] R S
   have he : S = ⊤ := full_padic_completion_generated_by_root p a F w
   calc
