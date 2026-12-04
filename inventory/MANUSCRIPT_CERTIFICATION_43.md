@@ -559,3 +559,5 @@ Group A includes the four previously submitted normalization candidates for #5, 
 - D / #16,#34: scheme_norm_kernel_factorization proves the universal factorization through the existing scheme fibre for every test scheme. The actual relative Picard norm, connected kernel, abelian factor and Neron reduction remain open.
 
 All new declarations await kernel replay, strict axiom audit and manuscript correspondence review. No additional certificate is recorded. The 16/43 baseline, original manuscript, cited-input policy and main branch remain unchanged.
+
+Atomic four-track source/workflow deployment revision: 4e816c3958db544dfd86b602e0355fb900420407. Trigger a fresh full and four-track component replay of this source snapshot. Record run IDs only when GitHub reports them. No certificate added.
