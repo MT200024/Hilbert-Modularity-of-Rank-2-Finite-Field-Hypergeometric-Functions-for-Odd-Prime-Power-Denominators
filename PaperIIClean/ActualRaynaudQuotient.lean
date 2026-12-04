@@ -519,3 +519,210 @@ end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.integralPeriodLinear
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.rational_raynaud_exact
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.rational_period_lattice_exact
+
+
+/-! Final bridge: the period comparison is constructed from the
+rationalization of the integral geometric sequence. Only the standard
+comparison of modules and restricted actions is supplied, not exactness
+or the conclusion of manuscript lemma 36. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+open AlgebraicGeometry CategoryTheory
+open MonoidalCategory CartesianMonoidalCategory MonObj
+open PaperIIClean.Manuscript.ToricFactor.Focus34
+open scoped TensorProduct
+noncomputable section
+set_option maxHeartbeats 12000000
+set_option maxRecDepth 2048
+
+section Assembly
+variable {K M V : Type} [Field K] [Field M] [Algebra K M]
+  {p : ℕ} [Fact (Nat.Prime p)]
+  [AddCommGroup V] [Module ℚ_[p] V]
+  {B : AbelianVarietyData K} {L : IntermediateField K M}
+  (rho : Representation ℚ_[p] (M ≃ₐ[K] M) V)
+  (chi : (M ≃ₐ[K] M) →* ℚ_[p])
+
+/-- The standard geometric/rational comparison data on the specified
+uniformization. The maps in the conditions are the actual rationalized
+integral maps. The comparison of the torus with d copies of the Tate
+twist is encoded by coordinates and its restricted scalar action.
+The isomorphism of the ambient Tate module is common to the specified V.
+No descended G_K-action or intrinsic kernel equality is assumed. -/
+structure RationalUniformizationData where
+  U : UniformizationPoints B L p
+  [torusModule : Module ℤ_[p] (IntegralTorus U)]
+  [abelianModule : Module ℤ_[p] (IntegralAbelian U)]
+  [periodModule : Module ℤ_[p] (IntegralPeriod U)]
+  hi : ∀ (a : ℤ_[p]) (x : IntegralTorus U),
+    Module88.tateMap U.quotient p (a • x) = a • Module88.tateMap U.quotient p x
+  hq : ∀ (a : ℤ_[p]) (x : IntegralAbelian U),
+    Module88.periodMap U.quotient U.lattice U.quotientKer U.quotientSurj p (a • x) =
+      a • Module88.periodMap U.quotient U.lattice U.quotientKer U.quotientSurj p x
+  latticeEquiv : (ℚ_[p] ⊗[ℤ_[p]] IntegralPeriod U) ≃ₗ[ℚ_[p]]
+    (ℚ_[p] ⊗[ℤ] U.lattice)
+  torusEquiv : (ℚ_[p] ⊗[ℤ_[p]] IntegralTorus U) ≃ₗ[ℚ_[p]] (Fin B.dim → ℚ_[p])
+  ambientEquiv : (ℚ_[p] ⊗[ℤ_[p]] IntegralAbelian U) ≃ₗ[ℚ_[p]] V
+  torusAction : ∀ h ∈ L.fixingSubgroup, ∀ x : ℚ_[p] ⊗[ℤ_[p]] IntegralTorus U,
+    rho h (ambientEquiv (((integralToricLinear U hi).baseChange ℚ_[p]) x)) =
+      chi h • ambientEquiv (((integralToricLinear U hi).baseChange ℚ_[p]) x)
+  periodAction : ∀ h ∈ L.fixingSubgroup, ∀ v : V,
+    rationalPeriodToLattice U hq latticeEquiv (ambientEquiv.symm (rho h v)) =
+      rationalPeriodToLattice U hq latticeEquiv (ambientEquiv.symm v)
+
+attribute [instance] RationalUniformizationData.torusModule
+  RationalUniformizationData.abelianModule RationalUniformizationData.periodModule
+
+/-- Transport the actual toric injection to the fixed rational Tate space. -/
+def actualRationalInclusion (D : RationalUniformizationData (B := B) (L := L) rho chi) :
+    (ℚ_[p] ⊗[ℤ_[p]] IntegralTorus D.U) →ₗ[ℚ_[p]] V :=
+  D.ambientEquiv.toLinearMap.comp ((integralToricLinear D.U D.hi).baseChange ℚ_[p])
+
+/-- Transport the actual period map to the fixed rational Tate space. -/
+def actualRationalPeriod (D : RationalUniformizationData (B := B) (L := L) rho chi) :
+    V →ₗ[ℚ_[p]] (ℚ_[p] ⊗[ℤ] D.U.lattice) :=
+  (rationalPeriodToLattice D.U D.hq D.latticeEquiv).comp D.ambientEquiv.symm.toLinearMap
+
+theorem transported_raynaud_exact
+    (D : RationalUniformizationData (B := B) (L := L) rho chi) :
+    Function.Injective (actualRationalInclusion rho chi D) ∧
+      Function.Exact (actualRationalInclusion rho chi D) (actualRationalPeriod rho chi D) ∧
+      Function.Surjective (actualRationalPeriod rho chi D) := by
+  obtain ⟨hi,he,hq⟩ := rational_period_lattice_exact D.U D.hi D.hq D.latticeEquiv
+  refine ⟨D.ambientEquiv.injective.comp hi,?_,hq.comp D.ambientEquiv.symm.surjective⟩
+  intro v
+  change rationalPeriodToLattice D.U D.hq D.latticeEquiv (D.ambientEquiv.symm v) = 0 ↔
+    ∃ x, D.ambientEquiv (((integralToricLinear D.U D.hi).baseChange ℚ_[p]) x) = v
+  constructor
+  · intro hv
+    obtain ⟨x,hx⟩ := (he (D.ambientEquiv.symm v)).mp hv
+    refine ⟨x,?_⟩
+    rw [hx,D.ambientEquiv.apply_symm_apply]
+  · rintro ⟨x,hx⟩
+    apply (he (D.ambientEquiv.symm v)).mpr
+    refine ⟨x,?_⟩
+    rw [← hx,D.ambientEquiv.symm_apply_apply]
+
+/-- The intrinsic toric rank and kernel action now follow from the
+rational exact sequence and the supplied split-torus comparison. -/
+def comparisonFromActualRational
+    (D : RationalUniformizationData (B := B) (L := L) rho chi) :
+    SplitPeriodComparison rho chi L B.dim := by
+  let i := actualRationalInclusion rho chi D
+  let q := actualRationalPeriod rho chi D
+  obtain ⟨hi,he,hq⟩ := transported_raynaud_exact rho chi D
+  have heq : q.ker = i.range := by
+    ext v
+    exact he v
+  have hr : Module.finrank ℚ_[p] q.ker = B.dim := by
+    rw [heq]
+    have h1 := (LinearEquiv.ofInjective i hi).finrank_eq
+    have h2 := D.torusEquiv.finrank_eq
+    have h3 : Module.finrank ℚ_[p] (Fin B.dim → ℚ_[p]) = B.dim := by simp
+    exact h1.symm.trans (h2.trans h3)
+  refine {
+    W := ℚ_[p] ⊗[ℤ] D.U.lattice
+    q := q
+    surj := hq
+    kernelChar := ?_
+    quotientTrivial := D.periodAction
+    kernelRank := hr }
+  intro v hv h hh
+  obtain ⟨x,hx⟩ := (he v).mp hv
+  rw [← hx]
+  exact D.torusAction h hh x
+
+end Assembly
+
+section Certificate
+variable {K M V E : Type} [Field K] [Field M] [Algebra K M] [IsGalois K M]
+  {p : ℕ} [Fact (Nat.Prime p)]
+  [Algebra ℚ_[p] K] [Algebra ℚ_[p] M] [IsScalarTower ℚ_[p] K M]
+  [Field E] [AddCommGroup V] [Module ℚ_[p] V] [FiniteDimensional ℚ_[p] V]
+  {B : AbelianVarietyData K}
+  (rho : Representation ℚ_[p] (M ≃ₐ[K] M) V)
+  (chi : (M ≃ₐ[K] M) →* ℚ_[p])
+
+/-- Normality from the genuine finite Galois restriction map. -/
+theorem fixingSubgroup_conjugation (L : IntermediateField K M) [IsGalois K L]
+    (g h : M ≃ₐ[K] M) (hh : h ∈ L.fixingSubgroup) :
+    g⁻¹*h*g ∈ L.fixingSubgroup := by
+  have hk := L.restrictNormalHom_ker
+  rw [← hk] at hh ⊢
+  have ht : AlgEquiv.restrictNormalHom L h = 1 := hh
+  change AlgEquiv.restrictNormalHom L (g⁻¹*h*g) = 1
+  simp only [map_mul,map_inv,ht,mul_one,inv_mul_cancel]
+
+/-- All the descent deductions for one specified split extension of
+the actual abelian variety, relative to the explicit geometric
+comparison, cyclotomic tower and commuting RM action on V.
+The period map is obtained from integral uniformization, not assumed.
+The global geometric identification of rho and rm must be reviewed
+before awarding a manuscript certificate. -/
+theorem lemma36_rational_descent_candidate
+    (L : IntermediateField K M) [FiniteDimensional K L] [IsGalois K L]
+    [FiniteDimensional ℚ_[p] L]
+    (D : RationalUniformizationData (B := B) (L := L) rho chi)
+    (C : CyclotomicTower p chi)
+    (rm : E →+* Module.End ℚ_[p] V)
+    (hc : ∀ a g v, rho g (rm a v) = rm a (rho g v)) :
+    let S := Module13.characterSubspace (fun g => rho g) (L.fixingSubgroup : Set _) chi
+    let hn := fixingSubgroup_conjugation L
+    (actualRationalPeriod rho chi D).ker = S ∧
+    Function.Exact (actualRationalInclusion rho chi D) (actualRationalPeriod rho chi D) ∧
+    (∀ g v, v ∈ S → rho g v ∈ S) ∧
+    (∀ a v, v ∈ S → rm a v ∈ S) ∧
+    Nonempty ((V ⧸ S) ≃ₗ[ℚ_[p]] (ℚ_[p] ⊗[ℤ] D.U.lattice)) ∧
+    (∀ h ∈ L.fixingSubgroup, descendedPeriodRepresentation rho L.fixingSubgroup chi hn h = 1) ∧
+    (Set.range (descendedPeriodRepresentation rho L.fixingSubgroup chi hn)).Finite ∧
+    (∀ a g x, descendedPeriodRepresentation rho L.fixingSubgroup chi hn g
+      (descendedRM rho L.fixingSubgroup chi rm hc a x) =
+      descendedRM rho L.fixingSubgroup chi rm hc a
+        (descendedPeriodRepresentation rho L.fixingSubgroup chi hn g x)) := by
+  dsimp only
+  let A := comparisonFromActualRational rho chi D
+  have hnt := cyclotomic_nontrivial_on_fixingSubgroup
+    (Fact.out : Nat.Prime p).two_le C L
+  obtain ⟨he,hg,hr,hw,ht,hfin⟩ :=
+    actual_galois_period_descent rho chi L B.dim A hnt (fixingSubgroup_conjugation L)
+  have he' : (actualRationalPeriod rho chi D).ker =
+      Module13.characterSubspace (fun g => rho g) (L.fixingSubgroup : Set _) chi := he
+  refine ⟨he',(transported_raynaud_exact rho chi D).2.1,?_,?_,hw,ht,hfin,?_⟩
+  · intro g v hv
+    rw [← he'] at hv ⊢
+    exact hg g v hv
+  · intro a v hv
+    rw [← he'] at hv ⊢
+    exact hr (rm a) (hc a) v hv
+  · intro a g x
+    exact descendedRM_equivariant rho L.fixingSubgroup chi
+      (fixingSubgroup_conjugation L) rm hc a g x
+
+/-- Independence for the actual rational period maps over two
+splitting fields and their actual compositum. Nontriviality on
+all three subgroups is proved from the same cyclotomic tower. -/
+theorem lemma36_actual_field_independence
+    (L J : IntermediateField K M)
+    [FiniteDimensional ℚ_[p] L] [FiniteDimensional ℚ_[p] J]
+    [FiniteDimensional ℚ_[p] (L ⊔ J : IntermediateField K M)]
+    (D : RationalUniformizationData (B := B) (L := L) rho chi)
+    (D' : RationalUniformizationData (B := B) (L := J) rho chi)
+    (D'' : RationalUniformizationData (B := B) (L := L ⊔ J) rho chi)
+    (C : CyclotomicTower p chi) :
+    (actualRationalPeriod rho chi D).ker = (actualRationalPeriod rho chi D').ker := by
+  have hp : 2 ≤ p := (Fact.out : Nat.Prime p).two_le
+  exact independent_actual_compositum rho chi L J B.dim
+    (comparisonFromActualRational rho chi D)
+    (comparisonFromActualRational rho chi D')
+    (comparisonFromActualRational rho chi D'')
+    (cyclotomic_nontrivial_on_fixingSubgroup hp C L)
+    (cyclotomic_nontrivial_on_fixingSubgroup hp C J)
+    (cyclotomic_nontrivial_on_fixingSubgroup hp C (L ⊔ J))
+
+end Certificate
+end
+end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.transported_raynaud_exact
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.comparisonFromActualRational
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.fixingSubgroup_conjugation
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.lemma36_rational_descent_candidate
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.lemma36_actual_field_independence
