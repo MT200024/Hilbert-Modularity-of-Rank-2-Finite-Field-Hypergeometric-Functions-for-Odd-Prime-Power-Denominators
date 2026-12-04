@@ -291,7 +291,16 @@ structure GeometricCommonStage (J B : AbelianVarietyData K) where
   Cext : AbelianVarietyData extension.ext.fieldType
   Jbase : (groupBaseChange (algebraMap K extension.ext.fieldType)).obj J.G ≅ Jext.G
   Bbase : (groupBaseChange (algebraMap K extension.ext.fieldType)).obj B.G ≅ Bext.G
-  isogeny : Limits.prod Bext.G Cext.G ⟶ Jext.G
+  -- The pinned Mathlib has products in Grp, but no HasBinaryProduct
+  -- instance for CommGrp. Specify the actual product by its group
+  -- projections and the underlying binary-product universal property.
+  productGroup : GroupOverRing extension.ext.fieldType
+  productFst : productGroup ⟶ Bext.G
+  productSnd : productGroup ⟶ Cext.G
+  productLimit : IsLimit (BinaryFan.mk
+    ((CommGrp.forget _).map productFst)
+    ((CommGrp.forget _).map productSnd))
+  isogeny : productGroup ⟶ Jext.G
   finiteIsogeny : IsFinite isogeny.hom.hom.hom.left
   surjIsogeny : AlgebraicGeometry.Surjective isogeny.hom.hom.hom.left
   redJ : GeometricReduction Jext
