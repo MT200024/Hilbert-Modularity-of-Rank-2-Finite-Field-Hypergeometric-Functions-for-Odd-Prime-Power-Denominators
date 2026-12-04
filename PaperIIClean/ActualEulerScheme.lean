@@ -114,11 +114,11 @@ theorem generic_euler_isField (p a : ℕ) (hp : Nat.Prime p) (hp2 : p ≠ 2)
 theorem generic_euler_root_power :
     (AdjoinRoot.root (genericEulerPolynomial F N xi))^N =
       AdjoinRoot.of (genericEulerPolynomial F N xi) (genericEulerRadicand F xi) := by
-  have h := AdjoinRoot.mk_self (genericEulerPolynomial F N xi)
-  change AdjoinRoot.mk (genericEulerPolynomial F N xi)
-    (X^N - C (genericEulerRadicand F xi)) = 0 at h
-  rw [map_sub, map_pow, AdjoinRoot.mk_X] at h
-  exact sub_eq_zero.mp h
+  let P := genericEulerPolynomial F N xi
+  have hzero : AdjoinRoot.mk P P = 0 := AdjoinRoot.mk_self
+  change AdjoinRoot.mk P (X^N - C (genericEulerRadicand F xi)) = 0 at hzero
+  rw [map_sub, map_pow, AdjoinRoot.mk_X] at hzero
+  exact sub_eq_zero.mp hzero
 
 /-- The deck map on the actual generic Euler algebra, fixing the
 rational function field and multiplying its chosen Kummer root. -/
@@ -127,16 +127,12 @@ def genericDeck (z : RatFunc F) (hz : z^N = 1) :
   AdjoinRoot.lift (AdjoinRoot.of (genericEulerPolynomial F N xi))
     (AdjoinRoot.of (genericEulerPolynomial F N xi) z *
       AdjoinRoot.root (genericEulerPolynomial F N xi)) (by
-        change (Polynomial.eval₂RingHom
-          (AdjoinRoot.of (genericEulerPolynomial F N xi))
+        change (Polynomial.aeval
           (AdjoinRoot.of (genericEulerPolynomial F N xi) z *
             AdjoinRoot.root (genericEulerPolynomial F N xi)))
           (X^N - C (genericEulerRadicand F xi)) = 0
-        rw [map_sub, map_pow]
-        change (AdjoinRoot.of (genericEulerPolynomial F N xi) z *
-          AdjoinRoot.root (genericEulerPolynomial F N xi))^N -
-          AdjoinRoot.of (genericEulerPolynomial F N xi) (genericEulerRadicand F xi) = 0
-        rw [mul_pow, ← map_pow, hz, map_one, one_mul]
+        rw [map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C,
+          AdjoinRoot.algebraMap_eq, mul_pow, ← map_pow, hz, map_one, one_mul]
         exact sub_eq_zero.mpr (generic_euler_root_power F N xi))
 
 theorem generic_deck_root (z : RatFunc F) (hz : z^N = 1) :
