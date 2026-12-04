@@ -531,3 +531,19 @@ Reopened the exact authoritative November 24 manuscript, file_00000000c908822f96
 Experimental Lean 4.36 branch integration-lean436-dickson-jacobian, head bdcafdeae746defc45c414e585f4c4210be0ff28, [Run 10](https://github.com/MT200024/Hilbert-Modularity-of-Rank-2-Finite-Field-Hypergeometric-Functions-for-Odd-Prime-Power-Denominators/actions/runs/46984128734): copy of the three changed Lean files from Run 450; new candidates for degree-one divisor, affine and global Krull dimension one, smooth-projective-curve instance, actual Jacobian existence for separable Dickson model, dimension equal to external genus, two cusp DDMM package with actual Jacobian, and determinant/Picard norm of the actual old map with explicit finite-rank hypotheses. Audit these only after port/replay. No additional external hypothesis is silently considered proved. The exact geometric DDMM/Neron theorem is not yet implemented.
 
 No new manuscript-level checkbox is justified by this review. The frozen count remains 16/43 (15 proofs, one definition), with 27 open. Preserve LaTeX, existing theorem statements and main; no automatic merge or paid compute.
+
+
+## User priority: certify the remaining 20 lemmas, propositions and definitions first (2026-12-03)
+
+The current frozen count is 16/43 (15 proofs and one definition). Complete all nine remaining lemmas, nine remaining propositions and two remaining definitions as the next principal milestone, reaching 36/43 (33 proofs and three definitions), before final certification of the four original theorems and three corollaries. The seven downstream statements retain their existing obligations; prerequisites may be developed when necessary.
+
+| Development track | Exact priority labels | Next mathematical obligation |
+|---|---|---|
+| A: normalization, Frobenius and finite-field traces | #5, #8, #20, #24 | Actual cyclic multiplicative character generators and Gauss sums; precise GPRV trace convention and typed etale trace comparison; actual Euler fixed points and residual characters. |
+| B: geometric representation comparison | #18, #19, #23, #22 | Actual labelled cohomology/projectors; purity and rank-one hypotheses; determinant and total oddness; compatible-system comparison with twist. |
+| C: local ordinarity and lifting | #6, #36, #37, #38, #39, #45, #48 | Actual coefficient and base embeddings, Raynaud exact sequence and descent, period quotient and Hodge–Tate weights, DO, Skinner–Wiles hypotheses and automorphic twist comparison. |
+| D: curves and abelian geometry | #14, #15, #16, #17, #34 | Actual normalized curves, Jacobian and primitive factor, real multiplication, geometric Neron toric ranks and Poincare isogeny. |
+
+Use the verified Lean 4.34 baseline for independent work; external Stacks/Mordell integration remains separate and is not a gate on unrelated development. Reuse exact pinned Mathlib results, and identify literature hypotheses on the actual mathematical objects. Do not replace proofs by abstract surrogate claims. All existing acceptance criteria remain unchanged.
+
+First development on #5, commits 025f5c4 and 512e1f1: GPRVDatumArithmetic.lean adds generator_unit_lift (pinned Mathlib ZMod.unitsMap_surjective), paired_top_exponents, inverse_generator_gauss_sum, inverse_generator_gauss_sum_for_parameters. These are candidates pending kernel replay and strict audit. Manuscript lines 607–676 require the actual finite-field multiplicative character and Gauss-sum identification, precise GPRV equation (34), and its cited geometric Frobenius trace application; the new arithmetic results alone do not certify #5. No new boxes checked. Original LaTeX, statements and main unchanged.
