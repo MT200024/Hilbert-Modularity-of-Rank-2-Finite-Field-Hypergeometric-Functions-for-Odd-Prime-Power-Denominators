@@ -750,3 +750,37 @@ theorem quotient_symmetric_selfadjoint
 
 end PaperIIClean.Manuscript.BDet
 #print axioms PaperIIClean.Manuscript.BDet.quotient_symmetric_selfadjoint
+
+
+/-! #23: polynomial combinations of a self-adjoint endomorphism
+remain self-adjoint; this is the finite linear-combination step
+needed for the primitive rational idempotent. -/
+namespace PaperIIClean.Manuscript.BDet
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+theorem selfadjoint_endomorphism_pow
+    (B : V →ₗ[K] V →ₗ[K] K) (T : Module.End K V)
+    (hT : ∀ x y, B (T x) y = B x (T y)) (n : ℕ) (x y : V) :
+    B ((T^n) x) y = B x ((T^n) y) := by
+  induction n generalizing x y with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ',pow_succ]
+    change B (T ((T^n) x)) y = B x ((T^n) (T y))
+    rw [hT,ih]
+
+theorem selfadjoint_power_combination
+    (B : V →ₗ[K] V →ₗ[K] K) (T : Module.End K V)
+    (hT : ∀ x y, B (T x) y = B x (T y))
+    (s : Finset ℕ) (c : ℕ → K) (x y : V) :
+    B ((∑ n ∈ s, c n • T^n) x) y =
+      B x ((∑ n ∈ s, c n • T^n) y) := by
+  classical
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul, smul_eq_mul]
+  apply Finset.sum_congr rfl
+  intro n hn
+  rw [selfadjoint_endomorphism_pow B T hT n x y]
+
+end PaperIIClean.Manuscript.BDet
+#print axioms PaperIIClean.Manuscript.BDet.selfadjoint_endomorphism_pow
+#print axioms PaperIIClean.Manuscript.BDet.selfadjoint_power_combination

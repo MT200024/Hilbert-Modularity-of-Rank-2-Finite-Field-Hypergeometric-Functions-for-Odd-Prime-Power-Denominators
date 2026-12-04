@@ -614,3 +614,48 @@ end PaperIIClean.Manuscript.RaynaudPeriod
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.descendedPeriodRepresentation
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.descended_period_trivial_on_splitting_subgroup
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.period_rank_one_all_coefficients
+
+
+/-! #36: construct the induced commuting endomorphism on the actual
+quotient by the cyclotomic eigenspace, as used for real multiplication.
+The geometric action on the Tate module remains to be identified. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod
+noncomputable section
+variable {K G V : Type*} [Field K] [Group G]
+  [AddCommGroup V] [Module K V]
+
+def periodQuotientEndomorphism
+    (rho : Representation K G V) (H : Subgroup G) (chi : G →* K)
+    (f : V →ₗ[K] V) (hf : ∀ g v, rho g (f v) = f (rho g v)) :
+    (V ⧸ Module13.characterSubspace (fun g => rho g) (H : Set G) chi) →ₗ[K]
+      (V ⧸ Module13.characterSubspace (fun g => rho g) (H : Set G) chi) :=
+  Submodule.mapQ _ _ f (by
+    intro v hv
+    exact Module13.commuting_preserves_characterSubspace
+      (fun g => rho g) (H : Set G) chi f (fun h v => hf h v) v hv)
+
+theorem periodQuotientEndomorphism_mk
+    (rho : Representation K G V) (H : Subgroup G) (chi : G →* K)
+    (f : V →ₗ[K] V) (hf : ∀ g v, rho g (f v) = f (rho g v)) (v : V) :
+    periodQuotientEndomorphism rho H chi f hf (Submodule.Quotient.mk v) =
+      Submodule.Quotient.mk (f v) := rfl
+
+theorem periodQuotientEndomorphism_commutes
+    (rho : Representation K G V) (H : Subgroup G) (chi : G →* K)
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H)
+    (f : V →ₗ[K] V) (hf : ∀ g v, rho g (f v) = f (rho g v))
+    (g : G) (x : V ⧸ Module13.characterSubspace (fun g => rho g) (H : Set G) chi) :
+    descendedPeriodRepresentation rho H chi hnormal g
+      (periodQuotientEndomorphism rho H chi f hf x) =
+    periodQuotientEndomorphism rho H chi f hf
+      (descendedPeriodRepresentation rho H chi hnormal g x) := by
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change Submodule.Quotient.mk (rho g (f v)) =
+    Submodule.Quotient.mk (f (rho g v))
+  rw [hf]
+
+end
+end PaperIIClean.Manuscript.RaynaudPeriod
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.periodQuotientEndomorphism
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.periodQuotientEndomorphism_mk
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.periodQuotientEndomorphism_commutes

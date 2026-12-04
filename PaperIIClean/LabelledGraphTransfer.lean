@@ -661,3 +661,34 @@ def deckOppositeEquiv (s i : V ≃ₗ[K] V)
 end PaperIIClean.Manuscript.LabelledGraph
 #print axioms PaperIIClean.Manuscript.LabelledGraph.deckEigenSpace
 #print axioms PaperIIClean.Manuscript.LabelledGraph.deckOppositeEquiv
+
+
+/-! #18: the actual opposite-deck eigenspace map commutes with the
+ambient Galois operators, restricted to the two eigenspaces. -/
+namespace PaperIIClean.Manuscript.LabelledGraph
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+def deckEigenOperator (s : V ≃ₗ[K] V) (a : K) (g : V →ₗ[K] V)
+    (hg : ∀ v, s (g v) = g (s v)) :
+    deckEigenSpace s a →ₗ[K] deckEigenSpace s a where
+  toFun x := ⟨g x.val, by
+    change s (g x.val) = a • g x.val
+    have hx : s x.val = a • x.val := x.property
+    rw [hg,hx,map_smul]⟩
+  map_add' x y := Subtype.ext (map_add g x.val y.val)
+  map_smul' c x := Subtype.ext (map_smul g c x.val)
+
+theorem deckOppositeEquiv_intertwines
+    (s i : V ≃ₗ[K] V) (hi : ∀ v, i (i v) = v)
+    (hconj : ∀ v, i (s v) = s.symm (i v))
+    (a : K) (ha : a ≠ 0) (g : V →ₗ[K] V)
+    (hs : ∀ v, s (g v) = g (s v))
+    (hig : ∀ v, i (g v) = g (i v)) (x : deckEigenSpace s a) :
+    deckOppositeEquiv s i hi hconj a ha (deckEigenOperator s a g hs x) =
+      deckEigenOperator s a⁻¹ g hs (deckOppositeEquiv s i hi hconj a ha x) := by
+  apply Subtype.ext
+  exact hig x.val
+
+end PaperIIClean.Manuscript.LabelledGraph
+#print axioms PaperIIClean.Manuscript.LabelledGraph.deckEigenOperator
+#print axioms PaperIIClean.Manuscript.LabelledGraph.deckOppositeEquiv_intertwines

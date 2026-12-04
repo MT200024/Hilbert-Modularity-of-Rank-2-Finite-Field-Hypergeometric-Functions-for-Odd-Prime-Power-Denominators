@@ -554,3 +554,67 @@ end
 end PaperIIClean.Manuscript.Normalization
 #print axioms PaperIIClean.Manuscript.Normalization.actual_character_exponent_equiv
 #print axioms PaperIIClean.Manuscript.Normalization.actual_character_sum_reindex
+
+
+/-! #5: align the cyclic exponent parametrization with a prescribed
+actual order-N character. Use Mathlib's unit-times-divisor theorem
+instead of assuming that the desired generator can be chosen. -/
+namespace PaperIIClean.Manuscript.Normalization
+noncomputable section
+variable {F E : Type*} [Field F] [Fintype F] [Field E]
+
+def unitExponentEquiv (Q : ℕ) (u : (ZMod Q)ˣ) : ZMod Q ≃+ ZMod Q where
+  toFun x := (u : ZMod Q)*x
+  invFun x := ((u⁻¹ : (ZMod Q)ˣ) : ZMod Q)*x
+  left_inv x := by rw [← mul_assoc,Units.inv_mul,one_mul]
+  right_inv x := by rw [← mul_assoc,Units.mul_inv,one_mul]
+  map_add' x y := mul_add _ _ _
+
+theorem prescribed_character_alignment (Q N : ℕ) [NeZero Q]
+    (e : Multiplicative (ZMod Q) ≃* MulChar F E)
+    (chi : MulChar F E) (hchi : orderOf chi = N) :
+    ∃ e' : Multiplicative (ZMod Q) ≃* MulChar F E,
+      N ∣ Q ∧ e' (Multiplicative.ofAdd ((Q/N : ℕ) : ZMod Q)) = chi := by
+  let a : ZMod Q := Multiplicative.toAdd (e.symm chi)
+  have ha : e (Multiplicative.ofAdd a) = chi := e.apply_symm_apply chi
+  obtain ⟨d,hd,u,hu,he⟩ := ZMod.eq_unit_mul_divisor a
+  let U : (ZMod Q)ˣ := hu.unit
+  let eu := unitExponentEquiv Q U
+  have ha' : a = eu (d : ZMod Q) := by
+    change a = (U : ZMod Q)*(d : ZMod Q)
+    rw [IsUnit.unit_spec]
+    exact he
+  have ho : addOrderOf a = N := by
+    change orderOf (Multiplicative.ofAdd a) = N
+    rw [← e.orderOf_eq,ha,hchi]
+  have hdOrder : addOrderOf (d : ZMod Q) = N := by
+    rw [← eu.addOrderOf_eq,← ha',ho]
+  have hdiv : Q/d = N := by
+    rw [ZMod.addOrderOf_coe d (NeZero.ne Q),Nat.gcd_eq_right hd] at hdOrder
+    exact hdOrder
+  have hN : N ∣ Q := by
+    rw [← hdiv]
+    exact Nat.div_dvd_of_dvd hd
+  have hd' : Q/N = d := by
+    rw [← hdiv,Nat.div_div_self hd (NeZero.ne Q)]
+  refine ⟨eu.toMultiplicative.trans e,hN,?_⟩
+  rw [hd']
+  change e (Multiplicative.ofAdd (eu (d : ZMod Q))) = chi
+  rw [← ha',ha]
+
+theorem finite_field_prescribed_character_alignment
+    [HasEnoughRootsOfUnity E (Monoid.exponent Fˣ)]
+    [NeZero (Fintype.card F-1)]
+    (chi : MulChar F E) (N : ℕ) (hchi : orderOf chi = N) :
+    ∃ e : Multiplicative (ZMod (Fintype.card F-1)) ≃* MulChar F E,
+      N ∣ Fintype.card F-1 ∧
+      e (Multiplicative.ofAdd (((Fintype.card F-1)/N : ℕ) :
+        ZMod (Fintype.card F-1))) = chi := by
+  obtain ⟨e⟩ := actual_character_exponent_equiv (F := F) (E := E)
+  exact prescribed_character_alignment _ N e chi hchi
+
+end
+end PaperIIClean.Manuscript.Normalization
+#print axioms PaperIIClean.Manuscript.Normalization.unitExponentEquiv
+#print axioms PaperIIClean.Manuscript.Normalization.prescribed_character_alignment
+#print axioms PaperIIClean.Manuscript.Normalization.finite_field_prescribed_character_alignment
