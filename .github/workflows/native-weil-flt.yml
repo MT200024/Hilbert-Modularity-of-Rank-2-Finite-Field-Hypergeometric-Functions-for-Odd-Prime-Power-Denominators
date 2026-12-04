@@ -70,7 +70,7 @@ jobs:
         working-directory: upstream
         run: |
           set -euo pipefail
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash --fail-fast build +Weil.AlgebraicGeometry.EtaleCohomology.Trace.CanonicalFrobeniusIso:olean 2>&1 | tee ../reports/native-build.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash build +Weil.AlgebraicGeometry.EtaleCohomology.Trace.CanonicalFrobeniusIso:olean 2>&1 | tee ../reports/native-build.log
       - name: Verify exact theorem and all transitive axioms
         run: python3 scripts/native_upstream_audit.py weil_frobenius
       - name: Save validated native checkpoint
@@ -154,7 +154,7 @@ jobs:
         working-directory: upstream
         run: |
           set -euo pipefail
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash --fail-fast build +Weil.AlgebraicGeometry.EtaleCohomology.Trace.DeligneWeilConjecture:olean 2>&1 | tee ../reports/native-build.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash build +Weil.AlgebraicGeometry.EtaleCohomology.Trace.DeligneWeilConjecture:olean 2>&1 | tee ../reports/native-build.log
       - name: Verify exact theorem and all transitive axioms
         run: python3 scripts/native_upstream_audit.py weil_purity
       - name: Save validated native checkpoint
@@ -238,7 +238,7 @@ jobs:
         working-directory: upstream
         run: |
           set -euo pipefail
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash --fail-fast build +Weil.AlgebraicGeometry.EtaleCohomology.Duality.AlternatingPoincareDualityConstantSystem:olean 2>&1 | tee ../reports/native-build.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash build +Weil.AlgebraicGeometry.EtaleCohomology.Duality.AlternatingPoincareDualityConstantSystem:olean 2>&1 | tee ../reports/native-build.log
       - name: Verify exact theorem and all transitive axioms
         run: python3 scripts/native_upstream_audit.py weil_pairing
       - name: Save validated native checkpoint
@@ -322,7 +322,7 @@ jobs:
         working-directory: upstream
         run: |
           set -euo pipefail
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash --fail-fast build +Weil.AlgebraicGeometry.EtaleCohomology.Trace.LAdicTraceFormulaFinal:olean 2>&1 | tee ../reports/native-build.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash build +Weil.AlgebraicGeometry.EtaleCohomology.Trace.LAdicTraceFormulaFinal:olean 2>&1 | tee ../reports/native-build.log
       - name: Verify exact theorem and all transitive axioms
         run: python3 scripts/native_upstream_audit.py weil_trace
       - name: Save validated native checkpoint
@@ -406,7 +406,7 @@ jobs:
         working-directory: upstream
         run: |
           set -euo pipefail
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash --fail-fast build +Weil.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.Unconditional:olean 2>&1 | tee ../reports/native-build.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash build +Weil.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.Unconditional:olean 2>&1 | tee ../reports/native-build.log
       - name: Verify exact theorem and all transitive axioms
         run: python3 scripts/native_upstream_audit.py weil_base_change
       - name: Save validated native checkpoint
