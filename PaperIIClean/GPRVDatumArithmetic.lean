@@ -425,7 +425,7 @@ theorem inverse_generator_gauss_sum_for_parameters (N d m : ℕ)
       ((m*d : ℕ) : ZMod (N*d)) (((N-m)*d : ℕ) : ZMod (N*d)) := by
   have hk : (((N-m)*d : ℕ) : ZMod (N*d)) =
       -((m*d : ℕ) : ZMod (N*d)) :=
-    eq_neg_of_add_eq_zero_left (paired_top_exponents N d m hm)
+    eq_neg_of_add_eq_zero_left (by rw [add_comm]; exact paired_top_exponents N d m hm)
   rw [hk]
   exact inverse_generator_gauss_sum (N*d) g v _
 
