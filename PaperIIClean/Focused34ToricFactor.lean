@@ -390,10 +390,26 @@ theorem splitCoordinates_of_groupIso {k : Type u} [Field k]
       invFun := fun g => g ≫ (CommGrp.forget _).map e.hom
       left_inv := by
         intro g
-        rw [Category.assoc,← Functor.map_comp,e.inv_hom_id,Functor.map_id,Category.comp_id]
+        let F := CommGrp.forget (Over (Spec (CommRingCat.of k)))
+        have hi : F.map e.inv ≫ F.map e.hom = 𝟙 H.X :=
+          (F.mapIso e).inv_hom_id
+        change (g ≫ F.map e.inv) ≫ F.map e.hom = g
+        calc
+          (g ≫ F.map e.inv) ≫ F.map e.hom =
+              g ≫ (F.map e.inv ≫ F.map e.hom) := Category.assoc _ _ _
+          _ = g ≫ 𝟙 H.X := congrArg (fun z : H.X ⟶ H.X => g ≫ z) hi
+          _ = g := Category.comp_id g
       right_inv := by
         intro g
-        rw [Category.assoc,← Functor.map_comp,e.hom_inv_id,Functor.map_id,Category.comp_id]
+        let F := CommGrp.forget (Over (Spec (CommRingCat.of k)))
+        have hi : F.map e.hom ≫ F.map e.inv = 𝟙 G.X :=
+          (F.mapIso e).hom_inv_id
+        change (g ≫ F.map e.hom) ≫ F.map e.inv = g
+        calc
+          (g ≫ F.map e.hom) ≫ F.map e.inv =
+              g ≫ (F.map e.hom ≫ F.map e.inv) := Category.assoc _ _ _
+          _ = g ≫ 𝟙 G.X := congrArg (fun z : G.X ⟶ G.X => g ≫ z) hi
+          _ = g := Category.comp_id g
       map_mul' := by
         intro x y
         change (x*y) ≫ e.inv.hom.hom.hom =
@@ -404,8 +420,9 @@ theorem splitCoordinates_of_groupIso {k : Type u} [Field k]
   change a T ((f ≫ g) ≫ (CommGrp.forget _).map e.inv) i =
     Units.map f.left.appTop.hom.toMonoidHom
       (a U (g ≫ (CommGrp.forget _).map e.inv) i)
-  rw [Category.assoc]
-  exact ha T U f (g ≫ (CommGrp.forget _).map e.inv) i
+  exact (congrArg (fun z : T ⟶ G.X => a T z i)
+    (Category.assoc f g ((CommGrp.forget _).map e.inv))).trans
+    (ha T U f (g ≫ (CommGrp.forget _).map e.inv) i)
 
 /-- Finite splitting is an intrinsic condition on the torus, not on B
 or on the toric rank equality. It is supplied by the standard torus
@@ -598,13 +615,14 @@ def torusGroupIsoOfUnitIso {A : AbelianVarietyData K}
     {R : GeometricReduction A} (h : SemiabelianExact R)
     (hu : IsIso (η[R.abelianQuotient.G.X])) :
     R.torus ≅ R.identity.component := by
-  letI : IsIso ((CommGrp.forget _).map R.torusInclusion) :=
+  letI : IsIso R.torusInclusion.hom.hom.hom :=
     exact_kernel_iso_of_unit_iso h hu
-  let e := asIso ((CommGrp.forget _).map R.torusInclusion)
+  let e : R.torus.X ≅ R.identity.component.X :=
+    asIso R.torusInclusion.hom.hom.hom
   letI : IsMonHom e.hom := by
     change IsMonHom R.torusInclusion.hom.hom.hom
     infer_instance
-  exact CommGrp.mkIso' e
+  exact CommGrp.mkIso' (G := R.torus.X) (H := R.identity.component.X) e
 
 /-- Literature statements, not axioms or declarations with admissions.
 Each field is a universal explicit proposition. No field states
