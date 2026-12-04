@@ -767,6 +767,8 @@ theorem selfadjoint_endomorphism_pow
   | succ n ih =>
     simp only [pow_succ', Module.End.mul_apply]
     rw [hT,ih]
+    exact congrArg (fun f : Module.End K V => B x (f y))
+      ((pow_succ T n).symm.trans (pow_succ' T n))
 
 theorem selfadjoint_power_combination
     (B : V →ₗ[K] V →ₗ[K] K) (T : Module.End K V)
