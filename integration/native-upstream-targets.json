@@ -1,0 +1,113 @@
+{
+  "weil_frobenius": {
+    "name": "Weil 1 - canonical geometric Frobenius",
+    "repo": "AxiomMath/Weil",
+    "rev": "27cdb2049be62ee2911429b47f54774078450e32",
+    "toolchain": "leanprover/lean4:v4.34.0-rc2",
+    "mathlib": "16edf57de7933555826307a3d81b4391a3657a09",
+    "module": "Weil.AlgebraicGeometry.EtaleCohomology.Trace.CanonicalFrobeniusIso",
+    "declarations": [
+      "Weil.isUnit_rationalFrobenius"
+    ],
+    "previous": null,
+    "stacks": "012108f61d7f92a6ffc35ec3f263b6da5d438125"
+  },
+  "weil_purity": {
+    "name": "Weil 2 - degree-one cohomological purity",
+    "repo": "AxiomMath/Weil",
+    "rev": "27cdb2049be62ee2911429b47f54774078450e32",
+    "toolchain": "leanprover/lean4:v4.34.0-rc2",
+    "mathlib": "16edf57de7933555826307a3d81b4391a3657a09",
+    "module": "Weil.AlgebraicGeometry.EtaleCohomology.Trace.DeligneWeilConjecture",
+    "declarations": [
+      "Weil.satisfiesWeilEstimate",
+      "Weil.norm_eq_of_aeval_charpoly_rationalFrobenius_eq_zero",
+      "PaperII.NativeWeil.curve_degree_one_purity"
+    ],
+    "previous": "weil_frobenius",
+    "stacks": "012108f61d7f92a6ffc35ec3f263b6da5d438125"
+  },
+  "weil_pairing": {
+    "name": "Weil 3 - alternating Frobenius pairing",
+    "repo": "AxiomMath/Weil",
+    "rev": "27cdb2049be62ee2911429b47f54774078450e32",
+    "toolchain": "leanprover/lean4:v4.34.0-rc2",
+    "mathlib": "16edf57de7933555826307a3d81b4391a3657a09",
+    "module": "Weil.AlgebraicGeometry.EtaleCohomology.Duality.AlternatingPoincareDualityConstantSystem",
+    "declarations": [
+      "Weil.exists_alternating_isFrobeniusDuality_rationalFrobenius",
+      "PaperII.NativeWeil.curve_degree_one_pairing"
+    ],
+    "previous": "weil_purity",
+    "stacks": "012108f61d7f92a6ffc35ec3f263b6da5d438125"
+  },
+  "weil_trace": {
+    "name": "Weil 4 - trace formula and zeta factors",
+    "repo": "AxiomMath/Weil",
+    "rev": "27cdb2049be62ee2911429b47f54774078450e32",
+    "toolchain": "leanprover/lean4:v4.34.0-rc2",
+    "mathlib": "16edf57de7933555826307a3d81b4391a3657a09",
+    "module": "Weil.AlgebraicGeometry.EtaleCohomology.Trace.LAdicTraceFormulaFinal",
+    "declarations": [
+      "Weil.zetaFunction_eq_prod_rationalFrobeniusCharpolyReverse"
+    ],
+    "previous": "weil_pairing",
+    "stacks": "012108f61d7f92a6ffc35ec3f263b6da5d438125"
+  },
+  "weil_base_change": {
+    "name": "Weil 5 - smooth base change",
+    "repo": "AxiomMath/Weil",
+    "rev": "27cdb2049be62ee2911429b47f54774078450e32",
+    "toolchain": "leanprover/lean4:v4.34.0-rc2",
+    "mathlib": "16edf57de7933555826307a3d81b4391a3657a09",
+    "module": "Weil.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.Unconditional",
+    "declarations": [
+      "AlgebraicGeometry.SmallEtale.isIso_higherBaseChangeMap_of_smooth"
+    ],
+    "previous": "weil_trace",
+    "stacks": "012108f61d7f92a6ffc35ec3f263b6da5d438125"
+  },
+  "flt_galois": {
+    "name": "FLT 1 - actual continuous Galois representations",
+    "repo": "ImperialCollegeLondon/FLT",
+    "rev": "9b206551518fab091d7c5170fece4e0f414646cc",
+    "toolchain": "leanprover/lean4:v4.36.0-rc1",
+    "mathlib": "625d8914199bc567cca9b91f90e8e5afafa5ae51",
+    "module": "FLT.Deformations.RepresentationTheory.GaloisRep",
+    "declarations": [
+      "GaloisRep",
+      "GaloisRep.map",
+      "GaloisRep.conj",
+      "GaloisRep.det"
+    ],
+    "previous": null,
+    "stacks": null
+  },
+  "flt_frobenius": {
+    "name": "FLT 2 - arithmetic Frobenius and conjugacy",
+    "repo": "ImperialCollegeLondon/FLT",
+    "rev": "9b206551518fab091d7c5170fece4e0f414646cc",
+    "toolchain": "leanprover/lean4:v4.36.0-rc1",
+    "mathlib": "625d8914199bc567cca9b91f90e8e5afafa5ae51",
+    "module": "FLT.Deformations.RepresentationTheory.Frobenius",
+    "declarations": [
+      "arithFrobAt'",
+      "isConj_arithFrobAt'"
+    ],
+    "previous": "flt_galois",
+    "stacks": null
+  },
+  "flt_cyclotomic": {
+    "name": "FLT 3 - cyclotomic character",
+    "repo": "ImperialCollegeLondon/FLT",
+    "rev": "9b206551518fab091d7c5170fece4e0f414646cc",
+    "toolchain": "leanprover/lean4:v4.36.0-rc1",
+    "mathlib": "625d8914199bc567cca9b91f90e8e5afafa5ae51",
+    "module": "FLT.GaloisRepresentation.Cyclotomic",
+    "declarations": [
+      "CyclotomicCharacterZHat"
+    ],
+    "previous": "flt_frobenius",
+    "stacks": null
+  }
+}

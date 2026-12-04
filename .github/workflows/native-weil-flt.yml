@@ -1,0 +1,671 @@
+name: Native Weil and FLT dependency verification
+on:
+  push:
+    branches: [integration-native-weil-flt]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-weil-flt
+  cancel-in-progress: false
+env:
+  LEAN_NUM_THREADS: "1"
+jobs:
+  weil_frobenius:
+    name: "Weil 1 - canonical geometric Frobenius"
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: AxiomMath/Weil
+          ref: 27cdb2049be62ee2911429b47f54774078450e32
+          path: upstream
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: upstream
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned native build checkpoint
+        id: native-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_frobenius
+      - name: Verify checkpoint and provision extra virtual memory
+        env:
+          MATCHED: ${{ steps.native-cache.outputs.cache-matched-key }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          df -h /
+          avail=$(df -Pk / | awk 'NR==2 {print $4}')
+          for size in 32 16 8; do
+            if (( avail >= (20 + size) * 1024 * 1024 )); then
+              if sudo fallocate -l "${size}G" /swapfile-native && sudo chmod 600 /swapfile-native &&
+                 sudo mkswap /swapfile-native && sudo swapon /swapfile-native; then
+                echo "Added $size GiB swap"
+              else
+                sudo rm -f /swapfile-native
+              fi
+              break
+            fi
+          done
+          free -h | tee reports/memory.log
+          cd upstream
+          test "$(git rev-parse HEAD)" = "27cdb2049be62ee2911429b47f54774078450e32"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.34.0-rc2"
+          lean --version | tee ../reports/toolchain.log
+      - name: Compile pinned upstream target
+        shell: bash
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash --fail-fast build +Weil.AlgebraicGeometry.EtaleCohomology.Trace.CanonicalFrobeniusIso:olean 2>&1 | tee ../reports/native-build.log
+      - name: Verify exact theorem and all transitive axioms
+        run: python3 scripts/native_upstream_audit.py weil_frobenius
+      - name: Save validated native checkpoint
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_frobenius
+      - name: Upload native integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-weil_frobenius
+          path: reports/
+          if-no-files-found: warn
+  weil_purity:
+    name: "Weil 2 - degree-one cohomological purity"
+    needs: weil_frobenius
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: AxiomMath/Weil
+          ref: 27cdb2049be62ee2911429b47f54774078450e32
+          path: upstream
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: upstream
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned native build checkpoint
+        id: native-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_purity
+          restore-keys: |
+            native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_frobenius
+      - name: Verify checkpoint and provision extra virtual memory
+        env:
+          MATCHED: ${{ steps.native-cache.outputs.cache-matched-key }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          if [[ "$MATCHED" != "native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_purity" && "$MATCHED" != "native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_frobenius" ]]; then
+            echo "::error::Required native predecessor checkpoint not available."
+            exit 1
+          fi
+          df -h /
+          avail=$(df -Pk / | awk 'NR==2 {print $4}')
+          for size in 32 16 8; do
+            if (( avail >= (20 + size) * 1024 * 1024 )); then
+              if sudo fallocate -l "${size}G" /swapfile-native && sudo chmod 600 /swapfile-native &&
+                 sudo mkswap /swapfile-native && sudo swapon /swapfile-native; then
+                echo "Added $size GiB swap"
+              else
+                sudo rm -f /swapfile-native
+              fi
+              break
+            fi
+          done
+          free -h | tee reports/memory.log
+          cd upstream
+          test "$(git rev-parse HEAD)" = "27cdb2049be62ee2911429b47f54774078450e32"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.34.0-rc2"
+          lean --version | tee ../reports/toolchain.log
+      - name: Compile pinned upstream target
+        shell: bash
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash --fail-fast build +Weil.AlgebraicGeometry.EtaleCohomology.Trace.DeligneWeilConjecture:olean 2>&1 | tee ../reports/native-build.log
+      - name: Verify exact theorem and all transitive axioms
+        run: python3 scripts/native_upstream_audit.py weil_purity
+      - name: Save validated native checkpoint
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_purity
+      - name: Upload native integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-weil_purity
+          path: reports/
+          if-no-files-found: warn
+  weil_pairing:
+    name: "Weil 3 - alternating Frobenius pairing"
+    needs: weil_purity
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: AxiomMath/Weil
+          ref: 27cdb2049be62ee2911429b47f54774078450e32
+          path: upstream
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: upstream
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned native build checkpoint
+        id: native-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_pairing
+          restore-keys: |
+            native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_purity
+      - name: Verify checkpoint and provision extra virtual memory
+        env:
+          MATCHED: ${{ steps.native-cache.outputs.cache-matched-key }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          if [[ "$MATCHED" != "native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_pairing" && "$MATCHED" != "native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_purity" ]]; then
+            echo "::error::Required native predecessor checkpoint not available."
+            exit 1
+          fi
+          df -h /
+          avail=$(df -Pk / | awk 'NR==2 {print $4}')
+          for size in 32 16 8; do
+            if (( avail >= (20 + size) * 1024 * 1024 )); then
+              if sudo fallocate -l "${size}G" /swapfile-native && sudo chmod 600 /swapfile-native &&
+                 sudo mkswap /swapfile-native && sudo swapon /swapfile-native; then
+                echo "Added $size GiB swap"
+              else
+                sudo rm -f /swapfile-native
+              fi
+              break
+            fi
+          done
+          free -h | tee reports/memory.log
+          cd upstream
+          test "$(git rev-parse HEAD)" = "27cdb2049be62ee2911429b47f54774078450e32"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.34.0-rc2"
+          lean --version | tee ../reports/toolchain.log
+      - name: Compile pinned upstream target
+        shell: bash
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash --fail-fast build +Weil.AlgebraicGeometry.EtaleCohomology.Duality.AlternatingPoincareDualityConstantSystem:olean 2>&1 | tee ../reports/native-build.log
+      - name: Verify exact theorem and all transitive axioms
+        run: python3 scripts/native_upstream_audit.py weil_pairing
+      - name: Save validated native checkpoint
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_pairing
+      - name: Upload native integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-weil_pairing
+          path: reports/
+          if-no-files-found: warn
+  weil_trace:
+    name: "Weil 4 - trace formula and zeta factors"
+    needs: weil_pairing
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: AxiomMath/Weil
+          ref: 27cdb2049be62ee2911429b47f54774078450e32
+          path: upstream
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: upstream
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned native build checkpoint
+        id: native-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_trace
+          restore-keys: |
+            native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_pairing
+      - name: Verify checkpoint and provision extra virtual memory
+        env:
+          MATCHED: ${{ steps.native-cache.outputs.cache-matched-key }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          if [[ "$MATCHED" != "native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_trace" && "$MATCHED" != "native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_pairing" ]]; then
+            echo "::error::Required native predecessor checkpoint not available."
+            exit 1
+          fi
+          df -h /
+          avail=$(df -Pk / | awk 'NR==2 {print $4}')
+          for size in 32 16 8; do
+            if (( avail >= (20 + size) * 1024 * 1024 )); then
+              if sudo fallocate -l "${size}G" /swapfile-native && sudo chmod 600 /swapfile-native &&
+                 sudo mkswap /swapfile-native && sudo swapon /swapfile-native; then
+                echo "Added $size GiB swap"
+              else
+                sudo rm -f /swapfile-native
+              fi
+              break
+            fi
+          done
+          free -h | tee reports/memory.log
+          cd upstream
+          test "$(git rev-parse HEAD)" = "27cdb2049be62ee2911429b47f54774078450e32"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.34.0-rc2"
+          lean --version | tee ../reports/toolchain.log
+      - name: Compile pinned upstream target
+        shell: bash
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash --fail-fast build +Weil.AlgebraicGeometry.EtaleCohomology.Trace.LAdicTraceFormulaFinal:olean 2>&1 | tee ../reports/native-build.log
+      - name: Verify exact theorem and all transitive axioms
+        run: python3 scripts/native_upstream_audit.py weil_trace
+      - name: Save validated native checkpoint
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_trace
+      - name: Upload native integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-weil_trace
+          path: reports/
+          if-no-files-found: warn
+  weil_base_change:
+    name: "Weil 5 - smooth base change"
+    needs: weil_trace
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: AxiomMath/Weil
+          ref: 27cdb2049be62ee2911429b47f54774078450e32
+          path: upstream
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: upstream
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned native build checkpoint
+        id: native-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_base_change
+          restore-keys: |
+            native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_trace
+      - name: Verify checkpoint and provision extra virtual memory
+        env:
+          MATCHED: ${{ steps.native-cache.outputs.cache-matched-key }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          if [[ "$MATCHED" != "native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_base_change" && "$MATCHED" != "native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_trace" ]]; then
+            echo "::error::Required native predecessor checkpoint not available."
+            exit 1
+          fi
+          df -h /
+          avail=$(df -Pk / | awk 'NR==2 {print $4}')
+          for size in 32 16 8; do
+            if (( avail >= (20 + size) * 1024 * 1024 )); then
+              if sudo fallocate -l "${size}G" /swapfile-native && sudo chmod 600 /swapfile-native &&
+                 sudo mkswap /swapfile-native && sudo swapon /swapfile-native; then
+                echo "Added $size GiB swap"
+              else
+                sudo rm -f /swapfile-native
+              fi
+              break
+            fi
+          done
+          free -h | tee reports/memory.log
+          cd upstream
+          test "$(git rev-parse HEAD)" = "27cdb2049be62ee2911429b47f54774078450e32"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.34.0-rc2"
+          lean --version | tee ../reports/toolchain.log
+      - name: Compile pinned upstream target
+        shell: bash
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash --fail-fast build +Weil.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.Unconditional:olean 2>&1 | tee ../reports/native-build.log
+      - name: Verify exact theorem and all transitive axioms
+        run: python3 scripts/native_upstream_audit.py weil_base_change
+      - name: Save validated native checkpoint
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-27cdb2049be62ee2911429b47f54774078450e32-weil_base_change
+      - name: Upload native integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-weil_base_change
+          path: reports/
+          if-no-files-found: warn
+  flt_galois:
+    name: "FLT 1 - actual continuous Galois representations"
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ImperialCollegeLondon/FLT
+          ref: 9b206551518fab091d7c5170fece4e0f414646cc
+          path: upstream
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: upstream
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned native build checkpoint
+        id: native-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-9b206551518fab091d7c5170fece4e0f414646cc-flt_galois
+      - name: Verify checkpoint and provision extra virtual memory
+        env:
+          MATCHED: ${{ steps.native-cache.outputs.cache-matched-key }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          df -h /
+          avail=$(df -Pk / | awk 'NR==2 {print $4}')
+          for size in 32 16 8; do
+            if (( avail >= (20 + size) * 1024 * 1024 )); then
+              if sudo fallocate -l "${size}G" /swapfile-native && sudo chmod 600 /swapfile-native &&
+                 sudo mkswap /swapfile-native && sudo swapon /swapfile-native; then
+                echo "Added $size GiB swap"
+              else
+                sudo rm -f /swapfile-native
+              fi
+              break
+            fi
+          done
+          free -h | tee reports/memory.log
+          cd upstream
+          test "$(git rev-parse HEAD)" = "9b206551518fab091d7c5170fece4e0f414646cc"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0-rc1"
+          lean --version | tee ../reports/toolchain.log
+      - name: Compile pinned upstream target
+        shell: bash
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash --fail-fast build +FLT.Deformations.RepresentationTheory.GaloisRep:olean 2>&1 | tee ../reports/native-build.log
+      - name: Verify exact theorem and all transitive axioms
+        run: python3 scripts/native_upstream_audit.py flt_galois
+      - name: Save validated native checkpoint
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-9b206551518fab091d7c5170fece4e0f414646cc-flt_galois
+      - name: Upload native integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-flt_galois
+          path: reports/
+          if-no-files-found: warn
+  flt_frobenius:
+    name: "FLT 2 - arithmetic Frobenius and conjugacy"
+    needs: flt_galois
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ImperialCollegeLondon/FLT
+          ref: 9b206551518fab091d7c5170fece4e0f414646cc
+          path: upstream
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: upstream
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned native build checkpoint
+        id: native-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-9b206551518fab091d7c5170fece4e0f414646cc-flt_frobenius
+          restore-keys: |
+            native-proof-v1-9b206551518fab091d7c5170fece4e0f414646cc-flt_galois
+      - name: Verify checkpoint and provision extra virtual memory
+        env:
+          MATCHED: ${{ steps.native-cache.outputs.cache-matched-key }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          if [[ "$MATCHED" != "native-proof-v1-9b206551518fab091d7c5170fece4e0f414646cc-flt_frobenius" && "$MATCHED" != "native-proof-v1-9b206551518fab091d7c5170fece4e0f414646cc-flt_galois" ]]; then
+            echo "::error::Required native predecessor checkpoint not available."
+            exit 1
+          fi
+          df -h /
+          avail=$(df -Pk / | awk 'NR==2 {print $4}')
+          for size in 32 16 8; do
+            if (( avail >= (20 + size) * 1024 * 1024 )); then
+              if sudo fallocate -l "${size}G" /swapfile-native && sudo chmod 600 /swapfile-native &&
+                 sudo mkswap /swapfile-native && sudo swapon /swapfile-native; then
+                echo "Added $size GiB swap"
+              else
+                sudo rm -f /swapfile-native
+              fi
+              break
+            fi
+          done
+          free -h | tee reports/memory.log
+          cd upstream
+          test "$(git rev-parse HEAD)" = "9b206551518fab091d7c5170fece4e0f414646cc"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0-rc1"
+          lean --version | tee ../reports/toolchain.log
+      - name: Compile pinned upstream target
+        shell: bash
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash --fail-fast build +FLT.Deformations.RepresentationTheory.Frobenius:olean 2>&1 | tee ../reports/native-build.log
+      - name: Verify exact theorem and all transitive axioms
+        run: python3 scripts/native_upstream_audit.py flt_frobenius
+      - name: Save validated native checkpoint
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-9b206551518fab091d7c5170fece4e0f414646cc-flt_frobenius
+      - name: Upload native integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-flt_frobenius
+          path: reports/
+          if-no-files-found: warn
+  flt_cyclotomic:
+    name: "FLT 3 - cyclotomic character"
+    needs: flt_frobenius
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ImperialCollegeLondon/FLT
+          ref: 9b206551518fab091d7c5170fece4e0f414646cc
+          path: upstream
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: upstream
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned native build checkpoint
+        id: native-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-9b206551518fab091d7c5170fece4e0f414646cc-flt_cyclotomic
+          restore-keys: |
+            native-proof-v1-9b206551518fab091d7c5170fece4e0f414646cc-flt_frobenius
+      - name: Verify checkpoint and provision extra virtual memory
+        env:
+          MATCHED: ${{ steps.native-cache.outputs.cache-matched-key }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          if [[ "$MATCHED" != "native-proof-v1-9b206551518fab091d7c5170fece4e0f414646cc-flt_cyclotomic" && "$MATCHED" != "native-proof-v1-9b206551518fab091d7c5170fece4e0f414646cc-flt_frobenius" ]]; then
+            echo "::error::Required native predecessor checkpoint not available."
+            exit 1
+          fi
+          df -h /
+          avail=$(df -Pk / | awk 'NR==2 {print $4}')
+          for size in 32 16 8; do
+            if (( avail >= (20 + size) * 1024 * 1024 )); then
+              if sudo fallocate -l "${size}G" /swapfile-native && sudo chmod 600 /swapfile-native &&
+                 sudo mkswap /swapfile-native && sudo swapon /swapfile-native; then
+                echo "Added $size GiB swap"
+              else
+                sudo rm -f /swapfile-native
+              fi
+              break
+            fi
+          done
+          free -h | tee reports/memory.log
+          cd upstream
+          test "$(git rev-parse HEAD)" = "9b206551518fab091d7c5170fece4e0f414646cc"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0-rc1"
+          lean --version | tee ../reports/toolchain.log
+      - name: Compile pinned upstream target
+        shell: bash
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 290m lake --rehash --fail-fast build +FLT.GaloisRepresentation.Cyclotomic:olean 2>&1 | tee ../reports/native-build.log
+      - name: Verify exact theorem and all transitive axioms
+        run: python3 scripts/native_upstream_audit.py flt_cyclotomic
+      - name: Save validated native checkpoint
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            upstream/.lake/build
+            upstream/.lake/packages/Stacks/.lake/build
+          key: native-proof-v1-9b206551518fab091d7c5170fece4e0f414646cc-flt_cyclotomic
+      - name: Upload native integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-flt_cyclotomic
+          path: reports/
+          if-no-files-found: warn
