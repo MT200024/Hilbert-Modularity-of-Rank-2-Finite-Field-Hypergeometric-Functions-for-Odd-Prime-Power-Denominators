@@ -25,8 +25,7 @@ def affineEulerScheme : Scheme := Spec (CommRingCat.of (affineEulerRing F N xi))
 
 def affineEulerBaseMap : F →+* affineEulerRing F N xi :=
   (algebraMap (equationRing F N xi) (affineEulerRing F N xi)).comp
-    ((Ideal.Quotient.mk (equationIdeal F N xi)).comp
-      (Polynomial.C.comp Polynomial.C))
+    (algebraMap F (equationRing F N xi))
 
 def affineEulerStructure : affineEulerScheme F N xi ⟶ Spec (CommRingCat.of F) :=
   Spec.map (CommRingCat.ofHom (affineEulerBaseMap F N xi))

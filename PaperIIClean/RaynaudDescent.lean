@@ -132,7 +132,7 @@ end Descent
 
 section Quotient
 
-variable {G Q M : Type*} [Group G] [Group Q] [Group M]
+variable {G Q M : Type*} [Group G] [Group Q] [Monoid M]
 
 /-- Killing the kernel of a quotient makes the action constant on fibers. -/
 theorem same_quotient_same_action (pi : G →* Q) (sigma : G →* M)
@@ -141,9 +141,9 @@ theorem same_quotient_same_action (pi : G →* Q) (sigma : G →* M)
   have hp : pi (g*h⁻¹) = 1 := by
     simp [he]
   have hs := hk (g*h⁻¹) hp
-  rw [map_mul, map_inv] at hs
   calc
-    sigma g = (sigma g * (sigma h)⁻¹) * sigma h := by group
+    sigma g = sigma ((g*h⁻¹)*h) := by simp [mul_assoc]
+    _ = sigma (g*h⁻¹) * sigma h := map_mul sigma _ _
     _ = sigma h := by rw [hs, one_mul]
 
 /-- Construct the descended group homomorphism, rather than assume it. -/

@@ -68,18 +68,17 @@ variable [w.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ))]
 local notation "v" => Module33.restrictedPrime (K := ℚ) w
 local instance : (v).asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ)) :=
   Module33.restrictedPrime_above p.1 w
-local instance : Algebra (v.adicCompletion ℚ) (w.adicCompletion L) :=
+local instance : Algebra ((v).adicCompletion ℚ) (w.adicCompletion L) :=
   Module33.completionAlgebra v w
 local instance : Algebra ℚ_[p.1] (w.adicCompletion L) :=
   (Module38.padicEmbedding w p).toAlgebra
 
 theorem padic_degree_eq_rational_completion_degree :
     Module.finrank ℚ_[p.1] (w.adicCompletion L) =
-      Module.finrank (v.adicCompletion ℚ) (w.adicCompletion L) := by
-  apply Algebra.finrank_eq_of_equiv_equiv
+      Module.finrank ((v).adicCompletion ℚ) (w.adicCompletion L) := by
+  exact Algebra.finrank_eq_of_equiv_equiv
     (Module38.rationalCompletionEquiv v p).toAlgEquiv.toRingEquiv
-    (RingEquiv.refl (w.adicCompletion L))
-  rfl
+    (RingEquiv.refl (w.adicCompletion L)) (by rfl)
 
 theorem actual_padic_degree_le_global :
     Module.finrank ℚ_[p.1] (w.adicCompletion L) ≤ Module.finrank ℚ L := by
@@ -92,7 +91,7 @@ variable (p : Nat.Primes) (a : ℕ)
 variable (F : Type*) [Field F] [NumberField F]
   [IsCyclotomicExtension {p.1^(a+1)} ℚ F]
 local instance : NeZero (p.1^(a+1)) := ⟨pow_ne_zero _ p.2.ne_zero⟩
-local notation "K" => Module44.realCyclotomicField (p.1^(a+1)) F
+local notation "K" => (Module44.realCyclotomicField ((Subtype.val p)^(a+1)) F)
 variable (w : HeightOneSpectrum (𝓞 K))
   [w.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ))]
 local instance : Algebra ℚ_[p.1] (w.adicCompletion K) :=

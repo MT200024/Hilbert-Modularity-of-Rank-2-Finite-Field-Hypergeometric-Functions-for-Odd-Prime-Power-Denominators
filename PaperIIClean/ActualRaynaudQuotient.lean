@@ -22,7 +22,7 @@ theorem descended_period_factors_through_finite_quotient
     ∃ tau : Q →* Module.End K
       (V ⧸ Module13.characterSubspace (fun g => rho g) (H : Set G) chi),
       ∀ g, tau (pi g) = descendedPeriodRepresentation rho H chi hnormal g := by
-  apply Module13.factor_through_surjection pi _ hp
+  apply Module13.factor_through_surjection pi (descendedPeriodRepresentation rho H chi hnormal) hp
   intro g hg
   exact descended_period_trivial_on_splitting_subgroup rho H chi hnormal hdiff g (hker g hg)
 
@@ -34,7 +34,7 @@ theorem descended_period_finite_image
     (pi : G →* Q) (hp : Function.Surjective pi)
     (hker : ∀ g, pi g = 1 → g ∈ H) :
     (Set.range (descendedPeriodRepresentation rho H chi hnormal)).Finite := by
-  exact Module13.finite_image_of_finite_quotient pi _ hp
+  exact Module13.finite_image_of_finite_quotient pi (descendedPeriodRepresentation rho H chi hnormal) hp
     (fun g hg => descended_period_trivial_on_splitting_subgroup rho H chi hnormal hdiff g (hker g hg))
 
 end

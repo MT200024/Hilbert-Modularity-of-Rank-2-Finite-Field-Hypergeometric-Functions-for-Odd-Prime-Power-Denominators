@@ -612,3 +612,7 @@ Run 463 and ten-track Run 87 passed, 8988 build jobs, 4044 accepted rows and fou
 ## Specialization of the actual bridges
 
 Apply the actual completion comparison to the real cyclotomic field and usual p-adic base, and the FLT-inspired representation bridge to the actual finite completion. Correct implicit linear-map argument using pinned Mathlib API. Six new candidate declarations. Full Run 464 and parallel Run 88 were still in progress at inspection; do not supersede their evidence or increase the certificate count. 16/43 unchanged.
+
+## Run 465 / Run 89 repair
+
+Run 89 passed seven tracks; individual strict PASS for all eight named ActualGaloisBridge declarations and both aligned character normalization theorems. Failed tracks: raynaud-rank, HT-ordinary, curve-geometry. Repair completion notation and explicit finrank transport; use canonical quotient algebraMap rather than incompatible quotient Ring instance; generalize finite quotient factorization from group target to monoid target via multiplication in source group. This permits actual endomorphism representation without assuming invertibility of every endomorphism. Full Run 465 failed. Await new replay. 16/43 unchanged; original manuscript and main untouched.
