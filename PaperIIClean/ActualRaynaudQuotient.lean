@@ -745,3 +745,170 @@ end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.fixingSubgroup_conjugation
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.lemma36_rational_descent_candidate
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.lemma36_actual_field_independence
+
+
+/-! Functoriality of the actual geometric point and Tate actions.
+A rational real-multiplication element is a rational quasi-endomorphism
+by manuscript prop:RM-algebraic, not necessarily an integral morphism.
+We derive commutation from composition, then pass to scalar multiples
+on the rational Tate module. No commuting RM hypothesis is needed
+once these geometric comparisons are supplied. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+open AlgebraicGeometry CategoryTheory
+open MonoidalCategory CartesianMonoidalCategory MonObj
+open PaperIIClean.Manuscript.ToricFactor.Focus34
+open PaperIIClean.Manuscript.RaynaudNaturality
+open scoped TensorProduct
+noncomputable section
+set_option maxHeartbeats 12000000
+set_option maxRecDepth 2048
+
+section Geometric
+variable {K M : Type} [Field K] [Field M] [Algebra K M]
+  (B : AbelianVarietyData K)
+
+abbrev PointSource : Over (Spec (CommRingCat.of K)) :=
+  Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K M)))
+
+/-- The morphism of the geometric point source given by an actual
+K-automorphism of the common algebraic closure. -/
+def galoisPointSource (g : M ≃ₐ[K] M) :
+    PointSource (K := K) (M := M) ⟶ PointSource (K := K) (M := M) :=
+  Over.homMk (Spec.map (CommRingCat.ofHom g.toRingHom)) (by
+    change Spec.map (CommRingCat.ofHom g.toRingHom) ≫
+      Spec.map (CommRingCat.ofHom (algebraMap K M)) =
+        Spec.map (CommRingCat.ofHom (algebraMap K M))
+    rw [← Spec.map_comp]
+    congr 1
+    ext x
+    exact g.commutes x)
+
+/-- The geometric Galois action on points is precomposition. -/
+def galoisPoints (g : M ≃ₐ[K] M) :
+    GeometricPoints (M := M) B.G →+ GeometricPoints (M := M) B.G where
+  toFun x := Additive.ofMul (galoisPointSource g ≫ x.toMul)
+  map_zero' := by
+    change galoisPointSource g ≫ (1 : PointSource (K := K) (M := M) ⟶ B.G.X) = 1
+    exact MonObj.comp_one _
+  map_add' x y := by
+    change galoisPointSource g ≫ (x.toMul * y.toMul) =
+      (galoisPointSource g ≫ x.toMul) * (galoisPointSource g ≫ y.toMul)
+    exact MonObj.comp_mul _ _ _
+
+/-- An actual K-defined algebraic group endomorphism acts by
+postcomposition. -/
+def algebraicPoints (f : B.G ⟶ B.G) :
+    GeometricPoints (M := M) B.G →+ GeometricPoints (M := M) B.G where
+  toFun x := Additive.ofMul (x.toMul ≫ (CommGrp.forget _).map f)
+  map_zero' := by
+    change (1 : PointSource (K := K) (M := M) ⟶ B.G.X) ≫
+      (CommGrp.forget _).map f = 1
+    exact MonObj.one_comp _
+  map_add' x y := by
+    change (x.toMul * y.toMul) ≫ (CommGrp.forget _).map f =
+      (x.toMul ≫ (CommGrp.forget _).map f) * (y.toMul ≫ (CommGrp.forget _).map f)
+    exact MonObj.mul_comp _ _ _
+
+theorem geometric_points_commute (g : M ≃ₐ[K] M) (f : B.G ⟶ B.G)
+    (x : GeometricPoints (M := M) B.G) :
+    galoisPoints B g (algebraicPoints B f x) =
+      algebraicPoints B f (galoisPoints B g x) := by
+  change galoisPointSource g ≫ (x.toMul ≫ (CommGrp.forget _).map f) =
+    (galoisPointSource g ≫ x.toMul) ≫ (CommGrp.forget _).map f
+  exact (Category.assoc _ _ _).symm
+
+end Geometric
+
+section TateNaturality
+variable {A : Type*} [AddCommGroup A]
+
+theorem tate_actions_commute (p : ℕ) (f g : A →+ A)
+    (hc : ∀ x, f (g x) = g (f x)) (x : Module88.TateGroup A p) :
+    tateAction f p (tateAction g p x) = tateAction g p (tateAction f p x) := by
+  apply Subtype.ext
+  funext n
+  apply Subtype.ext
+  exact hc (x.val n : A)
+
+variable {p : ℕ} [Fact (Nat.Prime p)] [Module ℤ_[p] (Module88.TateGroup A p)]
+
+def linearTateAction (f : A →+ A)
+    (hf : ∀ (a : ℤ_[p]) (x : Module88.TateGroup A p),
+      tateAction f p (a • x) = a • tateAction f p x) :
+    Module.End ℤ_[p] (Module88.TateGroup A p) where
+  toFun := tateAction f p
+  map_add' := map_add _
+  map_smul' := hf
+
+theorem rational_tate_actions_commute (f g : A →+ A)
+    (hf : ∀ (a : ℤ_[p]) (x : Module88.TateGroup A p),
+      tateAction f p (a • x) = a • tateAction f p x)
+    (hg : ∀ (a : ℤ_[p]) (x : Module88.TateGroup A p),
+      tateAction g p (a • x) = a • tateAction g p x)
+    (hc : ∀ x, f (g x) = g (f x))
+    (x : ℚ_[p] ⊗[ℤ_[p]] Module88.TateGroup A p) :
+    ((linearTateAction f hf).baseChange ℚ_[p])
+      (((linearTateAction g hg).baseChange ℚ_[p]) x) =
+    ((linearTateAction g hg).baseChange ℚ_[p])
+      (((linearTateAction f hf).baseChange ℚ_[p]) x) := by
+  have h : (linearTateAction f hf).comp (linearTateAction g hg) =
+      (linearTateAction g hg).comp (linearTateAction f hf) := by
+    apply LinearMap.ext
+    intro y
+    exact tate_actions_commute p f g hc y
+  have h' := congrArg (fun u : Module.End ℤ_[p] (Module88.TateGroup A p) =>
+    u.baseChange ℚ_[p]) h
+  rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp] at h'
+  exact LinearMap.congr_fun h' x
+
+end TateNaturality
+
+section ActualRM
+variable {K M V E : Type} [Field K] [Field M] [Algebra K M]
+  {p : ℕ} [Fact (Nat.Prime p)] [Field E]
+  [AddCommGroup V] [Module ℚ_[p] V]
+  (B : AbelianVarietyData K)
+  [Module ℤ_[p] (Module88.TateGroup (GeometricPoints (M := M) B.G) p)]
+  (rho : Representation ℚ_[p] (M ≃ₐ[K] M) V)
+  (rm : E →+* Module.End ℚ_[p] V)
+
+/-- The comparison is with the actual geometric Galois action and
+K-defined quasi-endomorphisms. The denominator can be absorbed in
+a Q_p scalar, as appropriate on the rational Tate space. The
+commutation conclusion is deliberately not a field of this data. -/
+structure GeometricActionComparison where
+  ambient : (ℚ_[p] ⊗[ℤ_[p]] Module88.TateGroup
+      (GeometricPoints (M := M) B.G) p) ≃ₗ[ℚ_[p]] V
+  galoisLinear : ∀ (g : M ≃ₐ[K] M) (a : ℤ_[p])
+      (x : Module88.TateGroup (GeometricPoints (M := M) B.G) p),
+    tateAction (galoisPoints B g) p (a • x) =
+      a • tateAction (galoisPoints B g) p x
+  endLinear : ∀ (f : B.G ⟶ B.G) (a : ℤ_[p])
+      (x : Module88.TateGroup (GeometricPoints (M := M) B.G) p),
+    tateAction (algebraicPoints (M := M) B f) p (a • x) =
+      a • tateAction (algebraicPoints (M := M) B f) p x
+  galoisAgrees : ∀ g x, rho g (ambient x) =
+    ambient (((linearTateAction (galoisPoints B g) (galoisLinear g)).baseChange ℚ_[p]) x)
+  rmAgrees : ∀ a : E, ∃ (c : ℚ_[p]) (f : B.G ⟶ B.G),
+    ∀ x, rm a (ambient x) =
+      c • ambient (((linearTateAction (algebraicPoints (M := M) B f)
+        (endLinear f)).baseChange ℚ_[p]) x)
+
+theorem geometric_rm_commutes (D : GeometricActionComparison B rho rm) :
+    ∀ a g v, rho g (rm a v) = rm a (rho g v) := by
+  intro a g v
+  obtain ⟨x,rfl⟩ := D.ambient.surjective v
+  obtain ⟨c,f,hf⟩ := D.rmAgrees a
+  rw [hf, map_smul, D.galoisAgrees, D.galoisAgrees, hf]
+  congr 2
+  exact rational_tate_actions_commute (galoisPoints B g)
+    (algebraicPoints (M := M) B f) (D.galoisLinear g) (D.endLinear f)
+    (geometric_points_commute B g f) x
+
+end ActualRM
+end
+end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.geometric_points_commute
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.tate_actions_commute
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.rational_tate_actions_commute
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.geometric_rm_commutes
