@@ -52,6 +52,10 @@ import PaperIIClean.LocalCyclotomicCompletion
 import PaperIIClean.LocalOrdinaryAlgebra
 import PaperIIClean.OrdinaryPrincipalUnits
 import PaperIIClean.PadicBaseCompletion
+import PaperIIClean.PaperIReuseEuler
+import PaperIIClean.PaperIReuseQuotient
+import PaperIIClean.PaperIReuseJacobian
+import PaperIIClean.PaperIReuseNormFibre
 import PaperIIClean.Parameters
 import PaperIIClean.PrincipalUnitTopology
 import PaperIIClean.RationalCuspArithmetic
