@@ -199,9 +199,9 @@ theorem cyclotomic_degree_unbounded (p : ℕ) (hp : 2 ≤ p) (d : ℕ) :
   have hp' : 1 ≤ p-1 := by omega
   refine ⟨d,?_⟩
   have hd : d < p^d := Nat.lt_of_succ_le (h d)
-  have hh : p^d ≤ p^d*(p-1) := by
-    simpa only [mul_one] using (Nat.mul_le_mul_left (p^d) hp')
-  exact lt_of_lt_of_le hd hh
+  have hunit : p^d = p^d * 1 := (Nat.mul_one (p^d)).symm
+  have hmul : p^d * 1 ≤ p^d * (p-1) := Nat.mul_le_mul_left (p^d) hp'
+  exact lt_of_lt_of_le hd (le_trans (le_of_eq hunit) hmul)
 
 /-- If the cyclotomic character vanished on G_L, every root would
 belong to L by the infinite Galois correspondence. Its generated
