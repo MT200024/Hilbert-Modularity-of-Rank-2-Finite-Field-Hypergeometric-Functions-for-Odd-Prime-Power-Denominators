@@ -1837,3 +1837,176 @@ end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.canonicalPeriodMap_smul
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.canonicalTateAction_smul
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.canonicalCompletedLatticeRationalEquiv
+
+/-! Canonical comparison on the actual geometric groups. The functorial
+composition argument is adapted from Paper I Algebra/TateModule/Endomorphism.lean.
+We keep the actual geometric splitting and RM field identification distinct
+from the linear-algebra consequences proved here. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+open AlgebraicGeometry CategoryTheory
+open MonoidalCategory CartesianMonoidalCategory MonObj
+open PaperIIClean.Manuscript.ToricFactor.Focus34
+open PaperIIClean.Manuscript.RaynaudNaturality
+open scoped TensorProduct
+noncomputable section
+set_option maxHeartbeats 12000000
+set_option maxRecDepth 2048
+
+section CanonicalMaps
+variable (p : ℕ) [Fact (Nat.Prime p)]
+variable {A B C : Type*} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
+
+def canonicalIntegralMap (f : A →+ B) :
+    letI := canonicalTateModule p A
+    letI := canonicalTateModule p B
+    Module88.TateGroup A p →ₗ[ℤ_[p]] Module88.TateGroup B p := by
+  letI := canonicalTateModule p A
+  letI := canonicalTateModule p B
+  exact { Module88.tateMap f p with map_smul' := canonicalTateMap_smul p f }
+
+def canonicalRationalMap (f : A →+ B) :
+    letI := canonicalTateModule p A
+    letI := canonicalTateModule p B
+    (ℚ_[p] ⊗[ℤ_[p]] Module88.TateGroup A p) →ₗ[ℚ_[p]]
+      (ℚ_[p] ⊗[ℤ_[p]] Module88.TateGroup B p) :=
+  letI := canonicalTateModule p A
+  letI := canonicalTateModule p B
+  (canonicalIntegralMap p f).baseChange ℚ_[p]
+
+theorem canonicalIntegralMap_comp (f : A →+ B) (g : B →+ C) :
+    letI := canonicalTateModule p A
+    letI := canonicalTateModule p B
+    letI := canonicalTateModule p C
+    canonicalIntegralMap p (g.comp f) =
+      (canonicalIntegralMap p g).comp (canonicalIntegralMap p f) := by
+  letI := canonicalTateModule p A
+  letI := canonicalTateModule p B
+  letI := canonicalTateModule p C
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  funext n
+  apply Subtype.ext
+  rfl
+
+theorem canonicalRationalMap_comp (f : A →+ B) (g : B →+ C) :
+    letI := canonicalTateModule p A
+    letI := canonicalTateModule p B
+    letI := canonicalTateModule p C
+    canonicalRationalMap p (g.comp f) =
+      (canonicalRationalMap p g).comp (canonicalRationalMap p f) := by
+  letI := canonicalTateModule p A
+  letI := canonicalTateModule p B
+  letI := canonicalTateModule p C
+  change (canonicalIntegralMap p (g.comp f)).baseChange ℚ_[p] =
+    ((canonicalIntegralMap p g).baseChange ℚ_[p]).comp
+      ((canonicalIntegralMap p f).baseChange ℚ_[p])
+  rw [canonicalIntegralMap_comp, LinearMap.baseChange_comp]
+
+/-- Clearing a geometric isogeny denominator yields multiplication by the
+same integer on the actual rational Tate module, not a chosen linear map. -/
+theorem canonicalRationalMap_mul (f : A →+ A) (m : ℕ)
+    (hf : ∀ x, f x = m • x) :
+    letI := canonicalTateModule p A
+    canonicalRationalMap p f = (m : ℚ_[p]) • LinearMap.id := by
+  letI := canonicalTateModule p A
+  have hi : canonicalIntegralMap p f = m • LinearMap.id := by
+    apply LinearMap.ext
+    intro x
+    apply Subtype.ext
+    funext n
+    apply Subtype.ext
+    exact hf (x.val n : A)
+  apply LinearMap.ext
+  intro x
+  induction x using TensorProduct.induction_on with
+  | zero => simp
+  | tmul a v =>
+    change a ⊗ₜ[ℤ_[p]] (canonicalIntegralMap p f v) =
+      (m : ℚ_[p]) • (a ⊗ₜ[ℤ_[p]] v)
+    rw [hi]
+    change a ⊗ₜ[ℤ_[p]] (m • v) = _
+    rw [TensorProduct.tmul_nsmul, Nat.cast_smul_eq_nsmul]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+theorem canonical_normalized_split (i : A →+ B) (q : B →+ A)
+    (m : ℕ) (hm : m ≠ 0) (h : ∀ x, q (i x) = m • x) :
+    letI := canonicalTateModule p A
+    letI := canonicalTateModule p B
+    (((m : ℚ_[p])⁻¹ • canonicalRationalMap p q).comp
+      (canonicalRationalMap p i)) = LinearMap.id := by
+  letI := canonicalTateModule p A
+  letI := canonicalTateModule p B
+  have hc := canonicalRationalMap_comp p i q
+  have hmul := canonicalRationalMap_mul p (q.comp i) m h
+  have hq : (canonicalRationalMap p q).comp (canonicalRationalMap p i) =
+      (m : ℚ_[p]) • LinearMap.id := hc.symm.trans hmul
+  have hm' : (m : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr hm
+  apply LinearMap.ext
+  intro x
+  change (m : ℚ_[p])⁻¹ • (canonicalRationalMap p q (canonicalRationalMap p i x)) = x
+  have hx : canonicalRationalMap p q (canonicalRationalMap p i x) =
+      (m : ℚ_[p]) • x := LinearMap.congr_fun hq x
+  rw [hx, smul_smul, inv_mul_cancel₀ hm', one_smul]
+
+end CanonicalMaps
+
+section CanonicalGeometry
+variable {K M : Type} [Field K] [Field M] [Algebra K M]
+  {p : ℕ} [Fact (Nat.Prime p)]
+
+/-- The maps are induced by genuine algebraic group morphisms. Their
+linearity is proved by the canonical inverse-limit construction. -/
+def canonicalGeometricMap (A B : AbelianVarietyData K) (f : A.G ⟶ B.G) :
+    letI := canonicalTateModule p (GeometricPoints (M := M) A.G)
+    letI := canonicalTateModule p (GeometricPoints (M := M) B.G)
+    GeometricRationalTate (M := M) (p := p) A →ₗ[ℚ_[p]]
+      GeometricRationalTate (M := M) (p := p) B :=
+  canonicalRationalMap p (algebraicPointsBetween (M := M) A B f)
+
+/-- Normalized projection onto the primitive factor, provided the actual
+geometric inclusion and projection satisfy the cleared splitting identity.
+The rational splitting is a consequence, not a separate hypothesis. -/
+theorem canonical_primitive_split
+    (J B : AbelianVarietyData K) (i : B.G ⟶ J.G) (q : J.G ⟶ B.G)
+    (m : ℕ) (hm : m ≠ 0)
+    (h : ∀ x : GeometricPoints (M := M) B.G,
+      algebraicPointsBetween J B q (algebraicPointsBetween B J i x) = m • x) :
+    letI := canonicalTateModule p (GeometricPoints (M := M) J.G)
+    letI := canonicalTateModule p (GeometricPoints (M := M) B.G)
+    Function.Injective (canonicalGeometricMap (M := M) (p := p) B J i) ∧
+      ((canonicalGeometricMap (M := M) (p := p) B J i).comp
+        ((m : ℚ_[p])⁻¹ • canonicalGeometricMap (M := M) (p := p) J B q)).range =
+      (canonicalGeometricMap (M := M) (p := p) B J i).range := by
+  letI := canonicalTateModule p (GeometricPoints (M := M) J.G)
+  letI := canonicalTateModule p (GeometricPoints (M := M) B.G)
+  have hleft := canonical_normalized_split p
+    (algebraicPointsBetween (M := M) B J i)
+    (algebraicPointsBetween (M := M) J B q) m hm h
+  exact ⟨(split_projector_range _ _ hleft).1, (split_projector_range _ _ hleft).2.1⟩
+
+/-- Canonical integral and rational period maps on the same uniformization.
+No separate p-adic module or map-linearity hypothesis remains. -/
+theorem canonical_rational_period_exact
+    {B : AbelianVarietyData K} {L : IntermediateField K M}
+    (U : UniformizationPoints B L p) :
+    letI := canonicalTateModule p (GeometricPoints (M := M) U.torus)
+    letI := canonicalTateModule p (GeometricPoints (M := M) B.G)
+    letI := canonicalPeriodModule p U.lattice
+    let hi := canonicalTateMap_smul p U.quotient
+    let hq := canonicalPeriodMap_smul p U.quotient U.lattice U.quotientKer U.quotientSurj
+    let e := canonicalCompletedLatticeRationalEquiv p U.lattice U.latticeBasis
+    Function.Injective ((integralToricLinear U hi).baseChange ℚ_[p]) ∧
+      Function.Exact ((integralToricLinear U hi).baseChange ℚ_[p])
+        (rationalPeriodToLattice U hq e) ∧
+      Function.Surjective (rationalPeriodToLattice U hq e) := by
+  dsimp only
+  exact rational_period_lattice_exact U _ _ _
+
+end CanonicalGeometry
+end
+end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.canonicalRationalMap_comp
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.canonical_normalized_split
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.canonical_primitive_split
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.canonical_rational_period_exact
