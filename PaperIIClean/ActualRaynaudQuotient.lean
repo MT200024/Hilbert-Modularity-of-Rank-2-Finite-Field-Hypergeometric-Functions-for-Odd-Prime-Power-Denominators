@@ -1405,3 +1405,149 @@ end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.periodCompletion_smul_reduce
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.completedLatticeTensorEquiv
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.completedLatticeRationalEquiv
+
+
+/-! Primitive factor correspondence on the actual geometric Tate groups.
+The algebraic inclusion and the cleared-denominator projection must be
+provided by the earlier manuscript Jacobian/primitive-image construction.
+The image/range deduction below is proved rather than postulated. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+open AlgebraicGeometry CategoryTheory
+open MonoidalCategory CartesianMonoidalCategory MonObj
+open PaperIIClean.Manuscript.ToricFactor.Focus34
+open scoped TensorProduct
+noncomputable section
+set_option maxHeartbeats 12000000
+set_option synthInstance.maxHeartbeats 200000
+set_option maxRecDepth 2048
+
+section PrimitiveImage
+variable {K M : Type} [Field K] [Field M] [Algebra K M]
+  {p : ℕ} [Fact (Nat.Prime p)]
+
+/-- Actual group-scheme morphisms between two abelian varieties induce
+additive maps on their common geometric points. -/
+def algebraicPointsBetween (A B : AbelianVarietyData K)
+    (f : A.G ⟶ B.G) :
+    GeometricPoints (M := M) A.G →+ GeometricPoints (M := M) B.G where
+  toFun x := Additive.ofMul (x.toMul ≫ f.hom.hom.hom)
+  map_zero' := by
+    change (1 : PointSource (K := K) (M := M) ⟶ A.G.X) ≫
+      f.hom.hom.hom = (1 : PointSource (K := K) (M := M) ⟶ B.G.X)
+    exact MonObj.one_comp _
+  map_add' x y := by
+    change (x.toMul * y.toMul) ≫ f.hom.hom.hom =
+      (x.toMul ≫ f.hom.hom.hom) * (y.toMul ≫ f.hom.hom.hom)
+    exact MonObj.mul_comp _ _ _
+
+theorem geometric_points_between_natural (A B : AbelianVarietyData K)
+    (f : A.G ⟶ B.G) (g : M ≃ₐ[K] M)
+    (x : GeometricPoints (M := M) A.G) :
+    galoisPoints B g (algebraicPointsBetween A B f x) =
+      algebraicPointsBetween A B f (galoisPoints A g x) := by
+  change galoisPointSource g ≫ (x.toMul ≫ f.hom.hom.hom) =
+    (galoisPointSource g ≫ x.toMul) ≫ f.hom.hom.hom
+  exact (Category.assoc _ _ _).symm
+
+abbrev GeometricTate (A : AbelianVarietyData K) :=
+  Module88.TateGroup (GeometricPoints (M := M) A.G) p
+
+def integralGeometricTateMap (A B : AbelianVarietyData K)
+    (f : A.G ⟶ B.G)
+    [Module ℤ_[p] (GeometricTate (M := M) (p := p) A)]
+    [Module ℤ_[p] (GeometricTate (M := M) (p := p) B)]
+    (hf : ∀ (a : ℤ_[p]) (x : GeometricTate (M := M) (p := p) A),
+      Module88.tateMap (algebraicPointsBetween A B f) p (a • x) =
+        a • Module88.tateMap (algebraicPointsBetween A B f) p x) :
+    GeometricTate (M := M) (p := p) A →ₗ[ℤ_[p]]
+      GeometricTate (M := M) (p := p) B where
+  toFun := Module88.tateMap (algebraicPointsBetween A B f) p
+  map_add' := map_add _
+  map_smul' := hf
+
+abbrev GeometricRationalTate (A : AbelianVarietyData K)
+    [Module ℤ_[p] (GeometricTate (M := M) (p := p) A)] :=
+  ℚ_[p] ⊗[ℤ_[p]] GeometricTate (M := M) (p := p) A
+
+def rationalGeometricTateMap (A B : AbelianVarietyData K)
+    (f : A.G ⟶ B.G)
+    [Module ℤ_[p] (GeometricTate (M := M) (p := p) A)]
+    [Module ℤ_[p] (GeometricTate (M := M) (p := p) B)]
+    (hf : ∀ (a : ℤ_[p]) (x : GeometricTate (M := M) (p := p) A),
+      Module88.tateMap (algebraicPointsBetween A B f) p (a • x) =
+        a • Module88.tateMap (algebraicPointsBetween A B f) p x) :
+    GeometricRationalTate (M := M) (p := p) A →ₗ[ℚ_[p]]
+      GeometricRationalTate (M := M) (p := p) B :=
+  (integralGeometricTateMap A B f hf).baseChange ℚ_[p]
+
+/-- A split rational inclusion has exactly the image of its projector.
+The proof is applied below to rationalized actual algebraic morphisms. -/
+theorem split_projector_range {F X W : Type*}
+    [Field F] [AddCommGroup X] [AddCommGroup W] [Module F X] [Module F W]
+    (i : X →ₗ[F] W) (q : W →ₗ[F] X) (hq : q.comp i = LinearMap.id) :
+    Function.Injective i ∧ (i.comp q).range = i.range ∧
+      (i.comp q).comp (i.comp q) = i.comp q := by
+  have hleft : ∀ x, q (i x) = x := fun x => LinearMap.congr_fun hq x
+  have hi : Function.Injective i := by
+    intro x y h
+    rw [← hleft x, ← hleft y, h]
+  refine ⟨hi, ?_, ?_⟩
+  · ext y
+    constructor
+    · rintro ⟨v, hv⟩
+      exact ⟨q v, hv⟩
+    · rintro ⟨x, hx⟩
+      refine ⟨i x, ?_⟩
+      change i (q (i x)) = y
+      rw [hleft, hx]
+  · apply LinearMap.ext
+    intro v
+    change i (q (i (q v))) = i (q v)
+    rw [hleft]
+
+/-- On the actual rational Tate modules the primitive projector gives
+the image of the algebraic primitive factor inclusion. Here e is the
+manuscript's projector polynomial evaluated at the symmetric deck
+operator on the Jacobian. The equality with the cleared geometric
+projection and its normalization must come from prop:RM-algebraic and
+the earlier primitive image construction, not from an arbitrary
+linear subspace. -/
+theorem primitive_tate_image_of_actual_maps
+    (J B : AbelianVarietyData K)
+    [Module ℤ_[p] (GeometricTate (M := M) (p := p) J)]
+    [Module ℤ_[p] (GeometricTate (M := M) (p := p) B)]
+    (i : B.G ⟶ J.G) (q : J.G ⟶ B.G) (symDeck : J.G ⟶ J.G)
+    (hi : ∀ (a : ℤ_[p]) (x : GeometricTate (M := M) (p := p) B),
+      Module88.tateMap (algebraicPointsBetween B J i) p (a • x) =
+        a • Module88.tateMap (algebraicPointsBetween B J i) p x)
+    (hq : ∀ (a : ℤ_[p]) (x : GeometricTate (M := M) (p := p) J),
+      Module88.tateMap (algebraicPointsBetween J B q) p (a • x) =
+        a • Module88.tateMap (algebraicPointsBetween J B q) p x)
+    (ht : ∀ (a : ℤ_[p]) (x : GeometricTate (M := M) (p := p) J),
+      Module88.tateMap (algebraicPointsBetween J J symDeck) p (a • x) =
+        a • Module88.tateMap (algebraicPointsBetween J J symDeck) p x)
+    (c : ℚ_[p]) (e : Polynomial ℚ_[p])
+    (hleft : (c • rationalGeometricTateMap J B q hq).comp
+        (rationalGeometricTateMap B J i hi) = LinearMap.id)
+    (hproj : e.eval₂
+        (algebraMap ℚ_[p] (Module.End ℚ_[p]
+          (GeometricRationalTate (M := M) (p := p) J)))
+        (rationalGeometricTateMap J J symDeck ht) =
+      (rationalGeometricTateMap B J i hi).comp
+        (c • rationalGeometricTateMap J B q hq)) :
+    Function.Injective (rationalGeometricTateMap B J i hi) ∧
+      (e.eval₂ (algebraMap ℚ_[p] (Module.End ℚ_[p]
+          (GeometricRationalTate (M := M) (p := p) J)))
+          (rationalGeometricTateMap J J symDeck ht)).range =
+        (rationalGeometricTateMap B J i hi).range := by
+  rw [hproj]
+  exact ⟨(split_projector_range _ _ hleft).1,
+    (split_projector_range _ _ hleft).2.1⟩
+
+end PrimitiveImage
+end
+end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.geometric_points_between_natural
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.rationalGeometricTateMap
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.split_projector_range
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.primitive_tate_image_of_actual_maps
