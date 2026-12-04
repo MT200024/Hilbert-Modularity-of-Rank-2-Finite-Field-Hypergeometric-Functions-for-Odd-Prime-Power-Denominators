@@ -1383,6 +1383,9 @@ def actualTowerFromCompletionDegrees
     let pp : Nat.Primes := ⟨p, Fact.out⟩
     letI : NeZero (p^(n+1)) := ⟨pow_ne_zero _ (Fact.out : Nat.Prime p).ne_zero⟩
     let F := CyclotomicField (p^(n+1)) ℚ
+    letI : IsCyclotomicExtension {pp.1^(n+1)} ℚ F := by
+      change IsCyclotomicExtension {p^(n+1)} ℚ (CyclotomicField (p^(n+1)) ℚ)
+      infer_instance
     letI := Module32.primeAbove_liesOver F p
     have h := Module46.actual_local_root_adjoin_degree pp n F
       (Module32.primeAbove F p) (z n) (hz n)
