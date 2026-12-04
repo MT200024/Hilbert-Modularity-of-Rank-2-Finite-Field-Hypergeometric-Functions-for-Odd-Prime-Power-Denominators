@@ -1173,7 +1173,154 @@ def padicResidueLimitEquiv : padicResidueLimit p ≃+* ℤ_[p] :=
       change PadicInt.toZModPow n (padicLimitLift p x) = x.val n
       exact padicLimitLift_eval p x n)
 
+/-- Adjacent compatibility implies compatibility at every pair of levels. -/
+theorem padicResidues_compatible_of_succ
+    (x : ∀ n : ℕ, ZMod (p^n))
+    (h : ∀ n, ZMod.cast (x (n+1)) = x n) :
+    ∀ m n (hm : m ≤ n),
+      ZMod.castHom (pow_dvd_pow p hm) (ZMod (p^m)) (x n) = x m := by
+  intro m n
+  induction n generalizing m with
+  | zero =>
+    intro hm
+    have he : m = 0 := by omega
+    subst m
+    rw [ZMod.castHom_self]
+    rfl
+  | succ n ih =>
+    intro hm
+    by_cases he : m = n+1
+    · subst m
+      rw [ZMod.castHom_self]
+      rfl
+    · have hm' : m ≤ n := by omega
+      have hs : ZMod.castHom (pow_dvd_pow p (Nat.le_succ n))
+          (ZMod (p^n)) (x (n+1)) = x n := h n
+      calc
+        ZMod.castHom (pow_dvd_pow p hm) (ZMod (p^m)) (x (n+1)) =
+            ZMod.castHom (pow_dvd_pow p hm') (ZMod (p^m))
+              (ZMod.castHom (pow_dvd_pow p (Nat.le_succ n))
+                (ZMod (p^n)) (x (n+1))) := by
+                  rw [← RingHom.comp_apply, ZMod.castHom_comp]
+        _ = x m := by rw [hs]; exact ih m hm'
+
 end PadicLimit
+
+section CompletedLattice
+variable {T : Type*} [AddCommGroup T] (Y : AddSubgroup T)
+  {d : ℕ} (b : Module.Basis (Fin d) ℤ Y)
+  (p : ℕ) [Fact (Nat.Prime p)]
+
+/-- The residue system of the ith coordinate of the actual period
+completion. Compatibility follows from the actual quotient transitions. -/
+def latticeCoordinateResidues (x : Module88.PeriodCompletion Y p) (i : Fin d) :
+    padicResidueLimit p :=
+  ⟨fun n => latticeQuotientCoordinates Y b (p^n) (x.val n) i,
+    padicResidues_compatible_of_succ p _ (by
+      intro n
+      have h := latticeQuotientCoordinates_transition Y b p n (x.val (n+1)) i
+      rw [x.property n] at h
+      exact h.symm)⟩
+
+/-- Recover an actual compatible system of period quotient classes
+from p-adic coordinates, using the inverse finite quotient maps. -/
+def periodCompletionOfCoordinates (z : Fin d → ℤ_[p]) :
+    Module88.PeriodCompletion Y p :=
+  ⟨fun n => (latticeQuotientCoordinates Y b (p^n)).symm
+      (fun i => PadicInt.toZModPow n (z i)), by
+    intro n
+    apply (latticeQuotientCoordinates Y b (p^n)).injective
+    funext i
+    rw [latticeQuotientCoordinates_transition,
+      AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+    exact PadicInt.cast_toZModPow n (n+1) (Nat.le_succ n) (z i)⟩
+
+/-- An additive equivalence for the inverse limit of the actual
+finite-level period quotients, not a dimension-only comparison. -/
+def periodCompletionCoordinates :
+    Module88.PeriodCompletion Y p ≃+ (Fin d → ℤ_[p]) where
+  toFun x i := padicLimitLift p (latticeCoordinateResidues Y b p x i)
+  invFun := periodCompletionOfCoordinates Y b p
+  left_inv x := by
+    apply Subtype.ext
+    funext n
+    apply (latticeQuotientCoordinates Y b (p^n)).injective
+    change latticeQuotientCoordinates Y b (p^n)
+      ((latticeQuotientCoordinates Y b (p^n)).symm
+        (fun i => PadicInt.toZModPow n
+          (padicLimitLift p (latticeCoordinateResidues Y b p x i)))) =
+      latticeQuotientCoordinates Y b (p^n) (x.val n)
+    rw [AddEquiv.apply_symm_apply]
+    funext i
+    exact padicLimitLift_eval p (latticeCoordinateResidues Y b p x i) n
+  right_inv z := by
+    funext i
+    apply PadicInt.ext_of_toZModPow.mp
+    intro n
+    change PadicInt.toZModPow n
+      (padicLimitLift p
+        (latticeCoordinateResidues Y b p (periodCompletionOfCoordinates Y b p z) i)) =
+      PadicInt.toZModPow n (z i)
+    rw [padicLimitLift_eval]
+    change latticeQuotientCoordinates Y b (p^n)
+      ((latticeQuotientCoordinates Y b (p^n)).symm
+        (fun j => PadicInt.toZModPow n (z j))) i = _
+    rw [AddEquiv.apply_symm_apply]
+  map_add' x y := by
+    funext i
+    change padicLimitLift p (latticeCoordinateResidues Y b p (x+y) i) =
+      padicLimitLift p (latticeCoordinateResidues Y b p x i) +
+      padicLimitLift p (latticeCoordinateResidues Y b p y i)
+    rw [← map_add]
+    apply congrArg (padicLimitLift p)
+    apply Subtype.ext
+    funext n
+    exact congrFun (map_add (latticeQuotientCoordinates Y b (p^n))
+      (x.val n) (y.val n)) i
+
+theorem periodCompletionCoordinates_reduce
+    (x : Module88.PeriodCompletion Y p) (n : ℕ) (i : Fin d) :
+    PadicInt.toZModPow n (periodCompletionCoordinates Y b p x i) =
+      latticeQuotientCoordinates Y b (p^n) (x.val n) i :=
+  padicLimitLift_eval p (latticeCoordinateResidues Y b p x i) n
+
+/-- The Z_p module obtained from the actual residue coordinates.
+Its scalar action is checked at every finite quotient below. -/
+def periodCompletionModule : Module ℤ_[p] (Module88.PeriodCompletion Y p) :=
+  (periodCompletionCoordinates Y b p).module ℤ_[p]
+
+theorem periodCompletion_smul_reduce (a : ℤ_[p])
+    (x : Module88.PeriodCompletion Y p) (n : ℕ) (i : Fin d) :
+    letI := periodCompletionModule Y b p
+    latticeQuotientCoordinates Y b (p^n) ((a • x).val n) i =
+      PadicInt.toZModPow n a * latticeQuotientCoordinates Y b (p^n) (x.val n) i := by
+  letI := periodCompletionModule Y b p
+  rw [← periodCompletionCoordinates_reduce Y b p (a • x) n i,
+    ← periodCompletionCoordinates_reduce Y b p x n i]
+  change PadicInt.toZModPow n
+    (((periodCompletionCoordinates Y b p).linearEquiv ℤ_[p]) (a • x) i) = _
+  rw [map_smul]
+  change PadicInt.toZModPow n (a * periodCompletionCoordinates Y b p x i) = _
+  exact map_mul _ _ _
+
+/-- Compare the actual completed lattice to the tensor extension of
+the integral lattice by using the same integral basis on both sides. -/
+def completedLatticeTensorEquiv :
+    letI := periodCompletionModule Y b p
+    Module88.PeriodCompletion Y p ≃ₗ[ℤ_[p]] (ℤ_[p] ⊗[ℤ] Y) :=
+  letI := periodCompletionModule Y b p
+  ((periodCompletionCoordinates Y b p).linearEquiv ℤ_[p]).trans
+    (b.baseChange ℤ_[p]).equivFun.symm
+
+/-- The rational period comparison for the constructed completion. -/
+def completedLatticeRationalEquiv :
+    letI := periodCompletionModule Y b p
+    (ℚ_[p] ⊗[ℤ_[p]] Module88.PeriodCompletion Y p) ≃ₗ[ℚ_[p]]
+      (ℚ_[p] ⊗[ℤ] Y) :=
+  letI := periodCompletionModule Y b p
+  rationalizeCompletedLattice Y (completedLatticeTensorEquiv Y b p)
+
+end CompletedLattice
 
 section ActualCyclotomic
 variable {K M : Type} [Field K] [Field M] [Algebra K M] [IsGalois K M]
@@ -1252,3 +1399,9 @@ end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.padicResidueLimitEquiv
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actualTowerOfRootDegrees
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.commute_polynomial_in_generator
+
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.padicResidues_compatible_of_succ
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.periodCompletionCoordinates
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.periodCompletion_smul_reduce
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.completedLatticeTensorEquiv
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.completedLatticeRationalEquiv
