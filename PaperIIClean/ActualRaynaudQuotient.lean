@@ -199,7 +199,6 @@ theorem cyclotomic_degree_unbounded (p : ℕ) (hp : 2 ≤ p) (d : ℕ) :
   have hp' : 1 ≤ p-1 := by omega
   refine ⟨d,?_⟩
   have hh : p^d*1 ≤ p^d*(p-1) := Nat.mul_le_mul_left _ hp'
-  simp only [mul_one] at hh
   omega
 
 /-- If the cyclotomic character vanished on G_L, every root would
@@ -229,7 +228,7 @@ theorem cyclotomic_nontrivial_on_fixingSubgroup
   have hd : Module.finrank F (IntermediateField.adjoin F ({C.roots n} : Set M)) ≤
       Module.finrank F L :=
     LinearMap.finrank_le_finrank_of_injective
-      (IntermediateField.inclusion hle).toLinearMap
+      (f := (IntermediateField.inclusion hle).toLinearMap)
       (IntermediateField.inclusion hle).injective
   rw [C.degree n] at hd
   exact (not_lt_of_ge hd) hn
@@ -267,10 +266,9 @@ def descendedRM (rho : Representation F G V) (H : Subgroup G) (chi : G →* F)
     apply LinearMap.ext
     intro x
     obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    change Submodule.Quotient.mk (rm (a+b) v) =
-      Submodule.Quotient.mk (rm a v) + Submodule.Quotient.mk (rm b v)
-    rw [map_add, LinearMap.add_apply]
-    rfl
+    let S := Module13.characterSubspace (fun g => rho g) (H : Set G) chi
+    change S.mkQ (rm (a+b) v) = S.mkQ (rm a v) + S.mkQ (rm b v)
+    rw [map_add, LinearMap.add_apply, map_add]
   map_mul' a b := by
     apply LinearMap.ext
     intro x
@@ -389,3 +387,128 @@ end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.descendedRM_equivariant
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.independent_actual_compositum
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actual_galois_period_descent
+
+
+/-! Rationalization of the *actual* integral Tate sequence. The
+integral module structures and linearity of the integral maps are
+explicit compatibility data. Exactness over Q_p is proved from
+Mathlib localization flatness, not a new exactness hypothesis. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+open PaperIIClean.Manuscript.ToricFactor.Focus34
+open scoped TensorProduct
+noncomputable section
+universe u
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 2048
+
+section Rationalization
+variable {K M : Type u} [Field K] [Field M] [Algebra K M]
+  {B : AbelianVarietyData K} {L : IntermediateField K M}
+  {p : ℕ} [Fact (Nat.Prime p)]
+  (U : UniformizationPoints B L p)
+
+abbrev IntegralTorus := Module88.TateGroup (GeometricPoints (M := M) U.torus) p
+abbrev IntegralAbelian := Module88.TateGroup (GeometricPoints (M := M) B.G) p
+abbrev IntegralPeriod := Module88.PeriodCompletion U.lattice p
+
+variable [Module ℤ_[p] (IntegralTorus U)]
+  [Module ℤ_[p] (IntegralAbelian U)] [Module ℤ_[p] (IntegralPeriod U)]
+
+/-- The actual integral injection with its Z_p-linearity. -/
+def integralToricLinear
+    (hs : ∀ (a : ℤ_[p]) (x : IntegralTorus U),
+      Module88.tateMap U.quotient p (a • x) = a • Module88.tateMap U.quotient p x) :
+    IntegralTorus U →ₗ[ℤ_[p]] IntegralAbelian U where
+  toFun := Module88.tateMap U.quotient p
+  map_add' := map_add _
+  map_smul' := hs
+
+/-- The actual integral boundary with its Z_p-linearity. -/
+def integralPeriodLinear
+    (hs : ∀ (a : ℤ_[p]) (x : IntegralAbelian U),
+      Module88.periodMap U.quotient U.lattice U.quotientKer U.quotientSurj p (a • x) =
+      a • Module88.periodMap U.quotient U.lattice U.quotientKer U.quotientSurj p x) :
+    IntegralAbelian U →ₗ[ℤ_[p]] IntegralPeriod U where
+  toFun := Module88.periodMap U.quotient U.lattice U.quotientKer U.quotientSurj p
+  map_add' := map_add _
+  map_smul' := hs
+
+/-- Tensor the genuine integral maps, over the p-adic integers,
+with the field of p-adic numbers. No rational exactness is assumed. -/
+theorem rational_raynaud_exact
+    (hi : ∀ (a : ℤ_[p]) (x : IntegralTorus U),
+      Module88.tateMap U.quotient p (a • x) = a • Module88.tateMap U.quotient p x)
+    (hq : ∀ (a : ℤ_[p]) (x : IntegralAbelian U),
+      Module88.periodMap U.quotient U.lattice U.quotientKer U.quotientSurj p (a • x) =
+      a • Module88.periodMap U.quotient U.lattice U.quotientKer U.quotientSurj p x) :
+    Function.Injective ((integralToricLinear U hi).baseChange ℚ_[p]) ∧
+      Function.Exact ((integralToricLinear U hi).baseChange ℚ_[p])
+        ((integralPeriodLinear U hq).baseChange ℚ_[p]) ∧
+      Function.Surjective ((integralPeriodLinear U hq).baseChange ℚ_[p]) := by
+  obtain ⟨hinj,hex,hsurj⟩ := actual_integral_raynaud_exact U
+  let i := integralToricLinear U hi
+  let q := integralPeriodLinear U hq
+  have hI : Function.Injective i := hinj
+  have hE : Function.Exact i q := by
+    intro y
+    exact hex y
+  have hQ : Function.Surjective q := hsurj
+  letI : Module.Flat ℤ_[p] ℚ_[p] :=
+    IsLocalization.flat ℚ_[p] (nonZeroDivisors ℤ_[p])
+  have hIR : Function.Injective (i.lTensor ℚ_[p]) :=
+    Module.Flat.lTensor_preserves_injective_linearMap i hI
+  have hER : Function.Exact (i.lTensor ℚ_[p]) (q.lTensor ℚ_[p]) :=
+    Module.Flat.lTensor_exact ℚ_[p] hE
+  have hQR : Function.Surjective (q.baseChange ℚ_[p]) :=
+    LinearMap.baseChange_surjective ℚ_[p] hQ
+  exact ⟨hIR,hER,hQR⟩
+
+/-- The manuscript period lattice is Y tensor Q_p, not an arbitrary
+auxiliary vector space. This comparison records the standard
+identification of the rationalized p-adic completion of a finite
+free Z-lattice with its rational scalar extension. The comparison
+is still a supplied input, to be constructed or justified separately.
+The period map below is nevertheless the actual integral map
+after tensoring, followed by this specified linear equivalence. -/
+def rationalPeriodToLattice
+    (hq : ∀ (a : ℤ_[p]) (x : IntegralAbelian U),
+      Module88.periodMap U.quotient U.lattice U.quotientKer U.quotientSurj p (a • x) =
+      a • Module88.periodMap U.quotient U.lattice U.quotientKer U.quotientSurj p x)
+    (e : (ℚ_[p] ⊗[ℤ_[p]] IntegralPeriod U) ≃ₗ[ℚ_[p]]
+      (ℚ_[p] ⊗[ℤ] U.lattice)) :
+    (ℚ_[p] ⊗[ℤ_[p]] IntegralAbelian U) →ₗ[ℚ_[p]] (ℚ_[p] ⊗[ℤ] U.lattice) :=
+  e.toLinearMap.comp ((integralPeriodLinear U hq).baseChange ℚ_[p])
+
+theorem rational_period_lattice_exact
+    (hi : ∀ (a : ℤ_[p]) (x : IntegralTorus U),
+      Module88.tateMap U.quotient p (a • x) = a • Module88.tateMap U.quotient p x)
+    (hq : ∀ (a : ℤ_[p]) (x : IntegralAbelian U),
+      Module88.periodMap U.quotient U.lattice U.quotientKer U.quotientSurj p (a • x) =
+      a • Module88.periodMap U.quotient U.lattice U.quotientKer U.quotientSurj p x)
+    (e : (ℚ_[p] ⊗[ℤ_[p]] IntegralPeriod U) ≃ₗ[ℚ_[p]]
+      (ℚ_[p] ⊗[ℤ] U.lattice)) :
+    Function.Injective ((integralToricLinear U hi).baseChange ℚ_[p]) ∧
+      Function.Exact ((integralToricLinear U hi).baseChange ℚ_[p])
+        (rationalPeriodToLattice U hq e) ∧
+      Function.Surjective (rationalPeriodToLattice U hq e) := by
+  obtain ⟨hI,hE,hQ⟩ := rational_raynaud_exact U hi hq
+  refine ⟨hI,?_,e.surjective.comp hQ⟩
+  intro y
+  change e (((integralPeriodLinear U hq).baseChange ℚ_[p]) y) = 0 ↔ _
+  have hzero : e (((integralPeriodLinear U hq).baseChange ℚ_[p]) y) = 0 ↔
+      ((integralPeriodLinear U hq).baseChange ℚ_[p]) y = 0 := by
+    constructor
+    · intro h
+      apply e.injective
+      simpa only [map_zero] using h
+    · intro h
+      rw [h,map_zero]
+  exact hzero.trans (hE y)
+
+end Rationalization
+end
+end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.integralToricLinear
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.integralPeriodLinear
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.rational_raynaud_exact
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.rational_period_lattice_exact
