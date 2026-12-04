@@ -1,5 +1,8 @@
 import PaperIIClean.RaynaudTorsionAlgebra
 import Mathlib
+import Mathlib.NumberTheory.LocalField.Basic
+import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
 
 /-!
 # Focused manuscript lemma #34 (lem:toric-factor)
@@ -139,3 +142,212 @@ end
 end PaperIIClean.Manuscript.ToricFactor.Focus34
 #print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.full_toric_rank_on_common_stage
 #print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.lemma34_relative_assembly
+
+
+/-! Geometric correspondence for #34. All base changes below are
+the actual pullback functors on commutative group objects. The
+valuation rings and residue maps are those of the specified local
+fields. Neron existence and the geometric literature inputs remain
+explicit hypotheses; no admitted theorem is imported. -/
+namespace PaperIIClean.Manuscript.ToricFactor.Focus34
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open MonoidalCategory CartesianMonoidalCategory MonObj
+open scoped Valued
+noncomputable section
+universe u
+
+abbrev GroupOverRing (R : Type u) [CommRing R] :=
+  CommGrp (Over (Spec (CommRingCat.of R)))
+
+def groupBaseChange {R S : Type u} [CommRing R] [CommRing S]
+    (f : R →+* S) : GroupOverRing R ⥤ GroupOverRing S :=
+  (Over.pullback (Spec.map (CommRingCat.ofHom f))).mapCommGrp
+
+/-- An extension with the specified valuations and the actual map of
+valuation rings. The residue map is constructed, not chosen independently. -/
+structure LocalExtension (K : Type u) [Field K] [ValuativeRel K]
+    [TopologicalSpace K] [IsNonarchimedeanLocalField K] where
+  ext : FiniteExtension K
+  [instVal : ValuativeRel ext.fieldType]
+  [instTop : TopologicalSpace ext.fieldType]
+  [instLocal : IsNonarchimedeanLocalField ext.fieldType]
+  integers : (𝒪[K] : Type u) →+* (𝒪[ext.fieldType] : Type u)
+  localMap : IsLocalHom integers
+  agrees : ∀ x : 𝒪[K], (integers x : ext.fieldType) =
+    algebraMap K ext.fieldType (x : K)
+
+attribute [instance] LocalExtension.instVal LocalExtension.instTop LocalExtension.instLocal
+
+variable {K : Type u} [Field K] [ValuativeRel K]
+    [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+
+def localResidueMap (E : LocalExtension K) :
+    𝓀[K] →+* 𝓀[E.ext.fieldType] := by
+  letI : IsLocalHom E.integers := E.localMap
+  exact IsLocalRing.ResidueField.map E.integers
+
+theorem local_residue_map_commutes (E : LocalExtension K) (x : 𝒪[K]) :
+    localResidueMap E (IsLocalRing.residue (𝒪[K]) x) =
+      IsLocalRing.residue (𝒪[E.ext.fieldType]) (E.integers x) := by
+  letI : IsLocalHom E.integers := E.localMap
+  exact IsLocalRing.ResidueField.map_residue E.integers x
+
+/-- For a further finite extension, this is the ramification-index-one
+condition on the actual maximal ideals of the two DVRs. -/
+def unramifiedIntegers (E : LocalExtension K) : Prop :=
+  Ideal.map E.integers (IsLocalRing.maximalIdeal (𝒪[K])) =
+    IsLocalRing.maximalIdeal (𝒪[E.ext.fieldType])
+
+abbrev genericGroup (G : GroupOverRing (𝒪[K] : Type u)) : GroupOverRing K :=
+  (groupBaseChange (𝒪[K]).subtype).obj G
+
+abbrev specialGroup (G : GroupOverRing (𝒪[K] : Type u)) : GroupOverRing 𝓀[K] :=
+  (groupBaseChange (IsLocalRing.residue (𝒪[K]))).obj G
+
+/-- Smooth separated group model with its generic fibre identified as
+a group scheme, and the Neron mapping property on all smooth test
+schemes. This is the interface for the cited existence theorem. -/
+structure NeronModelData (A : AbelianVarietyData K) where
+  model : GroupOverRing (𝒪[K] : Type u)
+  smooth : Smooth model.X.hom
+  separated : IsSeparated model.X.hom
+  genericIso : genericGroup model ≅ A.G
+  mapping :
+    ∀ (T : Over (Spec (CommRingCat.of (𝒪[K] : Type u)))),
+      Smooth T.hom →
+      ∀ f : (Over.pullback (Spec.map (CommRingCat.ofHom (𝒪[K]).subtype))).obj T ⟶ A.G.X,
+      ∃! g : T ⟶ model.X,
+        (Over.pullback (Spec.map (CommRingCat.ofHom (𝒪[K]).subtype))).map g ≫
+          genericIso.hom.hom.hom.hom = f
+
+/-- The identity component of the genuine special fibre, with the
+open immersion as a group morphism and its exact underlying range. -/
+structure NeronIdentity {A : AbelianVarietyData K} (M : NeronModelData A) where
+  component : GroupOverRing 𝓀[K]
+  inclusion : component ⟶ specialGroup M.model
+  openImmersion : IsOpenImmersion inclusion.hom.hom.hom.left
+  range_eq : Set.range inclusion.hom.hom.hom.left =
+    connectedComponent ((η[(specialGroup M.model).X]).left
+      (IsLocalRing.closedPoint (𝓀[K])))
+
+/-- The semistable torus and abelian quotient belong to the actual
+identity component above. Dimension additivity and the zero-quotient
+criterion are the separate semiabelian geometry inputs. -/
+structure GeometricReduction (A : AbelianVarietyData K) where
+  neron : NeronModelData A
+  identity : NeronIdentity neron
+  torus : GroupOverRing 𝓀[K]
+  torusInclusion : torus ⟶ identity.component
+  torusClosed : IsClosedImmersion torusInclusion.hom.hom.hom.left
+  abelianQuotient : AbelianVarietyData 𝓀[K]
+  quotient : identity.component ⟶ abelianQuotient.G
+  quotientSurj : AlgebraicGeometry.Surjective quotient.hom.hom.hom.left
+  toricRank : ℕ
+  rank_eq : topologicalKrullDim torus.X.left = (toricRank : WithBot ℕ∞)
+  dimension_sum : A.dim = toricRank + abelianQuotient.dim
+  inclusion_iso_of_zero : abelianQuotient.dim = 0 → IsIso torusInclusion
+
+def reductionToRankData {A : AbelianVarietyData K} (R : GeometricReduction A) :
+    ReductionData K 𝓀[K] A where
+  special := R.identity.component
+  torus := R.torus
+  torusInclusion := R.torusInclusion
+  toricRank := R.toricRank
+  abelianDim := R.abelianQuotient.dim
+  rank_eq := R.rank_eq
+  dimension_sum := R.dimension_sum
+  inclusion_iso_of_zero := R.inclusion_iso_of_zero
+
+/-- Splitting is expressed by a natural isomorphism of groups of
+points with units in the global sections, not a bare scheme isomorphism.
+We encode the functor of points of (G_m)^n directly. -/
+def splitCoordinates {k : Type u} [Field k] (n : ℕ) (G : GroupOverRing k) : Prop :=
+  ∃ e : ∀ T : Over (Spec (CommRingCat.of k)),
+      (T ⟶ G.X) ≃* (Fin n → (Γ(T.left, ⊤))ˣ),
+    ∀ (T U : Over (Spec (CommRingCat.of k))) (f : T ⟶ U)
+      (g : U ⟶ G.X) (i : Fin n),
+      e T (f ≫ g) i =
+        Units.map f.left.appTop.hom.toMonoidHom (e U g i)
+
+/-- A true subquotient up to isogeny, specified by a closed subgroup,
+a surjective quotient and a finite surjective isogeny of abelian
+varieties over L. The complement is not part of this hypothesis. -/
+def IsAbelianSubquotient (J B : AbelianVarietyData K) : Prop :=
+  ∃ C D : AbelianVarietyData K,
+    ∃ i : C.G ⟶ J.G, ∃ q : C.G ⟶ D.G, ∃ f : D.G ⟶ B.G,
+      IsClosedImmersion i.hom.hom.hom.left ∧
+      AlgebraicGeometry.Surjective q.hom.hom.hom.left ∧
+      IsFinite f.hom.hom.hom.left ∧
+      AlgebraicGeometry.Surjective f.hom.hom.hom.left
+
+/-- Common semistable stage with the actual group-scheme base change
+and actual product in commutative group schemes. -/
+structure GeometricCommonStage (J B : AbelianVarietyData K) where
+  extension : LocalExtension K
+  Jext : AbelianVarietyData extension.ext.fieldType
+  Bext : AbelianVarietyData extension.ext.fieldType
+  Cext : AbelianVarietyData extension.ext.fieldType
+  Jbase : (groupBaseChange (algebraMap K extension.ext.fieldType)).obj J.G ≅ Jext.G
+  Bbase : (groupBaseChange (algebraMap K extension.ext.fieldType)).obj B.G ≅ Bext.G
+  isogeny : Limits.prod Bext.G Cext.G ⟶ Jext.G
+  finiteIsogeny : IsFinite isogeny.hom.hom.hom.left
+  surjIsogeny : AlgebraicGeometry.Surjective isogeny.hom.hom.hom.left
+  redJ : GeometricReduction Jext
+  redB : GeometricReduction Bext
+  redC : GeometricReduction Cext
+  dimJ : Jext.dim = J.dim
+  dimB : Bext.dim = B.dim
+
+/-- The original rank argument on the actual semistable data. The
+rank and dimension identities are exactly the cited isogeny/product
+properties; the conclusion is a group isomorphism of the special
+identity component with its torus. -/
+theorem geometric_rank_argument {J B : AbelianVarietyData K}
+    (S : GeometricCommonStage J B)
+    (hJ : S.redJ.toricRank = S.Jext.dim)
+    (hD : S.Jext.dim = S.Bext.dim + S.Cext.dim)
+    (hT : S.redJ.toricRank = S.redB.toricRank + S.redC.toricRank) :
+    S.redB.toricRank = B.dim ∧ S.redB.abelianQuotient.dim = 0 ∧
+      IsIso S.redB.torusInclusion := by
+  obtain ⟨hB,_,hBa,_⟩ := abelian_parts_vanish
+    S.Jext.dim S.Bext.dim S.Cext.dim
+    S.redJ.toricRank S.redB.toricRank S.redC.toricRank
+    S.redB.abelianQuotient.dim S.redC.abelianQuotient.dim
+    hD hT hJ S.redB.dimension_sum S.redC.dimension_sum
+  exact ⟨hB.trans S.dimB,hBa,S.redB.inclusion_iso_of_zero hBa⟩
+
+/-- Focused #34 assembly, relative to the precisely typed common
+semistable extension, toric rank comparison and finite splitting
+inputs. The premise on J refers to its own Neron identity component.
+The splitting extension uses the induced map of residue fields. -/
+theorem lemma34_geometric_relative {J B : AbelianVarietyData K}
+    (RJ : GeometricReduction J) (hJ : RJ.toricRank = J.dim)
+    (hsub : IsAbelianSubquotient J B)
+    (common : IsAbelianSubquotient J B → Nonempty (GeometricCommonStage J B))
+    (preserve : ∀ S : GeometricCommonStage J B,
+      RJ.toricRank = J.dim → S.redJ.toricRank = S.Jext.dim)
+    (dimIsoProduct : ∀ S : GeometricCommonStage J B,
+      S.Jext.dim = S.Bext.dim + S.Cext.dim)
+    (rankIsoProduct : ∀ S : GeometricCommonStage J B,
+      S.redJ.toricRank = S.redB.toricRank + S.redC.toricRank)
+    (split : ∀ S : GeometricCommonStage J B,
+      ∃ E : LocalExtension S.extension.ext.fieldType, unramifiedIntegers E ∧
+        splitCoordinates S.redB.toricRank
+          ((groupBaseChange (localResidueMap E)).obj S.redB.torus)) :
+    ∃ S : GeometricCommonStage J B,
+      S.redB.toricRank = B.dim ∧ S.redB.abelianQuotient.dim = 0 ∧
+      IsIso S.redB.torusInclusion ∧
+      ∃ E : LocalExtension S.extension.ext.fieldType, unramifiedIntegers E ∧
+        splitCoordinates B.dim
+          ((groupBaseChange (localResidueMap E)).obj S.redB.torus) := by
+  obtain ⟨S⟩ := common hsub
+  obtain ⟨hb,ha,hi⟩ := geometric_rank_argument S (preserve S hJ)
+    (dimIsoProduct S) (rankIsoProduct S)
+  obtain ⟨E,hE,hs⟩ := split S
+  exact ⟨S,hb,ha,hi,E,hE,hb ▸ hs⟩
+
+end
+end PaperIIClean.Manuscript.ToricFactor.Focus34
+#print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.local_residue_map_commutes
+#print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.geometric_rank_argument
+#print axioms PaperIIClean.Manuscript.ToricFactor.Focus34.lemma34_geometric_relative
