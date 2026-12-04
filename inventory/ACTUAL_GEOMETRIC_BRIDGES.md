@@ -25,3 +25,7 @@ Cited Theorem A: F/Q real abelian, odd p, E/Q_p finite, continuous absolutely ir
 
 ## Certification boundary
 All candidate declarations require kernel and strict axiom replay. The remaining mathematical geometry and exact external hypotheses are open. 16/43 unchanged. A successful native audit does not imply a successful cross-version import.
+
+## Actual specialization follow-up
+
+Pinned Mathlib LinearAlgebra/Dimension/StrongRankCondition.lean confirms that LinearMap.finrank_le_finrank_of_surjective takes the linear map implicitly; repair invocation. Use Algebra.finrank_eq_of_equiv_equiv with the existing actual rational-completion/p-adic equivalence to transport degree, then specialize the upper bound to Module44.realCyclotomicField and real_global_degree. Also restrict the FLT-inspired continuous Galois representation through the actual number-field completion map. Six new declarations await replay. Still missing the lower bound, actual decomposition-group identification, and geometric representations; these are not full manuscript certificates.

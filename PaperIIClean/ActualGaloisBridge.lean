@@ -1,3 +1,4 @@
+import PaperIIClean.LocalCyclotomicCompletion
 import Mathlib
 
 /-!
@@ -53,3 +54,38 @@ end PaperIIClean.Manuscript.ActualGalois
 #print axioms PaperIIClean.Manuscript.ActualGalois.restrict
 #print axioms PaperIIClean.Manuscript.ActualGalois.restrict_apply
 #print axioms PaperIIClean.Manuscript.ActualGalois.inverse_frobenius_action
+
+
+/-! Connect the FLT-inspired representation interface to the actual
+completion of a number field at its finite place. The map of absolute
+Galois groups is Mathlib's chosen-embedding map. No assertion of
+surjectivity onto a separately defined decomposition subgroup is made. -/
+namespace PaperIIClean.Manuscript.ActualGalois
+open NumberField IsDedekindDomain
+noncomputable section
+variable {K E V : Type*} [Field K] [NumberField K] [Field E]
+  [TopologicalSpace E] [AddCommGroup V] [Module E V]
+variable (w : HeightOneSpectrum (𝓞 K))
+
+def localRestriction (rho : ContinuousGaloisRep K E V) :
+    ContinuousGaloisRep (w.adicCompletion K) E V :=
+  restrict rho (algebraMap K (w.adicCompletion K))
+
+theorem localRestriction_apply (rho : ContinuousGaloisRep K E V)
+    (g : Field.absoluteGaloisGroup (w.adicCompletion K)) :
+    toRepresentation (localRestriction w rho) g =
+      toRepresentation rho
+        (Field.absoluteGaloisGroup.map (algebraMap K (w.adicCompletion K)) g) :=
+  restrict_apply rho _ g
+
+theorem localRestriction_inverse_frobenius (rho : ContinuousGaloisRep K E V)
+    (g : Field.absoluteGaloisGroup (w.adicCompletion K)) :
+    toRepresentation (localRestriction w rho) g *
+      toRepresentation (localRestriction w rho) g⁻¹ = 1 :=
+  inverse_frobenius_action (localRestriction w rho) g
+
+end
+end PaperIIClean.Manuscript.ActualGalois
+#print axioms PaperIIClean.Manuscript.ActualGalois.localRestriction
+#print axioms PaperIIClean.Manuscript.ActualGalois.localRestriction_apply
+#print axioms PaperIIClean.Manuscript.ActualGalois.localRestriction_inverse_frobenius

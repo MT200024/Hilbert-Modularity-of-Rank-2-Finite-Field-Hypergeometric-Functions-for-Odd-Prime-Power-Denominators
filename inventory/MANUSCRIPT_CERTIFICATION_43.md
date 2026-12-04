@@ -608,3 +608,7 @@ Runs 461/85 failed on beta reduction in unitExponentEquiv and repeated power rew
 ## Five actual-geometry bridge workstreams
 
 Run 463 and ten-track Run 87 passed, 8988 build jobs, 4044 accepted rows and four negative-control rejections. Deploy actual continuous Galois restriction bridge, actual completion tensor comparison and upper bound, prescribed-character actual Gauss sum, affine Euler equation scheme, and finite quotient of the constructed Raynaud representation. Exact geometric, local-degree, Hodge and SW cited-input obligations are recorded in inventory/ACTUAL_GEOMETRIC_BRIDGES.md. New candidates await strict replay. No new manuscript certificate; frozen 16/43. Preserve original LaTeX and main.
+
+## Specialization of the actual bridges
+
+Apply the actual completion comparison to the real cyclotomic field and usual p-adic base, and the FLT-inspired representation bridge to the actual finite completion. Correct implicit linear-map argument using pinned Mathlib API. Six new candidate declarations. Full Run 464 and parallel Run 88 were still in progress at inspection; do not supersede their evidence or increase the certificate count. 16/43 unchanged.

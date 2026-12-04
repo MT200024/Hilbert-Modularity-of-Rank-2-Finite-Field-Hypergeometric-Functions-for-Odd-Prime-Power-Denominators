@@ -44,7 +44,7 @@ theorem completionTensorMap_surjective :
 theorem completion_degree_le_global :
     Module.finrank Kv Lw ≤ Module.finrank K L := by
   have h := LinearMap.finrank_le_finrank_of_surjective
-    (completionTensorMap v w) (completionTensorMap_surjective v w)
+    (completionTensorMap_surjective v w)
   rw [Module.finrank_baseChange] at h
   exact h
 
@@ -53,3 +53,59 @@ end PaperIIClean.Manuscript.LocalDegree
 #print axioms PaperIIClean.Manuscript.LocalDegree.completionTensorMap
 #print axioms PaperIIClean.Manuscript.LocalDegree.completionTensorMap_surjective
 #print axioms PaperIIClean.Manuscript.LocalDegree.completion_degree_le_global
+
+
+/-! Specialize the completion comparison to the actual p-adic embedding
+and to the actual symmetric-generator cyclotomic subfield. -/
+namespace PaperIIClean.Manuscript.LocalDegree
+open NumberField IsDedekindDomain
+noncomputable section
+local instance (p : Nat.Primes) : Fact p.1.Prime := ⟨p.2⟩
+section Padic
+variable {L : Type*} [Field L] [NumberField L]
+variable (w : HeightOneSpectrum (𝓞 L)) (p : Nat.Primes)
+variable [w.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ))]
+local notation "v" => Module33.restrictedPrime (K := ℚ) w
+local instance : (v).asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ)) :=
+  Module33.restrictedPrime_above p.1 w
+local instance : Algebra (v.adicCompletion ℚ) (w.adicCompletion L) :=
+  Module33.completionAlgebra v w
+local instance : Algebra ℚ_[p.1] (w.adicCompletion L) :=
+  (Module38.padicEmbedding w p).toAlgebra
+
+theorem padic_degree_eq_rational_completion_degree :
+    Module.finrank ℚ_[p.1] (w.adicCompletion L) =
+      Module.finrank (v.adicCompletion ℚ) (w.adicCompletion L) := by
+  apply Algebra.finrank_eq_of_equiv_equiv
+    (Module38.rationalCompletionEquiv v p).toAlgEquiv.toRingEquiv
+    (RingEquiv.refl (w.adicCompletion L))
+  rfl
+
+theorem actual_padic_degree_le_global :
+    Module.finrank ℚ_[p.1] (w.adicCompletion L) ≤ Module.finrank ℚ L := by
+  rw [padic_degree_eq_rational_completion_degree w p]
+  exact completion_degree_le_global v w
+
+end Padic
+section Real
+variable (p : Nat.Primes) (a : ℕ)
+variable (F : Type*) [Field F] [NumberField F]
+  [IsCyclotomicExtension {p.1^(a+1)} ℚ F]
+local instance : NeZero (p.1^(a+1)) := ⟨pow_ne_zero _ p.2.ne_zero⟩
+local notation "K" => Module44.realCyclotomicField (p.1^(a+1)) F
+variable (w : HeightOneSpectrum (𝓞 K))
+  [w.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ))]
+local instance : Algebra ℚ_[p.1] (w.adicCompletion K) :=
+  (Module38.padicEmbedding w p).toAlgebra
+
+theorem actual_real_completion_degree_upper (hN : 2 < p.1^(a+1)) :
+    Module.finrank ℚ_[p.1] (w.adicCompletion K) ≤ (p.1^(a+1)).totient/2 := by
+  rw [← Module44.real_global_degree (p.1^(a+1)) F hN]
+  exact actual_padic_degree_le_global w p
+
+end Real
+end
+end PaperIIClean.Manuscript.LocalDegree
+#print axioms PaperIIClean.Manuscript.LocalDegree.padic_degree_eq_rational_completion_degree
+#print axioms PaperIIClean.Manuscript.LocalDegree.actual_padic_degree_le_global
+#print axioms PaperIIClean.Manuscript.LocalDegree.actual_real_completion_degree_upper
