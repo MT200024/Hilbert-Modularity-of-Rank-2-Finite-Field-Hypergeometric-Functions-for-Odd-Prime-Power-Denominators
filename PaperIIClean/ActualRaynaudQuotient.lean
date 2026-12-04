@@ -945,7 +945,8 @@ structure SameUniformizationActions
     (D : RationalUniformizationData (B := B) (L := L) rho chi) where
   comparison : letI : Module ℤ_[p] (IntegralAbelian D.U) := D.abelianModule
                GeometricActionComparison B rho rm
-  sameAmbient : comparison.ambient = D.ambientEquiv
+  sameAmbient : letI : Module ℤ_[p] (IntegralAbelian D.U) := D.abelianModule
+                comparison.ambient = D.ambientEquiv
 
 theorem same_uniformization_rm_commutes
     (D : RationalUniformizationData (B := B) (L := L) rho chi)
