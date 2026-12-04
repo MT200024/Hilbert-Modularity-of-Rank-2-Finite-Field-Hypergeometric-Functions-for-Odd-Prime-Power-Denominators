@@ -2,7 +2,7 @@ name: Lean Formal Verification
 
 on:
   push:
-    branches: ["main", "strict-axiom-verification", "integration-paper-i-geometry", "focus-lemma-34-toric-factor"]
+    branches: ["main", "strict-axiom-verification", "integration-paper-i-geometry", "focus-lemma-34-toric-factor", "focus-lemma-36-raynaud-descent"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
