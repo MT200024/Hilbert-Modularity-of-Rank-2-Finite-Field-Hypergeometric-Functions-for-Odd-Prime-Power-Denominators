@@ -32,6 +32,7 @@ import PaperIIClean.EulerResidualTrace
 import PaperIIClean.Examples
 import PaperIIClean.ExtensionClusterParity
 import PaperIIClean.ExternalInputComponents
+import PaperIIClean.Focused34ToricFactor
 import PaperIIClean.FrobeniusPower
 import PaperIIClean.FullBranchClosureParity
 import PaperIIClean.FullBranchPolynomial
