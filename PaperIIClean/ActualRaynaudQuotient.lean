@@ -1668,3 +1668,172 @@ end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
 #print axioms Polynomial.PaperIReuse.cyclotomic_prime_pow_irreducible_padic
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actual_local_root_degree_paperI
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actualTowerFromPaperI
+
+/-! Canonical inverse-limit scalars, adapted from Paper I
+HilbertModularity/Algebra/TateModule.lean, commit
+30039f342690da7b4a9c34295105beee8eaee81e (assembled by AxiomProver).
+Unlike the original implementation, the carrier is exactly Module87.compatible,
+so the existing Raynaud maps and proofs are retained without a change of objects. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+open scoped TensorProduct
+open PaperIIClean.Manuscript.RaynaudNaturality
+noncomputable section
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 2048
+
+section CanonicalLimit
+variable (p : ℕ) [Fact (Nat.Prime p)]
+variable {A B : ℕ → Type*} [∀ n, AddCommGroup (A n)] [∀ n, AddCommGroup (B n)]
+variable [∀ n, Module (ZMod (p^n)) (A n)] [∀ n, Module (ZMod (p^n)) (B n)]
+
+/-- Finite-level scalar action by reduction of p-adic integers, as in Paper I. -/
+local instance levelPadic (n : ℕ) : Module ℤ_[p] (A n) :=
+  Module.compHom (A n) (PadicInt.toZModPow n)
+
+/-- The Paper I transition-linearity argument works for every additive transition,
+not only multiplication by p on torsion points. -/
+theorem residue_transition_smul (t : ∀ n, A (n+1) →+ A n)
+    (n : ℕ) (r : ℤ_[p]) (x : A (n+1)) :
+    t n (r • x) = r • t n x := by
+  change t n (r.toZModPow (n+1) • x) = r.toZModPow n • t n x
+  have h : ((r.toZModPow (n+1)).val : ZMod (p^n)) = r.toZModPow n := by
+    rw [← ZMod.cast_eq_val]
+    exact PadicInt.cast_toZModPow n (n+1) (Nat.le_succ n) r
+  rw [← h, ← ZMod.natCast_zmod_val (r.toZModPow (n+1))]
+  simp only [Nat.cast_smul_eq_nsmul, map_nsmul]
+  rw [ZMod.val_natCast]
+  rw [Nat.mod_eq_of_lt (ZMod.val_lt _)]
+
+def canonicalLimitSubmodule (t : ∀ n, A (n+1) →+ A n) :
+    Submodule ℤ_[p] (∀ n, A n) where
+  carrier := {x | ∀ n, t n (x (n+1)) = x n}
+  zero_mem' := by intro n; exact map_zero (t n)
+  add_mem' := by
+    intro x y hx hy n
+    change t n (x (n+1) + y (n+1)) = x n + y n
+    rw [map_add, hx n, hy n]
+  smul_mem' := by
+    intro r x hx n
+    change t n (r • x (n+1)) = r • x n
+    rw [residue_transition_smul p t, hx n]
+
+def canonicalLimitCoordinates (t : ∀ n, A (n+1) →+ A n) :
+    Module87.compatible t ≃+ canonicalLimitSubmodule p t where
+  toFun x := ⟨x.val, x.property⟩
+  invFun x := ⟨x.val, x.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+
+def canonicalLimitModule (t : ∀ n, A (n+1) →+ A n) :
+    Module ℤ_[p] (Module87.compatible t) :=
+  (canonicalLimitCoordinates p t).module ℤ_[p]
+
+theorem canonicalLimit_smul_eval (t : ∀ n, A (n+1) →+ A n)
+    (r : ℤ_[p]) (x : Module87.compatible t) (n : ℕ) :
+    letI := canonicalLimitModule p t
+    (r • x).val n = r.toZModPow n • x.val n := rfl
+
+/-- Every compatible family of additive maps is automatically linear for
+the canonical scalar actions. -/
+theorem canonicalLimitMap_smul
+    (t : ∀ n, A (n+1) →+ A n) (s : ∀ n, B (n+1) →+ B n)
+    (f : ∀ n, A n →+ B n)
+    (hf : ∀ n x, s n (f (n+1) x) = f n (t n x))
+    (r : ℤ_[p]) (x : Module87.compatible t) :
+    letI := canonicalLimitModule p t
+    letI := canonicalLimitModule p s
+    Module87.limitMap t s f hf (r • x) =
+      r • Module87.limitMap t s f hf x := by
+  letI := canonicalLimitModule p t
+  letI := canonicalLimitModule p s
+  apply Subtype.ext
+  funext n
+  change f n ((r • x).val n) = (r • Module87.limitMap t s f hf x).val n
+  rw [canonicalLimit_smul_eval, canonicalLimit_smul_eval]
+  exact ZMod.map_smul (f n) _ _
+
+end CanonicalLimit
+
+section CanonicalTate
+variable (p : ℕ) [Fact (Nat.Prime p)]
+variable {A B : Type*} [AddCommGroup A] [AddCommGroup B]
+
+local instance torsionResidueModule (n : ℕ) :
+    Module (ZMod (p^n)) (Module56.torsion A (p^n)) :=
+  AddCommGroup.zmodModule (by
+    intro x
+    apply Subtype.ext
+    exact x.property)
+
+local instance periodResidueModule (Y : AddSubgroup A) (n : ℕ) :
+    Module (ZMod (p^n)) (Y ⧸ Module56.multiples Y (p^n)) :=
+  QuotientAddGroup.zmodModule (fun x => ⟨x, rfl⟩)
+
+/-- Same Tate inverse limit as the already verified Raynaud sequence. -/
+def canonicalTateModule (A : Type*) [AddCommGroup A] :
+    Module ℤ_[p] (Module88.TateGroup A p) :=
+  canonicalLimitModule p (Module88.torsionTransition A p)
+
+def canonicalPeriodModule (Y : AddSubgroup A) :
+    Module ℤ_[p] (Module88.PeriodCompletion Y p) :=
+  canonicalLimitModule p (Module88.periodTransition Y p)
+
+theorem canonicalTateMap_smul (f : A →+ B)
+    (r : ℤ_[p]) (x : Module88.TateGroup A p) :
+    letI := canonicalTateModule p A
+    letI := canonicalTateModule p B
+    Module88.tateMap f p (r • x) = r • Module88.tateMap f p x := by
+  exact canonicalLimitMap_smul p _ _ _ (Module88.torsionMap_transition f p) r x
+
+theorem canonicalPeriodMap_smul (f : A →+ B) (Y : AddSubgroup A)
+    (hk : ∀ t, f t = 0 ↔ t ∈ Y) (hs : Function.Surjective f)
+    (r : ℤ_[p]) (x : Module88.TateGroup B p) :
+    letI := canonicalTateModule p B
+    letI := canonicalPeriodModule p Y
+    Module88.periodMap f Y hk hs p (r • x) =
+      r • Module88.periodMap f Y hk hs p x := by
+  exact canonicalLimitMap_smul p _ _ _ (Module88.boundary_transition f Y hk hs p) r x
+
+theorem canonicalTateAction_smul (f : A →+ A)
+    (r : ℤ_[p]) (x : Module88.TateGroup A p) :
+    letI := canonicalTateModule p A
+    tateAction f p (r • x) = r • tateAction f p x := by
+  exact canonicalLimitMap_smul p _ _ _ (torsionAction_transition f p) r x
+
+/-- The basis-coordinate comparison is linear for the canonical period
+module, not just a module transported from a chosen basis. -/
+def canonicalPeriodCoordinates (Y : AddSubgroup A)
+    {d : ℕ} (b : Module.Basis (Fin d) ℤ Y) :
+    letI := canonicalPeriodModule p Y
+    Module88.PeriodCompletion Y p ≃ₗ[ℤ_[p]] (Fin d → ℤ_[p]) := by
+  letI := canonicalPeriodModule p Y
+  refine { periodCompletionCoordinates Y b p with map_smul' := ?_ }
+  intro r x
+  funext i
+  apply PadicInt.ext_of_toZModPow.mp
+  intro n
+  change PadicInt.toZModPow n (periodCompletionCoordinates Y b p (r • x) i) =
+    PadicInt.toZModPow n (r * periodCompletionCoordinates Y b p x i)
+  rw [map_mul, periodCompletionCoordinates_reduce, periodCompletionCoordinates_reduce,
+    canonicalLimit_smul_eval]
+  exact congrFun (ZMod.map_smul (latticeQuotientCoordinates Y b (p^n))
+    (r.toZModPow n) (x.val n)) i
+
+def canonicalCompletedLatticeRationalEquiv (Y : AddSubgroup A)
+    {d : ℕ} (b : Module.Basis (Fin d) ℤ Y) :
+    letI := canonicalPeriodModule p Y
+    (ℚ_[p] ⊗[ℤ_[p]] Module88.PeriodCompletion Y p) ≃ₗ[ℚ_[p]]
+      (ℚ_[p] ⊗[ℤ] Y) :=
+  letI := canonicalPeriodModule p Y
+  rationalizeCompletedLattice Y
+    ((canonicalPeriodCoordinates p Y b).trans (b.baseChange ℤ_[p]).equivFun.symm)
+
+end CanonicalTate
+end
+end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.canonicalLimitModule
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.canonicalTateMap_smul
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.canonicalPeriodMap_smul
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.canonicalTateAction_smul
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.canonicalCompletedLatticeRationalEquiv
