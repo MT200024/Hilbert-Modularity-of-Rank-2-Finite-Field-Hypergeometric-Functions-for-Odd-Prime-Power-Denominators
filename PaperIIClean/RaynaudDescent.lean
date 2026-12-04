@@ -550,3 +550,67 @@ theorem period_line_after_coefficient_extension
 end PaperIIClean.Manuscript.RaynaudPeriod
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.character_subspace_independent_of_common_extension
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.period_line_after_coefficient_extension
+
+
+/-! #36: assemble the quotient operators into a genuine Mathlib
+representation. In particular the quotient action is constructed
+rather than an independently supplied representation. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod
+noncomputable section
+variable {K G V : Type*} [Field K] [Group G]
+  [AddCommGroup V] [Module K V]
+
+def descendedPeriodRepresentation
+    (rho : Representation K G V) (H : Subgroup G) (chi : G →* K)
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H) :
+    Representation K G (V ⧸ Module13.characterSubspace (fun g => rho g) (H : Set G) chi) := by
+  have hm : ∀ g h v, rho (g*h) v = rho g (rho h v) := by
+    intro g h v
+    rw [map_mul]
+    rfl
+  have ho : ∀ v, rho 1 v = v := by intro v; rw [map_one]; rfl
+  exact
+    { toFun := Module57.descendedOperator (fun g => rho g) H chi hm hnormal
+      map_one' := by
+        apply LinearMap.ext
+        intro x
+        exact Module57.descendedOperator_one (fun g => rho g) H chi hm hnormal ho x
+      map_mul' := by
+        intro g h
+        apply LinearMap.ext
+        intro x
+        exact Module57.descendedOperator_mul (fun g => rho g) H chi hm hnormal g h x }
+
+theorem descended_period_trivial_on_splitting_subgroup
+    (rho : Representation K G V) (H : Subgroup G) (chi : G →* K)
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H)
+    (hdiff : ∀ h ∈ H, ∀ v, rho h v - v ∈
+      Module13.characterSubspace (fun g => rho g) (H : Set G) chi)
+    (g : G) (hg : g ∈ H) :
+    descendedPeriodRepresentation rho H chi hnormal g = 1 := by
+  apply LinearMap.ext
+  intro x
+  exact Module57.descended_trivial_on_H (fun g => rho g) H chi
+    (fun g h v => by rw [map_mul]; rfl) hnormal hdiff g hg x
+
+/-- #37: derive the labelled rank from the dimension comparison
+in the scalar tower, without assuming the period rank one first. -/
+theorem period_rank_one_all_coefficients
+    {F E L Y : Type*} [Field F] [Field E] [Field L]
+    [Algebra F E] [Algebra E L] [AddCommGroup Y]
+    [Module F Y] [Module E Y] [IsScalarTower F E Y]
+    (hd : 0 < Module.finrank F E)
+    (hy : Module.finrank F Y = Module.finrank F E) :
+    Module.finrank E Y = 1 ∧ Module.finrank L (TensorProduct E L Y) = 1 := by
+  have h := Module.finrank_mul_finrank F E Y
+  rw [hy] at h
+  have h' : Module.finrank F E * Module.finrank E Y =
+      Module.finrank F E * 1 := by simpa only [mul_one] using h
+  have hr : Module.finrank E Y = 1 := Nat.eq_of_mul_eq_mul_left hd h'
+  exact ⟨hr,period_line_after_coefficient_extension hr⟩
+
+end
+end PaperIIClean.Manuscript.RaynaudPeriod
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.descendedPeriodRepresentation
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.descended_period_trivial_on_splitting_subgroup
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.period_rank_one_all_coefficients

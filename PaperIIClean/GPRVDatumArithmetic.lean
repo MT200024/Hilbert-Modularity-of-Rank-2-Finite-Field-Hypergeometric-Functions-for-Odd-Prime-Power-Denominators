@@ -1,6 +1,8 @@
 import PaperIIClean.GPRVGenericity
 import Mathlib.Data.ZMod.Units
 import Mathlib.NumberTheory.GaussSum
+import Mathlib.NumberTheory.MulChar.Duality
+import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import PaperIIClean.CyclotomicDescent
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 
@@ -482,3 +484,73 @@ end PaperIIClean.Manuscript.Normalization
 #print axioms PaperIIClean.Manuscript.Normalization.opposite_generator_congruence
 #print axioms PaperIIClean.Manuscript.Normalization.admissible_generator_normalization
 #print axioms PaperIIClean.Manuscript.Normalization.actual_trivial_lower_gauss_square
+
+
+/-! #5: actual finite-field multiplicative characters, with enough
+roots of unity in the coefficient field. The comparison below is
+between the sum over MulChar and the exponent-indexed sum; the GPRV
+geometric trace and the prescribed residue character remain separate. -/
+namespace PaperIIClean.Manuscript.Normalization
+open scoped BigOperators
+noncomputable section
+variable {F E : Type*} [Field F] [Fintype F] [Field E]
+
+theorem actual_character_exponent_equiv
+    [HasEnoughRootsOfUnity E (Monoid.exponent Fˣ)] :
+    Nonempty (Multiplicative (ZMod (Fintype.card F-1)) ≃* MulChar F E) := by
+  classical
+  obtain ⟨d⟩ := MulChar.mulEquiv_units F E
+  have hc : Nat.card (MulChar F E) = Fintype.card F-1 := by
+    rw [Nat.card_congr d.toEquiv, Nat.card_eq_fintype_card, Fintype.card_units]
+  have cyc : IsCyclic (MulChar F E) := d.isCyclic.mpr inferInstance
+  have e : Multiplicative (ZMod (Nat.card (MulChar F E))) ≃* MulChar F E :=
+    zmodCyclicMulEquiv cyc
+  rw [hc] at e
+  exact ⟨e⟩
+
+/-- Reindex the actual McCarthy-type multiplicative-character sum
+using a multiplicative equivalence from the cyclic exponent ring.
+The four Gauss factors are the genuine Mathlib Gauss sums. -/
+theorem actual_character_sum_reindex (Q : ℕ) [NeZero Q]
+    [Fintype (MulChar F E)] (e : Multiplicative (ZMod Q) ≃* MulChar F E)
+    (psi : AddChar F E) (x : F) (h k : ZMod Q) :
+    gaussSum Q (fun j => _root_.gaussSum (e (Multiplicative.ofAdd j)) psi)
+        (fun j => (e (Multiplicative.ofAdd j)) x) h k =
+      -(1/(Q : E)) * ∑ chi : MulChar F E,
+        (_root_.gaussSum (chi * e (Multiplicative.ofAdd h)) psi *
+          _root_.gaussSum (chi * e (Multiplicative.ofAdd k)) psi *
+          (_root_.gaussSum chi⁻¹ psi)^2) /
+        (_root_.gaussSum (e (Multiplicative.ofAdd h)) psi *
+          _root_.gaussSum (e (Multiplicative.ofAdd k)) psi) * chi x := by
+  classical
+  unfold gaussSum
+  congr 1
+  let equiv : ZMod Q ≃ MulChar F E := e.toEquiv
+  apply Fintype.sum_equiv equiv
+  intro j
+  change (_root_.gaussSum (e (Multiplicative.ofAdd (j+h))) psi *
+    _root_.gaussSum (e (Multiplicative.ofAdd (j+k))) psi *
+    (_root_.gaussSum (e (Multiplicative.ofAdd (-j))) psi)^2) /
+    (_root_.gaussSum (e (Multiplicative.ofAdd h)) psi *
+      _root_.gaussSum (e (Multiplicative.ofAdd k)) psi) *
+    (e (Multiplicative.ofAdd j)) x =
+    (_root_.gaussSum (e (Multiplicative.ofAdd j) * e (Multiplicative.ofAdd h)) psi *
+      _root_.gaussSum (e (Multiplicative.ofAdd j) * e (Multiplicative.ofAdd k)) psi *
+      (_root_.gaussSum (e (Multiplicative.ofAdd j))⁻¹ psi)^2) /
+    (_root_.gaussSum (e (Multiplicative.ofAdd h)) psi *
+      _root_.gaussSum (e (Multiplicative.ofAdd k)) psi) *
+    (e (Multiplicative.ofAdd j)) x
+  have hh : e (Multiplicative.ofAdd (j+h)) =
+      e (Multiplicative.ofAdd j)*e (Multiplicative.ofAdd h) :=
+    e.map_mul (Multiplicative.ofAdd j) (Multiplicative.ofAdd h)
+  have hk : e (Multiplicative.ofAdd (j+k)) =
+      e (Multiplicative.ofAdd j)*e (Multiplicative.ofAdd k) :=
+    e.map_mul (Multiplicative.ofAdd j) (Multiplicative.ofAdd k)
+  have hi : e (Multiplicative.ofAdd (-j)) =
+      (e (Multiplicative.ofAdd j))⁻¹ := map_inv e (Multiplicative.ofAdd j)
+  rw [hh,hk,hi]
+
+end
+end PaperIIClean.Manuscript.Normalization
+#print axioms PaperIIClean.Manuscript.Normalization.actual_character_exponent_equiv
+#print axioms PaperIIClean.Manuscript.Normalization.actual_character_sum_reindex

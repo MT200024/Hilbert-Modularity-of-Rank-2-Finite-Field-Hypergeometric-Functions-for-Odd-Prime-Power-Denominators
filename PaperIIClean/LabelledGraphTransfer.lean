@@ -620,3 +620,44 @@ theorem involution_swaps_deck_eigenvalues (s i : V ≃ₗ[K] V)
 end PaperIIClean.Manuscript.LabelledGraph
 #print axioms PaperIIClean.Manuscript.LabelledGraph.inverse_deck_eigenvalue
 #print axioms PaperIIClean.Manuscript.LabelledGraph.involution_swaps_deck_eigenvalues
+
+
+/-! #18: construct the inverse-character eigenspace equivalence
+from the actual linear involution. This avoids assuming an arbitrary
+isomorphism J between the two eigenspaces. -/
+namespace PaperIIClean.Manuscript.LabelledGraph
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+def deckEigenSpace (s : V ≃ₗ[K] V) (a : K) : Submodule K V where
+  carrier := {v | s v = a • v}
+  zero_mem' := by simp
+  add_mem' := by
+    intro x y hx hy
+    change s x = a • x at hx
+    change s y = a • y at hy
+    change s (x+y) = a • (x+y)
+    rw [map_add,hx,hy,smul_add]
+  smul_mem' := by
+    intro c x hx
+    change s x = a • x at hx
+    change s (c • x) = a • (c • x)
+    rw [map_smul,hx,smul_smul,smul_smul,mul_comm c a]
+
+def deckOppositeEquiv (s i : V ≃ₗ[K] V)
+    (hi : ∀ v, i (i v) = v)
+    (hconj : ∀ v, i (s v) = s.symm (i v))
+    (a : K) (ha : a ≠ 0) :
+    deckEigenSpace s a ≃ₗ[K] deckEigenSpace s a⁻¹ where
+  toFun x := ⟨i x.val, involution_swaps_deck_eigenvalues s i hconj a ha x.val x.property⟩
+  invFun x := ⟨i x.val, by
+    change s (i x.val) = a • i x.val
+    simpa only [inv_inv] using
+      involution_swaps_deck_eigenvalues s i hconj a⁻¹ (inv_ne_zero ha) x.val x.property⟩
+  left_inv x := Subtype.ext (hi x.val)
+  right_inv x := Subtype.ext (hi x.val)
+  map_add' x y := Subtype.ext (map_add i x.val y.val)
+  map_smul' c x := Subtype.ext (map_smul i c x.val)
+
+end PaperIIClean.Manuscript.LabelledGraph
+#print axioms PaperIIClean.Manuscript.LabelledGraph.deckEigenSpace
+#print axioms PaperIIClean.Manuscript.LabelledGraph.deckOppositeEquiv

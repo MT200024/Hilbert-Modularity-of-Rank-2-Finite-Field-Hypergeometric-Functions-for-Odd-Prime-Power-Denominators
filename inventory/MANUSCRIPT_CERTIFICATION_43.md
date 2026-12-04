@@ -578,3 +578,10 @@ Reopened original November 24 LaTeX lines 607–676 (#5), 1439–1503 (#18), 184
 All 20 labels remain assigned exactly once in the existing independent A–D audit matrix. The new declarations are candidates until kernel replay. External integration Run 15 (47239090395) is independent of the main Lean 4.34 branch. Do not mark any new manuscript checkbox on component audit alone. The frozen certification remains 16/43, and the original LaTeX and main remain unchanged.
 
 Atomic next four-track proof batch revision: c139bb106f977f3af1232765a131a235bff6380f. Request full strict replay and independent A–D component audits; this revision adds ten candidates, not ten manuscript certificates.
+
+
+## Run 457 / Run 81 and next five-statement development
+
+Frozen revision beed63e8fc9e67d0d829b45f9dc1a4b670fe0cb1: full Run 457 (47242898566) passed with 8988 build jobs, 4000 accepted audit rows and four intentionally rejected regression rows; all ten named candidates have PASS rows. Four-track Run 81 (47242898562) passed. Original November 24 manuscript lines 607–676, 1439–1503, 1847–1909, 2667–2738 reviewed again.
+
+New candidate declarations: #5 actual_character_exponent_equiv (Mathlib MulChar duality) and actual_character_sum_reindex (genuine Gauss sum, not abstract g/v only); #18 deckEigenSpace and deckOppositeEquiv constructed from the involution; #23 quotient_symmetric_selfadjoint with explicit degree-two pairing comparison; #36 descendedPeriodRepresentation and descended_period_trivial_on_splitting_subgroup; #37 period_rank_one_all_coefficients derives labelled dimension from the scalar tower. These eight declarations require fresh kernel and axiom replay. No new complete manuscript certificate is claimed: residue character alignment, GPRV geometric trace, actual Euler etale cohomology and RM, geometric polarization, Raynaud and actual local period dimensions are outstanding. External Run 15 passed 14 stages at last inspection; 2c.12 compiling. No intervention needed while successful stages progress. Preserve LaTeX, main and all frozen certificates (16/43).

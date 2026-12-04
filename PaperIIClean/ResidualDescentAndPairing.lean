@@ -722,3 +722,31 @@ theorem primitive_projector_pairing_nondegenerate
 end PaperIIClean.Manuscript.BDet
 #print axioms PaperIIClean.Manuscript.BDet.deck_symmetric_selfadjoint
 #print axioms PaperIIClean.Manuscript.BDet.primitive_projector_pairing_nondegenerate
+
+
+/-! #23: transfer self-adjointness from the symmetric deck action to
+the quotient pairing, using the degree-two scaling of pullback.
+The geometric polarization and degree-two pairing identity still
+have to be instantiated on the actual Jacobians. -/
+namespace PaperIIClean.Manuscript.BDet
+variable {K V Z : Type*} [Field K] [CharZero K]
+  [AddCommGroup V] [Module K V] [AddCommGroup Z] [Module K Z]
+
+theorem quotient_symmetric_selfadjoint
+    (B : V →ₗ[K] V →ₗ[K] K) (BZ : Z →ₗ[K] Z →ₗ[K] K)
+    (s : V ≃ₗ[K] V) (hs : ∀ x y, B (s x) (s y) = B x y)
+    (pull : Z →ₗ[K] V) (T : Z →ₗ[K] Z)
+    (hT : ∀ x, pull (T x) = s (pull x)+s.symm (pull x))
+    (hscale : ∀ x y, B (pull x) (pull y) = 2 * BZ x y) (x y : Z) :
+    BZ (T x) y = BZ x (T y) := by
+  apply mul_left_cancel₀ (show (2 : K) ≠ 0 by norm_num)
+  calc
+    2 * BZ (T x) y = B (pull (T x)) (pull y) := (hscale (T x) y).symm
+    _ = B (s (pull x)+s.symm (pull x)) (pull y) := by rw [hT]
+    _ = B (pull x) (s (pull y)+s.symm (pull y)) :=
+      deck_symmetric_selfadjoint B s hs (pull x) (pull y)
+    _ = B (pull x) (pull (T y)) := by rw [hT]
+    _ = 2 * BZ x (T y) := hscale x (T y)
+
+end PaperIIClean.Manuscript.BDet
+#print axioms PaperIIClean.Manuscript.BDet.quotient_symmetric_selfadjoint
