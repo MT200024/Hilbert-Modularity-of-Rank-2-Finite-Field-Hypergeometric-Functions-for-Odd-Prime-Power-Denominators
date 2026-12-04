@@ -609,7 +609,9 @@ def comparisonFromActualRational
     SplitPeriodComparison rho chi L B.dim := by
   let i := actualRationalInclusion rho chi D
   let q := actualRationalPeriod rho chi D
-  obtain ⟨hi,he,hq⟩ := transported_raynaud_exact rho chi D
+  have hi : Function.Injective i := (transported_raynaud_exact rho chi D).1
+  have he : Function.Exact i q := (transported_raynaud_exact rho chi D).2.1
+  have hq : Function.Surjective q := (transported_raynaud_exact rho chi D).2.2
   have heq : q.ker = i.range := by
     ext v
     exact he v
@@ -631,6 +633,18 @@ def comparisonFromActualRational
   rw [← hx]
   exact D.torusAction h hh x
 
+/-- Ensure the computational fields of the comparison reduce to
+the actual lattice and period map without elimination of a proof
+of exactness into the data structure. -/
+theorem comparisonFromActualRational_target
+    (D : RationalUniformizationData (B := B) (L := L) rho chi) :
+    (comparisonFromActualRational rho chi D).W = (ℚ_[p] ⊗[ℤ] D.U.lattice) := rfl
+
+theorem comparisonFromActualRational_kernel
+    (D : RationalUniformizationData (B := B) (L := L) rho chi) :
+    (comparisonFromActualRational rho chi D).q.ker =
+      (actualRationalPeriod rho chi D).ker := rfl
+
 end Assembly
 
 section Certificate
@@ -650,7 +664,12 @@ theorem fixingSubgroup_conjugation (L : IntermediateField K M) [IsGalois K L]
   rw [← hk] at hh ⊢
   have ht : AlgEquiv.restrictNormalHom L h = 1 := hh
   change AlgEquiv.restrictNormalHom L (g⁻¹*h*g) = 1
-  simp only [map_mul,map_inv,ht,mul_one,inv_mul_cancel]
+  rw [map_mul, map_mul, map_inv, ht]
+  calc
+    (AlgEquiv.restrictNormalHom L g)⁻¹ * 1 * AlgEquiv.restrictNormalHom L g =
+        (AlgEquiv.restrictNormalHom L g)⁻¹ * AlgEquiv.restrictNormalHom L g := by
+          rw [_root_.mul_one]
+    _ = 1 := _root_.inv_mul_cancel _
 
 /-- All the descent deductions for one specified split extension of
 the actual abelian variety, relative to the explicit geometric
