@@ -620,3 +620,7 @@ Run 89 passed seven tracks; individual strict PASS for all eight named ActualGal
 ## Run 466 / Run 90 follow-up
 
 The two actual Raynaud finite-quotient declarations now have individual strict PASS rows in HT-ordinary Run 90. The rational/p-adic finrank transport and general p-adic upper bound have standard-axiom print evidence, but their module failed on a notation macro in the real cyclotomic specialization. Repair by expanding the field expression explicitly. Euler scheme construction and affine equation have standard-axiom print evidence; its structure map still fails elaboration. Supply explicit polynomial and quotient algebra instances. All changes await replay. No new manuscript certificates. 16/43 unchanged.
+
+## Euler coordinate ring and local degree for #37
+
+A strict PASS row for Module46.real_padic_completion_degree appears in full Run 463 on 3bc6a4891d39c10592514350206c21bf162761de. This proves the exact completion degree for the embedding in Module38 and supersedes the open lower-bound entries above. The new application period_rank_one_of_lattice_rank uses the integral rank of a free lattice and its compatible coefficient action. The actual Raynaud period lattice, its geometric rank, and this action for the manuscript's factor still have to be constructed. For #14 and #20, the affine structure map now uses the AdjoinRoot coordinate projection and localization. The normalization, the deck action on cohomology, and the trace comparison remain open. Both changes require strict replay. The frozen manuscript count is 16/43.

@@ -14,22 +14,26 @@ variable (F : Type*) [Field F] (N : ℕ) (xi : F)
 def equationIdeal : Ideal (Polynomial (Polynomial F)) :=
   Ideal.span {eulerCoverEquation F N xi}
 
-abbrev equationRing := Polynomial (Polynomial F) ⧸ equationIdeal F N xi
+abbrev equationRing := AdjoinRoot (eulerCoverEquation F N xi)
+
+/-- The affine equation generates the kernel of the coordinate projection. -/
+theorem equationMap_ker :
+    RingHom.ker (AdjoinRoot.mk (eulerCoverEquation F N xi)) = equationIdeal F N xi := by
+  ext g
+  change AdjoinRoot.mk (eulerCoverEquation F N xi) g = 0 ↔
+    g ∈ Ideal.span {eulerCoverEquation F N xi}
+  rw [AdjoinRoot.mk_eq_zero, Ideal.mem_span_singleton]
 
 def denominatorClass : equationRing F N xi :=
-  Ideal.Quotient.mk _ (Polynomial.C (eulerCoverDenominator F))
+  AdjoinRoot.of (eulerCoverEquation F N xi) (eulerCoverDenominator F)
 
 abbrev affineEulerRing := Localization.Away (denominatorClass F N xi)
 
 def affineEulerScheme : Scheme := Spec (CommRingCat.of (affineEulerRing F N xi))
 
-set_option backward.isDefEq.respectTransparency false in
-def affineEulerBaseMap : F →+* affineEulerRing F N xi := by
-  letI : Algebra F (Polynomial (Polynomial F)) := Polynomial.algebraOfAlgebra
-  letI : Algebra F (equationRing F N xi) :=
-    Ideal.Quotient.algebra F (I := equationIdeal F N xi)
-  exact (algebraMap (equationRing F N xi) (affineEulerRing F N xi)).comp
-    (algebraMap F (equationRing F N xi))
+def affineEulerBaseMap : F →+* affineEulerRing F N xi :=
+  ((algebraMap (equationRing F N xi) (affineEulerRing F N xi)).comp
+    (AdjoinRoot.of (eulerCoverEquation F N xi))).comp Polynomial.C
 
 def affineEulerStructure : affineEulerScheme F N xi ⟶ Spec (CommRingCat.of F) :=
   Spec.map (CommRingCat.ofHom (affineEulerBaseMap F N xi))
@@ -42,6 +46,7 @@ theorem affine_equation_iff (x U : F) (hx : x ≠ 1) :
 
 end
 end PaperIIClean.Manuscript.EulerScheme
+#print axioms PaperIIClean.Manuscript.EulerScheme.equationMap_ker
 #print axioms PaperIIClean.Manuscript.EulerScheme.affineEulerScheme
 #print axioms PaperIIClean.Manuscript.EulerScheme.affineEulerStructure
 #print axioms PaperIIClean.Manuscript.EulerScheme.affine_equation_iff

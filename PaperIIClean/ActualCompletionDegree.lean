@@ -1,11 +1,10 @@
-import PaperIIClean.RealCyclotomicPrimes
-import PaperIIClean.PadicBaseCompletion
+import PaperIIClean.CompletionDegreeBound
+import PaperIIClean.RaynaudDescent
 import Mathlib
 
-/-! #37: upper bound on the actual completion degree via the
-surjective tensor-product comparison from Mathlib's finite-place
-completion proof. The opposite inequality, or the exact local
-ramification-degree formula, remains an explicit separate obligation. -/
+/-! The completion tensor map gives the local degree upper bound.
+Module 46 computes the exact degree over the standard p-adic field.
+We use it to compute the coefficient rank of a rationalized period lattice. -/
 namespace PaperIIClean.Manuscript.LocalDegree
 open NumberField IsDedekindDomain
 open scoped TensorProduct Valued
@@ -101,9 +100,39 @@ theorem actual_real_completion_degree_upper (hN : 2 < p.1^(a+1)) :
   rw [← Module44.real_global_degree (p.1^(a+1)) F hN]
   exact actual_padic_degree_le_global w p
 
+open scoped TensorProduct
+open PaperIIClean.Module44 (realCyclotomicField)
+
+/-- A free period lattice of the prescribed integral rank gives a line over the real
+cyclotomic completion and after any coefficient extension. The geometric construction
+of the lattice, its integral rank, and the compatible action are inputs to this step. -/
+theorem period_rank_one_of_lattice_rank
+    (hN : 2 < p.1^(a+1))
+    (Λ : Type*) [AddCommGroup Λ] [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+    (hΛ : Module.finrank ℤ Λ = (p.1^(a+1)).totient / 2)
+    [Module (w.adicCompletion (realCyclotomicField (p.1^(a+1)) F)) (ℚ_[p.1] ⊗[ℤ] Λ)]
+    [IsScalarTower ℚ_[p.1] (w.adicCompletion (realCyclotomicField (p.1^(a+1)) F))
+      (ℚ_[p.1] ⊗[ℤ] Λ)]
+    (L : Type*) [Field L] [Algebra (w.adicCompletion (realCyclotomicField (p.1^(a+1)) F)) L] :
+    Module.finrank (w.adicCompletion (realCyclotomicField (p.1^(a+1)) F))
+      (ℚ_[p.1] ⊗[ℤ] Λ) = 1 ∧
+    Module.finrank L
+      (L ⊗[w.adicCompletion (realCyclotomicField (p.1^(a+1)) F)] (ℚ_[p.1] ⊗[ℤ] Λ)) = 1 := by
+  have hdegree : Module.finrank ℚ_[p.1] (w.adicCompletion (realCyclotomicField (p.1^(a+1)) F)) =
+      (p.1^(a+1)).totient / 2 :=
+    Module46.real_padic_completion_degree p a F w hN
+  have hpos : 0 < Module.finrank ℚ_[p.1] (w.adicCompletion (realCyclotomicField (p.1^(a+1)) F)) := by
+    rw [hdegree, ← Module44.real_global_degree (p.1^(a+1)) F hN]
+    exact Module.finrank_pos
+  have hdim : Module.finrank ℚ_[p.1] (ℚ_[p.1] ⊗[ℤ] Λ) =
+      Module.finrank ℚ_[p.1] (w.adicCompletion (realCyclotomicField (p.1^(a+1)) F)) := by
+    rw [Module.finrank_baseChange, hΛ, hdegree]
+  exact PaperIIClean.Manuscript.RaynaudPeriod.period_rank_one_all_coefficients (L := L) hpos hdim
+
 end Real
 end
 end PaperIIClean.Manuscript.LocalDegree
 #print axioms PaperIIClean.Manuscript.LocalDegree.padic_degree_eq_rational_completion_degree
 #print axioms PaperIIClean.Manuscript.LocalDegree.actual_padic_degree_le_global
 #print axioms PaperIIClean.Manuscript.LocalDegree.actual_real_completion_degree_upper
+#print axioms PaperIIClean.Manuscript.LocalDegree.period_rank_one_of_lattice_rank
