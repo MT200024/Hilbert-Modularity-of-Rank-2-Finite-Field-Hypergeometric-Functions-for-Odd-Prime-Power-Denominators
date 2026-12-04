@@ -799,22 +799,22 @@ def galoisPoints (g : M ≃ₐ[K] M) :
 postcomposition. -/
 def algebraicPoints (f : B.G ⟶ B.G) :
     GeometricPoints (M := M) B.G →+ GeometricPoints (M := M) B.G where
-  toFun x := Additive.ofMul (x.toMul ≫ (CommGrp.forget _).map f)
+  toFun x := Additive.ofMul (x.toMul ≫ f.hom.hom.hom)
   map_zero' := by
     change (1 : PointSource (K := K) (M := M) ⟶ B.G.X) ≫
-      (CommGrp.forget _).map f = 1
+      f.hom.hom.hom = (1 : PointSource (K := K) (M := M) ⟶ B.G.X)
     exact MonObj.one_comp _
   map_add' x y := by
-    change (x.toMul * y.toMul) ≫ (CommGrp.forget _).map f =
-      (x.toMul ≫ (CommGrp.forget _).map f) * (y.toMul ≫ (CommGrp.forget _).map f)
+    change (x.toMul * y.toMul) ≫ f.hom.hom.hom =
+      (x.toMul ≫ f.hom.hom.hom) * (y.toMul ≫ f.hom.hom.hom)
     exact MonObj.mul_comp _ _ _
 
 theorem geometric_points_commute (g : M ≃ₐ[K] M) (f : B.G ⟶ B.G)
     (x : GeometricPoints (M := M) B.G) :
     galoisPoints B g (algebraicPoints B f x) =
       algebraicPoints B f (galoisPoints B g x) := by
-  change galoisPointSource g ≫ (x.toMul ≫ (CommGrp.forget _).map f) =
-    (galoisPointSource g ≫ x.toMul) ≫ (CommGrp.forget _).map f
+  change galoisPointSource g ≫ (x.toMul ≫ f.hom.hom.hom) =
+    (galoisPointSource g ≫ x.toMul) ≫ f.hom.hom.hom
   exact (Category.assoc _ _ _).symm
 
 end Geometric
