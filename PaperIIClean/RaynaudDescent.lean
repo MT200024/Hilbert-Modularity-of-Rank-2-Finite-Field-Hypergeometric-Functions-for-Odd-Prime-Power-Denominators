@@ -632,7 +632,7 @@ def periodQuotientEndomorphism
   Submodule.mapQ _ _ f (by
     intro v hv
     exact Module13.commuting_preserves_characterSubspace
-      (fun g => rho g) (H : Set G) chi f (fun h v => hf h v) v hv)
+      (fun g => rho g) (H : Set G) chi f (fun h _ v => hf h v) v hv)
 
 theorem periodQuotientEndomorphism_mk
     (rho : Representation K G V) (H : Subgroup G) (chi : G →* K)
