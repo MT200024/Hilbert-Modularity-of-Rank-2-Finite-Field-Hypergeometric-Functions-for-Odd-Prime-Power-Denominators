@@ -1,0 +1,30 @@
+name = "PaperIIExternalGeometry"
+defaultTargets = ["ExternalJacobian", "ExternalTate", "PaperIIBridge"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9"
+
+[[require]]
+name = "Stacks"
+git = "https://github.com/AxiomMath/Stacks.git"
+rev = "ea58435651f8d008abd1b5ec5e534e75a56957bb"
+
+[[require]]
+name = "Mordell"
+git = "https://github.com/AxiomMath/Mordell.git"
+rev = "5678849972bbad0fb58362c61b553f413a33c86a"
+
+[[lean_lib]]
+name = "ExternalJacobian"
+
+[[lean_lib]]
+name = "ExternalTate"
+
+[[lean_lib]]
+name = "PaperIIClean"
+leanOptions = { autoImplicit = false }
+
+[[lean_lib]]
+name = "PaperIIBridge"
