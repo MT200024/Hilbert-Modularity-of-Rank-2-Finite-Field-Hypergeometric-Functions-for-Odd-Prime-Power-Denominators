@@ -1,0 +1,14 @@
+import StacksFrontier.AlgebraicGeometry.GroupScheme.AbelianVariety.TateModule
+import StacksFrontier.AlgebraicGeometry.GroupScheme.AbelianVariety.CharPoly
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.Curves.RootsOfUnityJacobianTorsion
+
+#print axioms Stacks.Groupoids.tateModuleMap_comp
+#print axioms Stacks.Groupoids.tateModuleMap_mul
+#print axioms Stacks.Groupoids.tateModuleMap_zpow
+#print axioms Stacks.Groupoids.module_free_tateModule
+#print axioms Stacks.Groupoids.module_finite_tateModule
+#print axioms Stacks.Groupoids.finrank_tateModule
+#print axioms Stacks.Groupoids.tateModuleQuotientEquiv
+#print axioms Stacks.Groupoids.charpoly_tateModuleMap
+#print axioms Stacks.Groupoids.endDegree_eq_det_tateModuleMap
+#print axioms Stacks.Groupoids.trace_tateModuleMap_eq_abelianVarietyTrace
