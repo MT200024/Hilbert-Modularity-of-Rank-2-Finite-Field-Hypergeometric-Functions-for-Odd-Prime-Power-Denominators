@@ -11,8 +11,8 @@ concurrency:
   group: external-jacobian-refs/heads/integration-lean436-stacks-mordell
   cancel-in-progress: false
 
-# Resume from Run 15's successfully saved Stage 2c.12 checkpoint.
-# Prior stages remain reproducible in workflow revision cd220d0.
+# Resume Run 16's saved Stage 2e partial checkpoint, with Stage 2d fallback.
+# Prior stages remain reproducible at 28e105110c2876ddbc4d7d4f50ebc21c210249ac.
 # A cache miss is a hard failure rather than a silent cold rebuild.
 env:
   LEAN_NUM_THREADS: "1"
@@ -20,10 +20,10 @@ env:
 # Each successful stage persists a pinned build checkpoint. Never promote
 # compilation or an explicit hypothesis to a manuscript certificate.
 jobs:
-  nagata_transform_image:
-    name: Resume 2c.12 - Verify exact saved checkpoint
+  duality_compact_iso:
+    name: 2e.1 - Compact support duality isomorphism
     runs-on: ubuntu-latest
-    timeout-minutes: 85
+    timeout-minutes: 260
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -48,20 +48,22 @@ jobs:
           path: |
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_transform_image
-      - name: Require exact Stage 2c.12 checkpoint from Run 15
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_iso
+          restore-keys: |
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_iso-partial-
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_duality-partial-47251211507-2
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_coherent
+      - name: Require a saved dependency checkpoint
         shell: bash
         env:
-          HIT: ${{ steps.external-cache.outputs.cache-hit }}
           MATCHED: ${{ steps.external-cache.outputs.cache-matched-key }}
-          REQUIRED: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_transform_image
         run: |
           set -euo pipefail
-          if [[ "$HIT" != "true" || "$MATCHED" != "$REQUIRED" ]]; then
-            echo "::error::Stage 2c.12 checkpoint unavailable. Refusing to restart the completed dependency chain."
+          if [[ -z "$MATCHED" ]]; then
+            echo "::error::No compatible saved checkpoint; refusing a cold rebuild."
             exit 1
           fi
-          echo "Restored exact Run 15 Stage 2c.12 checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
+          echo "Restored checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
       - name: Provision bounded extra swap on the standard runner
         shell: bash
         run: |
@@ -91,7 +93,7 @@ jobs:
             echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
           fi
           { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
-      - name: Compile nagata_transform_image
+      - name: Compile duality_compact_iso
         id: external-build
         shell: bash
         run: |
@@ -104,11 +106,11 @@ jobs:
             df -i .
             ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
           }
-          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-nagata_transform_image.log &
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-duality_compact_iso.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 50m lake --rehash --no-build --fail-fast build +StacksFrontier.AlgebraicGeometry.Blowup.StrictTransformImage:olean 2>&1 | tee reports/build-compile-nagata_transform_image.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 220m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.Isomorphism:olean 2>&1 | tee reports/build-compile-duality_compact_iso.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -116,18 +118,34 @@ jobs:
             echo "::warning::Interrupted build (timeout or SIGKILL); retain partial checkpoint and retry this stage."
           fi
           exit "$rc"
+      - name: Save completed external checkpoint
+        if: steps.external-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ steps.external-cache.outputs.cache-primary-key }}
+      - name: Save resumable partial checkpoint after controlled timeout
+        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_iso-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload stage evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: external-nagata_transform_image-evidence
+          name: external-duality_compact_iso-evidence
           path: reports/
           if-no-files-found: warn
-  nagata_ample_projective:
-    name: 2c.13a - Ample projective immersion
-    needs: nagata_transform_image
+  duality_compact_open:
+    name: 2e.2 - Open duality
+    needs: duality_compact_iso
     runs-on: ubuntu-latest
-    timeout-minutes: 160
+    timeout-minutes: 260
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -145,21 +163,6 @@ jobs:
           set -euo pipefail
           mkdir -p reports
           { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
-      - name: Select exact checkpoint keys
-        id: checkpoint-keys
-        shell: bash
-        env:
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_ample_projective
-          PREDECESSOR: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_transform_image
-        run: |
-          set -euo pipefail
-          prior_attempt=$((GITHUB_RUN_ATTEMPT - 1))
-          previous_partial="$PRIMARY-partial-$GITHUB_RUN_ID-$prior_attempt"
-          echo "previous_partial=$previous_partial" >> "$GITHUB_OUTPUT"
-          echo "predecessor=$PREDECESSOR" >> "$GITHUB_OUTPUT"
-          echo "Primary checkpoint: $PRIMARY"
-          echo "Exact previous-attempt checkpoint: $previous_partial"
-          echo "Required predecessor checkpoint: $PREDECESSOR"
       - name: Restore pinned external checkpoint
         id: external-cache
         uses: actions/cache/restore@v4
@@ -167,32 +170,21 @@ jobs:
           path: |
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_ample_projective
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_open
           restore-keys: |
-            ${{ steps.checkpoint-keys.outputs.previous_partial }}
-            ${{ steps.checkpoint-keys.outputs.predecessor }}
-      - name: Confirm exact restored checkpoint before compiling
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_open-partial-
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_iso
+      - name: Require a saved dependency checkpoint
         shell: bash
         env:
           MATCHED: ${{ steps.external-cache.outputs.cache-matched-key }}
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_ample_projective
-          PREVIOUS_PARTIAL: ${{ steps.checkpoint-keys.outputs.previous_partial }}
-          PREDECESSOR: ${{ steps.checkpoint-keys.outputs.predecessor }}
-          OPTIONAL_SEED: ""
         run: |
           set -euo pipefail
           if [[ -z "$MATCHED" ]]; then
-            echo "::error::No required checkpoint found; refusing to rebuild dependencies from scratch."
+            echo "::error::No compatible saved checkpoint; refusing a cold rebuild."
             exit 1
           fi
-          if [[ "$MATCHED" != "$PRIMARY" && "$MATCHED" != "$PREVIOUS_PARTIAL" && "$MATCHED" != "$PREDECESSOR" && "$MATCHED" != "$OPTIONAL_SEED" ]]; then
-            echo "::error::Unexpected checkpoint $MATCHED; refusing to compile."
-            exit 1
-          fi
-          echo "Confirmed checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
-          if [[ "$MATCHED" == "$PREDECESSOR" && "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
-            echo "::warning::No exact prior-attempt partial checkpoint restored; only the completed predecessor is available."
-          fi
+          echo "Restored checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
       - name: Provision bounded extra swap on the standard runner
         shell: bash
         run: |
@@ -222,7 +214,7 @@ jobs:
             echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
           fi
           { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
-      - name: Compile nagata_ample_projective
+      - name: Compile duality_compact_open
         id: external-build
         shell: bash
         run: |
@@ -235,11 +227,11 @@ jobs:
             df -i .
             ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
           }
-          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-nagata_ample_projective.log &
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-duality_compact_open.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 120m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.AmpleProjectiveImmersion.Basic:olean 2>&1 | tee reports/build-compile-nagata_ample_projective.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 220m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.OpenDuality:olean 2>&1 | tee reports/build-compile-duality_compact_open.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -262,19 +254,19 @@ jobs:
           path: |
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_ample_projective-partial-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_open-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload stage evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: external-nagata_ample_projective-evidence
+          name: external-duality_compact_open-evidence
           path: reports/
           if-no-files-found: warn
-  nagata_blowup_refinement:
-    name: 2c.13b - Admissible common refinement
-    needs: nagata_ample_projective
+  duality_compact_basic:
+    name: 2e.3 - Compact support basic
+    needs: duality_compact_open
     runs-on: ubuntu-latest
-    timeout-minutes: 160
+    timeout-minutes: 260
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -292,21 +284,6 @@ jobs:
           set -euo pipefail
           mkdir -p reports
           { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
-      - name: Select exact checkpoint keys
-        id: checkpoint-keys
-        shell: bash
-        env:
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_refinement
-          PREDECESSOR: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_ample_projective
-        run: |
-          set -euo pipefail
-          prior_attempt=$((GITHUB_RUN_ATTEMPT - 1))
-          previous_partial="$PRIMARY-partial-$GITHUB_RUN_ID-$prior_attempt"
-          echo "previous_partial=$previous_partial" >> "$GITHUB_OUTPUT"
-          echo "predecessor=$PREDECESSOR" >> "$GITHUB_OUTPUT"
-          echo "Primary checkpoint: $PRIMARY"
-          echo "Exact previous-attempt checkpoint: $previous_partial"
-          echo "Required predecessor checkpoint: $PREDECESSOR"
       - name: Restore pinned external checkpoint
         id: external-cache
         uses: actions/cache/restore@v4
@@ -314,32 +291,21 @@ jobs:
           path: |
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_refinement
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_basic
           restore-keys: |
-            ${{ steps.checkpoint-keys.outputs.previous_partial }}
-            ${{ steps.checkpoint-keys.outputs.predecessor }}
-      - name: Confirm exact restored checkpoint before compiling
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_basic-partial-
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_open
+      - name: Require a saved dependency checkpoint
         shell: bash
         env:
           MATCHED: ${{ steps.external-cache.outputs.cache-matched-key }}
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_refinement
-          PREVIOUS_PARTIAL: ${{ steps.checkpoint-keys.outputs.previous_partial }}
-          PREDECESSOR: ${{ steps.checkpoint-keys.outputs.predecessor }}
-          OPTIONAL_SEED: ""
         run: |
           set -euo pipefail
           if [[ -z "$MATCHED" ]]; then
-            echo "::error::No required checkpoint found; refusing to rebuild dependencies from scratch."
+            echo "::error::No compatible saved checkpoint; refusing a cold rebuild."
             exit 1
           fi
-          if [[ "$MATCHED" != "$PRIMARY" && "$MATCHED" != "$PREVIOUS_PARTIAL" && "$MATCHED" != "$PREDECESSOR" && "$MATCHED" != "$OPTIONAL_SEED" ]]; then
-            echo "::error::Unexpected checkpoint $MATCHED; refusing to compile."
-            exit 1
-          fi
-          echo "Confirmed checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
-          if [[ "$MATCHED" == "$PREDECESSOR" && "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
-            echo "::warning::No exact prior-attempt partial checkpoint restored; only the completed predecessor is available."
-          fi
+          echo "Restored checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
       - name: Provision bounded extra swap on the standard runner
         shell: bash
         run: |
@@ -369,7 +335,7 @@ jobs:
             echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
           fi
           { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
-      - name: Compile nagata_blowup_refinement
+      - name: Compile duality_compact_basic
         id: external-build
         shell: bash
         run: |
@@ -382,11 +348,11 @@ jobs:
             df -i .
             ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
           }
-          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-nagata_blowup_refinement.log &
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-duality_compact_basic.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 120m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Blowup.AdmissibleCommonRefinement:olean +StacksFrontier.AlgebraicGeometry.Blowup.AdmissibleComposition:olean 2>&1 | tee reports/build-compile-nagata_blowup_refinement.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 220m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.Basic:olean 2>&1 | tee reports/build-compile-duality_compact_basic.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -409,19 +375,19 @@ jobs:
           path: |
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_refinement-partial-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_basic-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload stage evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: external-nagata_blowup_refinement-evidence
+          name: external-duality_compact_basic-evidence
           path: reports/
           if-no-files-found: warn
-  nagata_blowup_transform:
-    name: 2c.13c - Fitting and open strict transform
-    needs: nagata_blowup_refinement
+  duality_proper_field:
+    name: 2e.4 - Proper over field duality
+    needs: duality_compact_basic
     runs-on: ubuntu-latest
-    timeout-minutes: 160
+    timeout-minutes: 260
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -439,21 +405,6 @@ jobs:
           set -euo pipefail
           mkdir -p reports
           { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
-      - name: Select exact checkpoint keys
-        id: checkpoint-keys
-        shell: bash
-        env:
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_transform
-          PREDECESSOR: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_refinement
-        run: |
-          set -euo pipefail
-          prior_attempt=$((GITHUB_RUN_ATTEMPT - 1))
-          previous_partial="$PRIMARY-partial-$GITHUB_RUN_ID-$prior_attempt"
-          echo "previous_partial=$previous_partial" >> "$GITHUB_OUTPUT"
-          echo "predecessor=$PREDECESSOR" >> "$GITHUB_OUTPUT"
-          echo "Primary checkpoint: $PRIMARY"
-          echo "Exact previous-attempt checkpoint: $previous_partial"
-          echo "Required predecessor checkpoint: $PREDECESSOR"
       - name: Restore pinned external checkpoint
         id: external-cache
         uses: actions/cache/restore@v4
@@ -461,32 +412,21 @@ jobs:
           path: |
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_transform
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_proper_field
           restore-keys: |
-            ${{ steps.checkpoint-keys.outputs.previous_partial }}
-            ${{ steps.checkpoint-keys.outputs.predecessor }}
-      - name: Confirm exact restored checkpoint before compiling
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_proper_field-partial-
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_basic
+      - name: Require a saved dependency checkpoint
         shell: bash
         env:
           MATCHED: ${{ steps.external-cache.outputs.cache-matched-key }}
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_transform
-          PREVIOUS_PARTIAL: ${{ steps.checkpoint-keys.outputs.previous_partial }}
-          PREDECESSOR: ${{ steps.checkpoint-keys.outputs.predecessor }}
-          OPTIONAL_SEED: ""
         run: |
           set -euo pipefail
           if [[ -z "$MATCHED" ]]; then
-            echo "::error::No required checkpoint found; refusing to rebuild dependencies from scratch."
+            echo "::error::No compatible saved checkpoint; refusing a cold rebuild."
             exit 1
           fi
-          if [[ "$MATCHED" != "$PRIMARY" && "$MATCHED" != "$PREVIOUS_PARTIAL" && "$MATCHED" != "$PREDECESSOR" && "$MATCHED" != "$OPTIONAL_SEED" ]]; then
-            echo "::error::Unexpected checkpoint $MATCHED; refusing to compile."
-            exit 1
-          fi
-          echo "Confirmed checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
-          if [[ "$MATCHED" == "$PREDECESSOR" && "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
-            echo "::warning::No exact prior-attempt partial checkpoint restored; only the completed predecessor is available."
-          fi
+          echo "Restored checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
       - name: Provision bounded extra swap on the standard runner
         shell: bash
         run: |
@@ -516,7 +456,7 @@ jobs:
             echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
           fi
           { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
-      - name: Compile nagata_blowup_transform
+      - name: Compile duality_proper_field
         id: external-build
         shell: bash
         run: |
@@ -529,11 +469,11 @@ jobs:
             df -i .
             ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
           }
-          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-nagata_blowup_transform.log &
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-duality_proper_field.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 120m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Blowup.Transform.FittingNormalForm:olean +StacksFrontier.AlgebraicGeometry.Flatness.Compactification.StrictTransformOpenSubscheme:olean 2>&1 | tee reports/build-compile-nagata_blowup_transform.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 220m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.ProperOverFieldDuality:olean 2>&1 | tee reports/build-compile-duality_proper_field.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -556,19 +496,19 @@ jobs:
           path: |
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_transform-partial-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_proper_field-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload stage evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: external-nagata_blowup_transform-evidence
+          name: external-duality_proper_field-evidence
           path: reports/
           if-no-files-found: warn
-  nagata_blowup_common:
-    name: 2c.13d - Common admissible blowups
-    needs: nagata_blowup_transform
+  duality_cech:
+    name: 2e.5 - Acyclic Cech covering
+    needs: duality_proper_field
     runs-on: ubuntu-latest
-    timeout-minutes: 160
+    timeout-minutes: 260
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -586,21 +526,6 @@ jobs:
           set -euo pipefail
           mkdir -p reports
           { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
-      - name: Select exact checkpoint keys
-        id: checkpoint-keys
-        shell: bash
-        env:
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_common
-          PREDECESSOR: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_transform
-        run: |
-          set -euo pipefail
-          prior_attempt=$((GITHUB_RUN_ATTEMPT - 1))
-          previous_partial="$PRIMARY-partial-$GITHUB_RUN_ID-$prior_attempt"
-          echo "previous_partial=$previous_partial" >> "$GITHUB_OUTPUT"
-          echo "predecessor=$PREDECESSOR" >> "$GITHUB_OUTPUT"
-          echo "Primary checkpoint: $PRIMARY"
-          echo "Exact previous-attempt checkpoint: $previous_partial"
-          echo "Required predecessor checkpoint: $PREDECESSOR"
       - name: Restore pinned external checkpoint
         id: external-cache
         uses: actions/cache/restore@v4
@@ -608,32 +533,21 @@ jobs:
           path: |
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_common
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_cech
           restore-keys: |
-            ${{ steps.checkpoint-keys.outputs.previous_partial }}
-            ${{ steps.checkpoint-keys.outputs.predecessor }}
-      - name: Confirm exact restored checkpoint before compiling
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_cech-partial-
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_proper_field
+      - name: Require a saved dependency checkpoint
         shell: bash
         env:
           MATCHED: ${{ steps.external-cache.outputs.cache-matched-key }}
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_common
-          PREVIOUS_PARTIAL: ${{ steps.checkpoint-keys.outputs.previous_partial }}
-          PREDECESSOR: ${{ steps.checkpoint-keys.outputs.predecessor }}
-          OPTIONAL_SEED: ""
         run: |
           set -euo pipefail
           if [[ -z "$MATCHED" ]]; then
-            echo "::error::No required checkpoint found; refusing to rebuild dependencies from scratch."
+            echo "::error::No compatible saved checkpoint; refusing a cold rebuild."
             exit 1
           fi
-          if [[ "$MATCHED" != "$PRIMARY" && "$MATCHED" != "$PREVIOUS_PARTIAL" && "$MATCHED" != "$PREDECESSOR" && "$MATCHED" != "$OPTIONAL_SEED" ]]; then
-            echo "::error::Unexpected checkpoint $MATCHED; refusing to compile."
-            exit 1
-          fi
-          echo "Confirmed checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
-          if [[ "$MATCHED" == "$PREDECESSOR" && "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
-            echo "::warning::No exact prior-attempt partial checkpoint restored; only the completed predecessor is available."
-          fi
+          echo "Restored checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
       - name: Provision bounded extra swap on the standard runner
         shell: bash
         run: |
@@ -663,7 +577,7 @@ jobs:
             echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
           fi
           { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
-      - name: Compile nagata_blowup_common
+      - name: Compile duality_cech
         id: external-build
         shell: bash
         run: |
@@ -676,11 +590,11 @@ jobs:
             df -i .
             ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
           }
-          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-nagata_blowup_common.log &
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-duality_cech.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 120m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Flatness.Compactification.CommonAdmissibleBlowups:olean 2>&1 | tee reports/build-compile-nagata_blowup_common.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 220m lake --rehash --fail-fast build +StacksFrontier.Topology.Sheaves.Cohomology.CechToCohomology.AcyclicCovering:olean 2>&1 | tee reports/build-compile-duality_cech.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -703,19 +617,19 @@ jobs:
           path: |
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_common-partial-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_cech-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload stage evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: external-nagata_blowup_common-evidence
+          name: external-duality_cech-evidence
           path: reports/
           if-no-files-found: warn
-  nagata_blowup_extension:
-    name: 2c.13e - Admissible extension and composite centre
-    needs: nagata_blowup_common
+  duality_sections:
+    name: 2e.6 - Sections comparison
+    needs: duality_cech
     runs-on: ubuntu-latest
-    timeout-minutes: 160
+    timeout-minutes: 260
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -733,21 +647,6 @@ jobs:
           set -euo pipefail
           mkdir -p reports
           { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
-      - name: Select exact checkpoint keys
-        id: checkpoint-keys
-        shell: bash
-        env:
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_extension
-          PREDECESSOR: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_common
-        run: |
-          set -euo pipefail
-          prior_attempt=$((GITHUB_RUN_ATTEMPT - 1))
-          previous_partial="$PRIMARY-partial-$GITHUB_RUN_ID-$prior_attempt"
-          echo "previous_partial=$previous_partial" >> "$GITHUB_OUTPUT"
-          echo "predecessor=$PREDECESSOR" >> "$GITHUB_OUTPUT"
-          echo "Primary checkpoint: $PRIMARY"
-          echo "Exact previous-attempt checkpoint: $previous_partial"
-          echo "Required predecessor checkpoint: $PREDECESSOR"
       - name: Restore pinned external checkpoint
         id: external-cache
         uses: actions/cache/restore@v4
@@ -755,32 +654,21 @@ jobs:
           path: |
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_extension
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_sections
           restore-keys: |
-            ${{ steps.checkpoint-keys.outputs.previous_partial }}
-            ${{ steps.checkpoint-keys.outputs.predecessor }}
-      - name: Confirm exact restored checkpoint before compiling
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_sections-partial-
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_cech
+      - name: Require a saved dependency checkpoint
         shell: bash
         env:
           MATCHED: ${{ steps.external-cache.outputs.cache-matched-key }}
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_extension
-          PREVIOUS_PARTIAL: ${{ steps.checkpoint-keys.outputs.previous_partial }}
-          PREDECESSOR: ${{ steps.checkpoint-keys.outputs.predecessor }}
-          OPTIONAL_SEED: ""
         run: |
           set -euo pipefail
           if [[ -z "$MATCHED" ]]; then
-            echo "::error::No required checkpoint found; refusing to rebuild dependencies from scratch."
+            echo "::error::No compatible saved checkpoint; refusing a cold rebuild."
             exit 1
           fi
-          if [[ "$MATCHED" != "$PRIMARY" && "$MATCHED" != "$PREVIOUS_PARTIAL" && "$MATCHED" != "$PREDECESSOR" && "$MATCHED" != "$OPTIONAL_SEED" ]]; then
-            echo "::error::Unexpected checkpoint $MATCHED; refusing to compile."
-            exit 1
-          fi
-          echo "Confirmed checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
-          if [[ "$MATCHED" == "$PREDECESSOR" && "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
-            echo "::warning::No exact prior-attempt partial checkpoint restored; only the completed predecessor is available."
-          fi
+          echo "Restored checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
       - name: Provision bounded extra swap on the standard runner
         shell: bash
         run: |
@@ -810,7 +698,7 @@ jobs:
             echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
           fi
           { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
-      - name: Compile nagata_blowup_extension
+      - name: Compile duality_sections
         id: external-build
         shell: bash
         run: |
@@ -823,11 +711,11 @@ jobs:
             df -i .
             ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
           }
-          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-nagata_blowup_extension.log &
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-duality_sections.log &
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 120m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Blowup.AdmissibleExtension:olean +StacksFrontier.AlgebraicGeometry.Blowup.CompositeCentre:olean +StacksFrontier.AlgebraicGeometry.Blowup.Separation:olean 2>&1 | tee reports/build-compile-nagata_blowup_extension.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 220m lake --rehash --fail-fast build +StacksFrontier.Topology.Sheaves.Cohomology.ModuleComparison.SectionsOverAnOpen:olean 2>&1 | tee reports/build-compile-duality_sections.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -850,987 +738,19 @@ jobs:
           path: |
             .lake/packages/Stacks/.lake/build
             .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_extension-partial-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_sections-partial-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload stage evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: external-nagata_blowup_extension-evidence
-          path: reports/
-          if-no-files-found: warn
-  nagata_blowup_near_closure:
-    name: 2c.13f - Strict transform near closure
-    needs: nagata_blowup_extension
-    runs-on: ubuntu-latest
-    timeout-minutes: 160
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up pinned Lean and Mathlib
-        uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
-      - name: Record toolchain and initial resources
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
-      - name: Select exact checkpoint keys
-        id: checkpoint-keys
-        shell: bash
-        env:
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_near_closure
-          PREDECESSOR: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_extension
-        run: |
-          set -euo pipefail
-          prior_attempt=$((GITHUB_RUN_ATTEMPT - 1))
-          previous_partial="$PRIMARY-partial-$GITHUB_RUN_ID-$prior_attempt"
-          echo "previous_partial=$previous_partial" >> "$GITHUB_OUTPUT"
-          echo "predecessor=$PREDECESSOR" >> "$GITHUB_OUTPUT"
-          echo "Primary checkpoint: $PRIMARY"
-          echo "Exact previous-attempt checkpoint: $previous_partial"
-          echo "Required predecessor checkpoint: $PREDECESSOR"
-      - name: Restore pinned external checkpoint
-        id: external-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_near_closure
-          restore-keys: |
-            ${{ steps.checkpoint-keys.outputs.previous_partial }}
-            ${{ steps.checkpoint-keys.outputs.predecessor }}
-      - name: Confirm exact restored checkpoint before compiling
-        shell: bash
-        env:
-          MATCHED: ${{ steps.external-cache.outputs.cache-matched-key }}
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_near_closure
-          PREVIOUS_PARTIAL: ${{ steps.checkpoint-keys.outputs.previous_partial }}
-          PREDECESSOR: ${{ steps.checkpoint-keys.outputs.predecessor }}
-          OPTIONAL_SEED: ""
-        run: |
-          set -euo pipefail
-          if [[ -z "$MATCHED" ]]; then
-            echo "::error::No required checkpoint found; refusing to rebuild dependencies from scratch."
-            exit 1
-          fi
-          if [[ "$MATCHED" != "$PRIMARY" && "$MATCHED" != "$PREVIOUS_PARTIAL" && "$MATCHED" != "$PREDECESSOR" && "$MATCHED" != "$OPTIONAL_SEED" ]]; then
-            echo "::error::Unexpected checkpoint $MATCHED; refusing to compile."
-            exit 1
-          fi
-          echo "Confirmed checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
-          if [[ "$MATCHED" == "$PREDECESSOR" && "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
-            echo "::warning::No exact prior-attempt partial checkpoint restored; only the completed predecessor is available."
-          fi
-      - name: Provision bounded extra swap on the standard runner
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          free_kib=$(df -Pk / | awk 'NR==2 {print $4}')
-          reserve_kib=$((20 * 1024 * 1024))
-          swap_gib=0
-          for size in 32 16 8; do
-            if (( free_kib >= reserve_kib + size * 1024 * 1024 )); then
-              swap_gib=$size
-              break
-            fi
-          done
-          if (( swap_gib > 0 )); then
-            if sudo fallocate -l "${swap_gib}G" /swapfile-lean &&
-               sudo chmod 600 /swapfile-lean &&
-               sudo mkswap /swapfile-lean &&
-               sudo swapon /swapfile-lean; then
-              echo "Added ${swap_gib} GiB disk-backed swap."
-              sudo sysctl -w vm.swappiness=30 || true
-            else
-              echo "::warning::Extra swap is unavailable on this runner; retain low-thread compilation."
-              sudo rm -f /swapfile-lean
-            fi
-          else
-            echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
-          fi
-          { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
-      - name: Compile nagata_blowup_near_closure
-        id: external-build
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          snapshot() {
-            date -u
-            free -m
-            df -h .
-            df -i .
-            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
-          }
-          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-nagata_blowup_near_closure.log &
-          monitor=$!
-          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 120m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Blowup.StrictTransformIsoNearClosure:olean +StacksFrontier.AlgebraicGeometry.Blowup.Transform.Flat:olean +StacksFrontier.AlgebraicGeometry.Blowup.Transform.Product:olean 2>&1 | tee reports/build-compile-nagata_blowup_near_closure.log
-          rc=${PIPESTATUS[0]}
-          set -e
-          if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
-            echo "timed_out=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::Interrupted build (timeout or SIGKILL); retain partial checkpoint and retry this stage."
-          fi
-          exit "$rc"
-      - name: Save completed external checkpoint
-        if: steps.external-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ steps.external-cache.outputs.cache-primary-key }}
-      - name: Save resumable partial checkpoint after controlled timeout
-        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_near_closure-partial-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Upload stage evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: external-nagata_blowup_near_closure-evidence
-          path: reports/
-          if-no-files-found: warn
-  nagata_blowups:
-    name: 2c.13g - Iso near closure and final blowups replay
-    needs: nagata_blowup_near_closure
-    runs-on: ubuntu-latest
-    timeout-minutes: 160
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up pinned Lean and Mathlib
-        uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
-      - name: Record toolchain and initial resources
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
-      - name: Select exact checkpoint keys
-        id: checkpoint-keys
-        shell: bash
-        env:
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowups
-          PREDECESSOR: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowup_near_closure
-        run: |
-          set -euo pipefail
-          prior_attempt=$((GITHUB_RUN_ATTEMPT - 1))
-          previous_partial="$PRIMARY-partial-$GITHUB_RUN_ID-$prior_attempt"
-          echo "previous_partial=$previous_partial" >> "$GITHUB_OUTPUT"
-          echo "predecessor=$PREDECESSOR" >> "$GITHUB_OUTPUT"
-          echo "Primary checkpoint: $PRIMARY"
-          echo "Exact previous-attempt checkpoint: $previous_partial"
-          echo "Required predecessor checkpoint: $PREDECESSOR"
-      - name: Restore pinned external checkpoint
-        id: external-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowups
-          restore-keys: |
-            ${{ steps.checkpoint-keys.outputs.previous_partial }}
-            ${{ steps.checkpoint-keys.outputs.predecessor }}
-      - name: Confirm exact restored checkpoint before compiling
-        shell: bash
-        env:
-          MATCHED: ${{ steps.external-cache.outputs.cache-matched-key }}
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowups
-          PREVIOUS_PARTIAL: ${{ steps.checkpoint-keys.outputs.previous_partial }}
-          PREDECESSOR: ${{ steps.checkpoint-keys.outputs.predecessor }}
-          OPTIONAL_SEED: ""
-        run: |
-          set -euo pipefail
-          if [[ -z "$MATCHED" ]]; then
-            echo "::error::No required checkpoint found; refusing to rebuild dependencies from scratch."
-            exit 1
-          fi
-          if [[ "$MATCHED" != "$PRIMARY" && "$MATCHED" != "$PREVIOUS_PARTIAL" && "$MATCHED" != "$PREDECESSOR" && "$MATCHED" != "$OPTIONAL_SEED" ]]; then
-            echo "::error::Unexpected checkpoint $MATCHED; refusing to compile."
-            exit 1
-          fi
-          echo "Confirmed checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
-          if [[ "$MATCHED" == "$PREDECESSOR" && "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
-            echo "::warning::No exact prior-attempt partial checkpoint restored; only the completed predecessor is available."
-          fi
-      - name: Provision bounded extra swap on the standard runner
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          free_kib=$(df -Pk / | awk 'NR==2 {print $4}')
-          reserve_kib=$((20 * 1024 * 1024))
-          swap_gib=0
-          for size in 32 16 8; do
-            if (( free_kib >= reserve_kib + size * 1024 * 1024 )); then
-              swap_gib=$size
-              break
-            fi
-          done
-          if (( swap_gib > 0 )); then
-            if sudo fallocate -l "${swap_gib}G" /swapfile-lean &&
-               sudo chmod 600 /swapfile-lean &&
-               sudo mkswap /swapfile-lean &&
-               sudo swapon /swapfile-lean; then
-              echo "Added ${swap_gib} GiB disk-backed swap."
-              sudo sysctl -w vm.swappiness=30 || true
-            else
-              echo "::warning::Extra swap is unavailable on this runner; retain low-thread compilation."
-              sudo rm -f /swapfile-lean
-            fi
-          else
-            echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
-          fi
-          { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
-      - name: Compile nagata_blowups
-        id: external-build
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          snapshot() {
-            date -u
-            free -m
-            df -h .
-            df -i .
-            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
-          }
-          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-nagata_blowups.log &
-          monitor=$!
-          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 120m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Flatness.Compactification.CommonAdmissibleBlowups:olean +StacksFrontier.AlgebraicGeometry.Flatness.Compactification.IsoNearClosure:olean 2>&1 | tee reports/build-compile-nagata_blowups.log
-          rc=${PIPESTATUS[0]}
-          set -e
-          if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
-            echo "timed_out=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::Interrupted build (timeout or SIGKILL); retain partial checkpoint and retry this stage."
-          fi
-          exit "$rc"
-      - name: Save completed external checkpoint
-        if: steps.external-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ steps.external-cache.outputs.cache-primary-key }}
-      - name: Save resumable partial checkpoint after controlled timeout
-        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowups-partial-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Upload stage evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: external-nagata_blowups-evidence
-          path: reports/
-          if-no-files-found: warn
-  nagata_proper:
-    name: 2c.14 - Proper extension and sections
-    needs: nagata_blowups
-    runs-on: ubuntu-latest
-    timeout-minutes: 85
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up pinned Lean and Mathlib
-        uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
-      - name: Record toolchain and initial resources
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
-      - name: Select exact checkpoint keys
-        id: checkpoint-keys
-        shell: bash
-        env:
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_proper
-          PREDECESSOR: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_blowups
-        run: |
-          set -euo pipefail
-          prior_attempt=$((GITHUB_RUN_ATTEMPT - 1))
-          previous_partial="$PRIMARY-partial-$GITHUB_RUN_ID-$prior_attempt"
-          echo "previous_partial=$previous_partial" >> "$GITHUB_OUTPUT"
-          echo "predecessor=$PREDECESSOR" >> "$GITHUB_OUTPUT"
-          echo "Primary checkpoint: $PRIMARY"
-          echo "Exact previous-attempt checkpoint: $previous_partial"
-          echo "Required predecessor checkpoint: $PREDECESSOR"
-      - name: Restore pinned external checkpoint
-        id: external-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_proper
-          restore-keys: |
-            ${{ steps.checkpoint-keys.outputs.previous_partial }}
-            ${{ steps.checkpoint-keys.outputs.predecessor }}
-      - name: Confirm exact restored checkpoint before compiling
-        shell: bash
-        env:
-          MATCHED: ${{ steps.external-cache.outputs.cache-matched-key }}
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_proper
-          PREVIOUS_PARTIAL: ${{ steps.checkpoint-keys.outputs.previous_partial }}
-          PREDECESSOR: ${{ steps.checkpoint-keys.outputs.predecessor }}
-          OPTIONAL_SEED: ""
-        run: |
-          set -euo pipefail
-          if [[ -z "$MATCHED" ]]; then
-            echo "::error::No required checkpoint found; refusing to rebuild dependencies from scratch."
-            exit 1
-          fi
-          if [[ "$MATCHED" != "$PRIMARY" && "$MATCHED" != "$PREVIOUS_PARTIAL" && "$MATCHED" != "$PREDECESSOR" && "$MATCHED" != "$OPTIONAL_SEED" ]]; then
-            echo "::error::Unexpected checkpoint $MATCHED; refusing to compile."
-            exit 1
-          fi
-          echo "Confirmed checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
-          if [[ "$MATCHED" == "$PREDECESSOR" && "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
-            echo "::warning::No exact prior-attempt partial checkpoint restored; only the completed predecessor is available."
-          fi
-      - name: Compile nagata_proper
-        id: external-build
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          snapshot() {
-            date -u
-            free -m
-            df -h .
-            df -i .
-            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
-          }
-          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-nagata_proper.log &
-          monitor=$!
-          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 50m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Flatness.Compactification.ProperExtension:olean +StacksFrontier.AlgebraicGeometry.Flatness.Compactification.ProperSections:olean 2>&1 | tee reports/build-compile-nagata_proper.log
-          rc=${PIPESTATUS[0]}
-          set -e
-          if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
-            echo "timed_out=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::Interrupted build (timeout or SIGKILL); retain partial checkpoint and retry this stage."
-          fi
-          exit "$rc"
-      - name: Save completed external checkpoint
-        if: steps.external-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ steps.external-cache.outputs.cache-primary-key }}
-      - name: Save resumable partial checkpoint after controlled timeout
-        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_proper-partial-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Upload stage evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: external-nagata_proper-evidence
-          path: reports/
-          if-no-files-found: warn
-  nagata_valuative:
-    name: 2c.15 - Valuative lifts and separated gluing
-    needs: nagata_proper
-    runs-on: ubuntu-latest
-    timeout-minutes: 85
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up pinned Lean and Mathlib
-        uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
-      - name: Record toolchain and initial resources
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
-      - name: Select exact checkpoint keys
-        id: checkpoint-keys
-        shell: bash
-        env:
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_valuative
-          PREDECESSOR: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_proper
-        run: |
-          set -euo pipefail
-          prior_attempt=$((GITHUB_RUN_ATTEMPT - 1))
-          previous_partial="$PRIMARY-partial-$GITHUB_RUN_ID-$prior_attempt"
-          echo "previous_partial=$previous_partial" >> "$GITHUB_OUTPUT"
-          echo "predecessor=$PREDECESSOR" >> "$GITHUB_OUTPUT"
-          echo "Primary checkpoint: $PRIMARY"
-          echo "Exact previous-attempt checkpoint: $previous_partial"
-          echo "Required predecessor checkpoint: $PREDECESSOR"
-      - name: Restore pinned external checkpoint
-        id: external-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_valuative
-          restore-keys: |
-            ${{ steps.checkpoint-keys.outputs.previous_partial }}
-            ${{ steps.checkpoint-keys.outputs.predecessor }}
-      - name: Confirm exact restored checkpoint before compiling
-        shell: bash
-        env:
-          MATCHED: ${{ steps.external-cache.outputs.cache-matched-key }}
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_valuative
-          PREVIOUS_PARTIAL: ${{ steps.checkpoint-keys.outputs.previous_partial }}
-          PREDECESSOR: ${{ steps.checkpoint-keys.outputs.predecessor }}
-          OPTIONAL_SEED: ""
-        run: |
-          set -euo pipefail
-          if [[ -z "$MATCHED" ]]; then
-            echo "::error::No required checkpoint found; refusing to rebuild dependencies from scratch."
-            exit 1
-          fi
-          if [[ "$MATCHED" != "$PRIMARY" && "$MATCHED" != "$PREVIOUS_PARTIAL" && "$MATCHED" != "$PREDECESSOR" && "$MATCHED" != "$OPTIONAL_SEED" ]]; then
-            echo "::error::Unexpected checkpoint $MATCHED; refusing to compile."
-            exit 1
-          fi
-          echo "Confirmed checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
-          if [[ "$MATCHED" == "$PREDECESSOR" && "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
-            echo "::warning::No exact prior-attempt partial checkpoint restored; only the completed predecessor is available."
-          fi
-      - name: Compile nagata_valuative
-        id: external-build
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          snapshot() {
-            date -u
-            free -m
-            df -h .
-            df -i .
-            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
-          }
-          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-nagata_valuative.log &
-          monitor=$!
-          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 50m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Flatness.Compactification.ValuativeLifts:olean +StacksFrontier.AlgebraicGeometry.NagataCompactification.HasCompactification:olean +StacksFrontier.AlgebraicGeometry.Scheme.Glueing.SpanOverBaseSeparated:olean 2>&1 | tee reports/build-compile-nagata_valuative.log
-          rc=${PIPESTATUS[0]}
-          set -e
-          if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
-            echo "timed_out=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::Interrupted build (timeout or SIGKILL); retain partial checkpoint and retry this stage."
-          fi
-          exit "$rc"
-      - name: Save completed external checkpoint
-        if: steps.external-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ steps.external-cache.outputs.cache-primary-key }}
-      - name: Save resumable partial checkpoint after controlled timeout
-        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_valuative-partial-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Upload stage evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: external-nagata_valuative-evidence
-          path: reports/
-          if-no-files-found: warn
-  nagata_two_opens:
-    name: 2c.16 - Two-open compactification
-    needs: nagata_valuative
-    runs-on: ubuntu-latest
-    timeout-minutes: 85
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up pinned Lean and Mathlib
-        uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
-      - name: Record toolchain and initial resources
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
-      - name: Select exact checkpoint keys
-        id: checkpoint-keys
-        shell: bash
-        env:
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_two_opens
-          PREDECESSOR: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_valuative
-        run: |
-          set -euo pipefail
-          prior_attempt=$((GITHUB_RUN_ATTEMPT - 1))
-          previous_partial="$PRIMARY-partial-$GITHUB_RUN_ID-$prior_attempt"
-          echo "previous_partial=$previous_partial" >> "$GITHUB_OUTPUT"
-          echo "predecessor=$PREDECESSOR" >> "$GITHUB_OUTPUT"
-          echo "Primary checkpoint: $PRIMARY"
-          echo "Exact previous-attempt checkpoint: $previous_partial"
-          echo "Required predecessor checkpoint: $PREDECESSOR"
-      - name: Restore pinned external checkpoint
-        id: external-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_two_opens
-          restore-keys: |
-            ${{ steps.checkpoint-keys.outputs.previous_partial }}
-            ${{ steps.checkpoint-keys.outputs.predecessor }}
-      - name: Confirm exact restored checkpoint before compiling
-        shell: bash
-        env:
-          MATCHED: ${{ steps.external-cache.outputs.cache-matched-key }}
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_two_opens
-          PREVIOUS_PARTIAL: ${{ steps.checkpoint-keys.outputs.previous_partial }}
-          PREDECESSOR: ${{ steps.checkpoint-keys.outputs.predecessor }}
-          OPTIONAL_SEED: ""
-        run: |
-          set -euo pipefail
-          if [[ -z "$MATCHED" ]]; then
-            echo "::error::No required checkpoint found; refusing to rebuild dependencies from scratch."
-            exit 1
-          fi
-          if [[ "$MATCHED" != "$PRIMARY" && "$MATCHED" != "$PREVIOUS_PARTIAL" && "$MATCHED" != "$PREDECESSOR" && "$MATCHED" != "$OPTIONAL_SEED" ]]; then
-            echo "::error::Unexpected checkpoint $MATCHED; refusing to compile."
-            exit 1
-          fi
-          echo "Confirmed checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
-          if [[ "$MATCHED" == "$PREDECESSOR" && "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
-            echo "::warning::No exact prior-attempt partial checkpoint restored; only the completed predecessor is available."
-          fi
-      - name: Compile nagata_two_opens
-        id: external-build
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          snapshot() {
-            date -u
-            free -m
-            df -h .
-            df -i .
-            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
-          }
-          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-nagata_two_opens.log &
-          monitor=$!
-          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 50m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Flatness.Compactification.TwoOpens:olean 2>&1 | tee reports/build-compile-nagata_two_opens.log
-          rc=${PIPESTATUS[0]}
-          set -e
-          if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
-            echo "timed_out=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::Interrupted build (timeout or SIGKILL); retain partial checkpoint and retry this stage."
-          fi
-          exit "$rc"
-      - name: Save completed external checkpoint
-        if: steps.external-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ steps.external-cache.outputs.cache-primary-key }}
-      - name: Save resumable partial checkpoint after controlled timeout
-        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_two_opens-partial-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Upload stage evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: external-nagata_two_opens-evidence
-          path: reports/
-          if-no-files-found: warn
-  nagata_noetherian:
-    name: 2c.17 - Noetherian Nagata compactification
-    needs: nagata_two_opens
-    runs-on: ubuntu-latest
-    timeout-minutes: 85
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up pinned Lean and Mathlib
-        uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
-      - name: Record toolchain and initial resources
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
-      - name: Select exact checkpoint keys
-        id: checkpoint-keys
-        shell: bash
-        env:
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_noetherian
-          PREDECESSOR: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_two_opens
-        run: |
-          set -euo pipefail
-          prior_attempt=$((GITHUB_RUN_ATTEMPT - 1))
-          previous_partial="$PRIMARY-partial-$GITHUB_RUN_ID-$prior_attempt"
-          echo "previous_partial=$previous_partial" >> "$GITHUB_OUTPUT"
-          echo "predecessor=$PREDECESSOR" >> "$GITHUB_OUTPUT"
-          echo "Primary checkpoint: $PRIMARY"
-          echo "Exact previous-attempt checkpoint: $previous_partial"
-          echo "Required predecessor checkpoint: $PREDECESSOR"
-      - name: Restore pinned external checkpoint
-        id: external-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_noetherian
-          restore-keys: |
-            ${{ steps.checkpoint-keys.outputs.previous_partial }}
-            ${{ steps.checkpoint-keys.outputs.predecessor }}
-      - name: Confirm exact restored checkpoint before compiling
-        shell: bash
-        env:
-          MATCHED: ${{ steps.external-cache.outputs.cache-matched-key }}
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_noetherian
-          PREVIOUS_PARTIAL: ${{ steps.checkpoint-keys.outputs.previous_partial }}
-          PREDECESSOR: ${{ steps.checkpoint-keys.outputs.predecessor }}
-          OPTIONAL_SEED: ""
-        run: |
-          set -euo pipefail
-          if [[ -z "$MATCHED" ]]; then
-            echo "::error::No required checkpoint found; refusing to rebuild dependencies from scratch."
-            exit 1
-          fi
-          if [[ "$MATCHED" != "$PRIMARY" && "$MATCHED" != "$PREVIOUS_PARTIAL" && "$MATCHED" != "$PREDECESSOR" && "$MATCHED" != "$OPTIONAL_SEED" ]]; then
-            echo "::error::Unexpected checkpoint $MATCHED; refusing to compile."
-            exit 1
-          fi
-          echo "Confirmed checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
-          if [[ "$MATCHED" == "$PREDECESSOR" && "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
-            echo "::warning::No exact prior-attempt partial checkpoint restored; only the completed predecessor is available."
-          fi
-      - name: Compile nagata_noetherian
-        id: external-build
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          snapshot() {
-            date -u
-            free -m
-            df -h .
-            df -i .
-            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
-          }
-          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-nagata_noetherian.log &
-          monitor=$!
-          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 50m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.NagataCompactification.NoetherianCase:olean 2>&1 | tee reports/build-compile-nagata_noetherian.log
-          rc=${PIPESTATUS[0]}
-          set -e
-          if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
-            echo "timed_out=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::Interrupted build (timeout or SIGKILL); retain partial checkpoint and retry this stage."
-          fi
-          exit "$rc"
-      - name: Save completed external checkpoint
-        if: steps.external-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ steps.external-cache.outputs.cache-primary-key }}
-      - name: Save resumable partial checkpoint after controlled timeout
-        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_noetherian-partial-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Upload stage evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: external-nagata_noetherian-evidence
-          path: reports/
-          if-no-files-found: warn
-  stacks_nagata:
-    name: 2c.18 - Nagata compactification final replay
-    needs: nagata_noetherian
-    runs-on: ubuntu-latest
-    timeout-minutes: 85
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up pinned Lean and Mathlib
-        uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
-      - name: Record toolchain and initial resources
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
-      - name: Select exact checkpoint keys
-        id: checkpoint-keys
-        shell: bash
-        env:
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_nagata
-          PREDECESSOR: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-nagata_noetherian
-        run: |
-          set -euo pipefail
-          prior_attempt=$((GITHUB_RUN_ATTEMPT - 1))
-          previous_partial="$PRIMARY-partial-$GITHUB_RUN_ID-$prior_attempt"
-          echo "previous_partial=$previous_partial" >> "$GITHUB_OUTPUT"
-          echo "predecessor=$PREDECESSOR" >> "$GITHUB_OUTPUT"
-          echo "Primary checkpoint: $PRIMARY"
-          echo "Exact previous-attempt checkpoint: $previous_partial"
-          echo "Required predecessor checkpoint: $PREDECESSOR"
-      - name: Restore pinned external checkpoint
-        id: external-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_nagata
-          restore-keys: |
-            ${{ steps.checkpoint-keys.outputs.previous_partial }}
-            ${{ steps.checkpoint-keys.outputs.predecessor }}
-      - name: Confirm exact restored checkpoint before compiling
-        shell: bash
-        env:
-          MATCHED: ${{ steps.external-cache.outputs.cache-matched-key }}
-          PRIMARY: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_nagata
-          PREVIOUS_PARTIAL: ${{ steps.checkpoint-keys.outputs.previous_partial }}
-          PREDECESSOR: ${{ steps.checkpoint-keys.outputs.predecessor }}
-          OPTIONAL_SEED: ""
-        run: |
-          set -euo pipefail
-          if [[ -z "$MATCHED" ]]; then
-            echo "::error::No required checkpoint found; refusing to rebuild dependencies from scratch."
-            exit 1
-          fi
-          if [[ "$MATCHED" != "$PRIMARY" && "$MATCHED" != "$PREVIOUS_PARTIAL" && "$MATCHED" != "$PREDECESSOR" && "$MATCHED" != "$OPTIONAL_SEED" ]]; then
-            echo "::error::Unexpected checkpoint $MATCHED; refusing to compile."
-            exit 1
-          fi
-          echo "Confirmed checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
-          if [[ "$MATCHED" == "$PREDECESSOR" && "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
-            echo "::warning::No exact prior-attempt partial checkpoint restored; only the completed predecessor is available."
-          fi
-      - name: Compile stacks_nagata
-        id: external-build
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          snapshot() {
-            date -u
-            free -m
-            df -h .
-            df -i .
-            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
-          }
-          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-stacks_nagata.log &
-          monitor=$!
-          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 50m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.NagataCompactification.Basic:olean 2>&1 | tee reports/build-compile-stacks_nagata.log
-          rc=${PIPESTATUS[0]}
-          set -e
-          if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
-            echo "timed_out=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::Interrupted build (timeout or SIGKILL); retain partial checkpoint and retry this stage."
-          fi
-          exit "$rc"
-      - name: Save completed external checkpoint
-        if: steps.external-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ steps.external-cache.outputs.cache-primary-key }}
-      - name: Save resumable partial checkpoint after controlled timeout
-        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_nagata-partial-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Upload stage evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: external-stacks_nagata-evidence
-          path: reports/
-          if-no-files-found: warn
-  stacks_coherent:
-    name: 2d - Coherent pushforward and Euler characteristic
-    needs: stacks_nagata
-    runs-on: ubuntu-latest
-    timeout-minutes: 100
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up pinned Lean and Mathlib
-        uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
-      - name: Record toolchain and initial resources
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
-      - name: Restore pinned external checkpoint
-        id: external-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_coherent
-          restore-keys: |
-            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_coherent-partial-
-            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_nagata
-            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_cohomology
-            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_dim_open
-            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
-      - name: Compile stacks_coherent
-        id: external-build
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p reports
-          snapshot() {
-            date -u
-            free -m
-            df -h .
-            df -i .
-            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
-          }
-          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-compile-stacks_coherent.log &
-          monitor=$!
-          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
-          set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 70m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.PushforwardCoherent:olean +StacksFrontier.AlgebraicGeometry.Variety.EulerChar.Cohomology:olean 2>&1 | tee reports/build-compile-stacks_coherent.log
-          rc=${PIPESTATUS[0]}
-          set -e
-          if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
-            echo "timed_out=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::Interrupted build (timeout or SIGKILL); retain partial checkpoint and retry this stage."
-          fi
-          exit "$rc"
-      - name: Save completed external checkpoint
-        if: steps.external-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ steps.external-cache.outputs.cache-primary-key }}
-      - name: Save resumable partial checkpoint after controlled timeout
-        if: failure() && !cancelled() && steps.external-build.outputs.timed_out == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/packages/Stacks/.lake/build
-            .lake/packages/Mordell/.lake/build
-          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_coherent-partial-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Upload stage evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: external-stacks_coherent-evidence
+          name: external-duality_sections-evidence
           path: reports/
           if-no-files-found: warn
   stacks_duality:
-    name: 2e - Compact support and hypercohomology
-    needs: stacks_coherent
+    name: 2e.7 - Hypercohomology final replay
+    needs: duality_sections
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 260
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1858,11 +778,47 @@ jobs:
           key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_duality
           restore-keys: |
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_duality-partial-
-            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_coherent
-            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_nagata
-            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_cohomology
-            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_dim_open
-            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_basic
+            ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_sections
+      - name: Require a saved dependency checkpoint
+        shell: bash
+        env:
+          MATCHED: ${{ steps.external-cache.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$MATCHED" ]]; then
+            echo "::error::No compatible saved checkpoint; refusing a cold rebuild."
+            exit 1
+          fi
+          echo "Restored checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
+      - name: Provision bounded extra swap on the standard runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          free_kib=$(df -Pk / | awk 'NR==2 {print $4}')
+          reserve_kib=$((20 * 1024 * 1024))
+          swap_gib=0
+          for size in 32 16 8; do
+            if (( free_kib >= reserve_kib + size * 1024 * 1024 )); then
+              swap_gib=$size
+              break
+            fi
+          done
+          if (( swap_gib > 0 )); then
+            if sudo fallocate -l "${swap_gib}G" /swapfile-lean &&
+               sudo chmod 600 /swapfile-lean &&
+               sudo mkswap /swapfile-lean &&
+               sudo swapon /swapfile-lean; then
+              echo "Added ${swap_gib} GiB disk-backed swap."
+              sudo sysctl -w vm.swappiness=30 || true
+            else
+              echo "::warning::Extra swap is unavailable on this runner; retain low-thread compilation."
+              sudo rm -f /swapfile-lean
+            fi
+          else
+            echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
+          fi
+          { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
       - name: Compile stacks_duality
         id: external-build
         shell: bash
@@ -1880,7 +836,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 70m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.Basic:olean +StacksFrontier.AlgebraicGeometry.Duality.CohomologyHypercohomology:olean 2>&1 | tee reports/build-compile-stacks_duality.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 220m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CohomologyHypercohomology:olean 2>&1 | tee reports/build-compile-stacks_duality.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
