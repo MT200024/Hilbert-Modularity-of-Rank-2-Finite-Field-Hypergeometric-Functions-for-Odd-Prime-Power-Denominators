@@ -44,8 +44,8 @@ def compatiblePrimitiveRoots :
     (n : ℕ) → {z : M // IsPrimitiveRoot z (p^(n+1))}
   | 0 => by
     letI : NeZero (p : M) := ⟨by exact_mod_cast (Fact.out : Nat.Prime p).ne_zero⟩
-    obtain ⟨z, hz⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot M p
-    exact ⟨z, by simpa using hz⟩
+    let h := HasEnoughRootsOfUnity.exists_primitiveRoot M p
+    exact ⟨Classical.choose h, by simpa using Classical.choose_spec h⟩
   | n+1 =>
     ⟨Classical.choose (primitiveRoot_lift M p n
       (compatiblePrimitiveRoots n).val (compatiblePrimitiveRoots n).property),
