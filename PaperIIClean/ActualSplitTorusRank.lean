@@ -37,7 +37,7 @@ def torusUnitRoot (n : ℕ) : Mˣ :=
 
 theorem torusUnitRoot_primitive (n : ℕ) :
     IsPrimitiveRoot (torusUnitRoot M p n) (p^n) :=
-  IsPrimitiveRoot.isUnit_unit _ (torusRoot_primitive M p n)
+  IsPrimitiveRoot.isUnit_unit (pow_ne_zero n (Fact.out : Nat.Prime p).ne_zero) (torusRoot_primitive M p n)
 
 theorem torusUnitRoot_transition (n : ℕ) :
     torusUnitRoot M p (n+1)^p = torusUnitRoot M p n := by
@@ -73,6 +73,7 @@ theorem unitRootLevel_nat (n k : ℕ) :
   change ((torusUnitRoot_primitive M p n).zmodEquivZPowers
     (k : ZMod (p^n))).toMul.val = _
   rw [IsPrimitiveRoot.zmodEquivZPowers_apply_coe_nat]
+  rfl
 
 theorem unitRootLevel_transition (n : ℕ) (z : ZMod (p^(n+1))) :
     Module88.torsionTransition (Additive Mˣ) p n (unitRootLevel M p (n+1) z) =
@@ -192,7 +193,7 @@ def splitTorusPointCoordinates (hT : splitCoordinates d T) :
     GeometricPoints (M := M) T ≃+ (Fin d → Additive Mˣ) := by
   let e := Classical.choose hT
   let S := PointSource (K := L) (M := M)
-  let c := Units.mapEquiv (commRingCatIsoToRingEquiv
+  let c := Units.mapEquiv (CategoryTheory.Iso.commRingCatIsoToRingEquiv
     (Scheme.ΓSpecIso (CommRingCat.of M))).toMulEquiv
   exact {
     toFun := fun x i => Additive.ofMul (c (e S x.toMul i))
@@ -208,6 +209,7 @@ def splitTorusFiniteCoordinates (hT : splitCoordinates d T) (n : ℕ) :
   exact {
     toFun := fun x i => f.symm ⟨c x.val i, by
       have h := congrFun (congrArg c x.property) i
+      change p^n • c x.val i = 0
       simpa only [map_nsmul, map_zero, Pi.smul_apply, Pi.zero_apply] using h⟩
     invFun := fun z => ⟨c.symm (fun i => (f (z i)).val), by
       apply c.injective
