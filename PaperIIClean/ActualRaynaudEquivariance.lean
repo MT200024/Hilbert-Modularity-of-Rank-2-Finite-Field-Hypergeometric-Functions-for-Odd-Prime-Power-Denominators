@@ -175,14 +175,13 @@ end ScalarComparison
 
 section ActualTorus
 variable {L M : Type} [Field L] [Field M] [Algebra L M]
-  (T : GroupOverRing L) (d : ℕ) (hT : splitCoordinates d T)
-  (p : ℕ) [Fact (Nat.Prime p)] [∀ n, HasEnoughRootsOfUnity M (p^n)]
-  (g : M ≃ₐ[L] M)
-
+  
 /-- The geometric action on the actual split torus is the actual
 cyclotomic character on its rational Tate module. -/
-include hT in
-theorem actual_split_torus_cyclotomic :
+theorem actual_split_torus_cyclotomic
+    (T : GroupOverRing L) (d : ℕ) (hT : splitCoordinates d T)
+    (p : ℕ) [Fact (Nat.Prime p)] [∀ n, HasEnoughRootsOfUnity M (p^n)]
+    (g : M ≃ₐ[L] M) :
     letI := canonicalTateModule p (GeometricPoints (M := M) T)
     canonicalRationalMap p (torusGaloisPoints T g) =
       ((cyclotomicCharacter M p g.toRingEquiv).val : ℚ_[p]) • LinearMap.id := by
