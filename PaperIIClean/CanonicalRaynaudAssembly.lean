@@ -41,7 +41,7 @@ def canonicalRaynaudFromEquivariantPoints
           ∀ g x, rho g (ae x) = ae (canonicalRationalMap p (galoisPoints B g) x))
     (hq : ∀ (h : L.fixingSubgroup) t,
       U.quotient (restrictedTorusPoints U h t) = galoisPoints B h.val (U.quotient t))
-    (hy : ∀ (h : L.fixingSubgroup) y ∈ U.lattice, restrictedTorusPoints U h y = y) :
+    (hy : ∀ (h : L.fixingSubgroup) (y : GeometricPoints (M := M) U.torus), y ∈ U.lattice → restrictedTorusPoints U h y = y) :
     RationalUniformizationData (B := B) (L := L) rho
       (actualLocalCyclotomicCharacter p (K := K) (M := M)) := by
   letI := canonicalTateModule p (GeometricPoints (M := M) U.torus)
@@ -197,7 +197,7 @@ theorem lemma36_canonical_point_descent
           ∀ g x, rho g (ae x) = ae (canonicalRationalMap p (galoisPoints B g) x))
     (hq : ∀ (h : L.fixingSubgroup) t,
       U.quotient (restrictedTorusPoints U h t) = galoisPoints B h.val (U.quotient t))
-    (hy : ∀ (h : L.fixingSubgroup) y ∈ U.lattice, restrictedTorusPoints U h y = y)
+    (hy : ∀ (h : L.fixingSubgroup) (y : GeometricPoints (M := M) U.torus), y ∈ U.lattice → restrictedTorusPoints U h y = y)
     (hr : letI := canonicalTateModule p (GeometricPoints (M := M) B.G)
           ∀ a : E, ∃ P : Polynomial ℚ_[p], ∀ x,
             rm a (ae x) = ae (P.eval₂
