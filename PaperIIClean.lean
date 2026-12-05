@@ -68,6 +68,11 @@ import PaperIIClean.ResidualSemisimpleDescent
 import PaperIIClean.TeichmullerCharacter
 import PaperIIClean.TwinClusterParity
 
+import PaperIIClean.CanonicalRaynaudIntegration
+import PaperIIClean.ActualCyclotomicTorus
+import PaperIIClean.ActualPrimitiveFactor
+import PaperIIClean.ActualRMIdentification
+
 /-! Complete source import inventory for Hilbert Modularity of Rank-2 Finite-Field
 Hypergeometric Functions for Odd Prime-Power Denominators.
 Compilation and axiom auditing do not certify manuscript correspondence. -/
