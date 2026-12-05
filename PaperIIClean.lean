@@ -77,6 +77,10 @@ import PaperIIClean.ActualRaynaudEquivariance
 import PaperIIClean.PrimitiveRMAssembly
 import PaperIIClean.CanonicalRaynaudAssembly
 
+import PaperIIClean.ActualSplitTorusRank
+import PaperIIClean.ActualTorusDescent
+import PaperIIClean.ActualPrimitiveRMField
+
 /-! Complete source import inventory for Hilbert Modularity of Rank-2 Finite-Field
 Hypergeometric Functions for Odd Prime-Power Denominators.
 Compilation and axiom auditing do not certify manuscript correspondence. -/
