@@ -116,7 +116,7 @@ theorem split_torus_torsion_character
   apply (e S).injective
   funext i
   apply Units.ext
-  apply (ConcreteCategory.injective_of_mono c)
+  apply (ConcreteCategory.bijective_of_isIso (C := CommRingCat) c).1
   let v := (e S t.toMul i).val
   have hpow : (c v)^(p^n) = 1 := by
     have h := congrArg (fun x : GeometricPoints (M := M) T =>
@@ -181,6 +181,7 @@ variable {L M : Type} [Field L] [Field M] [Algebra L M]
 
 /-- The geometric action on the actual split torus is the actual
 cyclotomic character on its rational Tate module. -/
+include hT in
 theorem actual_split_torus_cyclotomic :
     letI := canonicalTateModule p (GeometricPoints (M := M) T)
     canonicalRationalMap p (torusGaloisPoints T g) =
