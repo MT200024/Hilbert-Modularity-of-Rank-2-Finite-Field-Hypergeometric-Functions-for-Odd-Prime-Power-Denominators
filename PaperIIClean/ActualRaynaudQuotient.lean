@@ -1942,7 +1942,7 @@ theorem canonicalRationalMap_mul (f : A →+ A) (m : ℕ)
     rw [hi]
     change a ⊗ₜ[ℤ_[p]] (m • v) = _
     rw [Nat.cast_smul_eq_nsmul]
-    exact map_nsmul (TensorProduct.mk ℤ_[p] ℚ_[p] (Module88.TateGroup A p) a) v m
+    exact map_nsmul (TensorProduct.mk ℤ_[p] ℚ_[p] (Module88.TateGroup A p) a) m v
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 theorem canonical_normalized_split (i : A →+ B) (q : B →+ A)
