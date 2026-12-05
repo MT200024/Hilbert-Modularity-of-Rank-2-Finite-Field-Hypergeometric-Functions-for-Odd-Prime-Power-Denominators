@@ -1818,20 +1818,22 @@ jobs:
           base = base.replace("import StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower\n", "")
           kind = "jacobian"
           if kind == "jacobian":
-              selected = base
+              selected = ("import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_\n"
+                          "import StacksFrontier.AlgebraicGeometry.GroupScheme.OverField.AbelianVarietyEquivalentDefinitions\n"
+                          + base + "\n" + Path("integration/ExternalJacobianBridge.lean").read_text())
           elif kind == "ddmm":
               selected = "\n".join(line for line in base.splitlines() if not line.startswith("#print axioms")) + "\n" + ddmm + ddmm_body
           elif kind == "norm":
               selected = "import PaperIIClean.CompletedCuspParity\nimport StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower\n" + norm + norm_body
           else:
               raise ValueError(kind)
-          expected = ["PaperIIExternal.dickson_branch_point_closed","PaperIIExternal.dickson_branch_point_degree","PaperIIExternal.dicksonDegreeOneDivisor","PaperIIExternal.dickson_divisor_degree","PaperIIExternal.dicksonCurveWithDegreeOneDivisor","PaperIIExternal.dickson_jacobian_exists","PaperIIExternal.dicksonJacobian","PaperIIExternal.dickson_affine_krull_dim","PaperIIExternal.dickson_curve_dimension","PaperIIExternal.dickson_smooth_projective_curve","PaperIIExternal.dickson_jacobian_of_separable","PaperIIExternal.dickson_jacobian_dimension"]
+          expected = ["PaperIIExternal.dickson_branch_point_closed","PaperIIExternal.dickson_branch_point_degree","PaperIIExternal.dicksonDegreeOneDivisor","PaperIIExternal.dickson_divisor_degree","PaperIIExternal.dicksonCurveWithDegreeOneDivisor","PaperIIExternal.dickson_jacobian_exists","PaperIIExternal.dicksonJacobian","PaperIIExternal.dickson_affine_krull_dim","PaperIIExternal.dickson_curve_dimension","PaperIIExternal.dickson_smooth_projective_curve","PaperIIExternal.dickson_jacobian_of_separable","PaperIIExternal.dickson_jacobian_dimension","PaperIIExternal.dicksonJacobianGroup","PaperIIExternal.dicksonJacobianGroup_geometry"]
           actual = [line.removeprefix("#print axioms ").strip() for line in selected.splitlines() if line.startswith("#print axioms ")]
           assert len(actual) == len(expected) and set(actual) == set(expected), (actual, expected)
           Path("integration/Generatedjacobian.lean").write_text(selected)
           PY
           /usr/bin/time -v lake env lean integration/Generatedjacobian.lean 2>&1 | tee reports/jacobian-axioms.log
-          python3 integration/audit_external.py reports/jacobian-axioms.log PaperIIExternal.dickson_branch_point_closed PaperIIExternal.dickson_branch_point_degree PaperIIExternal.dicksonDegreeOneDivisor PaperIIExternal.dickson_divisor_degree PaperIIExternal.dicksonCurveWithDegreeOneDivisor PaperIIExternal.dickson_jacobian_exists PaperIIExternal.dicksonJacobian PaperIIExternal.dickson_affine_krull_dim PaperIIExternal.dickson_curve_dimension PaperIIExternal.dickson_smooth_projective_curve PaperIIExternal.dickson_jacobian_of_separable PaperIIExternal.dickson_jacobian_dimension | tee reports/jacobian-audit.txt
+          python3 integration/audit_external.py reports/jacobian-axioms.log PaperIIExternal.dickson_branch_point_closed PaperIIExternal.dickson_branch_point_degree PaperIIExternal.dicksonDegreeOneDivisor PaperIIExternal.dickson_divisor_degree PaperIIExternal.dicksonCurveWithDegreeOneDivisor PaperIIExternal.dickson_jacobian_exists PaperIIExternal.dicksonJacobian PaperIIExternal.dickson_affine_krull_dim PaperIIExternal.dickson_curve_dimension PaperIIExternal.dickson_smooth_projective_curve PaperIIExternal.dickson_jacobian_of_separable PaperIIExternal.dickson_jacobian_dimension PaperIIExternal.dicksonJacobianGroup PaperIIExternal.dicksonJacobianGroup_geometry | tee reports/jacobian-audit.txt
       - name: Upload stage evidence
         if: always()
         uses: actions/upload-artifact@v4
