@@ -1,0 +1,518 @@
+name: Parallel external Jacobian and geometry verification
+on:
+  push:
+    branches: [integration-lean436-dickson-jacobian]
+    paths:
+      - '.github/workflows/external-jacobian-parallel.yml'
+      - 'integration/parallel_checkpoint.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: external-jacobian-parallel-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  LEAN_NUM_THREADS: "1"
+
+jobs:
+  core_dependencies:
+    name: Parallel core / ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - group: A-duality
+            targets: "StacksFrontier.AlgebraicGeometry.Duality.CohomologyHypercohomology StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology StacksFrontier.AlgebraicGeometry.Duality.ProperOverFieldDuality StacksFrontier.Topology.Sheaves.Cohomology.CechToCohomology.AcyclicCovering StacksFrontier.Topology.Sheaves.Cohomology.ModuleComparison.SectionsOverAnOpen"
+            audits: ""
+          - group: B-curves
+            targets: "StacksFrontier.AlgebraicGeometry.Curves.FunctionFieldCategories StacksFrontier.AlgebraicGeometry.Curves.GenusOne.Basic StacksFrontier.AlgebraicGeometry.Chow.ProperPushforwardClosedSubscheme StacksFrontier.RingTheory.NoetherNormalization.Basic StacksFrontier.AlgebraicGeometry.GroupScheme.OverField.AbelianVarietyEquivalentDefinitions"
+            audits: ""
+          - group: C-jacobian
+            targets: "Mordell.Jacobian.Existence Mordell.Jacobian.Dimension StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.PicardOfCurve StacksFrontier.AlgebraicGeometry.Picard.AbelMapFibreEuler"
+            audits: "Faltings.Jacobian.nonempty_and_existsUnique_iso Faltings.Jacobian.topologicalKrullDim_eq_genus"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Verify pinned source revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
+          test "$(git -C .lake/packages/Mordell rev-parse HEAD)" = 5678849972bbad0fb58362c61b553f413a33c86a
+      - name: Restore exact saved Run 19 checkpoint
+        id: seed
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_iso-partial-47462804507-1
+      - name: Require exact checkpoint and inventory its files
+        shell: bash
+        env:
+          HIT: ${{ steps.seed.outputs.cache-hit }}
+          MATCH: ${{ steps.seed.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          test "$HIT" = true || { echo "::error::Exact Run 19 checkpoint unavailable; refusing cold rebuild"; exit 1; }
+          echo "$MATCH" | tee reports/restored-checkpoint.log
+          python3 integration/parallel_checkpoint.py capture reports/seed.json
+      - name: Restore this worker's previous partial delta
+        id: partial
+        uses: actions/cache/restore@v4
+        with:
+          path: parallel-delta
+          key: ${{ runner.os }}-external-parallel-v1-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'integration/parallel_checkpoint.py') }}-47462804507-1-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-external-parallel-v1-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'integration/parallel_checkpoint.py') }}-47462804507-1-${{ matrix.group }}-
+      - name: Apply validated worker checkpoint if present
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f parallel-delta/manifest.json; then
+            python3 integration/parallel_checkpoint.py restore reports/seed.json parallel-delta
+          fi
+      - name: Provision bounded extra swap on the standard runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          free_kib=$(df -Pk / | awk 'NR==2 {print $4}')
+          reserve_kib=$((20 * 1024 * 1024))
+          swap_gib=0
+          for size in 32 16 8; do
+            if (( free_kib >= reserve_kib + size * 1024 * 1024 )); then
+              swap_gib=$size
+              break
+            fi
+          done
+          if (( swap_gib > 0 )); then
+            if sudo fallocate -l "${swap_gib}G" /swapfile-lean &&
+               sudo chmod 600 /swapfile-lean &&
+               sudo mkswap /swapfile-lean &&
+               sudo swapon /swapfile-lean; then
+              echo "Added ${swap_gib} GiB disk-backed swap."
+              sudo sysctl -w vm.swappiness=30 || true
+            else
+              echo "::warning::Extra swap is unavailable on this runner; retain low-thread compilation."
+              sudo rm -f /swapfile-lean
+            fi
+          else
+            echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
+          fi
+          { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
+      - name: Compile selected dependency closure
+        id: build
+        continue-on-error: true
+        shell: bash
+        env:
+          MODULES: ${{ matrix.targets }}
+        run: |
+          set -euo pipefail
+          read -ra modules <<< "$MODULES"
+          targets=()
+          for module in "${modules[@]}"; do targets+=("+$module:olean"); done
+          set +e
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 125m lake --rehash --fail-fast build "${targets[@]}" 2>&1 | tee reports/build.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [[ "$rc" == 124 || "$rc" == 137 || "$rc" == 143 ]]; then
+            echo "interrupted=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$rc"
+      - name: Capture new compiled files against the seed
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        shell: bash
+        run: python3 integration/parallel_checkpoint.py pack reports/seed.json parallel-delta
+      - name: Save resumable worker delta
+        if: "!cancelled() && steps.build.outputs.interrupted == 'true'"
+        uses: actions/cache/save@v4
+        with:
+          path: parallel-delta
+          key: ${{ steps.partial.outputs.cache-primary-key }}
+      - name: Publish compiled worker delta for integration
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: parallel-core-${{ matrix.group }}-delta
+          path: parallel-delta/
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+      - name: Reject interrupted or failed compilation
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+        run: test "$OUTCOME" = success
+      - name: Strict audit of selected upstream declarations
+        if: matrix.audits != ''
+        shell: bash
+        env:
+          MODULES: ${{ matrix.targets }}
+          AUDITS: ${{ matrix.audits }}
+        run: |
+          set -euo pipefail
+          read -ra modules <<< "$MODULES"
+          read -ra names <<< "$AUDITS"
+          { for mod in "${modules[@]}"; do echo "import $mod"; done
+            for decl in "${names[@]}"; do echo "#print axioms $decl"; done; } > integration/ParallelAudit.lean
+          lake env lean integration/ParallelAudit.lean 2>&1 | tee reports/axioms.log
+          python3 integration/audit_external.py reports/axioms.log "${names[@]}" | tee reports/strict-audit.txt
+      - name: Upload worker evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parallel-core-${{ matrix.group }}-evidence
+          path: reports/
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: warn
+  other_dependencies:
+    name: Parallel independent / ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - group: D-tate
+            targets: "StacksFrontier.AlgebraicGeometry.GroupScheme.AbelianVariety.TateModule StacksFrontier.AlgebraicGeometry.GroupScheme.AbelianVariety.CharPoly StacksFrontier.AlgebraicGeometry.EtaleCohomology.Curves.RootsOfUnityJacobianTorsion"
+            audits: "Stacks.Groupoids.tateModuleMap_comp Stacks.Groupoids.tateModuleMap_mul Stacks.Groupoids.tateModuleMap_zpow Stacks.Groupoids.module_free_tateModule Stacks.Groupoids.module_finite_tateModule Stacks.Groupoids.finrank_tateModule Stacks.Groupoids.tateModuleQuotientEquiv Stacks.Groupoids.charpoly_tateModuleMap Stacks.Groupoids.endDegree_eq_det_tateModuleMap Stacks.Groupoids.trace_tateModuleMap_eq_abelianVarietyTrace"
+          - group: E-norm
+            targets: "StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower StacksFrontier.AlgebraicGeometry.SchemeTheoreticImage.Variety"
+            audits: "Stacks.Divisors.hasNormPullbackPower_normPicardData"
+          - group: F-base-change
+            targets: "Mordell.Jacobian.BaseChange Mordell.AlgebraicGeometry.PicardPullback"
+            audits: "Faltings.Jacobian.exists_baseChange Faltings.schemePullbackClassHom_comp_left"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Verify pinned source revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
+          test "$(git -C .lake/packages/Mordell rev-parse HEAD)" = 5678849972bbad0fb58362c61b553f413a33c86a
+      - name: Restore exact saved Run 19 checkpoint
+        id: seed
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_iso-partial-47462804507-1
+      - name: Require exact checkpoint and inventory its files
+        shell: bash
+        env:
+          HIT: ${{ steps.seed.outputs.cache-hit }}
+          MATCH: ${{ steps.seed.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          test "$HIT" = true || { echo "::error::Exact Run 19 checkpoint unavailable; refusing cold rebuild"; exit 1; }
+          echo "$MATCH" | tee reports/restored-checkpoint.log
+          python3 integration/parallel_checkpoint.py capture reports/seed.json
+      - name: Restore this worker's previous partial delta
+        id: partial
+        uses: actions/cache/restore@v4
+        with:
+          path: parallel-delta
+          key: ${{ runner.os }}-external-parallel-v1-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'integration/parallel_checkpoint.py') }}-47462804507-1-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-external-parallel-v1-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'integration/parallel_checkpoint.py') }}-47462804507-1-${{ matrix.group }}-
+      - name: Apply validated worker checkpoint if present
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f parallel-delta/manifest.json; then
+            python3 integration/parallel_checkpoint.py restore reports/seed.json parallel-delta
+          fi
+      - name: Provision bounded extra swap on the standard runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          free_kib=$(df -Pk / | awk 'NR==2 {print $4}')
+          reserve_kib=$((20 * 1024 * 1024))
+          swap_gib=0
+          for size in 32 16 8; do
+            if (( free_kib >= reserve_kib + size * 1024 * 1024 )); then
+              swap_gib=$size
+              break
+            fi
+          done
+          if (( swap_gib > 0 )); then
+            if sudo fallocate -l "${swap_gib}G" /swapfile-lean &&
+               sudo chmod 600 /swapfile-lean &&
+               sudo mkswap /swapfile-lean &&
+               sudo swapon /swapfile-lean; then
+              echo "Added ${swap_gib} GiB disk-backed swap."
+              sudo sysctl -w vm.swappiness=30 || true
+            else
+              echo "::warning::Extra swap is unavailable on this runner; retain low-thread compilation."
+              sudo rm -f /swapfile-lean
+            fi
+          else
+            echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
+          fi
+          { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
+      - name: Compile selected dependency closure
+        id: build
+        continue-on-error: true
+        shell: bash
+        env:
+          MODULES: ${{ matrix.targets }}
+        run: |
+          set -euo pipefail
+          read -ra modules <<< "$MODULES"
+          targets=()
+          for module in "${modules[@]}"; do targets+=("+$module:olean"); done
+          set +e
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 125m lake --rehash --fail-fast build "${targets[@]}" 2>&1 | tee reports/build.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [[ "$rc" == 124 || "$rc" == 137 || "$rc" == 143 ]]; then
+            echo "interrupted=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$rc"
+      - name: Capture new compiled files against the seed
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        shell: bash
+        run: python3 integration/parallel_checkpoint.py pack reports/seed.json parallel-delta
+      - name: Save resumable worker delta
+        if: "!cancelled() && steps.build.outputs.interrupted == 'true'"
+        uses: actions/cache/save@v4
+        with:
+          path: parallel-delta
+          key: ${{ steps.partial.outputs.cache-primary-key }}
+      - name: Publish compiled worker delta for integration
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: parallel-independent-${{ matrix.group }}-delta
+          path: parallel-delta/
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+      - name: Reject interrupted or failed compilation
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+        run: test "$OUTCOME" = success
+      - name: Strict audit of selected upstream declarations
+        if: matrix.audits != ''
+        shell: bash
+        env:
+          MODULES: ${{ matrix.targets }}
+          AUDITS: ${{ matrix.audits }}
+        run: |
+          set -euo pipefail
+          read -ra modules <<< "$MODULES"
+          read -ra names <<< "$AUDITS"
+          { for mod in "${modules[@]}"; do echo "import $mod"; done
+            for decl in "${names[@]}"; do echo "#print axioms $decl"; done; } > integration/ParallelAudit.lean
+          lake env lean integration/ParallelAudit.lean 2>&1 | tee reports/axioms.log
+          python3 integration/audit_external.py reports/axioms.log "${names[@]}" | tee reports/strict-audit.txt
+      - name: Upload worker evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parallel-independent-${{ matrix.group }}-evidence
+          path: reports/
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: warn
+  actual_jacobian:
+    name: Stage 7 - Actual Dickson Jacobian (merged replay)
+    needs: core_dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Verify pinned source revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
+          test "$(git -C .lake/packages/Mordell rev-parse HEAD)" = 5678849972bbad0fb58362c61b553f413a33c86a
+      - name: Restore exact saved Run 19 checkpoint
+        id: seed
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/Stacks/.lake/build
+            .lake/packages/Mordell/.lake/build
+          key: ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_iso-partial-47462804507-1
+      - name: Require exact checkpoint and inventory its files
+        shell: bash
+        env:
+          HIT: ${{ steps.seed.outputs.cache-hit }}
+          MATCH: ${{ steps.seed.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          test "$HIT" = true || { echo "::error::Exact Run 19 checkpoint unavailable; refusing cold rebuild"; exit 1; }
+          echo "$MATCH" | tee reports/restored-checkpoint.log
+          python3 integration/parallel_checkpoint.py capture reports/seed.json
+      - name: Provision bounded extra swap on the standard runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          free_kib=$(df -Pk / | awk 'NR==2 {print $4}')
+          reserve_kib=$((20 * 1024 * 1024))
+          swap_gib=0
+          for size in 32 16 8; do
+            if (( free_kib >= reserve_kib + size * 1024 * 1024 )); then
+              swap_gib=$size
+              break
+            fi
+          done
+          if (( swap_gib > 0 )); then
+            if sudo fallocate -l "${swap_gib}G" /swapfile-lean &&
+               sudo chmod 600 /swapfile-lean &&
+               sudo mkswap /swapfile-lean &&
+               sudo swapon /swapfile-lean; then
+              echo "Added ${swap_gib} GiB disk-backed swap."
+              sudo sysctl -w vm.swappiness=30 || true
+            else
+              echo "::warning::Extra swap is unavailable on this runner; retain low-thread compilation."
+              sudo rm -f /swapfile-lean
+            fi
+          else
+            echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
+          fi
+          { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
+      - name: Retrieve the three completed core deltas
+        uses: actions/download-artifact@v4
+        with:
+          pattern: parallel-core-*-delta
+          path: incoming
+      - name: Validate and overlay core checkpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          for group in A-duality B-curves C-jacobian; do
+            python3 integration/parallel_checkpoint.py restore reports/seed.json "incoming/parallel-core-$group-delta"
+          done
+          # Lake rehash/replay follows; file reuse is not mathematical evidence.
+      - name: Restore exact Paper II geometry checkpoint
+        id: geometry-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: ${{ runner.os }}-paper-geometry-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'PaperIIClean.lean', 'PaperIIClean/**/*.lean') }}
+      - name: Replay Paper II geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          snapshot() {
+            date -u
+            free -m
+            df -h .
+            df -i .
+            ps -eo pid,ppid,rss,%mem,%cpu,comm --sort=-rss | head -n 12 || true
+          }
+          (while :; do snapshot; sleep 45; done) 2>&1 | tee reports/resources-replay-paper-ii-geometry.log &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
+          /usr/bin/time -v lake --fail-fast build +PaperIIClean.CompletedCuspParity:olean 2>&1 | tee reports/build-replay-paper-ii-geometry.log
+      - name: Save compiled Paper II geometry
+        if: steps.geometry-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .lake/build
+          key: ${{ steps.geometry-cache.outputs.cache-primary-key }}
+      - name: Compile and strictly audit jacobian declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("integration/ExternalDicksonJacobian.lean").read_text()
+          ddmm = "/-! Both manuscript cusp ranges,"
+          norm = "/-! Norm of the actual old-denominator map"
+          assert source.count(ddmm) == source.count(norm) == 1
+          base, rest = source.split(ddmm)
+          ddmm_body, norm_body = rest.split(norm)
+          base = base.replace("import StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower\n", "")
+          kind = "jacobian"
+          if kind == "jacobian":
+              selected = ("import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_\n"
+                          "import StacksFrontier.AlgebraicGeometry.GroupScheme.OverField.AbelianVarietyEquivalentDefinitions\n"
+                          + base + "\n" + Path("integration/ExternalJacobianBridge.lean").read_text())
+          elif kind == "ddmm":
+              selected = "\n".join(line for line in base.splitlines() if not line.startswith("#print axioms")) + "\n" + ddmm + ddmm_body
+          elif kind == "norm":
+              selected = "import PaperIIClean.CompletedCuspParity\nimport StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower\n" + norm + norm_body
+          else:
+              raise ValueError(kind)
+          expected = ["PaperIIExternal.dickson_branch_point_closed","PaperIIExternal.dickson_branch_point_degree","PaperIIExternal.dicksonDegreeOneDivisor","PaperIIExternal.dickson_divisor_degree","PaperIIExternal.dicksonCurveWithDegreeOneDivisor","PaperIIExternal.dickson_jacobian_exists","PaperIIExternal.dicksonJacobian","PaperIIExternal.dickson_affine_krull_dim","PaperIIExternal.dickson_curve_dimension","PaperIIExternal.dickson_smooth_projective_curve","PaperIIExternal.dickson_jacobian_of_separable","PaperIIExternal.dickson_jacobian_dimension","PaperIIExternal.dicksonJacobianGroup","PaperIIExternal.dicksonJacobianGroup_geometry"]
+          actual = [line.removeprefix("#print axioms ").strip() for line in selected.splitlines() if line.startswith("#print axioms ")]
+          assert len(actual) == len(expected) and set(actual) == set(expected), (actual, expected)
+          Path("integration/Generatedjacobian.lean").write_text(selected)
+          PY
+          mapfile -t targets < <(awk '$1 == "import" {print "+" $2 ":olean"}' integration/Generatedjacobian.lean)
+          /usr/bin/time -v lake --rehash --fail-fast build "${targets[@]}" 2>&1 | tee reports/merged-dependency-replay.log
+          /usr/bin/time -v lake env lean integration/Generatedjacobian.lean 2>&1 | tee reports/jacobian-axioms.log
+          python3 integration/audit_external.py reports/jacobian-axioms.log PaperIIExternal.dickson_branch_point_closed PaperIIExternal.dickson_branch_point_degree PaperIIExternal.dicksonDegreeOneDivisor PaperIIExternal.dickson_divisor_degree PaperIIExternal.dicksonCurveWithDegreeOneDivisor PaperIIExternal.dickson_jacobian_exists PaperIIExternal.dicksonJacobian PaperIIExternal.dickson_affine_krull_dim PaperIIExternal.dickson_curve_dimension PaperIIExternal.dickson_smooth_projective_curve PaperIIExternal.dickson_jacobian_of_separable PaperIIExternal.dickson_jacobian_dimension PaperIIExternal.dicksonJacobianGroup PaperIIExternal.dicksonJacobianGroup_geometry | tee reports/jacobian-audit.txt
+      - name: Upload stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parallel-actual-jacobian-evidence
+          path: reports/
+          if-no-files-found: warn
