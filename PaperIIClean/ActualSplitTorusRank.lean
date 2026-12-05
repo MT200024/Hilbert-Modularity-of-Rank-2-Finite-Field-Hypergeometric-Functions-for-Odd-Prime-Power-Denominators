@@ -233,8 +233,9 @@ def splitTorusFiniteCoordinates (hT : splitCoordinates d T) (n : ℕ) :
     map_add' := by
       intro x y
       funext i
-      rw [← map_add]
-      apply congrArg f.symm
+      change f.symm _ = f.symm _ + f.symm _
+      apply f.injective
+      simp only [AddEquiv.apply_symm_apply, map_add]
       apply Subtype.ext
       exact congrFun (map_add c x.val y.val) i }
 
