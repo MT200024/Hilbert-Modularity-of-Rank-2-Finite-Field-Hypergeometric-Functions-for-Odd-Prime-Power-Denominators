@@ -1,0 +1,101 @@
+name: External geometry compatibility (Lean 4.36)
+on:
+  push:
+    branches: [external-geometry-compat-v436]
+    paths:
+      - 'external_geometry/**'
+      - '.github/workflows/external-geometry-v436.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: external-geometry-v436-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  external-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [ExternalJacobian, ExternalTate]
+    defaults:
+      run:
+        working-directory: external_geometry
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Resolve pinned dependencies
+        run: |
+          lean --version
+          lake update
+          git -C .lake/packages/mathlib rev-parse HEAD
+          git -C .lake/packages/Stacks rev-parse HEAD
+          git -C .lake/packages/Mordell rev-parse HEAD
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
+          test "$(git -C .lake/packages/Mordell rev-parse HEAD)" = 5678849972bbad0fb58362c61b553f413a33c86a
+          lake exe cache get
+      - name: Build selected dependency closure
+        run: |
+          set -o pipefail
+          df -h
+          free -h
+          lake build ${{ matrix.target }} 2>&1 | tee build.log
+      - name: Replay and enforce strict transitive axioms
+        run: |
+          set -o pipefail
+          lake env lean ${{ matrix.target }}.lean 2>&1 | tee axiom.log
+          python3 audit.py ${{ matrix.target }}.lean axiom.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.target }}-audit
+          path: |
+            external_geometry/*.log
+            external_geometry/lake-manifest.json
+  paper-ii-bridge:
+    needs: external-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    defaults:
+      run:
+        working-directory: external_geometry
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Resolve dependencies and copy exact Paper II source
+        run: |
+          lake update
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
+          test "$(git -C .lake/packages/Mordell rev-parse HEAD)" = 5678849972bbad0fb58362c61b553f413a33c86a
+          lake exe cache get
+          cp -r ../PaperIIClean .
+      - name: Build bridge with Paper II dependency closure
+        run: |
+          set -o pipefail
+          lake build PaperIIBridge 2>&1 | tee bridge-build.log
+      - name: Replay strict axiom inspection
+        run: |
+          set -o pipefail
+          lake env lean PaperIIBridge.lean 2>&1 | tee bridge-axioms.log
+          python3 audit.py PaperIIBridge.lean bridge-axioms.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-ii-bridge-audit
+          path: |
+            external_geometry/*.log
+            external_geometry/lake-manifest.json
