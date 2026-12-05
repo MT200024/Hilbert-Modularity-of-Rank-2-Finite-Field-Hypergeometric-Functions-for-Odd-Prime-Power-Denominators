@@ -2,6 +2,10 @@ name: Lean 4.36 staged Dickson Jacobian verification
 on:
   push:
     branches: ["integration-lean436-dickson-jacobian"]
+    paths-ignore:
+      - '.github/workflows/external-jacobian-parallel.yml'
+      - 'integration/parallel_checkpoint.py'
+      - 'integration/PARALLEL_JACOBIAN.md'
   workflow_dispatch:
 
 permissions:
