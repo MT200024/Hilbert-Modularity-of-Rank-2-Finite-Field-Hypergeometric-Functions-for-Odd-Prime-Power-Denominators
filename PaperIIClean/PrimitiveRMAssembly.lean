@@ -30,7 +30,7 @@ theorem polynomial_intertwines (i : X →ₗ[F] W)
     simp only [LinearMap.add_apply, map_add, hP, hQ]
   | monomial n a =>
     have hp (n : ℕ) (y : X) : i ((S^n) y) = (T^n) (i y) := by
-      induction n with
+      induction n generalizing y with
       | zero => simp
       | succ n ih =>
         simp only [pow_succ, Module.End.mul_apply]
@@ -68,7 +68,7 @@ theorem symmetric_deck_eigenvalue (s : X ≃ₗ[F] X)
     (a : F) (ha : a ≠ 0) (v : X) (hv : s v = a • v) :
     (s.toLinearMap + s.symm.toLinearMap) v = (a+a⁻¹) • v := by
   change s v + s.symm v = _
-  rw [hv, PaperIIClean.Module6B.inverse_deck_eigenvalue s a ha v hv, add_smul]
+  rw [hv, PaperIIClean.Manuscript.LabelledGraph.inverse_deck_eigenvalue s a ha v hv, add_smul]
 
 /-- A polynomial vanishing on every eigenvalue in a spanning labelled
 decomposition annihilates the entire endomorphism. The actual geometric
