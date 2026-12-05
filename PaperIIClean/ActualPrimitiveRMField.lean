@@ -192,3 +192,69 @@ end
 end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actualTransportedRM
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actualTransportedRM_polynomial
+
+namespace PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+open AlgebraicGeometry CategoryTheory
+open MonoidalCategory CartesianMonoidalCategory MonObj
+open PaperIIClean.Manuscript.ToricFactor.Focus34
+open Polynomial IntermediateField
+open scoped TensorProduct
+noncomputable section
+set_option maxHeartbeats 20000000
+set_option synthInstance.maxHeartbeats 200000
+section FinalRelative
+variable {K M V Fcyc : Type} [Field K] [Field M] [Algebra K M] [IsGalois K M]
+  {p : ℕ} [Fact (Nat.Prime p)] [Algebra ℚ_[p] K] [Algebra ℚ_[p] M]
+  [IsScalarTower ℚ_[p] K M] [CharZero M] [IsAlgClosed M]
+  [∀ n : ℕ, HasEnoughRootsOfUnity M (p^n)]
+  [Field Fcyc] [Algebra ℚ Fcyc] [AddCommGroup V] [Module ℚ_[p] V] [FiniteDimensional ℚ_[p] V]
+  {B : AbelianVarietyData K}
+  (rho : Representation ℚ_[p] (M ≃ₐ[K] M) V)
+  (T : B.G ⟶ B.G) (s : Fcyc) (hs : IsIntegral ℚ s)
+  (L : IntermediateField K M) [FiniteDimensional K L] [IsGalois K L]
+  [FiniteDimensional ℚ_[p] L]
+  (U : UniformizationPoints B L p)
+
+/-- Both the rank and the polynomial RM generation hypothesis are discharged by the constructed maps. The actual geometric annihilation identity and ambient representation comparison remain explicit manuscript obligations. -/
+theorem lemma36_descent_with_constructed_RM
+    (ae : letI := canonicalTateModule p (GeometricPoints (M := M) B.G)
+          GeometricRationalTate (M := M) (p := p) B ≃ₗ[ℚ_[p]] V)
+    (hg : letI := canonicalTateModule p (GeometricPoints (M := M) B.G)
+          ∀ g x, rho g (ae x) = ae (canonicalRationalMap p (galoisPoints B g) x))
+    (hq : ∀ (h : L.fixingSubgroup) t,
+      U.quotient (restrictedTorusPoints U h t) = galoisPoints B h.val (U.quotient t))
+    (hy : ∀ (h : L.fixingSubgroup) (y : GeometricPoints (M := M) U.torus), y ∈ U.lattice → restrictedTorusPoints U h y = y)
+    (hn : letI := canonicalTateModule p (GeometricPoints (M := M) B.G)
+          Nontrivial (GeometricRationalTate (M := M) (p := p) B))
+    (hz : letI := canonicalTateModule p (GeometricPoints (M := M) B.G)
+          Polynomial.aeval (canonicalRationalMap p (algebraicPoints (M := M) B T))
+            ((minpoly ℚ s).map (algebraMap ℚ ℚ_[p])) = 0) :
+    let rm := actualTransportedRM B T s hs ae hn hz
+    let hr := actualTransportedRM_polynomial B T s hs ae hn hz
+    let chi := actualLocalCyclotomicCharacter p (K := K) (M := M)
+    let te := actualSplitTorusRank p U.torus B.dim U.split
+    let D := canonicalRaynaudFromEquivariantPoints rho U te ae hg hq hy
+    let S := Module13.characterSubspace (fun g => rho g) (L.fixingSubgroup : Set _) chi
+    let hn := fixingSubgroup_conjugation L
+    let hc := canonical_polynomial_rm_commutes B rho rm T ae hg hr
+    Function.Injective (actualRationalInclusion rho chi D) ∧
+    (actualRationalPeriod rho chi D).ker = S ∧
+    Function.Exact (actualRationalInclusion rho chi D) (actualRationalPeriod rho chi D) ∧
+    Function.Surjective (actualRationalPeriod rho chi D) ∧
+    (∀ g v, v ∈ S → rho g v ∈ S) ∧
+    (∀ a v, v ∈ S → rm a v ∈ S) ∧
+    Nonempty ((V ⧸ S) ≃ₗ[ℚ_[p]] (ℚ_[p] ⊗[ℤ] D.U.lattice)) ∧
+    (∀ h ∈ L.fixingSubgroup, descendedPeriodRepresentation rho L.fixingSubgroup chi hn h = 1) ∧
+    (Set.range (descendedPeriodRepresentation rho L.fixingSubgroup chi hn)).Finite ∧
+    (∀ a g x, descendedPeriodRepresentation rho L.fixingSubgroup chi hn g
+      (descendedRM rho L.fixingSubgroup chi rm hc a x) =
+      descendedRM rho L.fixingSubgroup chi rm hc a
+        (descendedPeriodRepresentation rho L.fixingSubgroup chi hn g x)) := by
+  exact lemma36_descent_with_actual_torus rho
+    (actualTransportedRM B T s hs ae hn hz) T L U ae hg hq hy
+    (actualTransportedRM_polynomial B T s hs ae hn hz)
+
+end FinalRelative
+end
+end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.lemma36_descent_with_constructed_RM
