@@ -1773,18 +1773,24 @@ local instance periodResidueModule (Y : AddSubgroup A) (n : ℕ) :
 /-- Same Tate inverse limit as the already verified Raynaud sequence. -/
 def canonicalTateModule (A : Type*) [AddCommGroup A] :
     Module ℤ_[p] (Module88.TateGroup A p) :=
-  canonicalLimitModule p (Module88.torsionTransition A p)
+  canonicalLimitModule p (A := fun n => ↥(Module56.torsion A (p^n)))
+    (Module88.torsionTransition A p)
 
 def canonicalPeriodModule (Y : AddSubgroup A) :
     Module ℤ_[p] (Module88.PeriodCompletion Y p) :=
-  canonicalLimitModule p (Module88.periodTransition Y p)
+  canonicalLimitModule p (A := fun n => Y ⧸ Module56.multiples Y (p^n))
+    (Module88.periodTransition Y p)
 
 theorem canonicalTateMap_smul (f : A →+ B)
     (r : ℤ_[p]) (x : Module88.TateGroup A p) :
     letI := canonicalTateModule p A
     letI := canonicalTateModule p B
     Module88.tateMap f p (r • x) = r • Module88.tateMap f p x := by
-  exact canonicalLimitMap_smul p _ _ _ (Module88.torsionMap_transition f p) r x
+  exact canonicalLimitMap_smul p
+    (A := fun n => ↥(Module56.torsion A (p^n)))
+    (B := fun n => ↥(Module56.torsion B (p^n)))
+    (Module88.torsionTransition A p) (Module88.torsionTransition B p)
+    (fun n => Module56.torsionMap f (p^n)) (Module88.torsionMap_transition f p) r x
 
 theorem canonicalPeriodMap_smul (f : A →+ B) (Y : AddSubgroup A)
     (hk : ∀ t, f t = 0 ↔ t ∈ Y) (hs : Function.Surjective f)
@@ -1793,13 +1799,18 @@ theorem canonicalPeriodMap_smul (f : A →+ B) (Y : AddSubgroup A)
     letI := canonicalPeriodModule p Y
     Module88.periodMap f Y hk hs p (r • x) =
       r • Module88.periodMap f Y hk hs p x := by
-  exact canonicalLimitMap_smul p _ _ _ (Module88.boundary_transition f Y hk hs p) r x
+  exact canonicalLimitMap_smul p
+    (A := fun n => ↥(Module56.torsion B (p^n)))
+    (B := fun n => Y ⧸ Module56.multiples Y (p^n))
+    (Module88.torsionTransition B p) (Module88.periodTransition Y p)
+    (fun n => Module56.boundaryHom f Y hk hs (p^n))
+    (Module88.boundary_transition f Y hk hs p) r x
 
 theorem canonicalTateAction_smul (f : A →+ A)
     (r : ℤ_[p]) (x : Module88.TateGroup A p) :
     letI := canonicalTateModule p A
     tateAction f p (r • x) = r • tateAction f p x := by
-  exact canonicalLimitMap_smul p _ _ _ (torsionAction_transition f p) r x
+  exact canonicalTateMap_smul p f r x
 
 /-- The basis-coordinate comparison is linear for the canonical period
 module, not just a module transported from a chosen basis. -/
@@ -1815,8 +1826,12 @@ def canonicalPeriodCoordinates (Y : AddSubgroup A)
   intro n
   change PadicInt.toZModPow n (periodCompletionCoordinates Y b p (r • x) i) =
     PadicInt.toZModPow n (r * periodCompletionCoordinates Y b p x i)
-  rw [map_mul, periodCompletionCoordinates_reduce, periodCompletionCoordinates_reduce,
-    canonicalLimit_smul_eval]
+  rw [map_mul, periodCompletionCoordinates_reduce, periodCompletionCoordinates_reduce]
+  have he := canonicalLimit_smul_eval p
+    (A := fun j => Y ⧸ Module56.multiples Y (p^j))
+    (Module88.periodTransition Y p) r x n
+  change (r • x).val n = r.toZModPow n • x.val n at he
+  rw [he]
   exact congrFun (ZMod.map_smul (latticeQuotientCoordinates Y b (p^n))
     (r.toZModPow n) (x.val n)) i
 
@@ -1926,7 +1941,8 @@ theorem canonicalRationalMap_mul (f : A →+ A) (m : ℕ)
       (m : ℚ_[p]) • (a ⊗ₜ[ℤ_[p]] v)
     rw [hi]
     change a ⊗ₜ[ℤ_[p]] (m • v) = _
-    rw [TensorProduct.tmul_nsmul, Nat.cast_smul_eq_nsmul]
+    rw [Nat.cast_smul_eq_nsmul]
+    exact map_nsmul (TensorProduct.mk ℤ_[p] ℚ_[p] (Module88.TateGroup A p) a) v m
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 theorem canonical_normalized_split (i : A →+ B) (q : B →+ A)
@@ -2000,8 +2016,13 @@ theorem canonical_rational_period_exact
       Function.Exact ((integralToricLinear U hi).baseChange ℚ_[p])
         (rationalPeriodToLattice U hq e) ∧
       Function.Surjective (rationalPeriodToLattice U hq e) := by
-  dsimp only
-  exact rational_period_lattice_exact U _ _ _
+  letI := canonicalTateModule p (GeometricPoints (M := M) U.torus)
+  letI := canonicalTateModule p (GeometricPoints (M := M) B.G)
+  letI := canonicalPeriodModule p U.lattice
+  exact rational_period_lattice_exact U
+    (canonicalTateMap_smul p U.quotient)
+    (canonicalPeriodMap_smul p U.quotient U.lattice U.quotientKer U.quotientSurj)
+    (canonicalCompletedLatticeRationalEquiv p U.lattice U.latticeBasis)
 
 end CanonicalGeometry
 end
