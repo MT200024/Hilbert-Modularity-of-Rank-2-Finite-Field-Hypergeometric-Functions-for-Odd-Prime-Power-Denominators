@@ -8,7 +8,7 @@ the specified prime and embedding is still a separate obligation.
 No GPRV geometric trace is asserted by this file. -/
 namespace PaperIIClean.Manuscript.ResidueCharacter
 noncomputable section
-variable (F E : Type*) [Field F] [Fintype F] [Field E]
+variable (F E : Type*) [Field F] [Fintype F] [Fintype Fˣ] [Field E]
 
 /-- The canonical residue power map, taking values in the actual
 subgroup of N-th roots of unity. -/

@@ -45,7 +45,7 @@ theorem fixed_coordinates_descend (d : ℕ) (x : Fin d → L) :
   · intro hx
     have h : ∀ i, ∃ y : K, algebraMap K L y = x i := by
       intro i
-      exact (IsGalois.mem_range_algebraMap_iff_fixed K L (x i)).mpr
+      exact (IsGalois.mem_range_algebraMap_iff_fixed (F := K) (E := L) (x i)).mpr
         (fun g => hx g i)
     choose y hy using h
     exact ⟨y, hy⟩

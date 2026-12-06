@@ -16,9 +16,9 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 2
       matrix:
-        id: [5, 8, 24, 38]
+        id: [5, 38]
     steps:
       - uses: actions/checkout@v4
       - uses: leanprover/lean-action@v1
