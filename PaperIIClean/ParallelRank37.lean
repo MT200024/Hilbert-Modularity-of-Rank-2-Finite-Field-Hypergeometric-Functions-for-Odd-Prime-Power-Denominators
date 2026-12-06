@@ -6,10 +6,14 @@ same uniformization's lattice, and transport it to the rational
 period space. The completed RM action and primitive dimension
 comparison must still be supplied on the actual factor. -/
 namespace PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+open AlgebraicGeometry CategoryTheory
+open MonoidalCategory CartesianMonoidalCategory MonObj
 open scoped TensorProduct
 open PaperIIClean.Manuscript.ToricFactor.Focus34
 noncomputable section
 universe u
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 2048
 variable {K M : Type u} [Field K] [Field M] [Algebra K M]
 variable {p : ℕ} [Fact (Nat.Prime p)]
 
