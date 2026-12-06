@@ -34,7 +34,7 @@ theorem mem_localCoordinateBound (c : Eˣ) (x : Fin d → E) :
   · intro hx
     let y : Fin d → 𝒪[E] := fun i => ⟨(c : E)⁻¹ * x i, by
       change valuation E ((c : E)⁻¹ * x i) ≤ 1
-      rw [map_mul,map_inv₀,inv_mul_le_iff₀ (by rw [zero_lt_iff]; exact map_ne_zero _ c.ne_zero),mul_one]
+      rw [map_mul,map_inv₀,inv_mul_le_iff₀ (by rw [zero_lt_iff]; exact (map_ne_zero (valuation E)).2 c.ne_zero),mul_one]
       exact hx i⟩
     refine ⟨y,?_⟩
     ext i
@@ -50,12 +50,12 @@ theorem localCoordinateBound_open (c : Eˣ) :
     constructor
     · intro hx i
       change valuation E ((c : E)⁻¹ * x i) ≤ 1
-      rw [map_mul,map_inv₀,inv_mul_le_iff₀ (by rw [zero_lt_iff]; exact map_ne_zero _ c.ne_zero),mul_one]
+      rw [map_mul,map_inv₀,inv_mul_le_iff₀ (by rw [zero_lt_iff]; exact (map_ne_zero (valuation E)).2 c.ne_zero),mul_one]
       exact hx i
     · intro hx i
       have hi := hx i
       change valuation E ((c : E)⁻¹ * x i) ≤ 1 at hi
-      rwa [map_mul,map_inv₀,inv_mul_le_iff₀ (by rw [zero_lt_iff]; exact map_ne_zero _ c.ne_zero),mul_one] at hi
+      rwa [map_mul,map_inv₀,inv_mul_le_iff₀ (by rw [zero_lt_iff]; exact (map_ne_zero (valuation E)).2 c.ne_zero),mul_one] at hi
   rw [h]
   apply isOpen_iInter_of_finite
   intro i
@@ -83,7 +83,7 @@ theorem actual_local_field_stable_lattice
     rw [hc]
     calc
       valuation E (x i) ≤ Finset.univ.sup (fun j : Fin d => valuation E (x j)) :=
-        Finset.le_sup (Finset.mem_univ i)
+        Finset.le_sup (f := fun j : Fin d => valuation E (x j)) (Finset.mem_univ i)
       _ ≤ m := le_max_right _ _
   have hmono (a b : Eˣ) (h : valuation E (a : E) ≤ valuation E (b : E)) :
       localCoordinateBound E d a ≤ localCoordinateBound E d b := by
@@ -118,12 +118,17 @@ theorem actual_local_field_stable_lattice
     rw [ha]
     calc
       valuation E (c x : E) ≤ S.sup (fun y => valuation E (c y : E)) :=
-        Finset.le_sup hx
+        Finset.le_sup (f := fun y : Fin d → E => valuation E (c y : E)) hx
       _ ≤ m := le_max_right _ _
   letI : IsNoetherianRing (𝒪[E]) := inferInstance
   letI : IsNoetherian (𝒪[E]) B := by
     change IsNoetherian (𝒪[E]) (LinearMap.range (scaledLocalCoordinates E d (u : E)))
-    exact isNoetherian_of_surjective _ (LinearMap.rangeRestrict_surjective (scaledLocalCoordinates E d (u : E)))
+    let f := scaledLocalCoordinates E d (u : E)
+    have hsurj : Function.Surjective f.rangeRestrict := by
+      intro y
+      obtain ⟨x,hx⟩ := y.property
+      exact ⟨x, Subtype.ext hx⟩
+    exact isNoetherian_of_surjective f.rangeRestrict hsurj
   obtain ⟨hfg,hfull⟩ := bounded_orbit_full_rank rho (S : Set (Fin d → E)) B hB hs
   exact ⟨hfg,hfull,orbitSpan_stable rho (S : Set (Fin d → E))⟩
 
