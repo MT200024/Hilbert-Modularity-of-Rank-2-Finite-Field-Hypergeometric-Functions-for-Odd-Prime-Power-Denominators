@@ -1,0 +1,173 @@
+name: Actual external dependency closure
+on:
+  push:
+    branches: [focus-external-dependency-closure]
+    paths: ['PaperIIClean/**', 'external/**', '.github/workflows/external-dependency-closure.yml', 'inventory/EXTERNAL_DEPENDENCY_CLOSURE.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paper-ii:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [PrimitiveNormPairing23, FontaineGradedComparison38]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Compile and replay with strict audit
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          git rev-parse HEAD > reports/revision.txt
+          lake build "PaperIIClean.$MODULE" 2>&1 | tee reports/build.log
+          lake env lean "PaperIIClean/$MODULE.lean" 2>&1 | tee reports/replay.log
+          sed "s/^import PaperIIClean$/import PaperIIClean.$MODULE/" StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          grep -F "PaperIIClean.$MODULE" reports/audit.log
+          awk -F '\t' '$1=="STRICT_AXIOM_TOTAL" && $2>0 && $3==0 {ok=1} END {exit !ok}' reports/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-ii-${{ matrix.module }}
+          path: reports/
+  chebotarev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: paper
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: CBirkbeck/chebotarev-density
+          ref: fe287162bb1c69b67df7b17c6aaba5ebc745d3af
+          path: cheb
+          persist-credentials: false
+      - name: Install native pinned toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Isolate upstream proof library, preserve mathematical pins
+        working-directory: cheb
+        run: |
+          cp lakefile.toml original-lakefile.toml
+          cp lake-manifest.json original-lake-manifest.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('lakefile.toml')
+          s=p.read_text()
+          marker='[[require]]\nname = "VersoBlueprint"'
+          assert marker in s
+          p.write_text(s.split(marker,1)[0].rstrip()+'\n')
+          p=Path('lake-manifest.json')
+          m=json.loads(p.read_text())
+          remove={'VersoBlueprint','verso','illuminate','MD4Lean','subverso'}
+          assert remove <= {x['name'] for x in m['packages']}
+          m['packages']=[x for x in m['packages'] if x['name'] not in remove]
+          assert next(x['rev'] for x in m['packages'] if x['name']=='mathlib')=='66748b489336a59ed4b4a612615c38de823e9a'
+          p.write_text(json.dumps(m,indent=2)+'\n')
+          PY
+          git diff --exit-code -- CebotarevDensity CebotarevDensity.lean lean-toolchain
+          test "$(git rev-parse HEAD)" = fe287162bb1c69b67df7b17c6aaba5ebc745d3af
+          lean --version
+          lake exe cache get
+          lake build +CebotarevDensity.Main
+      - name: Actual finite-quotient Chebotarev bridge
+        working-directory: cheb
+        env:
+          EXPECTED: '3'
+        run: |
+          set -euo pipefail
+          cp ../paper/external/PaperIIChebotarevBridge.lean .
+          lake env lean PaperIIChebotarevBridge.lean 2>&1 | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open('audit.log').read()
+          allowed={'propext','Classical.choice','Quot.sound'}
+          entries=re.findall(r'depends on axioms: \[([^\]]*)\]',s)
+          assert len(entries)+s.count('does not depend on any axioms') == int(__import__('os').environ['EXPECTED']), s
+          for e in entries:
+              assert not (set(x.strip() for x in e.split(',') if x.strip())-allowed), e
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chebotarev-actual-bridge
+          path: |
+            cheb/audit.log
+            cheb/lean-toolchain
+            cheb/lake-manifest.json
+            cheb/original-lake-manifest.json
+  reciprocity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - module: Nyll.ClassFieldTheory.Theorems.GlobalClassFieldTheory.FiniteAbelianGlobalReciprocity
+            decl: ClassFieldTheory.finiteAbelianGlobalReciprocity
+          - module: Nyll.ClassFieldTheory.Theorems.GlobalClassFieldTheory.MaximalAbelianGlobalArtin
+            decl: ClassFieldTheory.maximalAbelianGlobalArtin
+          - module: Nyll.ClassFieldTheory.Theorems.GlobalClassFieldTheory.TopologicalGlobalReciprocity
+            decl: ClassFieldTheory.topologicalGlobalReciprocity
+          - module: Nyll.ClassFieldTheory.Theorems.LocalClassFieldTheory.FiniteAbelianLocalReciprocity
+            decl: ClassFieldTheory.finiteAbelianLocalReciprocity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: n-yamaguchi-0729/ClassFieldTheory
+          ref: dd6dad148c10d51f94b4d1972d89a4fcaff89314
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Selected exact reciprocity theorem and strict transitive audit
+        env:
+          MODULE: ${{ matrix.module }}
+          DECL: ${{ matrix.decl }}
+          EXPECTED: '1'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = dd6dad148c10d51f94b4d1972d89a4fcaff89314
+          lake build "+$MODULE:olean" 2>&1 | tee build.log
+          printf 'import %s\n#check @%s\n#print axioms %s\n' "$MODULE" "$DECL" "$DECL" > ExternalAudit.lean
+          lake env lean ExternalAudit.lean 2>&1 | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open('audit.log').read()
+          allowed={'propext','Classical.choice','Quot.sound'}
+          entries=re.findall(r'depends on axioms: \[([^\]]*)\]',s)
+          assert len(entries)+s.count('does not depend on any axioms') == int(__import__('os').environ['EXPECTED']), s
+          for e in entries:
+              assert not (set(x.strip() for x in e.split(',') if x.strip())-allowed), e
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reciprocity-${{ matrix.decl }}
+          path: |
+            audit.log
+            build.log
+            ExternalAudit.lean
+            lean-toolchain
+            lake-manifest.json
