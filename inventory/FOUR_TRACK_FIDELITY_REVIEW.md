@@ -10,3 +10,6 @@ The authoritative November 24 LaTeX statement labels are unchanged. Baseline reg
 | #38 lem:Y-HT0 | Construct scalar delta identity using finite Galois primitive-element interpolation | General invariant basis (spanning and independence), actual #36 quotient, Fontaine period spaces and labelled weight comparison |
 
 Dependencies #20, #23, #36 are not certified by importing their algebraic components. Integrated replay imports only selected lightweight modules; no external Stacks/Mordell build. A successful integrated audit will certify only its declarations, not automatically the four manuscript statements. Do not increment the register until all applicable correspondence hypotheses are established and exact statements independently replayed. No main or manuscript changes.
+
+## Integrated workflow first attempt
+Run 47611850019: TraceComparison8 (26 audit rows, 0 rejected), CompactLattice24 (353, 0 rejected) passed. PrimeReduction5 failed only on unfolding the primitive-root coercion; GaloisDescent38 failed on the field-inverse map lemma and Fin-to-range sum elaboration. Integrated job skipped. Earlier Run 6 (47611570191) passed both repaired exact-order and simple-root components (133 and 24 audit rows, zero rejected). This patch fixes the three localized errors; fresh same-commit integrated replay required. No additional manuscript certificate.

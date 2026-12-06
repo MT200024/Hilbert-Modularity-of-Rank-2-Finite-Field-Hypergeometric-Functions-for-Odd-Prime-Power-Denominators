@@ -31,7 +31,7 @@ theorem primitive_conjugates_injective (a : L)
   · intro x y _ _ hx hy
     rw [map_add,map_add,hx,hy]
   · intro x _ hx
-    rw [map_inv,map_inv,hx]
+    rw [map_inv₀,map_inv₀,hx]
   · intro x y _ _ hx hy
     rw [map_mul,map_mul,hx,hy]
 
@@ -49,7 +49,12 @@ theorem scalar_delta_coefficients :
   intro g
   simp only [map_pow]
   -- use the finite range polynomial evaluation formula, converted to Fin indices
-  simpa only [Polynomial.eval_eq_sum_range, Fin.sum_univ_eq_sum_range] using he g
+  calc
+    (∑ i : Fin (P.natDegree + 1), P.coeff (i : ℕ) * (g z) ^ (i : ℕ)) =
+        ∑ i ∈ Finset.range (P.natDegree + 1), P.coeff i * (g z) ^ i :=
+      Fin.sum_univ_eq_sum_range (fun i : ℕ => P.coeff i * (g z) ^ i) _
+    _ = P.eval (g z) := (Polynomial.eval_eq_sum_range (g z)).symm
+    _ = _ := he g
 
 end
 end PaperIIClean.Manuscript.FinitePeriod

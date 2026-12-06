@@ -33,7 +33,9 @@ theorem reduction_roots_bijective (N : ℕ) [NeZero N]
     apply Units.ext
     change f (((hz.toRootsOfUnity ^ i : rootsOfUnity N R) : Rˣ) : R) =
       ((y : Sˣ) : S)
-    rw [rootsOfUnity.coe_pow, rootsOfUnity.coe_mkOfPowEq, map_pow]
+    rw [rootsOfUnity.coe_pow]
+    change f (z ^ i) = ((y : Sˣ) : S)
+    rw [map_pow]
     exact hy
 
 def reductionRootsEquiv (N : ℕ) [NeZero N]
