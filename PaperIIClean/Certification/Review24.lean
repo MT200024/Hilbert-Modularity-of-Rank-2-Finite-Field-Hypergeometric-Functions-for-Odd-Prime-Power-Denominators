@@ -1,0 +1,7 @@
+import PaperIIClean.IntegralResidualChebotarev
+import PaperIIClean.CertificationResidual24_2
+/-! Original label #24 prop:direct-residual; pending actual-object correspondence, see inventory/EIGHT_SUBSEQUENT_CERTIFICATION.md. -/
+#check PaperIIClean.Manuscript.DirectResidual.lattice_reduction_coefficients
+#print axioms PaperIIClean.Manuscript.DirectResidual.lattice_reduction_coefficients
+#check PaperIIClean.Manuscript.DirectResidual.residual_from_integral_euler_all_descents
+#print axioms PaperIIClean.Manuscript.DirectResidual.residual_from_integral_euler_all_descents

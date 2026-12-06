@@ -1,0 +1,10 @@
+import PaperIIClean.ActualSkinnerWilesApplication
+import PaperIIClean.CertificationLifting45_46
+import PaperIIClean.CyclotomicQuadraticCharacter
+/-! Original label #45 prop:SWcheck; pending actual-object correspondence, see inventory/EIGHT_SUBSEQUENT_CERTIFICATION.md. -/
+#check PaperIIClean.Manuscript.LiftingDeductions.principal_units_continuous_discrete_quotient
+#print axioms PaperIIClean.Manuscript.LiftingDeductions.principal_units_continuous_discrete_quotient
+#check PaperIIClean.Manuscript.LiftingDeductions.corrected_quotient_into_principal_units
+#print axioms PaperIIClean.Manuscript.LiftingDeductions.corrected_quotient_into_principal_units
+#check PaperIIClean.Manuscript.RatioField.absolute_modp_cyclotomic_ratio
+#print axioms PaperIIClean.Manuscript.RatioField.absolute_modp_cyclotomic_ratio

@@ -1,0 +1,9 @@
+import PaperIIClean.TrackDAutomorphic48
+import PaperIIClean.ActualAutomorphicSystemComparison
+/-! Original label #48 prop:full-auto; pending actual-object correspondence, see inventory/EIGHT_SUBSEQUENT_CERTIFICATION.md. -/
+#check PaperIIClean.Manuscript.Promotion.promotion_from_two_source_comparisons
+#print axioms PaperIIClean.Manuscript.Promotion.promotion_from_two_source_comparisons
+#check PaperIIClean.Manuscript.AutomorphicTwist.quadratic_twist_twice
+#print axioms PaperIIClean.Manuscript.AutomorphicTwist.quadratic_twist_twice
+#check PaperIIClean.Manuscript.AutomorphicTwist.geometric_dual_frobenius_charpoly
+#print axioms PaperIIClean.Manuscript.AutomorphicTwist.geometric_dual_frobenius_charpoly
