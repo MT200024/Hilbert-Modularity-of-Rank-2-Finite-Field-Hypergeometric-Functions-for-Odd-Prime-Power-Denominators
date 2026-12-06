@@ -85,7 +85,7 @@ variable (hi : ∀ x : GeometricPoints (M := M) B.G,
       algebraicPointsBetween J J TJ (algebraicPointsBetween B J i x))
 variable (s : Fcyc) (hs' : IsIntegral ℚ s)
 
-/-- This is the missing bridge from the geometric primitive CRT image
+/- This is the missing bridge from the geometric primitive CRT image
 to the rational minimal polynomial. The projector equality is a real
 manuscript dependency: it must be proved for the actual Jacobians,
 not replaced by the conclusion of this theorem. -/
