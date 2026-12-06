@@ -95,3 +95,8 @@ import PaperIIClean.ActualBoundary5
 import PaperIIClean.ActualBoundary8
 import PaperIIClean.ActualBoundary24
 import PaperIIClean.ActualBoundary38
+
+import PaperIIClean.NextBoundary5
+import PaperIIClean.NextBoundary8
+import PaperIIClean.NextBoundary24
+import PaperIIClean.NextBoundary38
