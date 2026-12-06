@@ -45,8 +45,7 @@ theorem lifted_character_exact_order (N : ℕ)
     exact congrArg (fun z : rootsOfUnity N F => (z : Fˣ)) hres
   apply Nat.dvd_antisymm
   · exact orderOf_dvd_of_pow_eq_one hupper
-  · rw [← hg]
-    exact orderOf_dvd_of_pow_eq_one hunit
+  · exact (dvd_of_eq hg.symm).trans (orderOf_dvd_of_pow_eq_one hunit)
 
 end
 end PaperIIClean.Manuscript.ResidueCharacter
