@@ -17,7 +17,7 @@ def residuePower (N : ℕ) (hN : N ∣ Fintype.card Fˣ) :
   toFun x := ⟨x ^ (Fintype.card Fˣ / N), by
     apply (mem_rootsOfUnity N _).mpr
     rw [← pow_mul, Nat.div_mul_cancel hN]
-    exact pow_card_eq_one x⟩
+    exact pow_card_eq_one⟩
   map_one' := by
     apply Subtype.ext
     simp
