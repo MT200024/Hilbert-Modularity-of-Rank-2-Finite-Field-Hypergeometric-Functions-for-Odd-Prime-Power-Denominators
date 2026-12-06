@@ -1,0 +1,13 @@
+# Four independent manuscript correspondence tracks
+
+Authoritative source: November 24 LaTeX manuscript, exact labels and line numbers.
+Frozen successful evidence: #8 commit 1d5439be3c8e5375fad0542a9c55fd2f35661288, run 47594317420 (16 audit rows, zero rejected); #5/#24/#38 commit 0eeec4ff3a0f81bf4bba25f69c1fab9ab44eb627, run 47594638646 (116, 341, 60 rows respectively, zero rejected). These are component audits, not full manuscript certification.
+
+| Label | Source correspondence | New proof | Remaining required evidence |
+| --- | --- | --- | --- |
+| #5 prop:normalization (607--675) | GPRV arXiv:2603.17978v1 Eq. (34), Def. 6.3 and Thm. 8.15; prescribed character has inverse alignment | Correspondence5 derives exponent negation from actual character equality, then reindexes genuine Gauss sums. | Construct/identify the actual residue character and effective motive, coefficient embedding, good-prime hypotheses and geometric trace via #8 and G2. |
+| #8 lem:GPRV-frob-convention (807--835) | Milne Lectures on Etale Cohomology Thm. 20.2, 25.1, Sec. 27; GPRV Thm. 7.4 uses fixed-point counts with deck transformations, Thm. 8.15 uses the associated motive trace | Correspondence8 identifies the inverse of an arithmetic lift under the actual finite-field automorphism map and transports pullback through an equivariant comparison. | Actual smooth proper Euler curve, etale cohomology, differential/fixed-point multiplicity, trace and base-change comparison including GPRV eigenspace/Jacobi identification. |
+| #24 prop:direct-residual (1913--1998) | Euler trace #20, determinant #23, CBN input A.3, local cyclotomic facts #3; integral reduction precedes semisimplification | Correspondence24 supplies the reduced character powers to dense Frobenius descent and obtains the sign decomposition. | Actual stable lattice and residual semisimplification, density of good Frobenius classes, determinant and cyclotomic sign on the manuscript Galois group, dual comparison. |
+| #38 lem:Y-HT0 (2738--2755) | #36 triviality on splitting group; Brinon--Conrad Sec. 6.3, especially Example 6.3.9, treats finite inertia image; Thm. 2.4.6 addresses finite-extension Hodge--Tate invariance. | Correspondence38 combines finite image and transfer of the zero filtration. | Actual period quotient from #36, canonical de Rham period spaces, dimension recovery and labelled weight comparison. |
+
+No new manuscript certificate is asserted. Maintain the existing 17/43 relative historical count. Do not substitute an abstract module for a constructed geometric object or treat a supplied original conclusion as a proof. Exact cited input applications and full-head audit remain required. The new independent proofs are candidates pending replay. No change to main or Group C.

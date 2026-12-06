@@ -84,3 +84,9 @@ Compilation and axiom auditing do not certify manuscript correspondence. -/
 import PaperIIClean.Focus5Normalization
 import PaperIIClean.Focus24ResidualTrace
 import PaperIIClean.Focus38FinitePeriod
+
+import PaperIIClean.ActualFrobeniusConvention
+import PaperIIClean.Correspondence5
+import PaperIIClean.Correspondence8
+import PaperIIClean.Correspondence24
+import PaperIIClean.Correspondence38
