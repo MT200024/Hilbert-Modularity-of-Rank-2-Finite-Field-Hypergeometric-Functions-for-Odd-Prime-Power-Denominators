@@ -4,6 +4,7 @@ on:
     branches: [focus-correspondence-5-8-24-38]
     paths:
       - 'PaperIIClean/Correspondence*.lean'
+      - 'PaperIIClean/ActualBoundary*.lean'
       - '.github/workflows/correspondence-5-8-24-38.yml'
   workflow_dispatch:
 permissions:
@@ -30,7 +31,7 @@ jobs:
           use-github-cache: false
       - name: Build selected component
         env:
-          MODULE: Correspondence${{ matrix.id }}
+          MODULE: ActualBoundary${{ matrix.id }}
         shell: bash
         run: |
           set -euo pipefail
@@ -39,7 +40,7 @@ jobs:
           lake env lean "PaperIIClean/$MODULE.lean" 2>&1 | tee reports/replay.log
       - name: Strict transitive axiom audit
         env:
-          MODULE: Correspondence${{ matrix.id }}
+          MODULE: ActualBoundary${{ matrix.id }}
         shell: bash
         run: |
           set -euo pipefail
