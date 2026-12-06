@@ -20,8 +20,12 @@ theorem fixedPower_formallyUnramified (n : ℕ) (hn : (n : A) = 0) :
     exact Submodule.zero_mem _
   rw [KaehlerDifferential.span_range_derivation] at h
   refine ⟨⟨fun x y => ?_⟩⟩
-  have hx := Submodule.mem_bot.mp (h (Submodule.mem_top (x := x)))
-  have hy := Submodule.mem_bot.mp (h (Submodule.mem_top (x := y)))
+  have hx : x = 0 := by
+    have hx' := h (Submodule.mem_top (x := x))
+    simpa using hx'
+  have hy : y = 0 := by
+    have hy' := h (Submodule.mem_top (x := y))
+    simpa using hy'
   exact hx.trans hy.symm
 
 theorem fixedPower_finite_etale_reduced [Algebra.FiniteType k A]

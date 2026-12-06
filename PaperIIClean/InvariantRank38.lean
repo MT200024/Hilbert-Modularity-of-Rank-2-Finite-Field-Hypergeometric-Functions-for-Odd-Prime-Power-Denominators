@@ -45,14 +45,16 @@ theorem invariant_rank_eq_card {ι : Type*} [Fintype ι]
       map_smul' := by
         intro a x
         apply Subtype.ext
-        simp only [Pi.smul_apply,smul_eq_mul,mul_smul,Finset.smul_sum]
-        rfl }
+        change (∑ i, (a * x i) • b i) = a • (∑ i, x i • b i)
+        rw [Finset.smul_sum]
+        simp only [mul_smul] }
   have hf : Function.Injective f := by
     intro x y h
     have he : (∑ i, algebraMap K L (x i) • b i) =
         ∑ i, algebraMap K L (y i) • b i := by
-      simpa only [IsScalarTower.algebraMap_smul] using
-        congrArg Subtype.val h
+      have hh := congrArg Subtype.val h
+      change (∑ i, (x i) • b i) = ∑ i, (y i) • b i at hh
+      simpa only [IsScalarTower.algebraMap_smul] using hh
     funext i
     have hi := congrArg (fun w : V => b.repr w i) he
     rw [b.repr_sum_self,b.repr_sum_self] at hi
@@ -61,6 +63,7 @@ theorem invariant_rank_eq_card {ι : Type*} [Fintype ι]
     intro v
     obtain ⟨c,hc⟩ := invariant_basis_coordinates_descend act hsmul b hb v.val v.property
     refine ⟨c,Subtype.ext ?_⟩
+    change (∑ i, (c i) • b i) = v.val
     simpa only [IsScalarTower.algebraMap_smul] using hc.symm
   exact ⟨LinearEquiv.ofBijective f ⟨hf,hs⟩⟩
 

@@ -34,7 +34,7 @@ theorem mem_localCoordinateBound (c : Eˣ) (x : Fin d → E) :
   · intro hx
     let y : Fin d → 𝒪[E] := fun i => ⟨(c : E)⁻¹ * x i, by
       change valuation E ((c : E)⁻¹ * x i) ≤ 1
-      rw [map_mul,map_inv₀,inv_mul_le_iff₀ (by simpa using c.ne_zero),mul_one]
+      rw [map_mul,map_inv₀,inv_mul_le_iff₀ (by rw [zero_lt_iff]; exact map_ne_zero _ c.ne_zero),mul_one]
       exact hx i⟩
     refine ⟨y,?_⟩
     ext i
@@ -50,12 +50,12 @@ theorem localCoordinateBound_open (c : Eˣ) :
     constructor
     · intro hx i
       change valuation E ((c : E)⁻¹ * x i) ≤ 1
-      rw [map_mul,map_inv₀,inv_mul_le_iff₀ (by simpa using c.ne_zero),mul_one]
+      rw [map_mul,map_inv₀,inv_mul_le_iff₀ (by rw [zero_lt_iff]; exact map_ne_zero _ c.ne_zero),mul_one]
       exact hx i
     · intro hx i
       have hi := hx i
       change valuation E ((c : E)⁻¹ * x i) ≤ 1 at hi
-      rwa [map_mul,map_inv₀,inv_mul_le_iff₀ (by simpa using c.ne_zero),mul_one] at hi
+      rwa [map_mul,map_inv₀,inv_mul_le_iff₀ (by rw [zero_lt_iff]; exact map_ne_zero _ c.ne_zero),mul_one] at hi
   rw [h]
   apply isOpen_iInter_of_finite
   intro i
@@ -76,12 +76,15 @@ theorem actual_local_field_stable_lattice
     let m := max (1 : ValueGroupWithZero E) (Finset.univ.sup (fun i => valuation E (x i)))
     have hm : m ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one (le_max_left _ _))
     obtain ⟨c,hc⟩ := valuation_surjective m
-    have hc0 : c ≠ 0 := by intro h; simp [h,hm] at hc
+    have hc0 : c ≠ 0 := by intro h; exact hm (by simpa [h] using hc.symm)
     refine ⟨Units.mk0 c hc0, (mem_localCoordinateBound E d _ x).mpr ?_⟩
     intro i
     change valuation E (x i) ≤ valuation E c
     rw [hc]
-    exact (Finset.le_sup (Finset.mem_univ i)).trans (le_max_right _ _)
+    calc
+      valuation E (x i) ≤ Finset.univ.sup (fun j : Fin d => valuation E (x j)) :=
+        Finset.le_sup (Finset.mem_univ i)
+      _ ≤ m := le_max_right _ _
   have hmono (a b : Eˣ) (h : valuation E (a : E) ≤ valuation E (b : E)) :
       localCoordinateBound E d a ≤ localCoordinateBound E d b := by
     intro x hx
@@ -105,7 +108,7 @@ theorem actual_local_field_stable_lattice
   let m := max (1 : ValueGroupWithZero E) (S.sup (fun x => valuation E (c x : E)))
   have hm : m ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one (le_max_left _ _))
   obtain ⟨a,ha⟩ := valuation_surjective m
-  have ha0 : a ≠ 0 := by intro h; simp [h,hm] at ha
+  have ha0 : a ≠ 0 := by intro h; exact hm (by simpa [h] using ha.symm)
   let u : Eˣ := Units.mk0 a ha0
   let B := localCoordinateBound E d u
   have hB : ∀ g x, x ∈ S → rho g x ∈ B := by
@@ -113,7 +116,14 @@ theorem actual_local_field_stable_lattice
     apply hmono (c x) u _ (hc' x g)
     change valuation E (c x : E) ≤ valuation E a
     rw [ha]
-    exact (Finset.le_sup hx).trans (le_max_right _ _)
+    calc
+      valuation E (c x : E) ≤ S.sup (fun y => valuation E (c y : E)) :=
+        Finset.le_sup hx
+      _ ≤ m := le_max_right _ _
+  letI : IsNoetherianRing (𝒪[E]) := inferInstance
+  letI : IsNoetherian (𝒪[E]) B := by
+    change IsNoetherian (𝒪[E]) (LinearMap.range (scaledLocalCoordinates E d (u : E)))
+    exact isNoetherian_of_surjective _ (LinearMap.rangeRestrict_surjective (scaledLocalCoordinates E d (u : E)))
   obtain ⟨hfg,hfull⟩ := bounded_orbit_full_rank rho (S : Set (Fin d → E)) B hB hs
   exact ⟨hfg,hfull,orbitSpan_stable rho (S : Set (Fin d → E))⟩
 

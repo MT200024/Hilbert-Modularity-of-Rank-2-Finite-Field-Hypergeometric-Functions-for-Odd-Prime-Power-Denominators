@@ -15,7 +15,7 @@ variable (E : Type*) [Field E] (emb : F →+* E)
 theorem prescribed_residue_character (hq : ¬ q ∣ n) :
     letI := Ideal.Quotient.field P
     letI := Fintype.ofFinite (𝓞 F ⧸ P)
-    letI := Fintype.ofFinite (𝓞 F ⧸ P)ˣ
+    letI := Classical.decEq (𝓞 F ⧸ P)
     ∃ (e : rootsOfUnity n E ≃* rootsOfUnity n (𝓞 F ⧸ P))
       (hd : n ∣ Fintype.card (𝓞 F ⧸ P)ˣ)
       (chi : MulChar (𝓞 F ⧸ P) E),
@@ -29,7 +29,7 @@ theorem prescribed_residue_character (hq : ¬ q ∣ n) :
   classical
   letI := Ideal.Quotient.field P
   letI := Fintype.ofFinite (𝓞 F ⧸ P)
-  letI := Fintype.ofFinite (𝓞 F ⧸ P)ˣ
+  letI := Classical.decEq (𝓞 F ⧸ P)
   have hd := (PaperIIClean.Manuscript.CyclotomicLocalFacts.away_prime_ramification_and_reduction
     n q F P hq).2.2
   rw [Nat.card_eq_fintype_card, ← Fintype.card_units] at hd
