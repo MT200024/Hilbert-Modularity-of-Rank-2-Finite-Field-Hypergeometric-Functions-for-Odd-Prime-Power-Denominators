@@ -44,7 +44,7 @@ jobs:
           set -euo pipefail
           df -h /
           # Only remove unrelated preinstalled SDKs on the ephemeral hosted runner.
-          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
           df -h /
@@ -102,6 +102,7 @@ jobs:
           set -euo pipefail
           if test -f parallel-delta/manifest.json; then
             python3 integration/parallel_checkpoint.py restore reports/seed.json parallel-delta
+            rm -rf -- parallel-delta
           fi
       - name: Reuse previously completed worker delta from Run 2
         if: ${{ matrix.group == 'A-duality' || matrix.group == 'B-curves' }}
@@ -109,11 +110,14 @@ jobs:
         with:
           name: parallel-core-${{ matrix.group }}-delta
           path: prior-success
-          run-id: 47623918752
+          run-id: 47646343855
           github-token: ${{ github.token }}
       - name: Validate previously completed delta
         if: ${{ matrix.group == 'A-duality' || matrix.group == 'B-curves' }}
-        run: python3 integration/parallel_checkpoint.py restore reports/seed.json prior-success
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py restore reports/seed.json prior-success
+          rm -rf -- prior-success
       - name: Provision bounded extra swap on the standard runner
         shell: bash
         run: |
@@ -265,7 +269,7 @@ jobs:
           set -euo pipefail
           df -h /
           # Only remove unrelated preinstalled SDKs on the ephemeral hosted runner.
-          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
           df -h /
@@ -323,18 +327,22 @@ jobs:
           set -euo pipefail
           if test -f parallel-delta/manifest.json; then
             python3 integration/parallel_checkpoint.py restore reports/seed.json parallel-delta
+            rm -rf -- parallel-delta
           fi
       - name: Reuse previously completed worker delta from Run 2
-        if: ${{ matrix.group == 'E-norm' }}
+        if: ${{ matrix.group == 'D-tate' || matrix.group == 'E-norm' || matrix.group == 'F-base-change' }}
         uses: actions/download-artifact@v4
         with:
           name: parallel-independent-${{ matrix.group }}-delta
           path: prior-success
-          run-id: 47623918752
+          run-id: 47646343855
           github-token: ${{ github.token }}
       - name: Validate previously completed delta
-        if: ${{ matrix.group == 'E-norm' }}
-        run: python3 integration/parallel_checkpoint.py restore reports/seed.json prior-success
+        if: ${{ matrix.group == 'D-tate' || matrix.group == 'E-norm' || matrix.group == 'F-base-change' }}
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py restore reports/seed.json prior-success
+          rm -rf -- prior-success
       - name: Provision bounded extra swap on the standard runner
         shell: bash
         run: |
@@ -473,7 +481,7 @@ jobs:
           set -euo pipefail
           df -h /
           # Only remove unrelated preinstalled SDKs on the ephemeral hosted runner.
-          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
           df -h /
@@ -558,6 +566,7 @@ jobs:
           for group in A-duality B-curves C-jacobian; do
             python3 integration/parallel_checkpoint.py restore reports/seed.json "incoming/parallel-core-$group-delta"
           done
+          rm -rf -- incoming
           # Lake rehash/replay follows; file reuse is not mathematical evidence.
       - name: Restore exact Paper II geometry checkpoint
         id: geometry-cache
