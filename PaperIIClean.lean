@@ -80,3 +80,7 @@ import PaperIIClean.CanonicalRaynaudAssembly
 /-! Complete source import inventory for Hilbert Modularity of Rank-2 Finite-Field
 Hypergeometric Functions for Odd Prime-Power Denominators.
 Compilation and axiom auditing do not certify manuscript correspondence. -/
+
+import PaperIIClean.Focus5Normalization
+import PaperIIClean.Focus24ResidualTrace
+import PaperIIClean.Focus38FinitePeriod

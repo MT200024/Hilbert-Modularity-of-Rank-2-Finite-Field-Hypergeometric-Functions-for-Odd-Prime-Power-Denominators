@@ -1,0 +1,65 @@
+name: Independent manuscript proofs 5 24 38
+on:
+  push:
+    branches: [focus-independent-5-24-38]
+    paths:
+      - 'PaperIIClean/Focus5Normalization.lean'
+      - 'PaperIIClean/Focus24ResidualTrace.lean'
+      - 'PaperIIClean/Focus38FinitePeriod.lean'
+      - '.github/workflows/independent-5-24-38.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Verify ${{ matrix.id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - id: "5"
+            module: Focus5Normalization
+          - id: "24"
+            module: Focus24ResidualTrace
+          - id: "38"
+            module: Focus38FinitePeriod
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Compile and replay only selected dependency closure
+        env:
+          MODULE: ${{ matrix.module }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          lake build "PaperIIClean.$MODULE" 2>&1 | tee reports/build.log
+          lake env lean "PaperIIClean/$MODULE.lean" 2>&1 | tee reports/replay.log
+      - name: Strict transitive axiom audit
+        env:
+          MODULE: ${{ matrix.module }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed "s/^import PaperIIClean$/import PaperIIClean.$MODULE/" StrictAxiomAudit.lean > reports/ComponentAudit.lean
+          lake env lean reports/ComponentAudit.lean 2>&1 | tee reports/audit.log
+          grep -F "PaperIIClean.$MODULE" reports/audit.log
+          grep '^STRICT_AXIOM_TOTAL' reports/audit.log
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-${{ matrix.id }}-evidence
+          path: reports/
+          if-no-files-found: warn
