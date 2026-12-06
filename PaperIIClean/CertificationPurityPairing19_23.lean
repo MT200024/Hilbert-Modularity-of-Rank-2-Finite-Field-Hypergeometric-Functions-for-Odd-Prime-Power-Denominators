@@ -89,7 +89,7 @@ theorem labelled_determinant_from_ambient_eigenspaces
     intro x y
     change B (i (rho g x)) (i (rho g y)) = eps g * B (i x) (i y)
     rw [hact,hact,hmult]
-  have hm := Module15.determinant_of_alternating_pairing C hC hndC
+  have hm := determinant_of_alternating_pairing C hC hndC
     ((rho g (1,0)).1) ((rho g (0,1)).1)
     ((rho g (1,0)).2) ((rho g (0,1)).2) (eps g) (by
       intro x y

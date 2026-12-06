@@ -11,7 +11,7 @@ open scoped TensorProduct
 noncomputable section
 variable {A F E Y : Type*} [Field A] [Field F] [Field E]
   [CharZero A] [CharZero F] [Algebra F E]
-  [AddCommGroup Y] [Module F Y]
+  [AddCommGroup Y] [Module F Y] [Module ℚ Y] [IsScalarTower ℚ F Y]
 
 def completedRMAction (rm : A →ₐ[ℚ] Module.End F Y)
     (c : F ⊗[ℚ] A ≃ₐ[F] E) : E →ₐ[F] Module.End F Y :=
