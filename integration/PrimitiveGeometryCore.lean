@@ -93,6 +93,46 @@ theorem complement_projection_intertwines (q : A ⟶ C) (i : C ⟶ A) (d : ℤ)
       T.left ≫ complementProjection q i d :=
   Scheme.Hom.toImage_imageMap _ _ _ _ h
 
+/-- Compatibility with the actual norm and pullback maps implies
+commutation with the cleared primitive complement. Neither commutation
+with the complement nor a primitive factor is an independent premise. -/
+theorem old_complement_commutes_of_compatibility
+    (q : A ⟶ C) (i : C ⟶ A) (d : ℤ)
+    (T : A ⟶ A) (S : C ⟶ C) [IsMonHom T]
+    (hq : q ≫ S = T ≫ q) (hi : i ≫ T = S ≫ i) :
+    oldComplement q i d ≫ T = T ≫ oldComplement q i d := by
+  have h : (q ≫ i) ≫ T = T ≫ (q ≫ i) := by
+    calc
+      (q ≫ i) ≫ T = q ≫ (i ≫ T) := Category.assoc _ _ _
+      _ = q ≫ (S ≫ i) := by rw [hi]
+      _ = (q ≫ S) ≫ i := (Category.assoc _ _ _).symm
+      _ = (T ≫ q) ≫ i := by rw [hq]
+      _ = T ≫ (q ≫ i) := Category.assoc _ _ _
+  unfold oldComplement
+  rw [MonObj.mul_comp, GrpObj.zpow_comp, GrpObj.inv_comp,
+    Category.id_comp, MonObj.comp_mul, GrpObj.comp_zpow,
+    GrpObj.comp_inv, Category.comp_id, h]
+
+/-- The same compatibility constructs an endomorphism of the actual
+closed image, as a scheme morphism. The remaining abelian-variety
+and cyclotomic minimal-polynomial correspondence is not assumed here. -/
+def compatibleComplementEndomorphism
+    (q : A ⟶ C) (i : C ⟶ A) (d : ℤ)
+    (T : A ⟶ A) (S : C ⟶ C) [IsMonHom T]
+    (hq : q ≫ S = T ≫ q) (hi : i ≫ T = S ≫ i) :
+    complementImage q i d ⟶ complementImage q i d :=
+  restrictToComplement q i d T
+    (congrArg (fun f : A ⟶ A => f.left)
+      (old_complement_commutes_of_compatibility q i d T S hq hi))
+
+theorem compatible_complement_inclusion
+    (q : A ⟶ C) (i : C ⟶ A) (d : ℤ)
+    (T : A ⟶ A) (S : C ⟶ C) [IsMonHom T]
+    (hq : q ≫ S = T ≫ q) (hi : i ≫ T = S ≫ i) :
+    compatibleComplementEndomorphism q i d T S hq hi ≫
+      complementInclusion q i d = complementInclusion q i d ≫ T.left :=
+  restrict_complement_intertwines q i d T _
+
 end
 end PaperIIExternal.PrimitiveGeometry
 #print axioms PaperIIExternal.PrimitiveGeometry.oldComplement
@@ -107,3 +147,7 @@ end PaperIIExternal.PrimitiveGeometry
 #print axioms PaperIIExternal.PrimitiveGeometry.restrictToComplement
 #print axioms PaperIIExternal.PrimitiveGeometry.restrict_complement_intertwines
 #print axioms PaperIIExternal.PrimitiveGeometry.complement_projection_intertwines
+
+#print axioms PaperIIExternal.PrimitiveGeometry.old_complement_commutes_of_compatibility
+#print axioms PaperIIExternal.PrimitiveGeometry.compatibleComplementEndomorphism
+#print axioms PaperIIExternal.PrimitiveGeometry.compatible_complement_inclusion

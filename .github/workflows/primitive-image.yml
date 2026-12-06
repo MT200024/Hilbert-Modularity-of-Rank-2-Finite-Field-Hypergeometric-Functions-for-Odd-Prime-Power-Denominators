@@ -39,7 +39,7 @@ jobs:
           set -euo pipefail
           lake env lean integration/PrimitiveGeometryCore.lean 2>&1 | tee reports/axioms.log
           mapfile -t decls < <(sed -n 's/^#print axioms //p' integration/PrimitiveGeometryCore.lean)
-          test "${#decls[@]}" -eq 12
+          test "${#decls[@]}" -eq 15
           python3 integration/audit_external.py reports/axioms.log "${decls[@]}" | tee reports/strict-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
