@@ -34,7 +34,7 @@ theorem parallel_exponents_of_unit_log_span
   change f (Pi.single i 1 - Pi.single j 1) = 0 at h
   rw [map_sub] at h
   have hf (i : I) : f (Pi.single i 1) = (n i : ℝ) := by
-    change (∑ j, (n j : ℝ)*Pi.single i (1 : ℝ) j) = (n i : ℝ)
+    change (∑ j, (n j : ℝ)*(Pi.single (M := fun _ : I => ℝ) i (1 : ℝ)) j) = (n i : ℝ)
     rw [Finset.sum_eq_single i]
     · simp
     · intro j _ hji
@@ -53,8 +53,18 @@ variable {E G V : Type*} [Field E] [Group G] [AddCommGroup V] [Module E V]
 def pullbackLabelledPairing (B : V →ₗ[E] V →ₗ[E] E)
     (i : (E × E) →ₗ[E] V) : (E × E) →ₗ[E] (E × E) →ₗ[E] E where
   toFun x := (B (i x)).comp i
-  map_add' := by intro x y; ext z; simp
-  map_smul' := by intro a x; ext z; simp
+  map_add' := by
+    intro x y
+    apply LinearMap.ext
+    intro z
+    change B (i (x + y)) (i z) = B (i x) (i z) + B (i y) (i z)
+    simp only [map_add, LinearMap.add_apply]
+  map_smul' := by
+    intro a x
+    apply LinearMap.ext
+    intro z
+    change B (i (a • x)) (i z) = a • B (i x) (i z)
+    simp only [map_smul, LinearMap.smul_apply]
 
 theorem labelled_determinant_from_ambient_eigenspaces
     {I : Type*} [Fintype I]
@@ -96,7 +106,7 @@ theorem labelled_determinant_from_ambient_eigenspaces
       rw [← Module18.linear_action_coordinates (rho g) x,
         ← Module18.linear_action_coordinates (rho g) y]
       exact hCmult x y)
-  simpa [Module18.coordDet,Module8.columnDet] using hm
+  simpa [Module18.coordDet, Module8.columnDet, mul_comm] using hm
 
 end
 end PaperIIClean.Manuscript.BDet
