@@ -37,6 +37,16 @@ jobs:
             audits: "Faltings.Jacobian.nonempty_and_existsUnique_iso Faltings.Jacobian.topologicalKrullDim_eq_genus"
     steps:
       - uses: actions/checkout@v4
+      - name: Reclaim unused hosted-runner SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h /
+          # Only remove unrelated preinstalled SDKs on the ephemeral hosted runner.
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h /
       - name: Set up pinned Lean and Mathlib
         uses: leanprover/lean-action@v1
         with:
@@ -98,9 +108,9 @@ jobs:
           set -euo pipefail
           mkdir -p reports
           free_kib=$(df -Pk / | awk 'NR==2 {print $4}')
-          reserve_kib=$((20 * 1024 * 1024))
+          reserve_kib=$((40 * 1024 * 1024))
           swap_gib=0
-          for size in 32 16 8; do
+          for size in 8; do
             if (( free_kib >= reserve_kib + size * 1024 * 1024 )); then
               swap_gib=$size
               break
@@ -118,7 +128,7 @@ jobs:
               sudo rm -f /swapfile-lean
             fi
           else
-            echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
+            echo "::warning::Not enough disk space for extra swap while retaining a 40 GiB reserve."
           fi
           { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
       - name: Compile selected dependency closure
@@ -133,8 +143,28 @@ jobs:
           targets=()
           for module in "${modules[@]}"; do targets+=("+$module:olean"); done
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 125m lake --rehash --fail-fast build "${targets[@]}" 2>&1 | tee reports/build.log
-          rc=${PIPESTATUS[0]}
+          rm -f reports/disk-guard-stop
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 125m lake --rehash --fail-fast build "${targets[@]}" > >(tee reports/build.log) 2>&1 &
+          build_pid=$!
+          (
+            while kill -0 "$build_pid" 2>/dev/null; do
+              free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+              if (( free_kib < 8 * 1024 * 1024 )); then
+                echo "::warning::Disk reserve reached; stop build and save a resumable delta."
+                touch reports/disk-guard-stop
+                # time spawns timeout; terminate timeout so it forwards TERM to Lake.
+                pkill -TERM -P "$build_pid" || true
+                break
+              fi
+              sleep 15
+            done
+          ) &
+          guard_pid=$!
+          wait "$build_pid"
+          rc=$?
+          kill "$guard_pid" 2>/dev/null || true
+          wait "$guard_pid" 2>/dev/null || true
+          if [[ -f reports/disk-guard-stop ]]; then rc=124; fi
           set -e
           if [[ "$rc" == 124 || "$rc" == 137 || "$rc" == 143 ]]; then
             echo "interrupted=true" >> "$GITHUB_OUTPUT"
@@ -208,6 +238,16 @@ jobs:
             audits: "Faltings.Jacobian.exists_baseChange Faltings.schemePullbackClassHom_comp_left"
     steps:
       - uses: actions/checkout@v4
+      - name: Reclaim unused hosted-runner SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h /
+          # Only remove unrelated preinstalled SDKs on the ephemeral hosted runner.
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h /
       - name: Set up pinned Lean and Mathlib
         uses: leanprover/lean-action@v1
         with:
@@ -269,9 +309,9 @@ jobs:
           set -euo pipefail
           mkdir -p reports
           free_kib=$(df -Pk / | awk 'NR==2 {print $4}')
-          reserve_kib=$((20 * 1024 * 1024))
+          reserve_kib=$((40 * 1024 * 1024))
           swap_gib=0
-          for size in 32 16 8; do
+          for size in 8; do
             if (( free_kib >= reserve_kib + size * 1024 * 1024 )); then
               swap_gib=$size
               break
@@ -289,7 +329,7 @@ jobs:
               sudo rm -f /swapfile-lean
             fi
           else
-            echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
+            echo "::warning::Not enough disk space for extra swap while retaining a 40 GiB reserve."
           fi
           { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
       - name: Compile selected dependency closure
@@ -304,8 +344,28 @@ jobs:
           targets=()
           for module in "${modules[@]}"; do targets+=("+$module:olean"); done
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 125m lake --rehash --fail-fast build "${targets[@]}" 2>&1 | tee reports/build.log
-          rc=${PIPESTATUS[0]}
+          rm -f reports/disk-guard-stop
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 125m lake --rehash --fail-fast build "${targets[@]}" > >(tee reports/build.log) 2>&1 &
+          build_pid=$!
+          (
+            while kill -0 "$build_pid" 2>/dev/null; do
+              free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+              if (( free_kib < 8 * 1024 * 1024 )); then
+                echo "::warning::Disk reserve reached; stop build and save a resumable delta."
+                touch reports/disk-guard-stop
+                # time spawns timeout; terminate timeout so it forwards TERM to Lake.
+                pkill -TERM -P "$build_pid" || true
+                break
+              fi
+              sleep 15
+            done
+          ) &
+          guard_pid=$!
+          wait "$build_pid"
+          rc=$?
+          kill "$guard_pid" 2>/dev/null || true
+          wait "$guard_pid" 2>/dev/null || true
+          if [[ -f reports/disk-guard-stop ]]; then rc=124; fi
           set -e
           if [[ "$rc" == 124 || "$rc" == 137 || "$rc" == 143 ]]; then
             echo "interrupted=true" >> "$GITHUB_OUTPUT"
@@ -366,6 +426,16 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
+      - name: Reclaim unused hosted-runner SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h /
+          # Only remove unrelated preinstalled SDKs on the ephemeral hosted runner.
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h /
       - name: Set up pinned Lean and Mathlib
         uses: leanprover/lean-action@v1
         with:
@@ -412,9 +482,9 @@ jobs:
           set -euo pipefail
           mkdir -p reports
           free_kib=$(df -Pk / | awk 'NR==2 {print $4}')
-          reserve_kib=$((20 * 1024 * 1024))
+          reserve_kib=$((40 * 1024 * 1024))
           swap_gib=0
-          for size in 32 16 8; do
+          for size in 8; do
             if (( free_kib >= reserve_kib + size * 1024 * 1024 )); then
               swap_gib=$size
               break
@@ -432,7 +502,7 @@ jobs:
               sudo rm -f /swapfile-lean
             fi
           else
-            echo "::warning::Not enough disk space for extra swap while retaining a 20 GiB reserve."
+            echo "::warning::Not enough disk space for extra swap while retaining a 40 GiB reserve."
           fi
           { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
       - name: Retrieve the three completed core deltas
