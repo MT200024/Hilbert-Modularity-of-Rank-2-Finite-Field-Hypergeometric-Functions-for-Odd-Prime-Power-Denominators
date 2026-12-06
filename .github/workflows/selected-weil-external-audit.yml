@@ -1,0 +1,73 @@
+name: Isolated Weil etale theorem audit
+on:
+  push:
+    branches: [focus-correspondence-5-8-24-38]
+    paths:
+      - 'integration/WeilSelectedAudit.lean'
+      - '.github/workflows/selected-weil-external-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  selected-weil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out exact upstream Weil revision
+        uses: actions/checkout@v4
+        with:
+          repository: AxiomMath/Weil
+          ref: 27cdb2049be62ee2911429b47f54774078450e32
+          path: external-weil
+          persist-credentials: false
+      - name: Pinned toolchain and dependency preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p external-reports
+          cd external-weil
+          git rev-parse HEAD | tee ../external-reports/revision.txt
+          cat lean-toolchain | tee ../external-reports/toolchain.txt
+          cat lakefile.toml | tee ../external-reports/dependencies.txt
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.34.0-rc2'
+          grep -F '16edf57de7933555826307a3d81b4391a3657a09' lakefile.toml
+          grep -F '012108f61d7f92a6ffc35ec3f263b6da5d438125' lakefile.toml
+          df -h . | tee ../external-reports/disk.txt
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: external-weil
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Build only selected actual etale targets with disk guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd external-weil
+          cp ../integration/WeilSelectedAudit.lean SelectedAudit.lean
+          export PATH="$HOME/.elan/bin:$PATH"
+          # No full Weil / Stacks build. Fail explicitly before exhausting storage.
+          setsid bash -c 'lake build Weil.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.Unconditional Weil.AlgebraicGeometry.EtaleCohomology.Trace.CanonicalFrobeniusIso Weil.AlgebraicGeometry.EtaleCohomology.Trace.LAdicTraceFormulaFinal StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.GeometricLAdicTraceFormulaPow && lake env lean SelectedAudit.lean' > ../external-reports/build-audit.log 2>&1 &
+          pid=$!
+          while kill -0 "$pid" 2>/dev/null; do
+            avail=$(df -Pk . | awk 'NR==2 {print $4}')
+            echo "free_KiB=$avail" >> ../external-reports/disk.txt
+            if [ "$avail" -lt 12582912 ]; then
+              echo 'RESOURCE_BLOCKER: below 12 GiB free; stopping external build' | tee -a ../external-reports/build-audit.log
+              kill -TERM -- "-$pid" || true
+              wait "$pid" || true
+              exit 28
+            fi
+            sleep 15
+          done
+          wait "$pid"
+          grep -F 'EXTERNAL_SELECTED_THEOREMS_PASS' ../external-reports/build-audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: external-weil-selected-evidence
+          path: external-reports/
