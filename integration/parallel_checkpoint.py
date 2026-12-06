@@ -78,13 +78,14 @@ def pack(base, folder):
     print("Delta files:", len(changed), "bytes:", archive.stat().st_size)
 
 
-def restore(base, folder):
-    base_manifest(base)
+def restore(base, folder, salvage=False):
+    if not salvage:
+        base_manifest(base)
     folder = pathlib.Path(folder)
     info = read_json(folder / "manifest.json")
     archive = folder / "delta.tar.gz"
     if (info["pins"] != pins() or info["seed"] != SEED or
-            info["base_sha256"] != sha(base) or info["archive_sha256"] != sha(archive)):
+            (not salvage and info["base_sha256"] != sha(base)) or info["archive_sha256"] != sha(archive)):
         raise SystemExit("Delta provenance or integrity mismatch")
     with tarfile.open(archive, "r:gz") as t:
         members = t.getmembers()
@@ -100,9 +101,15 @@ def restore(base, folder):
     for name, expected in info["files"].items():
         if sha(ROOT / name) != expected:
             raise SystemExit("Extracted file hash mismatch: " + name)
-    print("Restored validated delta:", folder, len(info["files"]), "files")
+    print("Recovered pinned delta (seed missing; replay required):" if salvage else "Restored validated delta:", folder, len(info["files"]), "files")
+
+
+def recover(folder):
+    # Only restore checksummed artifacts; this is NOT restoration of the old seed.
+    # Missing dependencies are rebuilt and Lake rehashes all selected targets.
+    restore(None, folder, salvage=True)
 
 
 if __name__ == "__main__":
     command, *args = sys.argv[1:]
-    {"capture": capture, "pack": pack, "restore": restore}[command](*args)
+    {"capture": capture, "pack": pack, "restore": restore, "recover": recover}[command](*args)

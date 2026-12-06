@@ -4,7 +4,6 @@ on:
     branches: [integration-lean436-dickson-jacobian]
     paths:
       - '.github/workflows/external-jacobian-parallel.yml'
-      - 'integration/parallel_checkpoint.py'
   workflow_dispatch:
 
 permissions:
