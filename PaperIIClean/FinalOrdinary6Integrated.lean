@@ -41,13 +41,14 @@ theorem rank_one_quotient_character
 /-- The numerator label picks another generator of the actual real
 cyclotomic subfield; it is not the Hodge--Tate embedding label. -/
 theorem ordinary_label_field (N : ℕ) [NeZero N]
-    (L : Type*) [Field L] [NumberField L] [Algebra ℚ L] [IsCyclotomicExtension {N} ℚ L]
+    (L : Type*) [Field L] [NumberField L] [IsCyclotomicExtension {N} ℚ L]
     (m : ℕ) (hm : m.Coprime N) :
     IntermediateField.adjoin ℚ
         ({(IsCyclotomicExtension.zeta N ℚ L) ^ m +
           ((IsCyclotomicExtension.zeta N ℚ L) ^ m)⁻¹} : Set L) =
         Module44.realCyclotomicField N L := by
-  exact Module4.canonical_primitive_label_fixedField N L m hm
+  simpa only [Module44.realCyclotomicField] using
+    (Module4.canonical_primitive_label_fixedField N L m hm)
 
 end
 end PaperIIClean.Manuscript.LabelledOrdinary
