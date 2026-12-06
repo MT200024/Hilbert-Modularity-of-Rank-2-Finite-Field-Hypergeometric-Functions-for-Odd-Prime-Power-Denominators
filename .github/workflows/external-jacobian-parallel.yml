@@ -44,7 +44,7 @@ jobs:
           set -euo pipefail
           df -h /
           # Only remove unrelated preinstalled SDKs on the ephemeral hosted runner.
-          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome; do
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/PyPy /usr/local/swift /usr/local/julia; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
           df -h /
@@ -96,6 +96,14 @@ jobs:
           key: ${{ runner.os }}-external-parallel-v1-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'integration/parallel_checkpoint.py') }}-47462804507-1-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ runner.os }}-external-parallel-v1-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'integration/parallel_checkpoint.py') }}-47462804507-1-${{ matrix.group }}-
+      - name: Restore latest Group C artifact if cache is absent
+        if: ${{ matrix.group == 'C-jacobian' && steps.partial.outputs.cache-matched-key == '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: partial-C-jacobian-delta
+          path: parallel-delta
+          run-id: 47695044770
+          github-token: ${{ github.token }}
       - name: Apply validated worker checkpoint if present
         shell: bash
         run: |
@@ -104,13 +112,13 @@ jobs:
             python3 integration/parallel_checkpoint.py restore reports/seed.json parallel-delta
             rm -rf -- parallel-delta
           fi
-      - name: Reuse previously completed worker delta from Run 2
+      - name: Reuse previously completed worker delta from Run 4
         if: ${{ matrix.group == 'A-duality' || matrix.group == 'B-curves' }}
         uses: actions/download-artifact@v4
         with:
           name: parallel-core-${{ matrix.group }}-delta
           path: prior-success
-          run-id: 47646343855
+          run-id: 47695044770
           github-token: ${{ github.token }}
       - name: Validate previously completed delta
         if: ${{ matrix.group == 'A-duality' || matrix.group == 'B-curves' }}
@@ -269,7 +277,7 @@ jobs:
           set -euo pipefail
           df -h /
           # Only remove unrelated preinstalled SDKs on the ephemeral hosted runner.
-          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome; do
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/PyPy /usr/local/swift /usr/local/julia; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
           df -h /
@@ -329,13 +337,13 @@ jobs:
             python3 integration/parallel_checkpoint.py restore reports/seed.json parallel-delta
             rm -rf -- parallel-delta
           fi
-      - name: Reuse previously completed worker delta from Run 2
+      - name: Reuse previously completed worker delta from Run 4
         if: ${{ matrix.group == 'D-tate' || matrix.group == 'E-norm' || matrix.group == 'F-base-change' }}
         uses: actions/download-artifact@v4
         with:
           name: parallel-independent-${{ matrix.group }}-delta
           path: prior-success
-          run-id: 47646343855
+          run-id: 47695044770
           github-token: ${{ github.token }}
       - name: Validate previously completed delta
         if: ${{ matrix.group == 'D-tate' || matrix.group == 'E-norm' || matrix.group == 'F-base-change' }}
@@ -481,7 +489,7 @@ jobs:
           set -euo pipefail
           df -h /
           # Only remove unrelated preinstalled SDKs on the ephemeral hosted runner.
-          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome; do
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/PyPy /usr/local/swift /usr/local/julia; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
           df -h /
