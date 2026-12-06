@@ -15,6 +15,11 @@ variable {F E K R G V Q : Type*} [Field F] [Field E] [Field K] [Field R]
   [Algebra F E] [Algebra R F] [Group G] [Group Q] [Finite Q]
   [AddCommGroup V] [Module F V]
 
+-- Use the canonical restriction of scalars from F to R. The quotient
+-- inherits this module structure and the scalar tower from V.
+local instance : Module R V := Module.restrictScalars R F V
+local instance : IsScalarTower R F V := IsScalarTower.restrictScalars R F V
+
 theorem rank_and_ordinary_of_same_period
     (rho : Representation F G V) (H : Subgroup G) (chi : G →* F)
     (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H)
