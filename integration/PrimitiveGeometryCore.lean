@@ -56,7 +56,7 @@ theorem complement_factorization (q : A ⟶ C) (i : C ⟶ A) (d : ℤ) :
 
 theorem complement_closed (q : A ⟶ C) (i : C ⟶ A) (d : ℤ) :
     IsClosedImmersion (complementInclusion q i d) := by
-  unfold complementInclusion
+  change IsClosedImmersion (oldComplement q i d).left.ker.subschemeι
   infer_instance
 
 theorem complement_geometry (q : A ⟶ C) (i : C ⟶ A) (d : ℤ)
