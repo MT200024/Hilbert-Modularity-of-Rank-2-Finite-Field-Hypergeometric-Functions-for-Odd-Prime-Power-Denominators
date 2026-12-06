@@ -1,0 +1,78 @@
+name: Seven independent mathematical closure tracks
+on:
+  push:
+    branches: [focus-seven-independent-closure]
+    paths:
+      - 'PaperIIClean/**'
+      - '.github/workflows/seven-independent-closure.yml'
+      - 'inventory/CERTIFICATION_CLOSURE_14.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        module: [CertificationNormalization5, SevenDirichlet19, SevenCompletion37, SevenFontaine38, CertificationResidual24_2, CertificationLifting45_46, SevenAutomorphic48]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Kernel replay and strict audit
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          git rev-parse HEAD > reports/revision.txt
+          lake build "PaperIIClean.$MODULE" 2>&1 | tee reports/build.log
+          lake env lean "PaperIIClean/$MODULE.lean" 2>&1 | tee reports/replay.log
+          sed "s/^import PaperIIClean$/import PaperIIClean.$MODULE/" StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          grep -F "PaperIIClean.$MODULE" reports/audit.log
+          awk -F '\t' '$1=="STRICT_AXIOM_TOTAL" && $2>0 && $3==0 {ok=1} END {exit !ok}' reports/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: closure-${{ matrix.module }}
+          path: reports/
+  integrated:
+    needs: worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Revalidate all fourteen targets together
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          git rev-parse HEAD > reports/revision.txt
+          lake build PaperIIClean.SevenIndependentReplay 2>&1 | tee reports/build.log
+          lake env lean PaperIIClean/SevenIndependentReplay.lean 2>&1 | tee reports/replay.log
+          sed 's/^import PaperIIClean$/import PaperIIClean.SevenIndependentReplay/' StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          for m in CertificationNormalization5 SevenDirichlet19 SevenCompletion37 SevenFontaine38 CertificationResidual24_2 CertificationLifting45_46 SevenAutomorphic48 CertificationPurityPairing19_23; do grep -F "PaperIIClean.$m" reports/audit.log; done
+          awk -F '\t' '$1=="STRICT_AXIOM_TOTAL" && $2>0 && $3==0 {ok=1} END {exit !ok}' reports/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-seven-evidence
+          path: reports/
