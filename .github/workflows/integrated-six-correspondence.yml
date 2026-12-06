@@ -1,0 +1,76 @@
+name: Integrated six-statement mathematical correspondence
+on:
+  push:
+    branches: [focus-integrated-six-correspondence]
+    paths:
+      - 'PaperIIClean/Integrated*.lean'
+      - '.github/workflows/integrated-six-correspondence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [IntegratedTrace5, IntegratedPurity19, IntegratedPeriod37_39]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Kernel replay and transitive audit
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          git rev-parse HEAD > reports/revision.txt
+          lake build "PaperIIClean.$MODULE" 2>&1 | tee reports/build.log
+          lake env lean "PaperIIClean/$MODULE.lean" 2>&1 | tee reports/replay.log
+          sed "s/^import PaperIIClean$/import PaperIIClean.$MODULE/" StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          grep -F "PaperIIClean.$MODULE" reports/audit.log
+          awk -F '\t' '$1=="STRICT_AXIOM_TOTAL" && $2>0 && $3==0 {ok=1} END {exit !ok}' reports/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-${{ matrix.module }}
+          path: reports/
+  integrated:
+    needs: worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Combined replay
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          git rev-parse HEAD > reports/revision.txt
+          lake build PaperIIClean.IntegratedSixReplay 2>&1 | tee reports/build.log
+          lake env lean PaperIIClean/IntegratedSixReplay.lean 2>&1 | tee reports/replay.log
+          sed 's/^import PaperIIClean$/import PaperIIClean.IntegratedSixReplay/' StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          for module in IntegratedTrace5 IntegratedPurity19 IntegratedPeriod37_39 ParallelRank37 ParallelDescent38 ParallelDual19 ParallelOrdinary39 FinalOrdinary6Integrated; do grep -F "PaperIIClean.$module" reports/audit.log; done
+          awk -F '\t' '$1=="STRICT_AXIOM_TOTAL" && $2>0 && $3==0 {ok=1} END {exit !ok}' reports/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-six-evidence
+          path: reports/

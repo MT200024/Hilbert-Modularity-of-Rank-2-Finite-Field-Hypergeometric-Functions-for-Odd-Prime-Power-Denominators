@@ -1,0 +1,12 @@
+# Integrated six-statement correspondence
+
+Original source: November 24 LaTeX file_00000000c908822f96b7172b66e7e522, lines 607–705 (#5/#6), 1509–1551 (#19), 2667–2784 (#36–39). No changes to source. Baseline 80e17a5b24748b3577d2e12dd4656599b90fd24c; copy four modules from e1f8240d068960caa6937e235f87282f7b859474, all four individual workers passed in 47640930053. Integrated replay not yet confirmed at preparation.
+
+#5: use actual LinearMap.trace on the specified representation; construct the positive and inverse generator alignment from exact character order. Still instantiate actual residue character and GPRV G2 on the actual effective representation and geometric Frobenius (#8); no assumption of McCarthy conclusion.
+#6: define the scalar extension via a supplied actual coefficient ring embedding, distinguishing it from the base-field labelled weights. Need actual completed iota_m and Fontaine weight identification. Manuscript lines 690–703 require clarification of the rank-one coefficient field if V^- is already scalar extended to algebraic closure; rank one over the extended coefficient field, or over K_{N,v} before extension. This is a possible notation/correspondence ambiguity, not a demonstrated false theorem; no change to LaTeX.
+#19: derive purity of an actual invariant factor from the ambient action and combine with dual irreducibility. Still identify primitive cohomological factor, actual Weil eigenvalue purity, de Rham closure, finite ramification, global rank-one classification.
+#37: integrate rank multiplication with the same descended quotient used for #39. Actual completed RM scalar tower and lattice-to-dimension comparison must be established from #36 and geometry. ParallelRank37 proves lattice rank on supplied uniformization.
+#38: carry over passing invariant dimension and zero filtration proof. Still requires actual finite Galois descent invariant basis and Fontaine comparison; no claim that importing BDeRham constructs this theory.
+#39: use the calculated rank of the same quotient directly in the canonical ordinary proof, retaining explicit finite-image HT input. Actual #35 and #36–38 correspondence required.
+
+All new code is candidate proof development pending replay. 17/43 certificates remain frozen (including relative certificates). No merge, paid compute, new axiom, or theorem weakening. Record any failure and mathematical concern separately. Do not award new certification just for an abstract implication.
