@@ -15,10 +15,8 @@ variable {F E K R G V Q : Type*} [Field F] [Field E] [Field K] [Field R]
   [Algebra F E] [Algebra R F] [Group G] [Group Q] [Finite Q]
   [AddCommGroup V] [Module F V]
 
--- Use the canonical restriction of scalars from F to R. The quotient
--- inherits this module structure and the scalar tower from V.
-local instance : Module R V := Module.restrictScalars R F V
-local instance : IsScalarTower R F V := IsScalarTower.restrictScalars R F V
+-- Restrict scalars on the specific period quotient, with F explicit.
+-- Do not register a generic instance whose intermediate field cannot be inferred.
 
 theorem rank_and_ordinary_of_same_period
     (rho : Representation F G V) (H : Subgroup G) (chi : G →* F)
@@ -26,9 +24,9 @@ theorem rank_and_ordinary_of_same_period
     (hdiff : ∀ h ∈ H, ∀ v, rho h v - v ∈
       Module13.characterSubspace (fun g => rho g) (H : Set G) chi)
     (hd : 0 < Module.finrank R F)
-    (hy : Module.finrank R (V ⧸
-      Module13.characterSubspace (fun g => rho g) (H : Set G) chi) =
-        Module.finrank R F)
+    (hy : let Y := V ⧸ Module13.characterSubspace (fun g => rho g) (H : Set G) chi
+          letI := Module.restrictScalars R F Y
+          Module.finrank R Y = Module.finrank R F)
     (pi : G →* Q) (hp : Function.Surjective pi)
     (hker : ∀ g, pi g = 1 → g ∈ H)
     (weights : (G →* Eˣ) → (K →+* E) → ℤ)
@@ -39,7 +37,12 @@ theorem rank_and_ordinary_of_same_period
     Module.finrank E (E ⊗[F] (V ⧸ Module13.characterSubspace
       (fun g => rho g) (H : Set G) chi)) = 1 ∧
     LabelledDO (baseChangedRepresentation (E := E) rho) weights := by
-  obtain ⟨hr,hE⟩ := period_rank_one_all_coefficients (L := E) hd hy
+  let Y := V ⧸ Module13.characterSubspace (fun g => rho g) (H : Set G) chi
+  letI : Module R Y := Module.restrictScalars R F Y
+  letI : IsScalarTower R F Y := IsScalarTower.restrictScalars R F Y
+  have hy' : Module.finrank R Y = Module.finrank R F := hy
+  obtain ⟨hr,hE⟩ := period_rank_one_all_coefficients
+    (F := R) (E := F) (L := E) (Y := Y) hd hy'
   exact ⟨hr,hE,ordinary_from_canonical_descended_quotient
     rho H chi hnormal hdiff hr pi hp hker weights hHT⟩
 
