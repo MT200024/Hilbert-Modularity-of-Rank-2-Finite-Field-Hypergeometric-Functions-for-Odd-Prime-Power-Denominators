@@ -1,0 +1,8 @@
+# Primitive Jacobian geometry: exact manuscript correspondence
+
+Frozen original Nov 24 LaTeX def:B, prop:Dickson-quotient, prop:RM-algebraic and lem:B-det. N=p^a. The new subvariety is the image of a cleared primitive projector. For prime powers it can equivalently be constructed using the old-denominator norm complement [p] - q^*q_* once the old-space and primitive eigenspace identification is established. For a=1 use the denominator-one rational curve (zero Jacobian); do not assume its Jacobian dimension without the genus comparison.
+
+- PrimitiveGeometryCore constructs the actual scheme-theoretic image, closed immersion, factorization, integral/proper geometry and restriction of commuting endomorphisms; it proves both norm and pullback vanish on the cleared complement using the norm-pullback identity at the group scheme level.
+- ExternalPrimitiveJacobianBridge specializes to the actual high/low Dickson Jacobians, not arbitrary B. It remains an uncompiled fragment until the external Jacobian base is available.
+- Outstanding: prove old map finite locally free of degree p; obtain relative Picard norm/pullback on the Mordell representing functors with norm-pullback identity; construct image subgroup law (multiplication, identity, inverse), show geometrically integral/smooth and proper; identify image on rational Tate modules with complement to the old subspace; compare to polynomial CRT idempotent, compute dimension phi(N)/2 and descend T/RM. No assumption of final B or artificial manuscript certificate.
+- Independent selected-core workflow avoids disturbing the existing external Jacobian run. Preserve main and frozen certificates. No promotion of #15–17 or #36 from these candidates alone.

@@ -1,0 +1,48 @@
+name: Primitive geometric image and norm complement
+on:
+  push:
+    branches: [focus-primitive-geometric-image]
+    paths:
+      - 'integration/PrimitiveGeometryCore.lean'
+      - '.github/workflows/primitive-image.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-image-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Pinned selected dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
+          mkdir -p reports
+          df -h /
+          lake --fail-fast build +Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_:olean +StacksFrontier.AlgebraicGeometry.SchemeTheoreticImage.Variety:olean +StacksFrontier.AlgebraicGeometry.SchemeTheoreticImage.Basic:olean +Mathlib.AlgebraicGeometry.Morphisms.Proper:olean 2>&1 | tee reports/build.log
+      - name: Verify actual scheme image and norm complement
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean integration/PrimitiveGeometryCore.lean 2>&1 | tee reports/axioms.log
+          mapfile -t decls < <(sed -n 's/^#print axioms //p' integration/PrimitiveGeometryCore.lean)
+          test "${#decls[@]}" -eq 12
+          python3 integration/audit_external.py reports/axioms.log "${decls[@]}" | tee reports/strict-audit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: primitive-image-core-evidence
+          path: reports/
