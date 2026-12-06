@@ -28,8 +28,8 @@ def descendedGlobalRMAlgebra
     A →ₐ[ℚ] Module.End ℚ_[p.1] Y := by
   letI : Module ℚ Y := Module.restrictScalars ℚ ℚ_[p.1] Y
   letI : IsScalarTower ℚ ℚ_[p.1] Y := IsScalarTower.restrictScalars ℚ ℚ_[p.1] Y
-  exact { descendedRM rho H chi rm hc with
-    commutes' := RingHom.map_rat_algebraMap (descendedRM rho H chi rm hc) }
+  exact { Focus36.descendedRM rho H chi rm hc with
+    commutes' := RingHom.map_rat_algebraMap (Focus36.descendedRM rho H chi rm hc) }
 
 def actualCompletedPeriodModule
     (rm : A →+* Module.End ℚ_[p.1] V)
@@ -38,7 +38,7 @@ def actualCompletedPeriodModule
     Module C Y := by
   letI : Module ℚ Y := Module.restrictScalars ℚ ℚ_[p.1] Y
   letI : IsScalarTower ℚ ℚ_[p.1] Y := IsScalarTower.restrictScalars ℚ ℚ_[p.1] Y
-  exact completedRMModule (descendedGlobalRMAlgebra rho H chi rm hc)
+  exact completedRMModule (descendedGlobalRMAlgebra p rho H chi rm hc)
     (actualPadicTensorEquiv w p hd)
 
 theorem actual_completed_period_rank
@@ -51,7 +51,7 @@ theorem actual_completed_period_rank
     Module.finrank C Y = 1 ∧ Module.finrank T (T ⊗[C] Y) = 1 := by
   letI : Module ℚ Y := Module.restrictScalars ℚ ℚ_[p.1] Y
   letI : IsScalarTower ℚ ℚ_[p.1] Y := IsScalarTower.restrictScalars ℚ ℚ_[p.1] Y
-  exact completedRM_period_rank (descendedGlobalRMAlgebra rho H chi rm hc)
+  exact completedRM_period_rank (descendedGlobalRMAlgebra p rho H chi rm hc)
     (actualPadicTensorEquiv w p hd) (by rw [hd]; exact Module.finrank_pos)
     (hy.trans hd.symm) T
 

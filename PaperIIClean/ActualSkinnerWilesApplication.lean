@@ -19,7 +19,7 @@ theorem principal_units_continuous_discrete_quotient
     (f : Module20.principalUnits I →* Q)
     (hcont : Continuous f) (hf : Function.Surjective f) : IsPGroup p Q := by
   have ho : IsOpen (f ⁻¹' ({1} : Set Q)) :=
-    isOpen_discrete.preimage hcont
+    (isOpen_discrete ({1} : Set Q)).preimage hcont
   have hmem : (1 : Module20.principalUnits I) ∈ f ⁻¹' ({1} : Set Q) := by simp
   obtain ⟨n,hn⟩ := hbase _ ho hmem
   exact Module20.quotient_of_principal_units_pgroup I p hp f hf

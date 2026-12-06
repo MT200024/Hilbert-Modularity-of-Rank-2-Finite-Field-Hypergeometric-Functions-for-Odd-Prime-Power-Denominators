@@ -28,7 +28,7 @@ theorem geometric_dual_frobenius_charpoly
     (hgeom : geom = arith⁻¹) (hunit : IsUnit arith.det)
     (hdual : dualGeom = (geom⁻¹).transpose) :
     dualGeom.charpoly = arith.charpoly := by
-  rw [hdual,hgeom,Matrix.inv_inv,Matrix.charpoly_transpose]
+  rw [hdual,hgeom,Matrix.nonsing_inv_nonsing_inv arith hunit, Matrix.charpoly_transpose]
 
 end
 end PaperIIClean.Manuscript.AutomorphicTwist

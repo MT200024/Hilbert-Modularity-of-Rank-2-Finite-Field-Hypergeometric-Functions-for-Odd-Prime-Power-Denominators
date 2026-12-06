@@ -9,6 +9,9 @@ namespace PaperIIClean.Manuscript.FinitePeriod
 noncomputable section
 variable (R : Type*) [CommRing R] (p : ℕ) [Fact p.Prime]
   [Fact ¬ IsUnit (p : R)] [IsAdicComplete (Ideal.span {(p : R)}) R]
+local instance : CommRing (BDeRham R p) := by
+  unfold BDeRham
+  infer_instance
 variable {L H I : Type*} [Field L] [Group H]
 
 theorem fontaine_split_fixed_coordinates
