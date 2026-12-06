@@ -23,7 +23,7 @@ theorem rmActionFromGenerator_polynomial (s : L) (T : A)
     (hs : IsIntegral F s) (h : Polynomial.aeval T (minpoly F s) = 0)
     (a : IntermediateField.adjoin F ({s} : Set L)) :
     ∃ P : Polynomial F, rmActionFromGenerator s T hs h a = Polynomial.aeval T P := by
-  obtain ⟨P,hP⟩ := AdjoinRoot.mk_surjective (minpoly F s)
+  obtain ⟨P,hP⟩ := AdjoinRoot.mk_surjective
     ((IntermediateField.adjoinRootEquivAdjoin F hs).symm a)
   refine ⟨P,?_⟩
   unfold rmActionFromGenerator
@@ -89,6 +89,7 @@ variable (s : Fcyc) (hs' : IsIntegral ℚ s)
 to the rational minimal polynomial. The projector equality is a real
 manuscript dependency: it must be proved for the actual Jacobians,
 not replaced by the conclusion of this theorem. -/
+include hm hs hi hs' in
 theorem actual_primitive_minpoly_from_CRT
     (hproj : letI := canonicalTateModule p (GeometricPoints (M := M) J.G)
              letI := canonicalTateModule p (GeometricPoints (M := M) B.G)
@@ -162,9 +163,14 @@ def actualTransportedRM :
     IntermediateField.adjoin ℚ ({s} : Set Fcyc) →+* Module.End ℚ_[p] V := by
   letI := canonicalTateModule p (GeometricPoints (M := M) B.G)
   letI := hn
-  exact (transportTateEnd ae).comp
-    (rmActionFromMappedMinpoly s
-      (canonicalRationalMap p (algebraicPoints (M := M) B TB)) hs hz).toRingHom
+  let r := rmActionFromMappedMinpoly (F := ℚ) (H := ℚ_[p]) s
+    (canonicalRationalMap p (algebraicPoints (M := M) B TB)) hs hz
+  exact
+    { toFun := fun a => transportTateEnd ae (r a)
+      map_one' := by rw [map_one, map_one]
+      map_mul' := by intro a b; rw [map_mul, map_mul]
+      map_zero' := by rw [map_zero, map_zero]
+      map_add' := by intro a b; rw [map_add, map_add] }
 
 /-- Discharge precisely the polynomial-generation hypothesis hr of
 lemma36_descent_with_actual_torus using the constructed RM field.
