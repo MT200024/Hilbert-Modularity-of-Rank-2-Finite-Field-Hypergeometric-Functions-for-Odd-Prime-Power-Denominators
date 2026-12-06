@@ -178,3 +178,57 @@ end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.annihilator_of_spanning_eigenvectors
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.geometric_deck_intertwines
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actual_primitive_annihilator
+
+namespace PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+noncomputable section
+section CRTKernel
+variable {F V : Type*} [Field F] [AddCommGroup V] [Module F V]
+
+/-- The primitive CRT idempotent has exactly the primitive polynomial
+kernel. Only the polynomial Bezout identity and annihilation of the
+ambient operator by the product are needed. The geometric identification
+of the actual correspondence with this polynomial remains separate. -/
+theorem primitive_crt_range_eq_kernel
+    (T : Module.End F V) (P Q A B : Polynomial F)
+    (hbez : A * P + B * Q = 1)
+    (hprod : Polynomial.aeval T (P * Q) = 0) :
+    (Polynomial.aeval T (B * Q)).range = (Polynomial.aeval T P).ker := by
+  apply le_antisymm
+  · rintro y ⟨x, rfl⟩
+    change Polynomial.aeval T P (Polynomial.aeval T (B * Q) x) = 0
+    have h : Polynomial.aeval T P * Polynomial.aeval T (B * Q) = 0 := by
+      rw [← map_mul, show P * (B * Q) = B * (P * Q) by ring, map_mul, hprod, mul_zero]
+    exact LinearMap.congr_fun h x
+  · intro x hx
+    change Polynomial.aeval T P x = 0 at hx
+    have hb := congrArg (Polynomial.aeval T) hbez
+    rw [map_add, map_one] at hb
+    have ha : Polynomial.aeval T (A * P) x = 0 := by
+      rw [map_mul, Module.End.mul_apply, hx, map_zero]
+    have he := LinearMap.congr_fun hb x
+    change Polynomial.aeval T (A * P) x + Polynomial.aeval T (B * Q) x = x at he
+    rw [ha, zero_add] at he
+    exact ⟨x, he⟩
+
+/-- A normalized splitting agreeing with the CRT polynomial gives the
+primitive annihilator without a separate kernel-range premise. -/
+theorem primitive_annihilator_from_crt_polynomial
+    {X : Type*} [AddCommGroup X] [Module F X]
+    (i : X →ₗ[F] V) (q : V →ₗ[F] X)
+    (S : Module.End F X) (T : Module.End F V)
+    (hleft : q.comp i = LinearMap.id)
+    (hint : ∀ x, i (S x) = T (i x))
+    (P Q A B : Polynomial F)
+    (hbez : A * P + B * Q = 1)
+    (hprod : Polynomial.aeval T (P * Q) = 0)
+    (hgeom : i.comp q = Polynomial.aeval T (B * Q)) :
+    Polynomial.aeval S P = 0 := by
+  apply primitive_annihilator_from_projector i q S T hleft hint P
+  rw [hgeom]
+  exact primitive_crt_range_eq_kernel T P Q A B hbez hprod
+
+end CRTKernel
+end
+end PaperIIClean.Manuscript.RaynaudPeriod.Focus36
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.primitive_crt_range_eq_kernel
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.Focus36.primitive_annihilator_from_crt_polynomial
