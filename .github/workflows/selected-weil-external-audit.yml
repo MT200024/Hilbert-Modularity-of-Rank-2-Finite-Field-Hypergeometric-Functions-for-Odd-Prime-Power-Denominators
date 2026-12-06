@@ -93,7 +93,7 @@ jobs:
           cd external-weil
           export PATH="$HOME/.elan/bin:$PATH"
           set +e
-          setsid timeout --signal=TERM --kill-after=45s 55m lake --rehash --fail-fast build "+$TARGET:olean" > >(tee ../external-reports/build.log) 2>&1 &
+          setsid timeout --signal=TERM --kill-after=45s 55m lake build "+$TARGET:olean" > >(tee ../external-reports/build.log) 2>&1 &
           pid=$!
           (
             while kill -0 "$pid" 2>/dev/null; do
