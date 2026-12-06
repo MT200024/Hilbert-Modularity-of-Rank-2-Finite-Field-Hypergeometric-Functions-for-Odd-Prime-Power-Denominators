@@ -47,6 +47,15 @@ jobs:
           for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/PyPy /usr/local/swift /usr/local/julia; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
+          # Hosted-runner Docker images and package downloads are not Lean inputs.
+          sudo apt-get clean
+          if command -v docker >/dev/null && sudo docker info >/dev/null 2>&1; then
+            sudo docker image prune --all --force || true
+            sudo docker builder prune --all --force || true
+          fi
+          for dir in /usr/share/miniconda /usr/local/share/powershell /usr/lib/jvm /usr/share/swift /opt/hostedtoolcache/Java_Microsoft_jdk /opt/hostedtoolcache/Java_Zulu_jdk /opt/hostedtoolcache/PyPy; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
           df -h /
       - name: Set up pinned Lean and Mathlib
         uses: leanprover/lean-action@v1
@@ -57,6 +66,19 @@ jobs:
           lint: false
           use-mathlib-cache: true
           use-github-cache: false
+      - name: Release downloaded Mathlib cache archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The cache action has already unpacked its Lean artifacts.
+          # Keep every compiled artifact, source and Lake trace; remove only
+          # redundant compressed download archives from the cache directory.
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then
+            du -sh "$cache_dir" || true
+            find "$cache_dir" -type f -name '*.ltar' -delete
+          fi
+          df -h /
       - name: Record toolchain and initial resources
         shell: bash
         run: |
@@ -89,6 +111,7 @@ jobs:
           echo "$MATCH" | tee reports/restored-checkpoint.log
           python3 integration/parallel_checkpoint.py capture reports/seed.json
       - name: Restore this worker's previous partial delta
+        if: matrix.group != 'C-jacobian'
         id: partial
         uses: actions/cache/restore@v4
         with:
@@ -96,13 +119,13 @@ jobs:
           key: ${{ runner.os }}-external-parallel-v1-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'integration/parallel_checkpoint.py') }}-47462804507-1-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ runner.os }}-external-parallel-v1-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'integration/parallel_checkpoint.py') }}-47462804507-1-${{ matrix.group }}-
-      - name: Restore latest Group C artifact if cache is absent
-        if: ${{ matrix.group == 'C-jacobian' && steps.partial.outputs.cache-matched-key == '' }}
+      - name: Restore exact latest Group C checkpoint artifact
+        if: ${{ matrix.group == 'C-jacobian' }}
         uses: actions/download-artifact@v4
         with:
           name: partial-C-jacobian-delta
           path: parallel-delta
-          run-id: 47695044770
+          run-id: 47701014938
           github-token: ${{ github.token }}
       - name: Apply validated worker checkpoint if present
         shell: bash
@@ -112,13 +135,13 @@ jobs:
             python3 integration/parallel_checkpoint.py restore reports/seed.json parallel-delta
             rm -rf -- parallel-delta
           fi
-      - name: Reuse previously completed worker delta from Run 4
+      - name: Reuse previously completed worker delta from Run 5
         if: ${{ matrix.group == 'A-duality' || matrix.group == 'B-curves' }}
         uses: actions/download-artifact@v4
         with:
           name: parallel-core-${{ matrix.group }}-delta
           path: prior-success
-          run-id: 47695044770
+          run-id: 47701014938
           github-token: ${{ github.token }}
       - name: Validate previously completed delta
         if: ${{ matrix.group == 'A-duality' || matrix.group == 'B-curves' }}
@@ -155,6 +178,10 @@ jobs:
             echo "::warning::Not enough disk space for extra swap while retaining a 40 GiB reserve."
           fi
           { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
+      - name: Record restored checkpoint disk allocation
+        run: |
+          set -euo pipefail
+          { df -h .; du -x -h -d 2 .lake/packages/Stacks/.lake/build .lake/packages/Mordell/.lake/build .lake/packages/mathlib/.lake/build "$HOME/.cache" 2>/dev/null | sort -h | tail -50 || true; } | tee reports/restored-disk.log
       - name: Compile selected dependency closure
         id: build
         continue-on-error: true
@@ -198,12 +225,6 @@ jobs:
         if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
         shell: bash
         run: python3 integration/parallel_checkpoint.py pack reports/seed.json parallel-delta
-      - name: Save resumable worker delta
-        if: "!cancelled() && steps.build.outputs.interrupted == 'true'"
-        uses: actions/cache/save@v4
-        with:
-          path: parallel-delta
-          key: ${{ steps.partial.outputs.cache-primary-key }}
       - name: Publish partial checkpoint as resumable artifact
         if: "!cancelled() && steps.build.outputs.interrupted == 'true'"
         uses: actions/upload-artifact@v4
@@ -213,6 +234,20 @@ jobs:
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
+      - name: Check space for redundant cache copy after durable artifact upload
+        id: cache-space
+        if: "!cancelled() && steps.build.outputs.interrupted == 'true'"
+        run: |
+          set -euo pipefail
+          avail=$(df -Pk . | awk 'NR==2 {print $4}')
+          size=$(du -sk parallel-delta | awk '{print $1}')
+          if (( avail >= size + 2*1024*1024 )); then echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Save resumable worker delta
+        if: "!cancelled() && steps.build.outputs.interrupted == 'true' && steps.cache-space.outputs.ok == 'true'"
+        uses: actions/cache/save@v4
+        with:
+          path: parallel-delta
+          key: ${{ runner.os }}-external-parallel-v1-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'integration/parallel_checkpoint.py') }}-47462804507-1-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Publish compiled worker delta for integration
         if: steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
@@ -280,6 +315,15 @@ jobs:
           for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/PyPy /usr/local/swift /usr/local/julia; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
+          # Hosted-runner Docker images and package downloads are not Lean inputs.
+          sudo apt-get clean
+          if command -v docker >/dev/null && sudo docker info >/dev/null 2>&1; then
+            sudo docker image prune --all --force || true
+            sudo docker builder prune --all --force || true
+          fi
+          for dir in /usr/share/miniconda /usr/local/share/powershell /usr/lib/jvm /usr/share/swift /opt/hostedtoolcache/Java_Microsoft_jdk /opt/hostedtoolcache/Java_Zulu_jdk /opt/hostedtoolcache/PyPy; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
           df -h /
       - name: Set up pinned Lean and Mathlib
         uses: leanprover/lean-action@v1
@@ -290,6 +334,19 @@ jobs:
           lint: false
           use-mathlib-cache: true
           use-github-cache: false
+      - name: Release downloaded Mathlib cache archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The cache action has already unpacked its Lean artifacts.
+          # Keep every compiled artifact, source and Lake trace; remove only
+          # redundant compressed download archives from the cache directory.
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then
+            du -sh "$cache_dir" || true
+            find "$cache_dir" -type f -name '*.ltar' -delete
+          fi
+          df -h /
       - name: Record toolchain and initial resources
         shell: bash
         run: |
@@ -337,13 +394,13 @@ jobs:
             python3 integration/parallel_checkpoint.py restore reports/seed.json parallel-delta
             rm -rf -- parallel-delta
           fi
-      - name: Reuse previously completed worker delta from Run 4
+      - name: Reuse previously completed worker delta from Run 5
         if: ${{ matrix.group == 'D-tate' || matrix.group == 'E-norm' || matrix.group == 'F-base-change' }}
         uses: actions/download-artifact@v4
         with:
           name: parallel-independent-${{ matrix.group }}-delta
           path: prior-success
-          run-id: 47695044770
+          run-id: 47701014938
           github-token: ${{ github.token }}
       - name: Validate previously completed delta
         if: ${{ matrix.group == 'D-tate' || matrix.group == 'E-norm' || matrix.group == 'F-base-change' }}
@@ -380,6 +437,10 @@ jobs:
             echo "::warning::Not enough disk space for extra swap while retaining a 40 GiB reserve."
           fi
           { free -h; swapon --show; df -h /; echo "LEAN_NUM_THREADS=$LEAN_NUM_THREADS"; } | tee reports/memory-configuration.log
+      - name: Record restored checkpoint disk allocation
+        run: |
+          set -euo pipefail
+          { df -h .; du -x -h -d 2 .lake/packages/Stacks/.lake/build .lake/packages/Mordell/.lake/build .lake/packages/mathlib/.lake/build "$HOME/.cache" 2>/dev/null | sort -h | tail -50 || true; } | tee reports/restored-disk.log
       - name: Compile selected dependency closure
         id: build
         continue-on-error: true
@@ -423,12 +484,6 @@ jobs:
         if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
         shell: bash
         run: python3 integration/parallel_checkpoint.py pack reports/seed.json parallel-delta
-      - name: Save resumable worker delta
-        if: "!cancelled() && steps.build.outputs.interrupted == 'true'"
-        uses: actions/cache/save@v4
-        with:
-          path: parallel-delta
-          key: ${{ steps.partial.outputs.cache-primary-key }}
       - name: Publish partial checkpoint as resumable artifact
         if: "!cancelled() && steps.build.outputs.interrupted == 'true'"
         uses: actions/upload-artifact@v4
@@ -438,6 +493,20 @@ jobs:
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
+      - name: Check space for redundant cache copy after durable artifact upload
+        id: cache-space
+        if: "!cancelled() && steps.build.outputs.interrupted == 'true'"
+        run: |
+          set -euo pipefail
+          avail=$(df -Pk . | awk 'NR==2 {print $4}')
+          size=$(du -sk parallel-delta | awk '{print $1}')
+          if (( avail >= size + 2*1024*1024 )); then echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Save resumable worker delta
+        if: "!cancelled() && steps.build.outputs.interrupted == 'true' && steps.cache-space.outputs.ok == 'true'"
+        uses: actions/cache/save@v4
+        with:
+          path: parallel-delta
+          key: ${{ steps.partial.outputs.cache-primary-key }}
       - name: Publish compiled worker delta for integration
         if: steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
@@ -492,6 +561,15 @@ jobs:
           for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/PyPy /usr/local/swift /usr/local/julia; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
+          # Hosted-runner Docker images and package downloads are not Lean inputs.
+          sudo apt-get clean
+          if command -v docker >/dev/null && sudo docker info >/dev/null 2>&1; then
+            sudo docker image prune --all --force || true
+            sudo docker builder prune --all --force || true
+          fi
+          for dir in /usr/share/miniconda /usr/local/share/powershell /usr/lib/jvm /usr/share/swift /opt/hostedtoolcache/Java_Microsoft_jdk /opt/hostedtoolcache/Java_Zulu_jdk /opt/hostedtoolcache/PyPy; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
           df -h /
       - name: Set up pinned Lean and Mathlib
         uses: leanprover/lean-action@v1
@@ -502,6 +580,19 @@ jobs:
           lint: false
           use-mathlib-cache: true
           use-github-cache: false
+      - name: Release downloaded Mathlib cache archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The cache action has already unpacked its Lean artifacts.
+          # Keep every compiled artifact, source and Lake trace; remove only
+          # redundant compressed download archives from the cache directory.
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then
+            du -sh "$cache_dir" || true
+            find "$cache_dir" -type f -name '*.ltar' -delete
+          fi
+          df -h /
       - name: Record toolchain and initial resources
         shell: bash
         run: |
