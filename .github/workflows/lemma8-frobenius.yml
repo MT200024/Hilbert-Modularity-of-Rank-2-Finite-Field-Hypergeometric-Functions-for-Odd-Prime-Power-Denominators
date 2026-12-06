@@ -1,0 +1,47 @@
+name: Lemma 2.7 - Independent Frobenius Convention
+on:
+  push:
+    branches: [focus-lemma-8-frobenius-convention]
+    paths:
+      - 'PaperIIClean/ActualFrobeniusConvention.lean'
+      - '.github/workflows/lemma8-frobenius.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frobenius:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup pinned Lean and Mathlib only
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Compile and replay independent module
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          lake build PaperIIClean.ActualFrobeniusConvention 2>&1 | tee reports/build.log
+          lake env lean PaperIIClean/ActualFrobeniusConvention.lean 2>&1 | tee reports/replay.log
+      - name: Strict transitive axiom audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed 's/^import PaperIIClean$/import PaperIIClean.ActualFrobeniusConvention/' StrictAxiomAudit.lean > reports/IndependentAudit.lean
+          lake env lean reports/IndependentAudit.lean 2>&1 | tee reports/audit.log
+          grep -q '^STRICT_AXIOM_ROW.*PaperIIClean.ActualFrobeniusConvention' reports/audit.log
+          grep '^STRICT_AXIOM_TOTAL' reports/audit.log
+      - name: Publish independent proof evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lemma8-component-verification
+          path: reports/
+          if-no-files-found: warn
