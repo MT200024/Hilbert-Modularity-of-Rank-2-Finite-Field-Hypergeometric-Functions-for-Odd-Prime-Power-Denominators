@@ -17,6 +17,7 @@ def scalarExtendedAction (rho : Representation E G V) :
   map_mul' g h := by rw [map_mul, LinearMap.baseChange_mul]
 
 theorem scalar_extended_rank_two_irreducible
+    [FiniteDimensional E V]
     (rho : Representation E G V) (hV : Module.finrank E V = 2)
     (fr : G) (q : ℝ) (hq : 1 < q) (absVal : L → ℝ)
     (hpurity : ∀ v : L ⊗[E] V, v ≠ 0 → ∀ t : L,
