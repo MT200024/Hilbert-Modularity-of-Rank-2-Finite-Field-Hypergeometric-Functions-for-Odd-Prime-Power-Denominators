@@ -128,7 +128,7 @@ theorem actual_local_field_stable_lattice
       intro y
       obtain ⟨x,hx⟩ := y.property
       exact ⟨x, Subtype.ext hx⟩
-    exact isNoetherian_of_surjective f.rangeRestrict hsurj
+    exact isNoetherian_of_surjective f.rangeRestrict (LinearMap.range_eq_top.mpr hsurj)
   obtain ⟨hfg,hfull⟩ := bounded_orbit_full_rank rho (S : Set (Fin d → E)) B hB hs
   exact ⟨hfg,hfull,orbitSpan_stable rho (S : Set (Fin d → E))⟩
 
