@@ -1,0 +1,16 @@
+# Six priority manuscript-level correspondence reviews
+
+Authoritative Nov 24 LaTeX: file_00000000c908822f96b7172b66e7e522. Baseline da393fc582615f57a1d806f3f1056b7340052970. Original manuscript unchanged. Existing 17/43 certificates preserved. Every row is pending full original-object correspondence; a passing worker is evidence for the mapped declarations, not a certificate.
+
+| ID / LaTeX label | Original lines | Verified or candidate proof correspondence | Open obligations preventing full certificate |
+|---|---|---|---|
+| #5 `prop:normalization` | 607–675 | Named residue prime, character order, root reduction, inverse generator and reindexed sum. | GPRV G2 on the actual good specialization at each coefficient prime; geometric Frobenius #8 and the actual motive realization. The existing trace premise is precisely the comparison that must be supplied; no full certificate. |
+| #6 `def:DO` | 678–705 | Exact kernel, quotient rank one, separation of coefficient and base-field labels. | Actual B and its coefficient embedding from #16–17; Hodge–Tate weights must be the actual Fontaine weights, not an arbitrary function. Source coefficient dimension notation needs interpretation before certification. |
+| #19 `lem:B-irreducible` | 1509–1552 | Dirichlet theorem with unit squares, rank-two purity obstruction and dual. | Actual smooth proper comparison and purity on B, actual invariant-line de Rham property and global reciprocity/Hecke classification, finite coefficient extension for every lambda. Cannot replace by abstract eigenvalue data. |
+| #37 `lem:Y-rankone` | 2703–2736 | Completed RM and local degree, rank obtained from the same uniformization lattice. | Actual dimension equality for the primitive B; actual RM map and its compatibility on the same Tate module; canonical Raynaud lattice identification from #36. No independent quotient rank assumption. |
+| #38 `lem:Y-HT0` | 2738–2756 | Canonical finite descent and filtered fixed-ring deduction on actual BDeRham construction. | Actual finite Raynaud representation, Fontaine uniformizer/action, exhaustion and separation, Tate–Sen graded-piece invariant theorems, actual de Rham module and labelled weight comparison. Brinon–Conrad §6.3 and Proposition 2.4.6. |
+| #39 `prop:DO` | 2758–2784 | Canonical surjective quotient and rank-one ordinary deduction. | Actual toric quotient, completed coefficient action and Galois equivariance, actual weights and #35–38. Conditional ordinary assembly is not full manuscript certification. |
+
+## Acceptance
+
+Each parallel worker builds the original mapped modules, prints complete theorem types and transitive axioms for named declarations, runs the strict project audit and uploads evidence. Exact manuscript hypothesis and conclusion checks and literature applicability require a separate reviewed decision. No automated checkbox updates or certificate promotion. All remaining eight targets (#23,#24,#40,#45,#46,#48,#1,#2) remain governed by CERTIFICATION_CLOSURE_14.md. No paid resources or main merge.
