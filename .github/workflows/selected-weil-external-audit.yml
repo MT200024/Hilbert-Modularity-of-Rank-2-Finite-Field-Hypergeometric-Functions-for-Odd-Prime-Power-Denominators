@@ -11,7 +11,26 @@ permissions:
 jobs:
   selected-weil:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 105
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - group: smooth
+            target: Weil.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.Unconditional
+            decl: AlgebraicGeometry.SmallEtale.isIso_higherBaseChangeMap_of_smooth
+          - group: frobenius
+            target: Weil.AlgebraicGeometry.EtaleCohomology.Trace.CanonicalFrobeniusIso
+            decl: Weil.isIso_rationalFrobenius
+          - group: trace
+            target: Weil.AlgebraicGeometry.EtaleCohomology.Trace.LAdicTraceFormulaFinal
+            decl: Stacks.EtaleCohomology.LAdicSheaf.traceFormula
+          - group: powers
+            target: StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.GeometricLAdicTraceFormulaPow
+            decl: Stacks.EtaleCohomology.LAdicSheaf.finsum_trace_pow_eq_sum_range_three
+    env:
+      LEAN_NUM_THREADS: "1"
     steps:
       - uses: actions/checkout@v4
       - name: Check out exact upstream Weil revision
@@ -43,31 +62,86 @@ jobs:
           lint: false
           use-mathlib-cache: true
           use-github-cache: false
-      - name: Build only selected actual etale targets with disk guard
+      - name: Restore pinned per-target partial build
+        id: partial
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ runner.os }}-weil-27cdb204-012108f6-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-weil-27cdb204-012108f6-${{ matrix.group }}-
+      - name: Verify pinned dependency revisions and reclaim unrelated SDK space
         shell: bash
         run: |
           set -euo pipefail
-          cd external-weil
-          cp ../integration/WeilSelectedAudit.lean SelectedAudit.lean
-          export PATH="$HOME/.elan/bin:$PATH"
-          # No full Weil / Stacks build. Fail explicitly before exhausting storage.
-          setsid bash -c 'lake build +Weil.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.Unconditional:olean +Weil.AlgebraicGeometry.EtaleCohomology.Trace.CanonicalFrobeniusIso:olean +Weil.AlgebraicGeometry.EtaleCohomology.Trace.LAdicTraceFormulaFinal:olean +StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.GeometricLAdicTraceFormulaPow:olean && lake env lean SelectedAudit.lean' > ../external-reports/build-audit.log 2>&1 &
-          pid=$!
-          while kill -0 "$pid" 2>/dev/null; do
-            avail=$(df -Pk . | awk 'NR==2 {print $4}')
-            echo "free_KiB=$avail" >> ../external-reports/disk.txt
-            if [ "$avail" -lt 12582912 ]; then
-              echo 'RESOURCE_BLOCKER: below 12 GiB free; stopping external build' | tee -a ../external-reports/build-audit.log
-              kill -TERM -- "-$pid" || true
-              wait "$pid" || true
-              exit 28
-            fi
-            sleep 15
+          test "$(git -C external-weil/.lake/packages/Stacks rev-parse HEAD)" = 012108f61d7f92a6ffc35ec3f263b6da5d438125
+          test "$(git -C external-weil/.lake/packages/mathlib rev-parse HEAD)" = 16edf57de7933555826307a3d81b4391a3657a09
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
+          df -h .
+      - name: Compile independently with bounded checkpoint window
+        id: build
+        continue-on-error: true
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          cd external-weil
+          export PATH="$HOME/.elan/bin:$PATH"
+          set +e
+          setsid timeout --signal=TERM --kill-after=45s 55m lake --rehash --fail-fast build "+$TARGET:olean" > >(tee ../external-reports/build.log) 2>&1 &
+          pid=$!
+          (
+            while kill -0 "$pid" 2>/dev/null; do
+              avail=$(df -Pk . | awk 'NR==2 {print $4}')
+              echo "free_KiB=$avail" | tee -a ../external-reports/disk.txt
+              if [ "$avail" -lt 12582912 ]; then
+                touch ../external-reports/disk-guard-stop
+                kill -TERM -- "-$pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard=$!
           wait "$pid"
-          grep -F 'EXTERNAL_SELECTED_THEOREMS_PASS' ../external-reports/build-audit.log
+          rc=$?
+          kill "$guard" 2>/dev/null || true
+          wait "$guard" 2>/dev/null || true
+          set -e
+          if [[ -f ../external-reports/disk-guard-stop || "$rc" == 124 || "$rc" == 137 || "$rc" == 143 ]]; then
+            echo "interrupted=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$rc"
+      - name: Save compiled or interrupted pinned checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ steps.partial.outputs.cache-primary-key }}
+      - name: Reject interrupted or failed build
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+        run: test "$OUTCOME" = success
+      - name: Audit the exact upstream declaration
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          DECL: ${{ matrix.decl }}
+        run: |
+          set -euo pipefail
+          cd external-weil
+          printf 'import %s\nimport Lean\nopen Lean Elab Command\nset_option maxHeartbeats 0\nset_option maxRecDepth 10000\nrun_cmd do\n  let n : Name := `%s\n  let env ← getEnv\n  let some info := env.find? n | throwError "Missing selected theorem"\n  let axioms ← Lean.collectAxioms n\n  let allowed : List Name := [`propext, `Classical.choice, `Quot.sound]\n  liftIO <| IO.println s!"EXTERNAL_AXIOM_AUDIT {n}: {axioms.toList}"\n  if axioms.any (fun a => !allowed.contains a) || info.isUnsafe then\n    throwError "External theorem rejected"\n  liftIO <| IO.println "EXTERNAL_SELECTED_THEOREMS_PASS"\n' "$TARGET" "$DECL" > SelectedAudit.lean
+          lake env lean SelectedAudit.lean 2>&1 | tee ../external-reports/axioms.log
+          grep -F 'EXTERNAL_SELECTED_THEOREMS_PASS' ../external-reports/axioms.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: external-weil-selected-evidence
+          name: external-weil-${{ matrix.group }}-evidence
           path: external-reports/
