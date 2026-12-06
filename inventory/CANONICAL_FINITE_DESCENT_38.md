@@ -1,0 +1,3 @@
+# #38 finite Galois descent
+
+Original source lines 2738–2756, November 24 LaTeX. Build on the verified semilinear orbit-sum reconstruction, primitive-element scalar interpolation, invariant spanning and basis construction, and ParallelDescent38. Remove the separate invariant-basis hypothesis in the dimension/filtration theorem using finite-dimensionality. This does not prove Fontaine comparison: the actual B_dR action, invariants, scalar extension over the splitting field, and labelled HT comparison must still be identified on the actual Raynaud representation. No new certificate or manuscript change. Audit only propext, Classical.choice and Quot.sound.
