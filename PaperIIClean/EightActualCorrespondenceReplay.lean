@@ -1,0 +1,9 @@
+import PaperIIClean.ActualGPRVTraceComparison
+import PaperIIClean.GlobalRankOneClassification
+import PaperIIClean.ActualPrimitiveJacobianRM
+import PaperIIClean.ActualPolarizationComparison
+import PaperIIClean.ActualFontaineComparison
+import PaperIIClean.IntegralResidualChebotarev
+import PaperIIClean.ActualSkinnerWilesApplication
+import PaperIIClean.ActualAutomorphicSystemComparison
+import PaperIIClean.SevenIndependentReplay

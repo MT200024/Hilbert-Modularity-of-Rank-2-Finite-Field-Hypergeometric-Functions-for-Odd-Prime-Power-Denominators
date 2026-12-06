@@ -1,0 +1,16 @@
+# Eight actual manuscript correspondence tracks
+
+Frozen baseline d3e36daa05c5ba60fce8a252b0e3fb2c86e815a8, seven-track Run 47700946671 (9050 build jobs, 4759 strict audit rows, zero rejected); fourteen-statement Run 47698697930 (4721 rows, zero rejected). Authoritative November 24 LaTeX unchanged. No certification count change by this deployment.
+
+| Track | Original labels and new declarations | Required external closure |
+|---|---|---|
+| A | #5, #8, #20; named_prime_effective_trace on the named prime, prescribed character and effective representation | GPRV G2 actual specialization, geometric Frobenius, actual good reduction and cohomology realization. Weil Run 47695034001 attempt 2 |
+| B | #19; parallel_exponents_from_unit_squares uses actual Dirichlet theorem | actual totally real global rank-one de Rham classification, algebraic Hecke character and norm-power formula; Weil purity, labelled factor |
+| C | #16–17, #36–37, #6; descendedGlobalRMAlgebra, actualCompletedPeriodModule, actual_completed_period_rank | actual Dickson Jacobian, norm/pullback primitive factor, CRT annihilation, algebraic RM on same Tate module and canonical period quotient; Jacobian Run 47701014938, primitive scheme-image Run 47646508660, Raynaud Run 47623868716 |
+| D | #23; quotient_deck_correspondence_selfadjoint and deck_sum_selfadjoint | actual canonical Jacobian polarization, adjointness of geometric norm and pullback, faithful endomorphism action, Weil pairing and multiplier |
+| E | #36, #38–39; fontaine_split_fixed_coordinates, fontaine_split_filtration_on_fixed_coordinates on Mathlib BDeRham | actual Raynaud point quotient over finite splitting field; Galois action on BDeRham and fixed-ring/filtration identity (Brinon–Conrad §6.3 and Prop 2.4.6); combine with canonical_descent_map_bijective. Mathlib defines the ring but lacks these theorems. |
+| F | #24, #2; latticeReduction and lattice_reduction_coefficients | actual Galois-stable integral lattice, good-prime Euler trace and determinant; Chebotarev actual density; semisimplification and residual descent on same objects |
+| G | #40, #45–46; principal_units_continuous_discrete_quotient | actual topological congruence basis, same lattice and ordinary ordering, all five SWquoted hypotheses, actual Theorem A and attached newform |
+| H | #48, #1; quadratic_twist_twice, geometric_dual_frobenius_charpoly | actual attached Hilbert representation and common coefficient field, class field reciprocity/automorphic twist, actual #22 comparison, cited CBN and compatibility, good-prime split/inert Frobenius |
+
+Each worker compiles and replays its selected module, audits project dependencies, and uploads evidence. Integrated replay after all eight pass. Literature inputs are explicit and not silently assumed as project axioms. Full original statements require exact correspondence, reviewed cited inputs, strict transitive audit and frozen replay. No main merge, manuscript changes, or paid resources. The current external campaigns remain active.
