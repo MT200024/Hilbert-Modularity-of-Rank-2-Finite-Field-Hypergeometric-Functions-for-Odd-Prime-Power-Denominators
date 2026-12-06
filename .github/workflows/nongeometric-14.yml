@@ -1,0 +1,79 @@
+name: Non-geometric 14-statement parallel campaign
+on:
+  push:
+    branches: [focus-nongeometric-14]
+    paths:
+      - 'PaperIIClean/**'
+      - '.github/workflows/nongeometric-14.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  track:
+    name: Track ${{ matrix.track }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        track: [A, B, C, D, E]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Compile, replay, and transitive audit
+        env:
+          TRACK: ${{ matrix.track }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          module="NonGeometric$TRACK"
+          git rev-parse HEAD > reports/revision.txt
+          lake build "PaperIIClean.$module" 2>&1 | tee reports/build.log
+          lake env lean "PaperIIClean/$module.lean" 2>&1 | tee reports/replay.log
+          sed "s/^import PaperIIClean$/import PaperIIClean.$module/" StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          grep -F "PaperIIClean.$module" reports/audit.log
+          awk -F '\t' '$1=="STRICT_AXIOM_TOTAL" && $2>0 && $3==0 {ok=1} END {exit !ok}' reports/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nongeometric-track-${{ matrix.track }}
+          path: reports/
+  integrated:
+    needs: track
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Integrated independent replay
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          git rev-parse HEAD > reports/revision.txt
+          lake build PaperIIClean.NonGeometricReplay 2>&1 | tee reports/build.log
+          lake env lean PaperIIClean/NonGeometricReplay.lean 2>&1 | tee reports/replay.log
+          sed 's/^import PaperIIClean$/import PaperIIClean.NonGeometricReplay/' StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          for track in A B C D E; do grep -F "PaperIIClean.NonGeometric$track" reports/audit.log; done
+          awk -F '\t' '$1=="STRICT_AXIOM_TOTAL" && $2>0 && $3==0 {ok=1} END {exit !ok}' reports/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nongeometric-integrated
+          path: reports/
