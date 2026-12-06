@@ -1,0 +1,81 @@
+name: Four tracks embedding, fixed locus, p-adic lattice and invariant basis
+on:
+  push:
+    branches: [focus-correspondence-5-8-24-38]
+    paths:
+      - 'PaperIIClean/EmbeddedResidue5.lean'
+      - 'PaperIIClean/FixedLocus8.lean'
+      - 'PaperIIClean/PadicLattice24.lean'
+      - 'PaperIIClean/InvariantBasis38.lean'
+      - 'PaperIIClean/IntegratedFourTracksNext.lean'
+      - '.github/workflows/four-tracks-next.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  component:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        module: [EmbeddedResidue5, FixedLocus8, PadicLattice24, InvariantBasis38]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Compile replay and strict audit
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          lake build "PaperIIClean.$MODULE" 2>&1 | tee reports/build.log
+          lake env lean "PaperIIClean/$MODULE.lean" 2>&1 | tee reports/replay.log
+          sed "s/^import PaperIIClean$/import PaperIIClean.$MODULE/" StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          grep -F "PaperIIClean.$MODULE" reports/audit.log
+          grep '^STRICT_AXIOM_TOTAL' reports/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-${{ matrix.module }}
+          path: reports/
+  integrated:
+    needs: component
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Integrated replay and audit of selected closure
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          lake build PaperIIClean.IntegratedFourTracksNext 2>&1 | tee reports/build.log
+          lake env lean PaperIIClean/IntegratedFourTracksNext.lean 2>&1 | tee reports/replay.log
+          sed 's/^import PaperIIClean$/import PaperIIClean.IntegratedFourTracksNext/' StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          for module in EmbeddedResidue5 FixedLocus8 PadicLattice24 InvariantBasis38; do
+            grep -F "PaperIIClean.$module" reports/audit.log
+          done
+          grep '^STRICT_AXIOM_TOTAL' reports/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-four-tracks-audit
+          path: reports/
