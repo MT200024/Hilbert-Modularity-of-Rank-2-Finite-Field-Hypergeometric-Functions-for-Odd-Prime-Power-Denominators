@@ -25,7 +25,10 @@ theorem labelled_DO_from_surjective_finite_period
   let s : Y →ₗ[F] V :=
     { toFun := fun y => e.symm y • x
       map_add' := by intro y z; rw [map_add,add_smul]
-      map_smul' := by intro a y; rw [map_smul,smul_eq_mul,mul_smul] }
+      map_smul' := by
+        intro a y
+        rw [map_smul,smul_eq_mul,mul_smul]
+        rfl }
   have hs : q.comp s = LinearMap.id := by
     ext y
     change q (e.symm y • x) = y
