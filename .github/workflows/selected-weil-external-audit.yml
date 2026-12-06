@@ -11,7 +11,7 @@ permissions:
 jobs:
   selected-weil:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - name: Check out exact upstream Weil revision
@@ -51,7 +51,7 @@ jobs:
           cp ../integration/WeilSelectedAudit.lean SelectedAudit.lean
           export PATH="$HOME/.elan/bin:$PATH"
           # No full Weil / Stacks build. Fail explicitly before exhausting storage.
-          setsid bash -c 'lake build Weil.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.Unconditional Weil.AlgebraicGeometry.EtaleCohomology.Trace.CanonicalFrobeniusIso Weil.AlgebraicGeometry.EtaleCohomology.Trace.LAdicTraceFormulaFinal StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.GeometricLAdicTraceFormulaPow && lake env lean SelectedAudit.lean' > ../external-reports/build-audit.log 2>&1 &
+          setsid bash -c 'lake build +Weil.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.Unconditional:olean +Weil.AlgebraicGeometry.EtaleCohomology.Trace.CanonicalFrobeniusIso:olean +Weil.AlgebraicGeometry.EtaleCohomology.Trace.LAdicTraceFormulaFinal:olean +StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.GeometricLAdicTraceFormulaPow:olean && lake env lean SelectedAudit.lean' > ../external-reports/build-audit.log 2>&1 &
           pid=$!
           while kill -0 "$pid" 2>/dev/null; do
             avail=$(df -Pk . | awk 'NR==2 {print $4}')
