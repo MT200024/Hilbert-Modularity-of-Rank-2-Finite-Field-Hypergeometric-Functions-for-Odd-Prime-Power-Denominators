@@ -19,8 +19,10 @@ def representationTwist (rho : Representation E G V) (chi : G →* Eˣ) :
     intro x
     change ((chi (g*h) : E) • rho (g*h)) x =
       ((chi g : E) • rho g) (((chi h : E) • rho h) x)
-    simp only [map_mul, Units.val_mul, LinearMap.smul_apply,
-      Module.End.mul_apply, map_smul, mul_smul, smul_smul]
+    rw [map_mul chi, map_mul rho]
+    change ((chi g : E) * (chi h : E)) • (rho g (rho h x)) =
+      (chi g : E) • rho g ((chi h : E) • rho h x)
+    rw [map_smul, smul_smul]
 
 theorem representationTwist_intertwines
     (rho : Representation E G V) (tau : Representation E G W)

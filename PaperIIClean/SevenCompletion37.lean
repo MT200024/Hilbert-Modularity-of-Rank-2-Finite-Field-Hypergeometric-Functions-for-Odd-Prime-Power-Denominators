@@ -68,14 +68,13 @@ section Real
 variable (a : ℕ) (L : Type*) [Field L] [NumberField L]
   [IsCyclotomicExtension {p.1^(a+1)} ℚ L]
 local instance : NeZero (p.1^(a+1)) := ⟨pow_ne_zero _ p.2.ne_zero⟩
-local notation "A" => Module44.realCyclotomicField (p.1^(a+1)) L
-variable (u : HeightOneSpectrum (𝓞 A))
+variable (u : HeightOneSpectrum (𝓞 (Module44.realCyclotomicField (p.1^(a+1)) L)))
   [u.asIdeal.LiesOver (Ideal.span ({(p.1 : ℤ)} : Set ℤ))]
-local instance : Algebra ℚ_[p.1] (u.adicCompletion A) :=
+local instance : Algebra ℚ_[p.1] (u.adicCompletion (Module44.realCyclotomicField (p.1^(a+1)) L)) :=
   (Module38.padicEmbedding u p).toAlgebra
 
 def realCyclotomicCompletionTensorEquiv (hN : 2 < p.1^(a+1)) :
-    ℚ_[p.1] ⊗[ℚ] A ≃ₐ[ℚ_[p.1]] u.adicCompletion A :=
+    ℚ_[p.1] ⊗[ℚ] (Module44.realCyclotomicField (p.1^(a+1)) L) ≃ₐ[ℚ_[p.1]] u.adicCompletion (Module44.realCyclotomicField (p.1^(a+1)) L) :=
   actualPadicTensorEquiv u p
     ((Module46.real_padic_completion_degree p a L u hN).trans
       (Module44.real_global_degree (p.1^(a+1)) L hN).symm)
