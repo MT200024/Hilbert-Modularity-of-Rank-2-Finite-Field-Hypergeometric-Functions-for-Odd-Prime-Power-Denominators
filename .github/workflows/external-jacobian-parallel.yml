@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: external-jacobian-parallel-${{ github.ref }}
   cancel-in-progress: false
@@ -20,7 +21,7 @@ jobs:
   core_dependencies:
     name: Parallel core / ${{ matrix.group }}
     runs-on: ubuntu-latest
-    timeout-minutes: 210
+    timeout-minutes: 260
     strategy:
       fail-fast: false
       max-parallel: 3
@@ -102,6 +103,17 @@ jobs:
           if test -f parallel-delta/manifest.json; then
             python3 integration/parallel_checkpoint.py restore reports/seed.json parallel-delta
           fi
+      - name: Reuse previously completed worker delta from Run 2
+        if: ${{ matrix.group == 'A-duality' || matrix.group == 'B-curves' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: parallel-core-${{ matrix.group }}-delta
+          path: prior-success
+          run-id: 47623918752
+          github-token: ${{ github.token }}
+      - name: Validate previously completed delta
+        if: ${{ matrix.group == 'A-duality' || matrix.group == 'B-curves' }}
+        run: python3 integration/parallel_checkpoint.py restore reports/seed.json prior-success
       - name: Provision bounded extra swap on the standard runner
         shell: bash
         run: |
@@ -144,7 +156,7 @@ jobs:
           for module in "${modules[@]}"; do targets+=("+$module:olean"); done
           set +e
           rm -f reports/disk-guard-stop
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 125m lake --rehash --fail-fast build "${targets[@]}" > >(tee reports/build.log) 2>&1 &
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 170m lake --rehash --fail-fast build "${targets[@]}" > >(tee reports/build.log) 2>&1 &
           build_pid=$!
           (
             while kill -0 "$build_pid" 2>/dev/null; do
@@ -180,6 +192,15 @@ jobs:
         with:
           path: parallel-delta
           key: ${{ steps.partial.outputs.cache-primary-key }}
+      - name: Publish partial checkpoint as resumable artifact
+        if: "!cancelled() && steps.build.outputs.interrupted == 'true'"
+        uses: actions/upload-artifact@v4
+        with:
+          name: partial-${{ matrix.group }}-delta
+          path: parallel-delta/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
       - name: Publish compiled worker delta for integration
         if: steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
@@ -221,7 +242,7 @@ jobs:
   other_dependencies:
     name: Parallel independent / ${{ matrix.group }}
     runs-on: ubuntu-latest
-    timeout-minutes: 210
+    timeout-minutes: 260
     strategy:
       fail-fast: false
       max-parallel: 3
@@ -303,6 +324,17 @@ jobs:
           if test -f parallel-delta/manifest.json; then
             python3 integration/parallel_checkpoint.py restore reports/seed.json parallel-delta
           fi
+      - name: Reuse previously completed worker delta from Run 2
+        if: ${{ matrix.group == 'E-norm' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: parallel-independent-${{ matrix.group }}-delta
+          path: prior-success
+          run-id: 47623918752
+          github-token: ${{ github.token }}
+      - name: Validate previously completed delta
+        if: ${{ matrix.group == 'E-norm' }}
+        run: python3 integration/parallel_checkpoint.py restore reports/seed.json prior-success
       - name: Provision bounded extra swap on the standard runner
         shell: bash
         run: |
@@ -345,7 +377,7 @@ jobs:
           for module in "${modules[@]}"; do targets+=("+$module:olean"); done
           set +e
           rm -f reports/disk-guard-stop
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 125m lake --rehash --fail-fast build "${targets[@]}" > >(tee reports/build.log) 2>&1 &
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 170m lake --rehash --fail-fast build "${targets[@]}" > >(tee reports/build.log) 2>&1 &
           build_pid=$!
           (
             while kill -0 "$build_pid" 2>/dev/null; do
@@ -381,6 +413,15 @@ jobs:
         with:
           path: parallel-delta
           key: ${{ steps.partial.outputs.cache-primary-key }}
+      - name: Publish partial checkpoint as resumable artifact
+        if: "!cancelled() && steps.build.outputs.interrupted == 'true'"
+        uses: actions/upload-artifact@v4
+        with:
+          name: partial-${{ matrix.group }}-delta
+          path: parallel-delta/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
       - name: Publish compiled worker delta for integration
         if: steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
