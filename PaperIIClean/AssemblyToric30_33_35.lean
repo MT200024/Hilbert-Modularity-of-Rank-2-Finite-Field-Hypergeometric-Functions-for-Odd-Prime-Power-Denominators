@@ -7,6 +7,7 @@ Jacobian representability, DDMM and Mumford-Raynaud remain literature
 inputs; the manuscript primitive-factor identification is not a
 literature input and must be discharged separately. -/
 namespace PaperIIClean.Manuscript.ToricAssembly
+open Polynomial WithZero NumberField IsDedekindDomain
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 open MonoidalCategory CartesianMonoidalCategory MonObj
 open scoped ValuativeRel
@@ -61,9 +62,17 @@ theorem factor_toric_tower (H : Lemma34LiteratureInputs.{u})
     Nonempty (FactorToricTower (B := B) T) := by
   obtain ⟨S,he,hr,ha,hi,E,hu,D,hs⟩ :=
     lemma34_certification_candidate H T.red T.exactRed T.fullRank F.subquotient
-  exact ⟨{ factor := F, S := S, exactRed := he, rank_eq := hr,
-    abelian_zero := ha, torusIso := hi, E := E, unramified := hu,
-    D := D, split := hs }⟩
+  exact ⟨{
+    factor := F
+    S := S
+    exactRed := he
+    rank_eq := hr
+    abelian_zero := ha
+    torusIso := hi
+    E := E
+    unramified := hu
+    D := D
+    split := hs }⟩
 
 /-- #35 deduction after the actual Mumford-Raynaud input has produced
 the Jacobian's finite toric stage. The identification of the Euler
@@ -100,7 +109,7 @@ local notation "P₀" => Module42.manuscriptBranch ℚ_[p] (p^a) xi
 local notation "L" => ℚ_[p]
 
 /-- A concrete rational branch point of the verified glued curve. -/
-def dicksonPoint (g : ℕ) (hd : P₀.natDegree = 2*g+2) :
+def dicksonPoint (g : ℕ) (hd : (P₀).natDegree = 2*g+2) :
     Over.mk (𝟙 (Spec (CommRingCat.of L))) ⟶
       Over.mk (gluedCurveStructure L (p^a) g xi hd) :=
   Over.homMk (curveBranchBasePoint L (p^a) g xi hd)
@@ -112,15 +121,15 @@ condition. The pointed Jacobian, genus, separability, smoothness,
 properness and full root set all refer to the same curve. -/
 def DDMMOnDickson (u : Valuation T ℚᵐ⁰)
     (J : AbelianVarietyData L) : Prop :=
-  ∀ (g : ℕ) (hd : P₀.natDegree = 2*g+2),
-    P₀.Separable → 2 ≤ g →
+  ∀ (g : ℕ) (hd : (P₀).natDegree = 2*g+2),
+    (P₀).Separable → 2 ≤ g →
     IsIntegral (gluedQuotientCurve L (p^a) g xi hd) →
     Smooth (gluedCurveStructure L (p^a) g xi hd) →
     IsProper (gluedCurveStructure L (p^a) g xi hd) →
     actualCurveHOneDimension L (p^a) g xi hd = g →
     Nonempty (PointedJacobian (Over.mk (gluedCurveStructure L (p^a) g xi hd))
       (dicksonPoint p a xi g hd) J) →
-    ∀ R : Finset T, (∀ y : T, P.eval y = 0 ↔ y ∈ R) →
+    ∀ R : Finset T, (∀ y : T, (P).eval y = 0 ↔ y ∈ R) →
     R.card = p^a+1 →
     (∀ C : Finset T, Module34.IsCluster u R C →
       ((Module41.allChildren u R C).filter (fun S => S.card % 2 = 1)).card ≤ 2) →
@@ -144,7 +153,7 @@ theorem dickson_toric_assembly
       (2*(a : ℚ)+2 ≤ (padicValRat p xi : ℚ) ∨
        2*(a : ℚ)+2 ≤ (padicValRat p (1-xi) : ℚ))))
     (J B : AbelianVarietyData L)
-    (hjac : ∀ (g : ℕ) (hd : P₀.natDegree = 2*g+2), P₀.Separable →
+    (hjac : ∀ (g : ℕ) (hd : (P₀).natDegree = 2*g+2), (P₀).Separable →
       Nonempty (PointedJacobian (Over.mk (gluedCurveStructure L (p^a) g xi hd))
         (dicksonPoint p a xi g hd) J))
     (ddmm : DDMMOnDickson p a xi u J)
