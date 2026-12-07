@@ -1,3 +1,4 @@
+# Replay corrected workflow after 2026-12-07 Actions service recovery (runner diagnostic passed).
 name: Full Dickson Jacobian and relative Picard verification
 on:
   push:
