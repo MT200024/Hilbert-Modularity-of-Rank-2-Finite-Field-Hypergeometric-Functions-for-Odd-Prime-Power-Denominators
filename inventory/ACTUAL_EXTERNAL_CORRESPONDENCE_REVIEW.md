@@ -1,0 +1,13 @@
+# Actual external correspondence review (Dec 6)
+Baseline a5c5d00c, successful six workers in run 47716050618. Original LaTeX and manuscript certification checklist unchanged.
+
+#23: norm_kernel_pairing_nondegenerate, commit a5c5d00c, 8942 build jobs, 362 audit rows, zero rejected, source replay successful. This establishes nondegeneracy on the kernel of the linear norm given the adjunction, degree identity and ambient nondegeneracy. Not full #23. Selected Stacks Picard-torsion Weil pairing, etale cup pairing, and Mordell theta autoduality are now independently replayed on the same pinned external geometry revisions used by the Jacobian integration. The finite-power Frobenius twist in exists_weilPairing_of_twist is not a general characteristic-zero absolute Galois action. Need actual compatible Tate-limit pairings, rational polarization, norm-pullback adjunction, Rosati and identification of B.
+
+#38: fontaine_fixed_via_equivariant_residues, commit a5c5d00c, 3157 build jobs, 97 audit rows, zero rejected. New source discovery lsernau/grh-lean, revision 72fead102f663d5c7a407964a13dc0cf9d977207, native 4.35.0. Selected Tate vanishing, Ax approximation, fixed field, t-period filtration and BdR fixed element theorem; strict axiom replay required. Repository's headline claims are not accepted or relied on. The native period field New.Period.BdR must be compared with the Paper II Mathlib BDeRham model and the actual local splitting field; no certification before correspondence.
+
+#19/#45/#48: four reciprocity inputs independently passed exact theorem audit in run 47716050618, with only propext, Classical.choice, Quot.sound. Actual external character bridge uses the specified idelic Artin map and finite ray class map. A finite-image theorem on the norm-corrected character still needs local de Rham algebraicity, all actual labels, almost-everywhere local formula and global finite order; purity is external to reciprocity. Geometric Artin convention and arithmetic Frobenius normalization must be reconciled on the same map, not assumed equal. Native 4.36 versus Paper II 4.34 requires source port or verified common toolchain.
+
+#24/#2: corrected upstream Mathlib pin in c2ed7029. Actual finite-quotient Chebotarev comparison pending verification. The existing verified reduction and semisimplification still require the actual lattice and Galois quotient from the Euler curve.
+
+#45/#46/#48/#1: no full Skinner--Wiles theorem imported or asserted. Exact lifting theorem, weight compatibility and attached system remain outstanding.
+No new manuscript certificate justified yet. All 17 existing certificates (including four relative) preserved; no change to main. Do not infer full certification from successful isolated external audit.
