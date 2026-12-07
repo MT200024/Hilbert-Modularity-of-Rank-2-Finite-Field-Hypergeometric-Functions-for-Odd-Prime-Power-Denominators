@@ -393,7 +393,9 @@ variable {K : Type*} [Field K]
 
 def rescaledValuation (w : Valuation K ℤᵐ⁰) (c : ℚ) (hc : 0 < c) :
     Valuation K ℚᵐ⁰ :=
-  Valuation.map (scaleValues c) (scaleValues_strictMono c hc).monotone w
+  Valuation.map
+    { toMonoidWithZeroHom := scaleValues c
+      monotone' := (scaleValues_strictMono c hc).monotone } w
 
 theorem rescaledValuation_equiv (w : Valuation K ℤᵐ⁰)
     (c : ℚ) (hc : 0 < c) :
