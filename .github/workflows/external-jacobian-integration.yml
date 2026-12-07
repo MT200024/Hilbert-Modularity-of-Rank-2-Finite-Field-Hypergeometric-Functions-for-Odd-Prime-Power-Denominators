@@ -6,10 +6,12 @@ on:
       - '.github/workflows/external-jacobian-parallel.yml'
       - 'integration/parallel_checkpoint.py'
       - 'integration/PARALLEL_JACOBIAN.md'
+      - '.github/workflows/external-jacobian-recovery.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: external-jacobian-refs/heads/integration-lean436-stacks-mordell
@@ -30,6 +32,25 @@ jobs:
     timeout-minutes: 260
     steps:
       - uses: actions/checkout@v4
+      - name: Reclaim unused hosted-runner SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h /
+          # Only remove unrelated preinstalled SDKs on the ephemeral hosted runner.
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/PyPy /usr/local/swift /usr/local/julia; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          # Hosted-runner Docker images and package downloads are not Lean inputs.
+          sudo apt-get clean
+          if command -v docker >/dev/null && sudo docker info >/dev/null 2>&1; then
+            sudo docker image prune --all --force || true
+            sudo docker builder prune --all --force || true
+          fi
+          for dir in /usr/share/miniconda /usr/local/share/powershell /usr/lib/jvm /usr/share/swift /opt/hostedtoolcache/Java_Microsoft_jdk /opt/hostedtoolcache/Java_Zulu_jdk /opt/hostedtoolcache/PyPy; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h /
       - name: Set up pinned Lean and Mathlib
         uses: leanprover/lean-action@v1
         with:
@@ -57,6 +78,71 @@ jobs:
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_iso-partial-
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_duality-partial-47251211507-2
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-stacks_coherent
+      - name: Fallback to validated recovery artifacts
+        if: steps.external-cache.outputs.cache-matched-key == ''
+        run: |
+          set -euo pipefail
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
+          test "$(git -C .lake/packages/Mordell rev-parse HEAD)" = 5678849972bbad0fb58362c61b553f413a33c86a
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then find "$cache_dir" -type f -name '*.ltar' -delete; fi
+      - name: Retrieve parallel-core-A-duality-delta
+        if: steps.external-cache.outputs.cache-matched-key == ''
+        uses: actions/download-artifact@v4
+        with:
+          name: parallel-core-A-duality-delta
+          path: incoming
+          run-id: 47701014938
+          github-token: ${{ github.token }}
+      - name: Restore parallel-core-A-duality-delta
+        if: steps.external-cache.outputs.cache-matched-key == ''
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve parallel-core-B-curves-delta
+        if: steps.external-cache.outputs.cache-matched-key == ''
+        uses: actions/download-artifact@v4
+        with:
+          name: parallel-core-B-curves-delta
+          path: incoming
+          run-id: 47701014938
+          github-token: ${{ github.token }}
+      - name: Restore parallel-core-B-curves-delta
+        if: steps.external-cache.outputs.cache-matched-key == ''
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve partial-C-jacobian-delta
+        if: steps.external-cache.outputs.cache-matched-key == ''
+        uses: actions/download-artifact@v4
+        with:
+          name: partial-C-jacobian-delta
+          path: incoming
+          run-id: 47701014938
+          github-token: ${{ github.token }}
+      - name: Restore partial-C-jacobian-delta
+        if: steps.external-cache.outputs.cache-matched-key == ''
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve recovered-jacobian-delta
+        if: steps.external-cache.outputs.cache-matched-key == ''
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47710041879
+          github-token: ${{ github.token }}
+      - name: Restore recovered-jacobian-delta
+        if: steps.external-cache.outputs.cache-matched-key == ''
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
       - name: Require a saved dependency checkpoint
         shell: bash
         env:
@@ -64,10 +150,11 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$MATCHED" ]]; then
-            echo "::error::No compatible saved checkpoint; refusing a cold rebuild."
-            exit 1
+            python3 integration/parallel_checkpoint.py capture reports/restored-artifact-baseline.json
+            echo "Recovered pinned artifact deltas; full Lake rehash required." | tee reports/restored-checkpoint.log
+          else
+            echo "Restored checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
           fi
-          echo "Restored checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
       - name: Provision bounded extra swap on the standard runner
         shell: bash
         run: |
