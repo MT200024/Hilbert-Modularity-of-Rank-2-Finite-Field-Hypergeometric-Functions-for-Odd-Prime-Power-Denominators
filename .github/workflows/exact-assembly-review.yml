@@ -1,0 +1,46 @@
+name: Exact manuscript normalization and separate toricity ranges
+on:
+  push:
+    branches: [focus-external-dependency-closure]
+    paths: ['PaperIIClean/AssemblyGoodNormalization5.lean', 'PaperIIClean/AssemblyToricThresholds.lean', '.github/workflows/exact-assembly-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [AssemblyGoodNormalization5, AssemblyToricThresholds]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Replay and strict dependency audit
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          git rev-parse HEAD > reports/revision.txt
+          lake build "PaperIIClean.$MODULE" 2>&1 | tee reports/build.log
+          lake env lean "PaperIIClean/$MODULE.lean" 2>&1 | tee reports/replay.log
+          sed "s/^import PaperIIClean$/import PaperIIClean.$MODULE/" StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          grep -F "PaperIIClean.$MODULE" reports/audit.log
+          awk -F '\t' '$1=="STRICT_AXIOM_TOTAL" && $2>0 && $3==0 {ok=1} END {exit !ok}' reports/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-${{ matrix.module }}
+          path: reports/
