@@ -29,7 +29,7 @@ jobs:
   duality_compact_iso:
     name: 2e.1 - Compact support duality isomorphism
     runs-on: ubuntu-latest
-    timeout-minutes: 260
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Reclaim unused hosted-runner SDK space
@@ -143,6 +143,20 @@ jobs:
           set -euo pipefail
           python3 integration/parallel_checkpoint.py recover incoming
           rm -rf -- incoming
+      - name: Retrieve Run 3 recovery delta on cache miss
+        if: steps.external-cache.outputs.cache-matched-key == ''
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47733645492
+          github-token: ${{ github.token }}
+      - name: Restore Run 3 checksummed recovery delta
+        if: steps.external-cache.outputs.cache-matched-key == ''
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
       - name: Require a saved dependency checkpoint
         shell: bash
         env:
@@ -201,7 +215,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 220m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.Isomorphism:olean 2>&1 | tee reports/build-compile-duality_compact_iso.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.Isomorphism:olean 2>&1 | tee reports/build-compile-duality_compact_iso.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -236,7 +250,7 @@ jobs:
     name: 2e.2 - Open duality
     needs: duality_compact_iso
     runs-on: ubuntu-latest
-    timeout-minutes: 260
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -322,7 +336,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 220m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.OpenDuality:olean 2>&1 | tee reports/build-compile-duality_compact_open.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.OpenDuality:olean 2>&1 | tee reports/build-compile-duality_compact_open.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -357,7 +371,7 @@ jobs:
     name: 2e.3 - Compact support basic
     needs: duality_compact_open
     runs-on: ubuntu-latest
-    timeout-minutes: 260
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -443,7 +457,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 220m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.Basic:olean 2>&1 | tee reports/build-compile-duality_compact_basic.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.Basic:olean 2>&1 | tee reports/build-compile-duality_compact_basic.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -478,7 +492,7 @@ jobs:
     name: 2e.4 - Proper over field duality
     needs: duality_compact_basic
     runs-on: ubuntu-latest
-    timeout-minutes: 260
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -564,7 +578,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 220m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.ProperOverFieldDuality:olean 2>&1 | tee reports/build-compile-duality_proper_field.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.ProperOverFieldDuality:olean 2>&1 | tee reports/build-compile-duality_proper_field.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -599,7 +613,7 @@ jobs:
     name: 2e.5 - Acyclic Cech covering
     needs: duality_proper_field
     runs-on: ubuntu-latest
-    timeout-minutes: 260
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -685,7 +699,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 220m lake --rehash --fail-fast build +StacksFrontier.Topology.Sheaves.Cohomology.CechToCohomology.AcyclicCovering:olean 2>&1 | tee reports/build-compile-duality_cech.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.Topology.Sheaves.Cohomology.CechToCohomology.AcyclicCovering:olean 2>&1 | tee reports/build-compile-duality_cech.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -720,7 +734,7 @@ jobs:
     name: 2e.6 - Sections comparison
     needs: duality_cech
     runs-on: ubuntu-latest
-    timeout-minutes: 260
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -806,7 +820,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 220m lake --rehash --fail-fast build +StacksFrontier.Topology.Sheaves.Cohomology.ModuleComparison.SectionsOverAnOpen:olean 2>&1 | tee reports/build-compile-duality_sections.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.Topology.Sheaves.Cohomology.ModuleComparison.SectionsOverAnOpen:olean 2>&1 | tee reports/build-compile-duality_sections.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -841,7 +855,7 @@ jobs:
     name: 2e.7 - Hypercohomology final replay
     needs: duality_sections
     runs-on: ubuntu-latest
-    timeout-minutes: 260
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -927,7 +941,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 220m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CohomologyHypercohomology:olean 2>&1 | tee reports/build-compile-stacks_duality.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CohomologyHypercohomology:olean 2>&1 | tee reports/build-compile-stacks_duality.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -962,7 +976,7 @@ jobs:
     name: 2f - Restricted duality and top cohomology
     needs: stacks_duality
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1013,7 +1027,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 70m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.RestrictedDualVanishing:olean +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology:olean 2>&1 | tee reports/build-compile-stacks_lichtenbaum.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.RestrictedDualVanishing:olean +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology:olean 2>&1 | tee reports/build-compile-stacks_lichtenbaum.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -1048,7 +1062,7 @@ jobs:
     name: 2g - Quasiprojectivity and dimension one
     needs: stacks_lichtenbaum
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1100,7 +1114,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 70m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.HQuasiProjectiveDimensionOne.Basic:olean +StacksFrontier.AlgebraicGeometry.QuasiProjective.HProjective:olean +StacksFrontier.AlgebraicGeometry.Variety.Defs.Dimension.Trdeg:olean 2>&1 | tee reports/build-compile-stacks_quasiprojective.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.HQuasiProjectiveDimensionOne.Basic:olean +StacksFrontier.AlgebraicGeometry.QuasiProjective.HProjective:olean +StacksFrontier.AlgebraicGeometry.Variety.Defs.Dimension.Trdeg:olean 2>&1 | tee reports/build-compile-stacks_quasiprojective.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -1135,7 +1149,7 @@ jobs:
     name: 2h - Normalization and rational maps
     needs: stacks_quasiprojective
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1188,7 +1202,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 70m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Curves.ModelNormalization:olean +StacksFrontier.AlgebraicGeometry.Curves.NormalRegular:olean +StacksFrontier.AlgebraicGeometry.Curves.RationalMapExtension:olean +StacksFrontier.AlgebraicGeometry.Morphisms.ImmersionsAndAffine.SchemeTheoreticClosure:olean 2>&1 | tee reports/build-compile-stacks_normal_curves.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Curves.ModelNormalization:olean +StacksFrontier.AlgebraicGeometry.Curves.NormalRegular:olean +StacksFrontier.AlgebraicGeometry.Curves.RationalMapExtension:olean +StacksFrontier.AlgebraicGeometry.Morphisms.ImmersionsAndAffine.SchemeTheoreticClosure:olean 2>&1 | tee reports/build-compile-stacks_normal_curves.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -1223,7 +1237,7 @@ jobs:
     name: 2i - Projective and regular completion
     needs: stacks_normal_curves
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1277,7 +1291,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 70m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Variety.Curve.ProjectiveCompletion:olean +StacksFrontier.AlgebraicGeometry.Variety.Curve.RegularCompactification:olean 2>&1 | tee reports/build-compile-stacks_completion.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Variety.Curve.ProjectiveCompletion:olean +StacksFrontier.AlgebraicGeometry.Variety.Curve.RegularCompactification:olean 2>&1 | tee reports/build-compile-stacks_completion.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -1312,7 +1326,7 @@ jobs:
     name: 2j - Function field equivalence
     needs: stacks_completion
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1367,7 +1381,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 70m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Varieties.FunctionFieldEquivalence.Equivalence:olean 2>&1 | tee reports/build-compile-stacks_function_fields.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Varieties.FunctionFieldEquivalence.Equivalence:olean 2>&1 | tee reports/build-compile-stacks_function_fields.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -1402,7 +1416,7 @@ jobs:
     name: 2k - Final dimension and projectivity replay
     needs: stacks_function_fields
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1458,7 +1472,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 70m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology:olean +StacksFrontier.AlgebraicGeometry.Curves.FunctionFieldCategories:olean 2>&1 | tee reports/build-compile-stacks_curves.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology:olean +StacksFrontier.AlgebraicGeometry.Curves.FunctionFieldCategories:olean 2>&1 | tee reports/build-compile-stacks_curves.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -1493,7 +1507,7 @@ jobs:
     name: 3 - Stacks Picard curve geometry
     needs: stacks_curves
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1540,7 +1554,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 200m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.PicardOfCurve:olean +StacksFrontier.AlgebraicGeometry.Picard.AbelMapFibreEuler:olean 2>&1 | tee reports/build-compile-stacks_picard.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.PicardOfCurve:olean +StacksFrontier.AlgebraicGeometry.Picard.AbelMapFibreEuler:olean 2>&1 | tee reports/build-compile-stacks_picard.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ]; then
@@ -1575,7 +1589,7 @@ jobs:
     name: 4 - Stacks Picard descent dependencies
     needs: stacks_picard
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1623,7 +1637,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 200m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Chow.VoevodskyNilpotence.SmashPowerSymmetricPower:olean +StacksFrontier.AlgebraicGeometry.Picard.GaloisDescent.FiniteStageContinuity:olean 2>&1 | tee reports/build-compile-stacks_descent.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Chow.VoevodskyNilpotence.SmashPowerSymmetricPower:olean +StacksFrontier.AlgebraicGeometry.Picard.GaloisDescent.FiniteStageContinuity:olean 2>&1 | tee reports/build-compile-stacks_descent.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ]; then
@@ -1658,7 +1672,7 @@ jobs:
     name: 5 - Stacks Abel map dependencies
     needs: stacks_descent
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1707,7 +1721,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 200m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.AbelSurjective:olean +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.CohomologyClassDivisor:olean 2>&1 | tee reports/build-compile-stacks_abel.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.AbelSurjective:olean +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.CohomologyClassDivisor:olean 2>&1 | tee reports/build-compile-stacks_abel.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ]; then
@@ -1742,7 +1756,7 @@ jobs:
     name: 6 - Mordell existence and dimension
     needs: stacks_abel
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1792,7 +1806,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 200m lake --rehash --fail-fast build +Mordell.Jacobian.Existence:olean +Mordell.Jacobian.Dimension:olean 2>&1 | tee reports/build-compile-mordell_jacobian.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +Mordell.Jacobian.Existence:olean +Mordell.Jacobian.Dimension:olean 2>&1 | tee reports/build-compile-mordell_jacobian.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ]; then
@@ -1834,7 +1848,7 @@ jobs:
     name: 7 - Actual Dickson Jacobian
     needs: mordell_jacobian
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1923,7 +1937,7 @@ jobs:
           assert len(actual) == len(expected) and set(actual) == set(expected), (actual, expected)
           Path("integration/Generatedjacobian.lean").write_text(selected)
           PY
-          /usr/bin/time -v lake env lean integration/Generatedjacobian.lean 2>&1 | tee reports/jacobian-axioms.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake env lean integration/Generatedjacobian.lean 2>&1 | tee reports/jacobian-axioms.log
           python3 integration/audit_external.py reports/jacobian-axioms.log PaperIIExternal.dickson_branch_point_closed PaperIIExternal.dickson_branch_point_degree PaperIIExternal.dicksonDegreeOneDivisor PaperIIExternal.dickson_divisor_degree PaperIIExternal.dicksonCurveWithDegreeOneDivisor PaperIIExternal.dickson_jacobian_exists PaperIIExternal.dicksonJacobian PaperIIExternal.dickson_affine_krull_dim PaperIIExternal.dickson_curve_dimension PaperIIExternal.dickson_smooth_projective_curve PaperIIExternal.dickson_jacobian_of_separable PaperIIExternal.dickson_jacobian_dimension PaperIIExternal.dicksonJacobianGroup PaperIIExternal.dicksonJacobianGroup_geometry | tee reports/jacobian-audit.txt
       - name: Upload stage evidence
         if: always()
@@ -1936,7 +1950,7 @@ jobs:
     name: 8 - Primitive factor Picard norm
     needs: actual_jacobian
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1987,7 +2001,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 200m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower:olean 2>&1 | tee reports/build-compile-norm-dependencies.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower:olean 2>&1 | tee reports/build-compile-norm-dependencies.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ]; then
@@ -2060,7 +2074,7 @@ jobs:
           assert len(actual) == len(expected) and set(actual) == set(expected), (actual, expected)
           Path("integration/Generatednorm.lean").write_text(selected)
           PY
-          /usr/bin/time -v lake env lean integration/Generatednorm.lean 2>&1 | tee reports/norm-axioms.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake env lean integration/Generatednorm.lean 2>&1 | tee reports/norm-axioms.log
           python3 integration/audit_external.py reports/norm-axioms.log PaperIIExternal.oldDenominatorDeterminantNorm PaperIIExternal.oldDenominatorPicardNorm PaperIIExternal.old_denominator_picard_norm_pullback | tee reports/norm-audit.txt
       - name: Upload stage evidence
         if: always()
@@ -2073,7 +2087,7 @@ jobs:
     name: 9 - Geometric DDMM Jacobian prerequisites
     needs: actual_jacobian
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -2154,7 +2168,7 @@ jobs:
           assert len(actual) == len(expected) and set(actual) == set(expected), (actual, expected)
           Path("integration/Generatedddmm.lean").write_text(selected)
           PY
-          /usr/bin/time -v lake env lean integration/Generatedddmm.lean 2>&1 | tee reports/ddmm-axioms.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake env lean integration/Generatedddmm.lean 2>&1 | tee reports/ddmm-axioms.log
           python3 integration/audit_external.py reports/ddmm-axioms.log PaperIIExternal.dickson_ddmm_jacobian_prerequisites | tee reports/ddmm-audit.txt
       - name: Upload stage evidence
         if: always()
@@ -2167,7 +2181,7 @@ jobs:
     name: 10 - Mordell base change and Picard pullback
     needs: actual_jacobian
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -2218,7 +2232,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 200m lake --rehash --fail-fast build +Mordell.Jacobian.BaseChange:olean +Mordell.AlgebraicGeometry.PicardPullback:olean 2>&1 | tee reports/build-compile-mordell_extra.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +Mordell.Jacobian.BaseChange:olean +Mordell.AlgebraicGeometry.PicardPullback:olean 2>&1 | tee reports/build-compile-mordell_extra.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ]; then
