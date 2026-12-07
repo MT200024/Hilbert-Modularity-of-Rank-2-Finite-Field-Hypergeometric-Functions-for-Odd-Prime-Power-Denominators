@@ -1,0 +1,115 @@
+name: Paper I and prior Paper II geometric reuse audit
+on:
+  push:
+    branches: [focus-external-dependency-closure]
+    paths: ['.github/workflows/paper-i-geometric-reuse.yml', 'inventory/PAPER_I_REUSE.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paper-i:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - module: Integrality
+            decls: coverRing_isDomain coverRing_scalarExtension_isDomain
+          - module: Smoothness
+            decls: coverRing_smooth structureMap_smooth
+          - module: TameBranch
+            decls: tameBranchRing_smooth tameBranchOpenRingEquivSingularOpen
+          - module: FunctionField
+            decls: genericCoverRingEquivFunctionFieldOverBase coverFunctionField_isSeparable
+          - module: ExponentChange
+            decls: exists_exponentChangeEquiv_of_coprime exponentChange_realCoefficientLabel
+          - module: SchemeBaseChange
+            decls: affineSchemePullbackIso affineSchemePullbackIso_deck
+          - module: ExponentCohomology
+            decls: geometricExponentProjectorRangeEquiv_galois geometricExponentProjector_intertwine
+          - module: Cohomology
+            decls: geometricFixedPrimitiveProjector_idempotent geometricFixedPrimitiveProjector_comm_galois
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: MT200024/hilbert-modularity-paper-i-
+          ref: 30039f342690da7b4a9c34295105beee8eaee81e
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Replay selected existing geometry
+        env:
+          MODULE: ${{ matrix.module }}
+          DECLS: ${{ matrix.decls }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 30039f342690da7b4a9c34295105beee8eaee81e
+          prefix=HilbertModularity.Hypergeometric.EulerCover
+          lake build "+$prefix.$MODULE:olean" 2>&1 | tee build.log
+          printf 'import %s.%s\n' "$prefix" "$MODULE" > ReuseAudit.lean
+          for decl in $DECLS; do
+            printf '#check @%s.%s\n#print axioms %s.%s\n' "$prefix" "$decl" "$prefix" "$decl" >> ReuseAudit.lean
+          done
+          lake env lean ReuseAudit.lean 2>&1 | tee audit.log
+          python3 - <<'PY'
+          import re, os
+          s=open('audit.log').read()
+          a=re.findall(r'depends on axioms: \[([^\]]*)\]',s)
+          assert len(a)+s.count('does not depend on any axioms')==len(os.environ['DECLS'].split()),s
+          for e in a:
+              assert not (set(x.strip() for x in e.split(',') if x.strip())-{'propext','Classical.choice','Quot.sound'}),e
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-i-reuse-${{ matrix.module }}
+          path: |
+            build.log
+            audit.log
+            ReuseAudit.lean
+            lean-toolchain
+            lake-manifest.json
+  paper-ii:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [ActualEulerScheme, EulerQuotientGeometry, LabelledGraphTransfer, ActualPrimitiveFactor, ActualPrimitiveJacobianRM, ActualPolarizationComparison, IntegralResidualChebotarev, ActualFontaineComparison, GlobalRankOneClassification]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Independent replay of existing Paper II bridge
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          git rev-parse HEAD > reports/revision.txt
+          lake build "PaperIIClean.$MODULE" 2>&1 | tee reports/build.log
+          lake env lean "PaperIIClean/$MODULE.lean" 2>&1 | tee reports/replay.log
+          sed "s/^import PaperIIClean$/import PaperIIClean.$MODULE/" StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          grep -F "PaperIIClean.$MODULE" reports/audit.log
+          awk -F '\t' '$1=="STRICT_AXIOM_TOTAL" && $2>0 && $3==0 {ok=1} END {exit !ok}' reports/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-ii-reuse-${{ matrix.module }}
+          path: reports/
