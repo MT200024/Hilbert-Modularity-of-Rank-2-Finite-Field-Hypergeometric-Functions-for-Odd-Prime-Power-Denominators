@@ -115,7 +115,7 @@ jobs:
           path: incoming
           run-id: 47710041879
           github-token: ${{ github.token }}
-      - name: Recover latest checksummed Jacobian delta
+      - name: Recover latest checksummed Jacobian delta (nested manifest supported)
         run: |
           set -euo pipefail
           python3 integration/parallel_checkpoint.py recover incoming
