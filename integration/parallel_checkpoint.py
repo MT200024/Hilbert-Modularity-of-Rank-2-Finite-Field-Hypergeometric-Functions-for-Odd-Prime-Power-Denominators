@@ -107,7 +107,17 @@ def restore(base, folder, salvage=False):
 def recover(folder):
     # Only restore checksummed artifacts; this is NOT restoration of the old seed.
     # Missing dependencies are rebuilt and Lake rehashes all selected targets.
-    restore(None, folder, salvage=True)
+    folder = pathlib.Path(folder)
+    # upload-artifact preserves the common-root subdirectory when reports
+    # and the delta directory are uploaded together. Accept exactly one
+    # manifest/archive pair, then retain all original integrity checks.
+    candidates = sorted(p.parent for p in folder.rglob("manifest.json")
+                        if p.is_file() and not p.is_symlink()
+                        and (p.parent / "delta.tar.gz").is_file()
+                        and not (p.parent / "delta.tar.gz").is_symlink())
+    if len(candidates) != 1:
+        raise SystemExit(f"Expected one checkpoint manifest/archive pair in {folder}, found {len(candidates)}")
+    restore(None, candidates[0], salvage=True)
 
 
 if __name__ == "__main__":
