@@ -228,27 +228,27 @@ theorem completion_coprime_nat (n : ℕ) (hn : ¬ p ∣ n) : w (n : E) = 1 := by
 
 /-- The chosen normalization agrees with the rational prime order on naturals. -/
 theorem completion_nat_order (n : ℕ) (hn : n ≠ 0) :
-    Module25.vnorm w p (n : E) = (padicValNat p n : ℚ) := by
-  obtain ⟨m,hm⟩ := (padicValNat_dvd_iff_le (p := p) (n := padicValNat p n) hn).2 le_rfl
+    Module25.vnorm w p (n : E) = (multiplicity p n : ℚ) := by
+  obtain ⟨m,hm⟩ := (multiplicity_dvd_iff_le (p := p) (n := multiplicity p n) hn).2 le_rfl
   have hc : ¬ p ∣ m := by
     rintro ⟨t,ht⟩
-    apply pow_succ_padicValNat_not_dvd (p := p) hn
+    apply pow_succ_multiplicity_not_dvd (p := p) hn
     refine ⟨t,?_⟩
     calc
-      n = p ^ padicValNat p n * m := hm
-      _ = p ^ (padicValNat p n + 1) * t := by
+      n = p ^ multiplicity p n * m := hm
+      _ = p ^ (multiplicity p n + 1) * t := by
         rw [ht, pow_succ]
         ring
   have hm0 : m ≠ 0 := by
     intro h
     rw [h] at hc
     exact hc (dvd_zero p)
-  have hcast : (n : E) = (p : E)^(padicValNat p n)*(m : E) := by
+  have hcast : (n : E) = (p : E)^(multiplicity p n)*(m : E) := by
     have hc' := congrArg (fun k : ℕ => (k : E)) hm
     simpa only [Nat.cast_mul, Nat.cast_pow] using hc'
   change Module23.normalizedOrder (w (p : E)) (w (n : E)) = _
   rw [hcast,Module24.normalized_mul w p _ _ (pow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : Nat.Prime p).ne_zero)) (Nat.cast_ne_zero.mpr hm0)]
-  have hpow := Module27.prime_power_order w p (padicValNat p n) (completion_prime_log L p v)
+  have hpow := Module27.prime_power_order w p (multiplicity p n) (completion_prime_log L p v)
   unfold Module25.vnorm at hpow
   rw [hpow,Module24.normalized_unit w p (completion_coprime_nat L p v m hc),add_zero]
 
