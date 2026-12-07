@@ -1,0 +1,160 @@
+name: Blueprint driven manuscript certification campaign
+on:
+  push:
+    branches: [focus-external-dependency-closure]
+    paths: ['.github/workflows/blueprint-certification.yml', 'scripts/blueprint_controller.py', 'scripts/independent_examples.py', 'inventory/BLUEPRINT_TRACKS.json', 'inventory/MANUSCRIPT_CERTIFICATION_43.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: blueprint-certification-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      statements: ${{ steps.plan.outputs.statements }}
+      has_statements: ${{ steps.plan.outputs.has_statements }}
+      literature: ${{ steps.plan.outputs.literature }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: plan
+        run: python3 scripts/blueprint_controller.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blueprint-plan
+          path: reports/blueprint-plan.json
+  statement:
+    needs: plan
+    if: needs.plan.outputs.has_statements == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix: ${{ fromJSON(needs.plan.outputs.statements) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Replay candidate and audit transitive dependencies
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          git rev-parse HEAD > reports/revision.txt
+          lake build "PaperIIClean.$MODULE" 2>&1 | tee reports/build.log
+          lake env lean "PaperIIClean/$MODULE.lean" 2>&1 | tee reports/replay.log
+          sed "s/^import PaperIIClean$/import PaperIIClean.$MODULE/" StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          grep -F "PaperIIClean.$MODULE" reports/audit.log
+          awk -F '\t' '$1=="STRICT_AXIOM_TOTAL" && $2>0 && $3==0 {ok=1} END {exit !ok}' reports/audit.log
+          echo 'Candidate evidence only; exact manuscript correspondence required.' > reports/status.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: statement-${{ matrix.id }}-evidence
+          path: reports/
+  literature:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: ${{ fromJSON(needs.plan.outputs.literature) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Audit existing typed interface and supporting proofs
+        env:
+          MODULES: ${{ matrix.modules }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          git rev-parse HEAD > reports/revision.txt
+          for MODULE in $MODULES; do
+            lake build "PaperIIClean.$MODULE" 2>&1 | tee "reports/$MODULE-build.log"
+            lake env lean "PaperIIClean/$MODULE.lean" 2>&1 | tee "reports/$MODULE-replay.log"
+            sed "s/^import PaperIIClean$/import PaperIIClean.$MODULE/" StrictAxiomAudit.lean > reports/Audit.lean
+            lake env lean reports/Audit.lean 2>&1 | tee "reports/$MODULE-audit.log"
+            grep -F "PaperIIClean.$MODULE" "reports/$MODULE-audit.log"
+            awk -F '\t' '$1=="STRICT_AXIOM_TOTAL" && $2>0 && $3==0 {ok=1} END {exit !ok}' "reports/$MODULE-audit.log"
+          done
+          echo 'Supporting results only; source applicability and missing hypotheses remain tracked in BLUEPRINT_TRACKS.json.' > reports/status.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: literature-${{ matrix.track }}-evidence
+          path: reports/
+  numerical:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [n9, n25, boundary]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exact arithmetic independent of Lean
+        env:
+          EXAMPLE: ${{ matrix.example }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          python3 scripts/independent_examples.py "$EXAMPLE" | tee "reports/$EXAMPLE.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: numerical-${{ matrix.example }}
+          path: reports/
+  numerical-lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Kernel replay of existing and new numerical identities
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          lake build PaperIIClean.BlueprintNumerical 2>&1 | tee reports/build.log
+          lake env lean PaperIIClean/BlueprintNumerical.lean 2>&1 | tee reports/replay.log
+          sed 's/^import PaperIIClean$/import PaperIIClean.BlueprintNumerical/' StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          awk -F '\t' '$1=="STRICT_AXIOM_TOTAL" && $2>0 && $3==0 {ok=1} END {exit !ok}' reports/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: numerical-lean-evidence
+          path: reports/

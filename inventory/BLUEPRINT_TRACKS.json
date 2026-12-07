@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "priority": [
+    {
+      "id": 6,
+      "module": "FinalOrdinary6Integrated"
+    },
+    {
+      "id": 5,
+      "module": "FinalNormalization5Integrated"
+    },
+    {
+      "id": 14,
+      "module": "EulerAffinePowerBridge"
+    },
+    {
+      "id": 37,
+      "module": "ActualRaynaudRank37"
+    },
+    {
+      "id": 38,
+      "module": "ActualFontaineComparison"
+    },
+    {
+      "id": 39,
+      "module": "TrackCOrdinary39"
+    },
+    {
+      "id": 19,
+      "module": "GlobalRankOneClassification"
+    }
+  ],
+  "follow_on": [
+    {
+      "id": 15,
+      "module": "EulerQuotientGeometry"
+    },
+    {
+      "id": 16,
+      "module": "ActualPrimitiveFactor"
+    },
+    {
+      "id": 17,
+      "module": "ActualPrimitiveJacobianRM"
+    },
+    {
+      "id": 18,
+      "module": "LabelledGraphTransfer"
+    },
+    {
+      "id": 23,
+      "module": "ActualPolarizationComparison"
+    },
+    {
+      "id": 24,
+      "module": "IntegralResidualChebotarev"
+    },
+    {
+      "id": 36,
+      "module": "CanonicalRaynaudIntegration"
+    },
+    {
+      "id": 45,
+      "module": "ActualSkinnerWilesApplication"
+    },
+    {
+      "id": 48,
+      "module": "ActualAutomorphicSystemComparison"
+    }
+  ],
+  "literature": [
+    {
+      "track": "GPRV",
+      "inputs": [
+        7,
+        8
+      ],
+      "modules": [
+        "GPRVGeometricIrreducibility",
+        "ActualGPRVTraceComparison"
+      ],
+      "source": "GPRV arXiv:2603.17978v1, Definition 8.2, Lemma 8.5, Theorems 7.4, 8.15, 9.2, Proposition 9.5; manuscript #7 G1–G4",
+      "gap": "Actual proper Euler H1, geometric Frobenius trace on the fibre, stabilizer descent and quotient/new genus. Establish same field, coefficient embedding and labelled factor."
+    },
+    {
+      "track": "DDMM",
+      "inputs": [
+        10,
+        53
+      ],
+      "modules": [
+        "ExternalInputComponents",
+        "Focused34ToricFactor"
+      ],
+      "source": "DDMM Theorem 1.9(7)–(8); manuscript #10 D1–D2 and #53",
+      "gap": "Actual hyperelliptic root clusters in odd residue characteristic and genus >=2; identify toric rank and total toricity on the Neron special fibre; product/isogeny and Poincare factor comparison."
+    },
+    {
+      "track": "Raynaud",
+      "inputs": [
+        11
+      ],
+      "modules": [
+        "CanonicalRaynaudIntegration",
+        "ActualRaynaudRank37"
+      ],
+      "source": "SGA7 I Exposé IX (5.1.6–5.1.10), (14.1.7), (14.2.2); Bosch–Lütkebohmert; manuscript #11",
+      "gap": "For actual B/K with split total toricity over finite Galois L/K, construct analytic torus quotient and period lattice Z^d, exact Tate filtration, functorial descent and RM action. Do not assume target rank-one conclusion."
+    },
+    {
+      "track": "Fontaine",
+      "inputs": [
+        54
+      ],
+      "modules": [
+        "ActualFontaineComparison",
+        "FontaineGradedComparison38"
+      ],
+      "source": "Serre Abelian l-adic Representations, Ch III §1; manuscript #54; native Tate–Sen audit at pinned grh-lean",
+      "gap": "Actual Galois action and comparison of B_dR models, filtration and labelled weights; de Rham rank-one local algebraicity and finite inertia for zero weights."
+    },
+    {
+      "track": "SkinnerWiles",
+      "inputs": [
+        41
+      ],
+      "modules": [
+        "ActualSkinnerWilesApplication",
+        "CertificationLifting45_46"
+      ],
+      "source": "Skinner–Wiles Theorem A §4.5 pp.74–75; manuscript #41 conditions (i)–(v)",
+      "gap": "Real abelian base, continuous absolutely irreducible representation, finite ramification, reducible residual, ratio abelian over Q/odd/nontrivial at p, common ordering and pro-p quotient finite on inertia, determinant finite twist of epsilon^(k-1), k>=2. The automorphic existence conclusion remains a cited input."
+    },
+    {
+      "track": "Taylor",
+      "inputs": [
+        12
+      ],
+      "modules": [
+        "ActualAutomorphicSystemComparison",
+        "SevenAutomorphic48"
+      ],
+      "source": "Taylor; Skinner 2009 Introduction eq.(1), manuscript #12",
+      "gap": "Actual weight-two cuspidal Hilbert form with finite-order central character, Galois attachment, WD Frobenius semisimplification at q not dividing l, unramified equivalence, geometric/cohomological vs arithmetic/covariant dual and Hecke twists."
+    },
+    {
+      "track": "Faltings",
+      "inputs": [
+        22,
+        51
+      ],
+      "modules": [
+        "IntegratedPurity19",
+        "ResidualFrobeniusDensity"
+      ],
+      "source": "Faltings semisimplicity as used in manuscript #22; Chebotarev–Brauer–Nesbitt #51; Weil purity",
+      "gap": "Semisimplicity and purity on the actual geometric representation, common coefficient field, continuity and Frobenius charpoly comparison. Native Chebotarev is not itself Brauer–Nesbitt or Faltings."
+    },
+    {
+      "track": "GlobalCFT",
+      "inputs": [
+        13,
+        54,
+        55
+      ],
+      "modules": [
+        "GlobalRankOneClassification",
+        "SevenDirichlet19"
+      ],
+      "source": "Neukirch Ch VI; Serre Abelian Ch III §1–2; manuscript #13 and #55",
+      "gap": "Actual geometric reciprocity character on invariant de Rham line, open local-unit kernels, finite-index global units, ray-class factorization and finite twist of cyclotomic integral power. Native Artin bridge has separate verification."
+    }
+  ]
+}
