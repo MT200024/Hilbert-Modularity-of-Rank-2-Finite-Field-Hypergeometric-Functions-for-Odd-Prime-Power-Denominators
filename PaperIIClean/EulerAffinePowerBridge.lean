@@ -121,8 +121,7 @@ theorem affine_normalized_root_power (n : ℕ) (hn : n ≠ 0) :
     (d*z)^n = d^(n-1)*(d*z^n) := by
       rw [mul_pow, ← mul_assoc, ← pow_succ, hn']
     _ = A ((eulerCoverDenominator F)^(n-1) * eulerCoverNumerator F xi) := by
-      rw [he, map_mul, map_pow]
-      rfl
+      rw [he, map_mul, map_pow] <;> rfl
 
 /-- An actual homomorphism from the normalized root algebra, not just a
 coordinate formula over fields. The reverse map and localization are next. -/
