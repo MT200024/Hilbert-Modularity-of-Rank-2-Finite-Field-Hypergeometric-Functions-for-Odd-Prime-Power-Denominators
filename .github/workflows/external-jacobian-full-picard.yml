@@ -3,7 +3,7 @@ name: Full Dickson Jacobian and relative Picard verification
 on:
   push:
     branches: [integration-lean436-dickson-jacobian]
-    paths: ['.github/workflows/external-jacobian-full-picard.yml', 'PaperIIClean/CuspValuedCompletion.lean']
+    paths: ['.github/workflows/external-jacobian-full-picard.yml', 'PaperIIClean/CuspValuedCompletion.lean', 'PaperIIClean/LocalCyclotomicCompletion.lean']
   workflow_dispatch:
 permissions:
   contents: read
