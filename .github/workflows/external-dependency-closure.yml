@@ -78,7 +78,7 @@ jobs:
           remove={'VersoBlueprint','verso','illuminate','MD4Lean','subverso'}
           assert remove <= {x['name'] for x in m['packages']}
           m['packages']=[x for x in m['packages'] if x['name'] not in remove]
-          assert next(x['rev'] for x in m['packages'] if x['name']=='mathlib')=='66748b489336a59ed4b4a612615c38de823e9a'
+          assert next(x['rev'] for x in m['packages'] if x['name']=='mathlib')=='66748b489336a59ed4b4a4a612615c38de823e9a'
           p.write_text(json.dumps(m,indent=2)+'\n')
           PY
           git diff --exit-code -- CebotarevDensity CebotarevDensity.lean lean-toolchain
