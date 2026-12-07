@@ -1,3 +1,4 @@
+# Replay corrected workflow after 2026-12-07 Actions service recovery (runner diagnostic passed).
 name: Actual Dickson Jacobian merged integration
 on:
   push:
