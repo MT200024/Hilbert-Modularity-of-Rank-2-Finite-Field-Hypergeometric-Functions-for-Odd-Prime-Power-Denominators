@@ -66,11 +66,12 @@ variable (hi : ∀ x : GeometricPoints (M := M) B.G,
       algebraicPointsBetween J J TJ (algebraicPointsBetween B J i x))
 variable (s : Fcyc) (hs' : IsIntegral ℚ s)
 
+include hm hs hi hs'
+
 /-- Replace the kernel identification required by the existing actual
 Tate RM theorem by the manuscript's CRT polynomial on the same
 geometric inclusion and projection. No kernel equality or RM
 minimal-polynomial equality is assumed. -/
-include hm hs hi hs' in
 theorem actual_primitive_minpoly_from_Bezout
     (old a b : Polynomial ℚ_[p])
     (hbez : a*((minpoly ℚ s).map (algebraMap ℚ ℚ_[p]))+b*old = 1)
