@@ -1,0 +1,606 @@
+name: Sequential Paper II geometric dependency verification
+on:
+  push:
+    branches: [integration-lean436-dickson-jacobian]
+    paths:
+      - '.github/workflows/paper-ii-geometry-sequential.yml'
+      - 'integration/geometry_stage.sh'
+      - 'PaperIIClean/AlgebraicClosureClusters.lean'
+      - 'PaperIIClean/LocalCyclotomicCompletion.lean'
+      - 'PaperIIClean/CompletedCuspParity.lean'
+      - 'PaperIIClean/FullBranchClosureParity.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: paper-ii-geometry-sequential
+  cancel-in-progress: false
+env:
+  LEAN_NUM_THREADS: "1"
+jobs:
+  geometry_1:
+    name: "1 - Valuation and ramification"
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean and restore Mathlib releases
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Verify pins and report runner resources
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          { lean --version; lake --version; free -h; df -h .; nproc; } | tee reports/environment.log
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then find "$cache_dir" -type f -name '*.ltar' -delete; fi
+      - name: Bounded compile and strict audit
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+          test "$free_kib" -ge $((12*1024*1024))
+          set +e
+          timeout --signal=TERM --kill-after=60s 300m /usr/bin/time -v bash integration/geometry_stage.sh 1 > >(tee reports/stage.log) 2>&1 &
+          build_pid=$!
+          (
+            while kill -0 "$build_pid" 2>/dev/null; do
+              { date -u; free -m; df -h .; ps -eo pid,ppid,rss,comm --sort=-rss | head -n 10; } >> reports/resources.log
+              free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+              if (( free_kib < 12*1024*1024 )); then
+                echo "::warning::Disk reserve reached; interrupt verification."
+                kill -TERM "$build_pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard_pid=$!
+          wait "$build_pid"
+          rc=$?
+          kill "$guard_pid" 2>/dev/null || true
+          wait "$guard_pid" 2>/dev/null || true
+          exit "$rc"
+      - name: Package reusable project checkpoint
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          if [[ ! -d .lake/build ]]; then
+            echo "No project build directory to preserve."
+            exit 0
+          fi
+          mkdir -p checkpoint
+          sha256sum lean-toolchain lakefile.toml lake-manifest.json > checkpoint/pins.sha256
+          tar -C .lake -czf checkpoint/build.tar.gz build
+          (cd checkpoint && sha256sum build.tar.gz > build.sha256)
+      - name: Upload project checkpoint
+        if: ${{ !cancelled() && hashFiles('checkpoint/build.sha256') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: geometry-stage-1-checkpoint
+          path: checkpoint/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Upload audit and resource evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geometry-stage-1-evidence
+          path: reports/
+          if-no-files-found: warn
+  geometry_2:
+    name: "2 - Algebraic closure and rational valuations"
+    needs: geometry_1
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean and restore Mathlib releases
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Verify pins and report runner resources
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          { lean --version; lake --version; free -h; df -h .; nproc; } | tee reports/environment.log
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then find "$cache_dir" -type f -name '*.ltar' -delete; fi
+      - name: Download previous validated project checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: geometry-stage-1-checkpoint
+          path: incoming
+      - name: Verify checkpoint pins and integrity
+        run: |
+          set -euo pipefail
+          sha256sum -c incoming/pins.sha256
+          (cd incoming && sha256sum -c build.sha256)
+          python3 - <<'PY'
+          import pathlib, tarfile
+          with tarfile.open("incoming/build.tar.gz","r:gz") as t:
+              for m in t.getmembers():
+                  p=pathlib.PurePosixPath(m.name)
+                  if p.is_absolute() or ".." in p.parts or p.parts[0]!="build":
+                      raise SystemExit("Unsafe checkpoint member: "+m.name)
+              t.extractall(".lake",filter="data")
+          PY
+          rm -rf incoming
+      - name: Bounded compile and strict audit
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+          test "$free_kib" -ge $((12*1024*1024))
+          set +e
+          timeout --signal=TERM --kill-after=60s 300m /usr/bin/time -v bash integration/geometry_stage.sh 2 > >(tee reports/stage.log) 2>&1 &
+          build_pid=$!
+          (
+            while kill -0 "$build_pid" 2>/dev/null; do
+              { date -u; free -m; df -h .; ps -eo pid,ppid,rss,comm --sort=-rss | head -n 10; } >> reports/resources.log
+              free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+              if (( free_kib < 12*1024*1024 )); then
+                echo "::warning::Disk reserve reached; interrupt verification."
+                kill -TERM "$build_pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard_pid=$!
+          wait "$build_pid"
+          rc=$?
+          kill "$guard_pid" 2>/dev/null || true
+          wait "$guard_pid" 2>/dev/null || true
+          exit "$rc"
+      - name: Package reusable project checkpoint
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          if [[ ! -d .lake/build ]]; then
+            echo "No project build directory to preserve."
+            exit 0
+          fi
+          mkdir -p checkpoint
+          sha256sum lean-toolchain lakefile.toml lake-manifest.json > checkpoint/pins.sha256
+          tar -C .lake -czf checkpoint/build.tar.gz build
+          (cd checkpoint && sha256sum build.tar.gz > build.sha256)
+      - name: Upload project checkpoint
+        if: ${{ !cancelled() && hashFiles('checkpoint/build.sha256') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: geometry-stage-2-checkpoint
+          path: checkpoint/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Upload audit and resource evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geometry-stage-2-evidence
+          path: reports/
+          if-no-files-found: warn
+  geometry_3:
+    name: "3 - Dickson and cluster geometry"
+    needs: geometry_2
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean and restore Mathlib releases
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Verify pins and report runner resources
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          { lean --version; lake --version; free -h; df -h .; nproc; } | tee reports/environment.log
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then find "$cache_dir" -type f -name '*.ltar' -delete; fi
+      - name: Download previous validated project checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: geometry-stage-2-checkpoint
+          path: incoming
+      - name: Verify checkpoint pins and integrity
+        run: |
+          set -euo pipefail
+          sha256sum -c incoming/pins.sha256
+          (cd incoming && sha256sum -c build.sha256)
+          python3 - <<'PY'
+          import pathlib, tarfile
+          with tarfile.open("incoming/build.tar.gz","r:gz") as t:
+              for m in t.getmembers():
+                  p=pathlib.PurePosixPath(m.name)
+                  if p.is_absolute() or ".." in p.parts or p.parts[0]!="build":
+                      raise SystemExit("Unsafe checkpoint member: "+m.name)
+              t.extractall(".lake",filter="data")
+          PY
+          rm -rf incoming
+      - name: Bounded compile and strict audit
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+          test "$free_kib" -ge $((12*1024*1024))
+          set +e
+          timeout --signal=TERM --kill-after=60s 300m /usr/bin/time -v bash integration/geometry_stage.sh 3 > >(tee reports/stage.log) 2>&1 &
+          build_pid=$!
+          (
+            while kill -0 "$build_pid" 2>/dev/null; do
+              { date -u; free -m; df -h .; ps -eo pid,ppid,rss,comm --sort=-rss | head -n 10; } >> reports/resources.log
+              free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+              if (( free_kib < 12*1024*1024 )); then
+                echo "::warning::Disk reserve reached; interrupt verification."
+                kill -TERM "$build_pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard_pid=$!
+          wait "$build_pid"
+          rc=$?
+          kill "$guard_pid" 2>/dev/null || true
+          wait "$guard_pid" 2>/dev/null || true
+          exit "$rc"
+      - name: Package reusable project checkpoint
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          if [[ ! -d .lake/build ]]; then
+            echo "No project build directory to preserve."
+            exit 0
+          fi
+          mkdir -p checkpoint
+          sha256sum lean-toolchain lakefile.toml lake-manifest.json > checkpoint/pins.sha256
+          tar -C .lake -czf checkpoint/build.tar.gz build
+          (cd checkpoint && sha256sum build.tar.gz > build.sha256)
+      - name: Upload project checkpoint
+        if: ${{ !cancelled() && hashFiles('checkpoint/build.sha256') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: geometry-stage-3-checkpoint
+          path: checkpoint/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Upload audit and resource evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geometry-stage-3-evidence
+          path: reports/
+          if-no-files-found: warn
+  geometry_4:
+    name: "4 - Affine and projective curve prefix"
+    needs: geometry_3
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean and restore Mathlib releases
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Verify pins and report runner resources
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          { lean --version; lake --version; free -h; df -h .; nproc; } | tee reports/environment.log
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then find "$cache_dir" -type f -name '*.ltar' -delete; fi
+      - name: Download previous validated project checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: geometry-stage-3-checkpoint
+          path: incoming
+      - name: Verify checkpoint pins and integrity
+        run: |
+          set -euo pipefail
+          sha256sum -c incoming/pins.sha256
+          (cd incoming && sha256sum -c build.sha256)
+          python3 - <<'PY'
+          import pathlib, tarfile
+          with tarfile.open("incoming/build.tar.gz","r:gz") as t:
+              for m in t.getmembers():
+                  p=pathlib.PurePosixPath(m.name)
+                  if p.is_absolute() or ".." in p.parts or p.parts[0]!="build":
+                      raise SystemExit("Unsafe checkpoint member: "+m.name)
+              t.extractall(".lake",filter="data")
+          PY
+          rm -rf incoming
+      - name: Bounded compile and strict audit
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+          test "$free_kib" -ge $((12*1024*1024))
+          set +e
+          timeout --signal=TERM --kill-after=60s 300m /usr/bin/time -v bash integration/geometry_stage.sh 4 > >(tee reports/stage.log) 2>&1 &
+          build_pid=$!
+          (
+            while kill -0 "$build_pid" 2>/dev/null; do
+              { date -u; free -m; df -h .; ps -eo pid,ppid,rss,comm --sort=-rss | head -n 10; } >> reports/resources.log
+              free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+              if (( free_kib < 12*1024*1024 )); then
+                echo "::warning::Disk reserve reached; interrupt verification."
+                kill -TERM "$build_pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard_pid=$!
+          wait "$build_pid"
+          rc=$?
+          kill "$guard_pid" 2>/dev/null || true
+          wait "$guard_pid" 2>/dev/null || true
+          exit "$rc"
+      - name: Package reusable project checkpoint
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          if [[ ! -d .lake/build ]]; then
+            echo "No project build directory to preserve."
+            exit 0
+          fi
+          mkdir -p checkpoint
+          sha256sum lean-toolchain lakefile.toml lake-manifest.json > checkpoint/pins.sha256
+          tar -C .lake -czf checkpoint/build.tar.gz build
+          (cd checkpoint && sha256sum build.tar.gz > build.sha256)
+      - name: Upload project checkpoint
+        if: ${{ !cancelled() && hashFiles('checkpoint/build.sha256') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: geometry-stage-4-checkpoint
+          path: checkpoint/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Upload audit and resource evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geometry-stage-4-evidence
+          path: reports/
+          if-no-files-found: warn
+  geometry_5:
+    name: "5 - Genus and old-denominator prefix"
+    needs: geometry_4
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean and restore Mathlib releases
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Verify pins and report runner resources
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          { lean --version; lake --version; free -h; df -h .; nproc; } | tee reports/environment.log
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then find "$cache_dir" -type f -name '*.ltar' -delete; fi
+      - name: Download previous validated project checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: geometry-stage-4-checkpoint
+          path: incoming
+      - name: Verify checkpoint pins and integrity
+        run: |
+          set -euo pipefail
+          sha256sum -c incoming/pins.sha256
+          (cd incoming && sha256sum -c build.sha256)
+          python3 - <<'PY'
+          import pathlib, tarfile
+          with tarfile.open("incoming/build.tar.gz","r:gz") as t:
+              for m in t.getmembers():
+                  p=pathlib.PurePosixPath(m.name)
+                  if p.is_absolute() or ".." in p.parts or p.parts[0]!="build":
+                      raise SystemExit("Unsafe checkpoint member: "+m.name)
+              t.extractall(".lake",filter="data")
+          PY
+          rm -rf incoming
+      - name: Bounded compile and strict audit
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+          test "$free_kib" -ge $((12*1024*1024))
+          set +e
+          timeout --signal=TERM --kill-after=60s 300m /usr/bin/time -v bash integration/geometry_stage.sh 5 > >(tee reports/stage.log) 2>&1 &
+          build_pid=$!
+          (
+            while kill -0 "$build_pid" 2>/dev/null; do
+              { date -u; free -m; df -h .; ps -eo pid,ppid,rss,comm --sort=-rss | head -n 10; } >> reports/resources.log
+              free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+              if (( free_kib < 12*1024*1024 )); then
+                echo "::warning::Disk reserve reached; interrupt verification."
+                kill -TERM "$build_pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard_pid=$!
+          wait "$build_pid"
+          rc=$?
+          kill "$guard_pid" 2>/dev/null || true
+          wait "$guard_pid" 2>/dev/null || true
+          exit "$rc"
+      - name: Package reusable project checkpoint
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          if [[ ! -d .lake/build ]]; then
+            echo "No project build directory to preserve."
+            exit 0
+          fi
+          mkdir -p checkpoint
+          sha256sum lean-toolchain lakefile.toml lake-manifest.json > checkpoint/pins.sha256
+          tar -C .lake -czf checkpoint/build.tar.gz build
+          (cd checkpoint && sha256sum build.tar.gz > build.sha256)
+      - name: Upload project checkpoint
+        if: ${{ !cancelled() && hashFiles('checkpoint/build.sha256') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: geometry-stage-5-checkpoint
+          path: checkpoint/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Upload audit and resource evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geometry-stage-5-evidence
+          path: reports/
+          if-no-files-found: warn
+  geometry_6:
+    name: "6 - Complete original geometry module and strict audit"
+    needs: geometry_5
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean and restore Mathlib releases
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Verify pins and report runner resources
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          { lean --version; lake --version; free -h; df -h .; nproc; } | tee reports/environment.log
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then find "$cache_dir" -type f -name '*.ltar' -delete; fi
+      - name: Download previous validated project checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: geometry-stage-5-checkpoint
+          path: incoming
+      - name: Verify checkpoint pins and integrity
+        run: |
+          set -euo pipefail
+          sha256sum -c incoming/pins.sha256
+          (cd incoming && sha256sum -c build.sha256)
+          python3 - <<'PY'
+          import pathlib, tarfile
+          with tarfile.open("incoming/build.tar.gz","r:gz") as t:
+              for m in t.getmembers():
+                  p=pathlib.PurePosixPath(m.name)
+                  if p.is_absolute() or ".." in p.parts or p.parts[0]!="build":
+                      raise SystemExit("Unsafe checkpoint member: "+m.name)
+              t.extractall(".lake",filter="data")
+          PY
+          rm -rf incoming
+      - name: Bounded compile and strict audit
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+          test "$free_kib" -ge $((12*1024*1024))
+          set +e
+          timeout --signal=TERM --kill-after=60s 300m /usr/bin/time -v bash integration/geometry_stage.sh 6 > >(tee reports/stage.log) 2>&1 &
+          build_pid=$!
+          (
+            while kill -0 "$build_pid" 2>/dev/null; do
+              { date -u; free -m; df -h .; ps -eo pid,ppid,rss,comm --sort=-rss | head -n 10; } >> reports/resources.log
+              free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+              if (( free_kib < 12*1024*1024 )); then
+                echo "::warning::Disk reserve reached; interrupt verification."
+                kill -TERM "$build_pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard_pid=$!
+          wait "$build_pid"
+          rc=$?
+          kill "$guard_pid" 2>/dev/null || true
+          wait "$guard_pid" 2>/dev/null || true
+          exit "$rc"
+      - name: Package reusable project checkpoint
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          if [[ ! -d .lake/build ]]; then
+            echo "No project build directory to preserve."
+            exit 0
+          fi
+          mkdir -p checkpoint
+          sha256sum lean-toolchain lakefile.toml lake-manifest.json > checkpoint/pins.sha256
+          tar -C .lake -czf checkpoint/build.tar.gz build
+          (cd checkpoint && sha256sum build.tar.gz > build.sha256)
+      - name: Upload project checkpoint
+        if: ${{ !cancelled() && hashFiles('checkpoint/build.sha256') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: geometry-stage-6-checkpoint
+          path: checkpoint/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Upload audit and resource evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geometry-stage-6-evidence
+          path: reports/
+          if-no-files-found: warn
