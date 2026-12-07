@@ -1,0 +1,69 @@
+import PaperIIClean.AssemblyToricThresholds
+import PaperIIClean.PrimitiveRMAssembly
+
+/-! Actual pointed Jacobian functoriality for the already constructed
+scheme morphisms. The universal property is supplied by Jacobian
+representability; the induced map and composition are deductions.
+The norm identity, primitive CRT image and rational endomorphism
+descent remain separate original obligations. -/
+namespace PaperIIClean.Manuscript.ToricAssembly
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+open MonoidalCategory CartesianMonoidalCategory MonObj
+open PaperIIClean.Manuscript.ToricFactor.Focus34
+noncomputable section
+universe u
+variable {K : Type u} [Field K]
+local notation "Base" => Spec (CommRingCat.of K)
+local notation "pt" => Over.mk (𝟙 Base)
+variable {C C' C'' : Over Base}
+  {b : pt ⟶ C} {b' : pt ⟶ C'} {b'' : pt ⟶ C''}
+  {J J' J'' : AbelianVarietyData K}
+
+/-- An actual pointed morphism of curves induces a unique group
+homomorphism by the Abel map universal property. -/
+theorem pointed_jacobian_map_exists
+    (A : PointedJacobian C b J) (A' : PointedJacobian C' b' J')
+    (f : C ⟶ C') (hf : b ≫ f = b') :
+    ∃! h : J.G ⟶ J'.G,
+      A.abel ≫ (CommGrp.forget _).map h = f ≫ A'.abel := by
+  apply A.universal J' (f ≫ A'.abel)
+  rw [← Category.assoc, hf, A'.pointed]
+
+def pointedJacobianMap
+    (A : PointedJacobian C b J) (A' : PointedJacobian C' b' J')
+    (f : C ⟶ C') (hf : b ≫ f = b') : J.G ⟶ J'.G :=
+  Classical.choose (pointed_jacobian_map_exists A A' f hf)
+
+theorem pointedJacobianMap_abel
+    (A : PointedJacobian C b J) (A' : PointedJacobian C' b' J')
+    (f : C ⟶ C') (hf : b ≫ f = b') :
+    A.abel ≫ (CommGrp.forget _).map (pointedJacobianMap A A' f hf) =
+      f ≫ A'.abel :=
+  (Classical.choose_spec (pointed_jacobian_map_exists A A' f hf)).1
+
+theorem pointedJacobianMap_unique
+    (A : PointedJacobian C b J) (A' : PointedJacobian C' b' J')
+    (f : C ⟶ C') (hf : b ≫ f = b')
+    (h : J.G ⟶ J'.G)
+    (hh : A.abel ≫ (CommGrp.forget _).map h = f ≫ A'.abel) :
+    h = pointedJacobianMap A A' f hf :=
+  (Classical.choose_spec (pointed_jacobian_map_exists A A' f hf)).2 h hh
+
+theorem pointedJacobianMap_comp
+    (A : PointedJacobian C b J) (A' : PointedJacobian C' b' J')
+    (A'' : PointedJacobian C'' b'' J'')
+    (f : C ⟶ C') (g : C' ⟶ C'')
+    (hf : b ≫ f = b') (hg : b' ≫ g = b'') :
+    pointedJacobianMap A A' f hf ≫ pointedJacobianMap A' A'' g hg =
+      pointedJacobianMap A A'' (f ≫ g) (by rw [← Category.assoc,hf,hg]) := by
+  apply pointedJacobianMap_unique
+  rw [Functor.map_comp, ← Category.assoc, pointedJacobianMap_abel,
+    Category.assoc, pointedJacobianMap_abel, ← Category.assoc]
+
+end
+end PaperIIClean.Manuscript.ToricAssembly
+#print axioms PaperIIClean.Manuscript.ToricAssembly.pointed_jacobian_map_exists
+#print axioms PaperIIClean.Manuscript.ToricAssembly.pointedJacobianMap
+#print axioms PaperIIClean.Manuscript.ToricAssembly.pointedJacobianMap_abel
+#print axioms PaperIIClean.Manuscript.ToricAssembly.pointedJacobianMap_unique
+#print axioms PaperIIClean.Manuscript.ToricAssembly.pointedJacobianMap_comp
