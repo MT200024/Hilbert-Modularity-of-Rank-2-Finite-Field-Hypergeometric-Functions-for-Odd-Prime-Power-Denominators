@@ -1,0 +1,1185 @@
+name: Sequential Weil dependency recovery and strict audit
+on:
+  push:
+    branches: [focus-correspondence-5-8-24-38]
+    paths: ['.github/workflows/selected-weil-sequential.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: weil-sequential-${{ github.ref }}
+  cancel-in-progress: false
+# Independent targets are serialized by explicit needs, not by shared runner state.
+# Every stage gets a fresh standard runner, a bounded build and a pinned checkpoint.
+jobs:
+  powers_dependencies:
+    name: powers — dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out exact upstream Weil revision
+        uses: actions/checkout@v4
+        with:
+          repository: AxiomMath/Weil
+          ref: 27cdb2049be62ee2911429b47f54774078450e32
+          path: external-weil
+          persist-credentials: false
+      - name: Pinned toolchain and dependency preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p external-reports
+          cd external-weil
+          git rev-parse HEAD | tee ../external-reports/revision.txt
+          cat lean-toolchain | tee ../external-reports/toolchain.txt
+          cat lakefile.toml | tee ../external-reports/dependencies.txt
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.34.0-rc2'
+          grep -F '16edf57de7933555826307a3d81b4391a3657a09' lakefile.toml
+          grep -F '012108f61d7f92a6ffc35ec3f263b6da5d438125' lakefile.toml
+          df -h . | tee ../external-reports/disk.txt
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: external-weil
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned per-target partial build
+        id: partial
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ runner.os }}-weil-27cdb204-012108f6-powers-dependencies-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-weil-27cdb204-012108f6-powers-
+      - name: Verify pinned dependency revisions and reclaim unrelated SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C external-weil/.lake/packages/Stacks rev-parse HEAD)" = 012108f61d7f92a6ffc35ec3f263b6da5d438125
+          test "$(git -C external-weil/.lake/packages/mathlib rev-parse HEAD)" = 16edf57de7933555826307a3d81b4391a3657a09
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h .
+      - name: Record cache restoration provenance
+        env:
+          MATCHED: ${{ steps.partial.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$MATCHED" | tee external-reports/cache-key.txt
+          if [[ -z "$MATCHED" ]]; then
+            echo "::warning::No compatible cache found; checkpoint artifact recovery or bounded rebuild is required."
+          fi
+      - name: Compile independently with bounded checkpoint window
+        id: build
+        continue-on-error: true
+        shell: bash
+        env:
+          TARGET: StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.GeometricLAdicLFunction StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.GeometricLAdicUpperVanishing
+        run: |
+          set -euo pipefail
+          cd external-weil
+          export PATH="$HOME/.elan/bin:$PATH"
+          read -ra modules <<< "$TARGET"
+          targets=()
+          for module in "${modules[@]}"; do targets+=("+$module:olean"); done
+          { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
+          set +e
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          pid=$!
+          (
+            while kill -0 "$pid" 2>/dev/null; do
+              avail=$(df -Pk . | awk 'NR==2 {print $4}')
+              echo "free_KiB=$avail" | tee -a ../external-reports/disk.txt
+              if [ "$avail" -lt 12582912 ]; then
+                touch ../external-reports/disk-guard-stop
+                kill -TERM -- "-$pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard=$!
+          wait "$pid"
+          rc=$?
+          kill "$guard" 2>/dev/null || true
+          wait "$guard" 2>/dev/null || true
+          set -e
+          if [[ -f ../external-reports/disk-guard-stop || "$rc" == 124 || "$rc" == 137 || "$rc" == 143 ]]; then
+            echo "interrupted=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$rc"
+      - name: Save compiled or interrupted pinned checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ steps.partial.outputs.cache-primary-key }}
+      - name: Pack durable per-target checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint
+          tar -C external-weil -czf checkpoint/compiled.tar.gz .lake/build .lake/packages/Stacks/.lake/build
+          (cd checkpoint && sha256sum compiled.tar.gz > compiled.sha256)
+      - name: Publish durable per-target checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: weil-sequential-powers-dependencies-checkpoint
+          path: checkpoint/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Reject interrupted or failed build
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+        run: test "$OUTCOME" = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weil-sequential-powers-dependencies-evidence
+          path: external-reports/
+  powers_audit:
+    name: powers — audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    needs: powers_dependencies
+    if: ${{ always() && !cancelled() }}
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out exact upstream Weil revision
+        uses: actions/checkout@v4
+        with:
+          repository: AxiomMath/Weil
+          ref: 27cdb2049be62ee2911429b47f54774078450e32
+          path: external-weil
+          persist-credentials: false
+      - name: Pinned toolchain and dependency preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p external-reports
+          cd external-weil
+          git rev-parse HEAD | tee ../external-reports/revision.txt
+          cat lean-toolchain | tee ../external-reports/toolchain.txt
+          cat lakefile.toml | tee ../external-reports/dependencies.txt
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.34.0-rc2'
+          grep -F '16edf57de7933555826307a3d81b4391a3657a09' lakefile.toml
+          grep -F '012108f61d7f92a6ffc35ec3f263b6da5d438125' lakefile.toml
+          df -h . | tee ../external-reports/disk.txt
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: external-weil
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned per-target partial build
+        id: partial
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ runner.os }}-weil-27cdb204-012108f6-powers-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-weil-27cdb204-012108f6-powers-
+      - name: Verify pinned dependency revisions and reclaim unrelated SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C external-weil/.lake/packages/Stacks rev-parse HEAD)" = 012108f61d7f92a6ffc35ec3f263b6da5d438125
+          test "$(git -C external-weil/.lake/packages/mathlib rev-parse HEAD)" = 16edf57de7933555826307a3d81b4391a3657a09
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h .
+      - name: Record cache restoration provenance
+        env:
+          MATCHED: ${{ steps.partial.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$MATCHED" | tee external-reports/cache-key.txt
+          if [[ -z "$MATCHED" ]]; then
+            echo "::warning::No compatible cache found; checkpoint artifact recovery or bounded rebuild is required."
+          fi
+      - name: Restore preceding stage durable checkpoint
+        if: always() && !cancelled()
+        uses: actions/download-artifact@v4
+        with:
+          name: weil-sequential-powers-dependencies-checkpoint
+          path: checkpoint
+        continue-on-error: true
+      - name: Validate and recover preceding stage checkpoint
+        if: "!cancelled()"
+        run: |
+          set -euo pipefail
+          if [[ -f checkpoint/compiled.tar.gz && -f checkpoint/compiled.sha256 ]]; then
+            (cd checkpoint && sha256sum -c compiled.sha256)
+            tar -xzf checkpoint/compiled.tar.gz -C external-weil
+            rm -rf checkpoint
+          else
+            echo "::warning::No preceding stage artifact; rely on the pinned cache and Lake rehash."
+          fi
+      - name: Compile independently with bounded checkpoint window
+        id: build
+        continue-on-error: true
+        shell: bash
+        env:
+          TARGET: StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.GeometricLAdicTraceFormulaPow
+        run: |
+          set -euo pipefail
+          cd external-weil
+          export PATH="$HOME/.elan/bin:$PATH"
+          read -ra modules <<< "$TARGET"
+          targets=()
+          for module in "${modules[@]}"; do targets+=("+$module:olean"); done
+          { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
+          set +e
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          pid=$!
+          (
+            while kill -0 "$pid" 2>/dev/null; do
+              avail=$(df -Pk . | awk 'NR==2 {print $4}')
+              echo "free_KiB=$avail" | tee -a ../external-reports/disk.txt
+              if [ "$avail" -lt 12582912 ]; then
+                touch ../external-reports/disk-guard-stop
+                kill -TERM -- "-$pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard=$!
+          wait "$pid"
+          rc=$?
+          kill "$guard" 2>/dev/null || true
+          wait "$guard" 2>/dev/null || true
+          set -e
+          if [[ -f ../external-reports/disk-guard-stop || "$rc" == 124 || "$rc" == 137 || "$rc" == 143 ]]; then
+            echo "interrupted=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$rc"
+      - name: Save compiled or interrupted pinned checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ steps.partial.outputs.cache-primary-key }}
+      - name: Reject interrupted or failed build
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+        run: test "$OUTCOME" = success
+      - name: Audit the exact upstream declaration
+        shell: bash
+        env:
+          TARGET: StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.GeometricLAdicTraceFormulaPow
+          DECL: Stacks.EtaleCohomology.LAdicSheaf.finsum_trace_pow_eq_sum_range_three
+        run: |
+          set -euo pipefail
+          cd external-weil
+          printf 'import %s\nimport Lean\nopen Lean Elab Command\nset_option maxHeartbeats 0\nset_option maxRecDepth 10000\nrun_cmd do\n  let n : Name := `%s\n  let env ← getEnv\n  let some info := env.find? n | throwError "Missing selected theorem"\n  let axioms ← Lean.collectAxioms n\n  let allowed : List Name := [`propext, `Classical.choice, `Quot.sound]\n  liftIO <| IO.println s!"EXTERNAL_AXIOM_AUDIT {n}: {axioms.toList}"\n  if axioms.any (fun a => !allowed.contains a) || info.isUnsafe then\n    throwError "External theorem rejected"\n  liftIO <| IO.println "EXTERNAL_SELECTED_THEOREMS_PASS"\n' "$TARGET" "$DECL" > SelectedAudit.lean
+          lake env lean SelectedAudit.lean 2>&1 | tee ../external-reports/axioms.log
+          grep -F 'EXTERNAL_SELECTED_THEOREMS_PASS' ../external-reports/axioms.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weil-sequential-powers-audit-evidence
+          path: external-reports/
+  trace_dependencies:
+    name: trace — dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    needs: powers_audit
+    if: ${{ always() && !cancelled() }}
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out exact upstream Weil revision
+        uses: actions/checkout@v4
+        with:
+          repository: AxiomMath/Weil
+          ref: 27cdb2049be62ee2911429b47f54774078450e32
+          path: external-weil
+          persist-credentials: false
+      - name: Pinned toolchain and dependency preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p external-reports
+          cd external-weil
+          git rev-parse HEAD | tee ../external-reports/revision.txt
+          cat lean-toolchain | tee ../external-reports/toolchain.txt
+          cat lakefile.toml | tee ../external-reports/dependencies.txt
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.34.0-rc2'
+          grep -F '16edf57de7933555826307a3d81b4391a3657a09' lakefile.toml
+          grep -F '012108f61d7f92a6ffc35ec3f263b6da5d438125' lakefile.toml
+          df -h . | tee ../external-reports/disk.txt
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: external-weil
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned per-target partial build
+        id: partial
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ runner.os }}-weil-27cdb204-012108f6-trace-dependencies-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-weil-27cdb204-012108f6-trace-
+      - name: Verify pinned dependency revisions and reclaim unrelated SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C external-weil/.lake/packages/Stacks rev-parse HEAD)" = 012108f61d7f92a6ffc35ec3f263b6da5d438125
+          test "$(git -C external-weil/.lake/packages/mathlib rev-parse HEAD)" = 16edf57de7933555826307a3d81b4391a3657a09
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h .
+      - name: Record cache restoration provenance
+        env:
+          MATCHED: ${{ steps.partial.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$MATCHED" | tee external-reports/cache-key.txt
+          if [[ -z "$MATCHED" ]]; then
+            echo "::warning::No compatible cache found; checkpoint artifact recovery or bounded rebuild is required."
+          fi
+      - name: Compile independently with bounded checkpoint window
+        id: build
+        continue-on-error: true
+        shell: bash
+        env:
+          TARGET: Weil.Attr StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.LAdicTraceFormulaFinal StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.GradedCharSeriesRational Weil.Defs.AlgebraicGeometry.EtaleCohomology.Trace.LFunctionRationalSheaf Weil.Defs.AlgebraicGeometry.EtaleCohomology.Trace.RationalCohomologyFrobenius Weil.LinearAlgebra.Charpoly.Reverse
+        run: |
+          set -euo pipefail
+          cd external-weil
+          export PATH="$HOME/.elan/bin:$PATH"
+          read -ra modules <<< "$TARGET"
+          targets=()
+          for module in "${modules[@]}"; do targets+=("+$module:olean"); done
+          { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
+          set +e
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          pid=$!
+          (
+            while kill -0 "$pid" 2>/dev/null; do
+              avail=$(df -Pk . | awk 'NR==2 {print $4}')
+              echo "free_KiB=$avail" | tee -a ../external-reports/disk.txt
+              if [ "$avail" -lt 12582912 ]; then
+                touch ../external-reports/disk-guard-stop
+                kill -TERM -- "-$pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard=$!
+          wait "$pid"
+          rc=$?
+          kill "$guard" 2>/dev/null || true
+          wait "$guard" 2>/dev/null || true
+          set -e
+          if [[ -f ../external-reports/disk-guard-stop || "$rc" == 124 || "$rc" == 137 || "$rc" == 143 ]]; then
+            echo "interrupted=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$rc"
+      - name: Save compiled or interrupted pinned checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ steps.partial.outputs.cache-primary-key }}
+      - name: Pack durable per-target checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint
+          tar -C external-weil -czf checkpoint/compiled.tar.gz .lake/build .lake/packages/Stacks/.lake/build
+          (cd checkpoint && sha256sum compiled.tar.gz > compiled.sha256)
+      - name: Publish durable per-target checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: weil-sequential-trace-dependencies-checkpoint
+          path: checkpoint/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Reject interrupted or failed build
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+        run: test "$OUTCOME" = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weil-sequential-trace-dependencies-evidence
+          path: external-reports/
+  trace_audit:
+    name: trace — audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    needs: trace_dependencies
+    if: ${{ always() && !cancelled() }}
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out exact upstream Weil revision
+        uses: actions/checkout@v4
+        with:
+          repository: AxiomMath/Weil
+          ref: 27cdb2049be62ee2911429b47f54774078450e32
+          path: external-weil
+          persist-credentials: false
+      - name: Pinned toolchain and dependency preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p external-reports
+          cd external-weil
+          git rev-parse HEAD | tee ../external-reports/revision.txt
+          cat lean-toolchain | tee ../external-reports/toolchain.txt
+          cat lakefile.toml | tee ../external-reports/dependencies.txt
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.34.0-rc2'
+          grep -F '16edf57de7933555826307a3d81b4391a3657a09' lakefile.toml
+          grep -F '012108f61d7f92a6ffc35ec3f263b6da5d438125' lakefile.toml
+          df -h . | tee ../external-reports/disk.txt
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: external-weil
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned per-target partial build
+        id: partial
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ runner.os }}-weil-27cdb204-012108f6-trace-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-weil-27cdb204-012108f6-trace-
+      - name: Verify pinned dependency revisions and reclaim unrelated SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C external-weil/.lake/packages/Stacks rev-parse HEAD)" = 012108f61d7f92a6ffc35ec3f263b6da5d438125
+          test "$(git -C external-weil/.lake/packages/mathlib rev-parse HEAD)" = 16edf57de7933555826307a3d81b4391a3657a09
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h .
+      - name: Record cache restoration provenance
+        env:
+          MATCHED: ${{ steps.partial.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$MATCHED" | tee external-reports/cache-key.txt
+          if [[ -z "$MATCHED" ]]; then
+            echo "::warning::No compatible cache found; checkpoint artifact recovery or bounded rebuild is required."
+          fi
+      - name: Restore preceding stage durable checkpoint
+        if: always() && !cancelled()
+        uses: actions/download-artifact@v4
+        with:
+          name: weil-sequential-trace-dependencies-checkpoint
+          path: checkpoint
+        continue-on-error: true
+      - name: Validate and recover preceding stage checkpoint
+        if: "!cancelled()"
+        run: |
+          set -euo pipefail
+          if [[ -f checkpoint/compiled.tar.gz && -f checkpoint/compiled.sha256 ]]; then
+            (cd checkpoint && sha256sum -c compiled.sha256)
+            tar -xzf checkpoint/compiled.tar.gz -C external-weil
+            rm -rf checkpoint
+          else
+            echo "::warning::No preceding stage artifact; rely on the pinned cache and Lake rehash."
+          fi
+      - name: Compile independently with bounded checkpoint window
+        id: build
+        continue-on-error: true
+        shell: bash
+        env:
+          TARGET: Weil.AlgebraicGeometry.EtaleCohomology.Trace.LAdicTraceFormulaFinal
+        run: |
+          set -euo pipefail
+          cd external-weil
+          export PATH="$HOME/.elan/bin:$PATH"
+          read -ra modules <<< "$TARGET"
+          targets=()
+          for module in "${modules[@]}"; do targets+=("+$module:olean"); done
+          { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
+          set +e
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          pid=$!
+          (
+            while kill -0 "$pid" 2>/dev/null; do
+              avail=$(df -Pk . | awk 'NR==2 {print $4}')
+              echo "free_KiB=$avail" | tee -a ../external-reports/disk.txt
+              if [ "$avail" -lt 12582912 ]; then
+                touch ../external-reports/disk-guard-stop
+                kill -TERM -- "-$pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard=$!
+          wait "$pid"
+          rc=$?
+          kill "$guard" 2>/dev/null || true
+          wait "$guard" 2>/dev/null || true
+          set -e
+          if [[ -f ../external-reports/disk-guard-stop || "$rc" == 124 || "$rc" == 137 || "$rc" == 143 ]]; then
+            echo "interrupted=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$rc"
+      - name: Save compiled or interrupted pinned checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ steps.partial.outputs.cache-primary-key }}
+      - name: Reject interrupted or failed build
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+        run: test "$OUTCOME" = success
+      - name: Audit the exact upstream declaration
+        shell: bash
+        env:
+          TARGET: Weil.AlgebraicGeometry.EtaleCohomology.Trace.LAdicTraceFormulaFinal
+          DECL: Stacks.EtaleCohomology.LAdicSheaf.traceFormula
+        run: |
+          set -euo pipefail
+          cd external-weil
+          printf 'import %s\nimport Lean\nopen Lean Elab Command\nset_option maxHeartbeats 0\nset_option maxRecDepth 10000\nrun_cmd do\n  let n : Name := `%s\n  let env ← getEnv\n  let some info := env.find? n | throwError "Missing selected theorem"\n  let axioms ← Lean.collectAxioms n\n  let allowed : List Name := [`propext, `Classical.choice, `Quot.sound]\n  liftIO <| IO.println s!"EXTERNAL_AXIOM_AUDIT {n}: {axioms.toList}"\n  if axioms.any (fun a => !allowed.contains a) || info.isUnsafe then\n    throwError "External theorem rejected"\n  liftIO <| IO.println "EXTERNAL_SELECTED_THEOREMS_PASS"\n' "$TARGET" "$DECL" > SelectedAudit.lean
+          lake env lean SelectedAudit.lean 2>&1 | tee ../external-reports/axioms.log
+          grep -F 'EXTERNAL_SELECTED_THEOREMS_PASS' ../external-reports/axioms.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weil-sequential-trace-audit-evidence
+          path: external-reports/
+  frobenius_dependencies:
+    name: frobenius — dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    needs: trace_audit
+    if: ${{ always() && !cancelled() }}
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out exact upstream Weil revision
+        uses: actions/checkout@v4
+        with:
+          repository: AxiomMath/Weil
+          ref: 27cdb2049be62ee2911429b47f54774078450e32
+          path: external-weil
+          persist-credentials: false
+      - name: Pinned toolchain and dependency preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p external-reports
+          cd external-weil
+          git rev-parse HEAD | tee ../external-reports/revision.txt
+          cat lean-toolchain | tee ../external-reports/toolchain.txt
+          cat lakefile.toml | tee ../external-reports/dependencies.txt
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.34.0-rc2'
+          grep -F '16edf57de7933555826307a3d81b4391a3657a09' lakefile.toml
+          grep -F '012108f61d7f92a6ffc35ec3f263b6da5d438125' lakefile.toml
+          df -h . | tee ../external-reports/disk.txt
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: external-weil
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned per-target partial build
+        id: partial
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ runner.os }}-weil-27cdb204-012108f6-frobenius-dependencies-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-weil-27cdb204-012108f6-frobenius-
+      - name: Verify pinned dependency revisions and reclaim unrelated SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C external-weil/.lake/packages/Stacks rev-parse HEAD)" = 012108f61d7f92a6ffc35ec3f263b6da5d438125
+          test "$(git -C external-weil/.lake/packages/mathlib rev-parse HEAD)" = 16edf57de7933555826307a3d81b4391a3657a09
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h .
+      - name: Record cache restoration provenance
+        env:
+          MATCHED: ${{ steps.partial.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$MATCHED" | tee external-reports/cache-key.txt
+          if [[ -z "$MATCHED" ]]; then
+            echo "::warning::No compatible cache found; checkpoint artifact recovery or bounded rebuild is required."
+          fi
+      - name: Compile independently with bounded checkpoint window
+        id: build
+        continue-on-error: true
+        shell: bash
+        env:
+          TARGET: Weil.Defs.AlgebraicGeometry.EtaleCohomology.Trace.RationalCohomologyFrobenius StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.CanonicalFrobeniusIso Weil.Attr
+        run: |
+          set -euo pipefail
+          cd external-weil
+          export PATH="$HOME/.elan/bin:$PATH"
+          read -ra modules <<< "$TARGET"
+          targets=()
+          for module in "${modules[@]}"; do targets+=("+$module:olean"); done
+          { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
+          set +e
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          pid=$!
+          (
+            while kill -0 "$pid" 2>/dev/null; do
+              avail=$(df -Pk . | awk 'NR==2 {print $4}')
+              echo "free_KiB=$avail" | tee -a ../external-reports/disk.txt
+              if [ "$avail" -lt 12582912 ]; then
+                touch ../external-reports/disk-guard-stop
+                kill -TERM -- "-$pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard=$!
+          wait "$pid"
+          rc=$?
+          kill "$guard" 2>/dev/null || true
+          wait "$guard" 2>/dev/null || true
+          set -e
+          if [[ -f ../external-reports/disk-guard-stop || "$rc" == 124 || "$rc" == 137 || "$rc" == 143 ]]; then
+            echo "interrupted=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$rc"
+      - name: Save compiled or interrupted pinned checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ steps.partial.outputs.cache-primary-key }}
+      - name: Pack durable per-target checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint
+          tar -C external-weil -czf checkpoint/compiled.tar.gz .lake/build .lake/packages/Stacks/.lake/build
+          (cd checkpoint && sha256sum compiled.tar.gz > compiled.sha256)
+      - name: Publish durable per-target checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: weil-sequential-frobenius-dependencies-checkpoint
+          path: checkpoint/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Reject interrupted or failed build
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+        run: test "$OUTCOME" = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weil-sequential-frobenius-dependencies-evidence
+          path: external-reports/
+  frobenius_audit:
+    name: frobenius — audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    needs: frobenius_dependencies
+    if: ${{ always() && !cancelled() }}
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out exact upstream Weil revision
+        uses: actions/checkout@v4
+        with:
+          repository: AxiomMath/Weil
+          ref: 27cdb2049be62ee2911429b47f54774078450e32
+          path: external-weil
+          persist-credentials: false
+      - name: Pinned toolchain and dependency preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p external-reports
+          cd external-weil
+          git rev-parse HEAD | tee ../external-reports/revision.txt
+          cat lean-toolchain | tee ../external-reports/toolchain.txt
+          cat lakefile.toml | tee ../external-reports/dependencies.txt
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.34.0-rc2'
+          grep -F '16edf57de7933555826307a3d81b4391a3657a09' lakefile.toml
+          grep -F '012108f61d7f92a6ffc35ec3f263b6da5d438125' lakefile.toml
+          df -h . | tee ../external-reports/disk.txt
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: external-weil
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned per-target partial build
+        id: partial
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ runner.os }}-weil-27cdb204-012108f6-frobenius-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-weil-27cdb204-012108f6-frobenius-
+      - name: Verify pinned dependency revisions and reclaim unrelated SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C external-weil/.lake/packages/Stacks rev-parse HEAD)" = 012108f61d7f92a6ffc35ec3f263b6da5d438125
+          test "$(git -C external-weil/.lake/packages/mathlib rev-parse HEAD)" = 16edf57de7933555826307a3d81b4391a3657a09
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h .
+      - name: Record cache restoration provenance
+        env:
+          MATCHED: ${{ steps.partial.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$MATCHED" | tee external-reports/cache-key.txt
+          if [[ -z "$MATCHED" ]]; then
+            echo "::warning::No compatible cache found; checkpoint artifact recovery or bounded rebuild is required."
+          fi
+      - name: Restore preceding stage durable checkpoint
+        if: always() && !cancelled()
+        uses: actions/download-artifact@v4
+        with:
+          name: weil-sequential-frobenius-dependencies-checkpoint
+          path: checkpoint
+        continue-on-error: true
+      - name: Validate and recover preceding stage checkpoint
+        if: "!cancelled()"
+        run: |
+          set -euo pipefail
+          if [[ -f checkpoint/compiled.tar.gz && -f checkpoint/compiled.sha256 ]]; then
+            (cd checkpoint && sha256sum -c compiled.sha256)
+            tar -xzf checkpoint/compiled.tar.gz -C external-weil
+            rm -rf checkpoint
+          else
+            echo "::warning::No preceding stage artifact; rely on the pinned cache and Lake rehash."
+          fi
+      - name: Compile independently with bounded checkpoint window
+        id: build
+        continue-on-error: true
+        shell: bash
+        env:
+          TARGET: Weil.AlgebraicGeometry.EtaleCohomology.Trace.CanonicalFrobeniusIso
+        run: |
+          set -euo pipefail
+          cd external-weil
+          export PATH="$HOME/.elan/bin:$PATH"
+          read -ra modules <<< "$TARGET"
+          targets=()
+          for module in "${modules[@]}"; do targets+=("+$module:olean"); done
+          { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
+          set +e
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          pid=$!
+          (
+            while kill -0 "$pid" 2>/dev/null; do
+              avail=$(df -Pk . | awk 'NR==2 {print $4}')
+              echo "free_KiB=$avail" | tee -a ../external-reports/disk.txt
+              if [ "$avail" -lt 12582912 ]; then
+                touch ../external-reports/disk-guard-stop
+                kill -TERM -- "-$pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard=$!
+          wait "$pid"
+          rc=$?
+          kill "$guard" 2>/dev/null || true
+          wait "$guard" 2>/dev/null || true
+          set -e
+          if [[ -f ../external-reports/disk-guard-stop || "$rc" == 124 || "$rc" == 137 || "$rc" == 143 ]]; then
+            echo "interrupted=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$rc"
+      - name: Save compiled or interrupted pinned checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ steps.partial.outputs.cache-primary-key }}
+      - name: Reject interrupted or failed build
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+        run: test "$OUTCOME" = success
+      - name: Audit the exact upstream declaration
+        shell: bash
+        env:
+          TARGET: Weil.AlgebraicGeometry.EtaleCohomology.Trace.CanonicalFrobeniusIso
+          DECL: Weil.isIso_rationalFrobenius
+        run: |
+          set -euo pipefail
+          cd external-weil
+          printf 'import %s\nimport Lean\nopen Lean Elab Command\nset_option maxHeartbeats 0\nset_option maxRecDepth 10000\nrun_cmd do\n  let n : Name := `%s\n  let env ← getEnv\n  let some info := env.find? n | throwError "Missing selected theorem"\n  let axioms ← Lean.collectAxioms n\n  let allowed : List Name := [`propext, `Classical.choice, `Quot.sound]\n  liftIO <| IO.println s!"EXTERNAL_AXIOM_AUDIT {n}: {axioms.toList}"\n  if axioms.any (fun a => !allowed.contains a) || info.isUnsafe then\n    throwError "External theorem rejected"\n  liftIO <| IO.println "EXTERNAL_SELECTED_THEOREMS_PASS"\n' "$TARGET" "$DECL" > SelectedAudit.lean
+          lake env lean SelectedAudit.lean 2>&1 | tee ../external-reports/axioms.log
+          grep -F 'EXTERNAL_SELECTED_THEOREMS_PASS' ../external-reports/axioms.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weil-sequential-frobenius-audit-evidence
+          path: external-reports/
+  smooth_dependencies:
+    name: smooth — dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    needs: frobenius_audit
+    if: ${{ always() && !cancelled() }}
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out exact upstream Weil revision
+        uses: actions/checkout@v4
+        with:
+          repository: AxiomMath/Weil
+          ref: 27cdb2049be62ee2911429b47f54774078450e32
+          path: external-weil
+          persist-credentials: false
+      - name: Pinned toolchain and dependency preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p external-reports
+          cd external-weil
+          git rev-parse HEAD | tee ../external-reports/revision.txt
+          cat lean-toolchain | tee ../external-reports/toolchain.txt
+          cat lakefile.toml | tee ../external-reports/dependencies.txt
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.34.0-rc2'
+          grep -F '16edf57de7933555826307a3d81b4391a3657a09' lakefile.toml
+          grep -F '012108f61d7f92a6ffc35ec3f263b6da5d438125' lakefile.toml
+          df -h . | tee ../external-reports/disk.txt
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: external-weil
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned per-target partial build
+        id: partial
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ runner.os }}-weil-27cdb204-012108f6-smooth-dependencies-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-weil-27cdb204-012108f6-smooth-
+      - name: Verify pinned dependency revisions and reclaim unrelated SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C external-weil/.lake/packages/Stacks rev-parse HEAD)" = 012108f61d7f92a6ffc35ec3f263b6da5d438125
+          test "$(git -C external-weil/.lake/packages/mathlib rev-parse HEAD)" = 16edf57de7933555826307a3d81b4391a3657a09
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h .
+      - name: Record cache restoration provenance
+        env:
+          MATCHED: ${{ steps.partial.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$MATCHED" | tee external-reports/cache-key.txt
+          if [[ -z "$MATCHED" ]]; then
+            echo "::warning::No compatible cache found; checkpoint artifact recovery or bounded rebuild is required."
+          fi
+      - name: Compile independently with bounded checkpoint window
+        id: build
+        continue-on-error: true
+        shell: bash
+        env:
+          TARGET: StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.Unconditional StacksFrontier.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.SmoothLimitBaseChangeHolds Weil.AlgebraicGeometry.Morphisms.Smooth Weil.Defs.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.SmoothLimitBaseChange Weil.AlgebraicGeometry.Sites.EtaleComparison Weil.Attr StacksFrontier.RingTheory.Excellent.Basic
+        run: |
+          set -euo pipefail
+          cd external-weil
+          export PATH="$HOME/.elan/bin:$PATH"
+          read -ra modules <<< "$TARGET"
+          targets=()
+          for module in "${modules[@]}"; do targets+=("+$module:olean"); done
+          { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
+          set +e
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          pid=$!
+          (
+            while kill -0 "$pid" 2>/dev/null; do
+              avail=$(df -Pk . | awk 'NR==2 {print $4}')
+              echo "free_KiB=$avail" | tee -a ../external-reports/disk.txt
+              if [ "$avail" -lt 12582912 ]; then
+                touch ../external-reports/disk-guard-stop
+                kill -TERM -- "-$pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard=$!
+          wait "$pid"
+          rc=$?
+          kill "$guard" 2>/dev/null || true
+          wait "$guard" 2>/dev/null || true
+          set -e
+          if [[ -f ../external-reports/disk-guard-stop || "$rc" == 124 || "$rc" == 137 || "$rc" == 143 ]]; then
+            echo "interrupted=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$rc"
+      - name: Save compiled or interrupted pinned checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ steps.partial.outputs.cache-primary-key }}
+      - name: Pack durable per-target checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint
+          tar -C external-weil -czf checkpoint/compiled.tar.gz .lake/build .lake/packages/Stacks/.lake/build
+          (cd checkpoint && sha256sum compiled.tar.gz > compiled.sha256)
+      - name: Publish durable per-target checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: weil-sequential-smooth-dependencies-checkpoint
+          path: checkpoint/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Reject interrupted or failed build
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+        run: test "$OUTCOME" = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weil-sequential-smooth-dependencies-evidence
+          path: external-reports/
+  smooth_audit:
+    name: smooth — audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    needs: smooth_dependencies
+    if: ${{ always() && !cancelled() }}
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out exact upstream Weil revision
+        uses: actions/checkout@v4
+        with:
+          repository: AxiomMath/Weil
+          ref: 27cdb2049be62ee2911429b47f54774078450e32
+          path: external-weil
+          persist-credentials: false
+      - name: Pinned toolchain and dependency preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p external-reports
+          cd external-weil
+          git rev-parse HEAD | tee ../external-reports/revision.txt
+          cat lean-toolchain | tee ../external-reports/toolchain.txt
+          cat lakefile.toml | tee ../external-reports/dependencies.txt
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.34.0-rc2'
+          grep -F '16edf57de7933555826307a3d81b4391a3657a09' lakefile.toml
+          grep -F '012108f61d7f92a6ffc35ec3f263b6da5d438125' lakefile.toml
+          df -h . | tee ../external-reports/disk.txt
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: external-weil
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Restore pinned per-target partial build
+        id: partial
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ runner.os }}-weil-27cdb204-012108f6-smooth-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-weil-27cdb204-012108f6-smooth-
+      - name: Verify pinned dependency revisions and reclaim unrelated SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C external-weil/.lake/packages/Stacks rev-parse HEAD)" = 012108f61d7f92a6ffc35ec3f263b6da5d438125
+          test "$(git -C external-weil/.lake/packages/mathlib rev-parse HEAD)" = 16edf57de7933555826307a3d81b4391a3657a09
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h .
+      - name: Record cache restoration provenance
+        env:
+          MATCHED: ${{ steps.partial.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$MATCHED" | tee external-reports/cache-key.txt
+          if [[ -z "$MATCHED" ]]; then
+            echo "::warning::No compatible cache found; checkpoint artifact recovery or bounded rebuild is required."
+          fi
+      - name: Restore preceding stage durable checkpoint
+        if: always() && !cancelled()
+        uses: actions/download-artifact@v4
+        with:
+          name: weil-sequential-smooth-dependencies-checkpoint
+          path: checkpoint
+        continue-on-error: true
+      - name: Validate and recover preceding stage checkpoint
+        if: "!cancelled()"
+        run: |
+          set -euo pipefail
+          if [[ -f checkpoint/compiled.tar.gz && -f checkpoint/compiled.sha256 ]]; then
+            (cd checkpoint && sha256sum -c compiled.sha256)
+            tar -xzf checkpoint/compiled.tar.gz -C external-weil
+            rm -rf checkpoint
+          else
+            echo "::warning::No preceding stage artifact; rely on the pinned cache and Lake rehash."
+          fi
+      - name: Compile independently with bounded checkpoint window
+        id: build
+        continue-on-error: true
+        shell: bash
+        env:
+          TARGET: Weil.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.Unconditional
+        run: |
+          set -euo pipefail
+          cd external-weil
+          export PATH="$HOME/.elan/bin:$PATH"
+          read -ra modules <<< "$TARGET"
+          targets=()
+          for module in "${modules[@]}"; do targets+=("+$module:olean"); done
+          { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
+          set +e
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          pid=$!
+          (
+            while kill -0 "$pid" 2>/dev/null; do
+              avail=$(df -Pk . | awk 'NR==2 {print $4}')
+              echo "free_KiB=$avail" | tee -a ../external-reports/disk.txt
+              if [ "$avail" -lt 12582912 ]; then
+                touch ../external-reports/disk-guard-stop
+                kill -TERM -- "-$pid" || true
+                break
+              fi
+              sleep 30
+            done
+          ) &
+          guard=$!
+          wait "$pid"
+          rc=$?
+          kill "$guard" 2>/dev/null || true
+          wait "$guard" 2>/dev/null || true
+          set -e
+          if [[ -f ../external-reports/disk-guard-stop || "$rc" == 124 || "$rc" == 137 || "$rc" == 143 ]]; then
+            echo "interrupted=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$rc"
+      - name: Save compiled or interrupted pinned checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            external-weil/.lake/build
+            external-weil/.lake/packages/Stacks/.lake/build
+          key: ${{ steps.partial.outputs.cache-primary-key }}
+      - name: Reject interrupted or failed build
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+        run: test "$OUTCOME" = success
+      - name: Audit the exact upstream declaration
+        shell: bash
+        env:
+          TARGET: Weil.AlgebraicGeometry.EtaleCohomology.SmoothBaseChange.Unconditional
+          DECL: AlgebraicGeometry.SmallEtale.isIso_higherBaseChangeMap_of_smooth
+        run: |
+          set -euo pipefail
+          cd external-weil
+          printf 'import %s\nimport Lean\nopen Lean Elab Command\nset_option maxHeartbeats 0\nset_option maxRecDepth 10000\nrun_cmd do\n  let n : Name := `%s\n  let env ← getEnv\n  let some info := env.find? n | throwError "Missing selected theorem"\n  let axioms ← Lean.collectAxioms n\n  let allowed : List Name := [`propext, `Classical.choice, `Quot.sound]\n  liftIO <| IO.println s!"EXTERNAL_AXIOM_AUDIT {n}: {axioms.toList}"\n  if axioms.any (fun a => !allowed.contains a) || info.isUnsafe then\n    throwError "External theorem rejected"\n  liftIO <| IO.println "EXTERNAL_SELECTED_THEOREMS_PASS"\n' "$TARGET" "$DECL" > SelectedAudit.lean
+          lake env lean SelectedAudit.lean 2>&1 | tee ../external-reports/axioms.log
+          grep -F 'EXTERNAL_SELECTED_THEOREMS_PASS' ../external-reports/axioms.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weil-sequential-smooth-audit-evidence
+          path: external-reports/
