@@ -103,7 +103,9 @@ jobs:
             upstream/grh/lake-manifest.json
   polarization:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 220
+    env:
+      LEAN_NUM_THREADS: '1'
     strategy:
       fail-fast: false
       matrix:
@@ -120,6 +122,14 @@ jobs:
           repository: AxiomMath/Mordell
           ref: 5678849972bbad0fb58362c61b553f413a33c86a
           persist-credentials: false
+      - name: Reclaim disk for pinned geometry
+        run: |
+          set -euo pipefail
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/swift; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          sudo apt-get clean
+          df -h .
       - uses: leanprover/lean-action@v1
         with:
           auto-config: false
@@ -128,6 +138,40 @@ jobs:
           lint: false
           use-mathlib-cache: true
           use-github-cache: false
+      - name: Restore compatible polarization checkpoint
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/build
+            .lake/packages/Stacks/.lake/build
+          key: ${{ runner.os }}-polarization-56788499-ea584356-${{ matrix.module }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-polarization-56788499-ea584356-${{ matrix.module }}-
+      - name: Compile bounded polarization dependency window
+        id: compile
+        continue-on-error: true
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 5678849972bbad0fb58362c61b553f413a33c86a
+          test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then find "$cache_dir" -type f -name '*.ltar' -delete; fi
+          timeout --signal=TERM --kill-after=60s 140m lake --rehash --fail-fast build "+$MODULE:olean" 2>&1 | tee build.log
+      - name: Save polarization dependency checkpoint
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/build
+            .lake/packages/Stacks/.lake/build
+          key: ${{ runner.os }}-polarization-56788499-ea584356-${{ matrix.module }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Require finished build before axiom audit
+        if: ${{ !cancelled() }}
+        env:
+          OUTCOME: ${{ steps.compile.outcome }}
+        run: test "$OUTCOME" = success
       - name: Replay exact geometric pairing or autoduality
         env:
           MODULE: ${{ matrix.module }}
@@ -137,7 +181,6 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = 5678849972bbad0fb58362c61b553f413a33c86a
           test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
-          lake build "+$MODULE:olean" 2>&1 | tee build.log
           printf 'import %s\n#check @%s\n#print axioms %s\n' "$MODULE" "$DECL" "$DECL" > ExternalAudit.lean
           lake env lean ExternalAudit.lean 2>&1 | tee audit.log
           python3 - <<'PY'
