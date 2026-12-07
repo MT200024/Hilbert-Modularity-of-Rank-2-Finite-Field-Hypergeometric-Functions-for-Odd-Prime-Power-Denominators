@@ -45,6 +45,21 @@ theorem actual_global_character_finite_image
   rw [actual_global_character_range K chi] at h
   exact h
 
+/-- The equality with a norm power times a finite correction transfers
+from the actual idelic Artin map to the abelianized Galois group.
+Local algebraicity and finiteness of the corrected idelic character
+are separate premises to be established for the manuscript line. -/
+theorem actual_norm_correction_transfer
+    (chi normChar eta : Field.absoluteGaloisGroupAbelianization K →ₜ* A)
+    (h : ∀ c, chi (mathlibGlobalArtin K c) =
+      normChar (mathlibGlobalArtin K c) * eta (mathlibGlobalArtin K c))
+    (hfin : (Set.range (mathlibGlobalCharacterEquiv K eta)).Finite) :
+    (∀ g, chi g = normChar g * eta g) ∧ (Set.range eta).Finite := by
+  refine ⟨?_, actual_global_character_finite_image K eta hfin⟩
+  intro g
+  obtain ⟨c,rfl⟩ := mathlibGlobalArtin_surjective K g
+  exact h c
+
 variable (L : Type*) [Field L] [NumberField L] [Algebra K L]
   [IsAbelianGalois K L]
 
@@ -78,3 +93,5 @@ end PaperIIExternal
 #print axioms ClassFieldTheory.maximalAbelianGlobalArtin
 #print axioms ClassFieldTheory.topologicalGlobalReciprocity
 #print axioms ClassFieldTheory.finiteAbelianLocalReciprocity
+
+#print axioms PaperIIExternal.actual_norm_correction_transfer

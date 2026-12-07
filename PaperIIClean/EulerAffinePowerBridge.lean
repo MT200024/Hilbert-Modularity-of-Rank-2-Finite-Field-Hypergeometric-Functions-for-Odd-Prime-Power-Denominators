@@ -92,6 +92,55 @@ theorem normalized_coordinate_equation (n : ℕ) (x U : F)
       rw [← mul_assoc, ← pow_succ, hn']
     _ = _ := by rw [he]; ring
 
+/-- The normalized polynomial for the Paper I coordinate y=(1-x)U.
+The two pole-localized coordinate rings are not yet proved isomorphic. -/
+def normalizedEulerPolynomial (n : ℕ) : Polynomial (Polynomial F) :=
+  X^n - C ((eulerCoverDenominator F)^(n-1) * eulerCoverNumerator F xi)
+
+def affineCoefficientMap (n : ℕ) : Polynomial F →+* affineEulerRing F n xi :=
+  (algebraMap (equationRing F n xi) (affineEulerRing F n xi)).comp (eqBase F xi n)
+
+def affineNormalizedRoot (n : ℕ) : affineEulerRing F n xi :=
+  affineCoefficientMap F xi n (eulerCoverDenominator F) *
+    algebraMap (equationRing F n xi) (affineEulerRing F n xi) (eqRoot F xi n)
+
+theorem affine_normalized_root_power (n : ℕ) (hn : n ≠ 0) :
+    (affineNormalizedRoot F xi n)^n =
+      affineCoefficientMap F xi n ((eulerCoverDenominator F)^(n-1) *
+        eulerCoverNumerator F xi) := by
+  let A := affineCoefficientMap F xi n
+  let z := algebraMap (equationRing F n xi) (affineEulerRing F n xi) (eqRoot F xi n)
+  let d := A (eulerCoverDenominator F)
+  have he : d*z^n = A (eulerCoverNumerator F xi) := by
+    simpa only [d,z,A,affineCoefficientMap,RingHom.comp_apply,map_mul,map_pow] using
+      congrArg (algebraMap (equationRing F n xi) (affineEulerRing F n xi))
+        (cleared_root_relation F xi n)
+  have hn' : n-1+1 = n := by omega
+  change (d*z)^n = A ((eulerCoverDenominator F)^(n-1) * eulerCoverNumerator F xi)
+  calc
+    (d*z)^n = d^(n-1)*(d*z^n) := by
+      rw [mul_pow, ← mul_assoc, ← pow_succ, hn']
+    _ = A ((eulerCoverDenominator F)^(n-1) * eulerCoverNumerator F xi) := by
+      rw [he, map_mul, map_pow]
+      rfl
+
+/-- An actual homomorphism from the normalized root algebra, not just a
+coordinate formula over fields. The reverse map and localization are next. -/
+def normalizedToAffineRing (n : ℕ) (hn : n ≠ 0) :
+    AdjoinRoot (normalizedEulerPolynomial F xi n) →+* affineEulerRing F n xi :=
+  AdjoinRoot.lift (affineCoefficientMap F xi n) (affineNormalizedRoot F xi n) (by
+    change (normalizedEulerPolynomial F xi n).eval₂ (affineCoefficientMap F xi n)
+      (affineNormalizedRoot F xi n) = 0
+    rw [show normalizedEulerPolynomial F xi n =
+      X^n - C ((eulerCoverDenominator F)^(n-1) * eulerCoverNumerator F xi) from rfl,
+      Polynomial.eval₂_sub, Polynomial.eval₂_pow, Polynomial.eval₂_X, Polynomial.eval₂_C]
+    exact sub_eq_zero.mpr (affine_normalized_root_power F xi n hn))
+
+theorem normalized_to_affine_root (n : ℕ) (hn : n ≠ 0) :
+    normalizedToAffineRing F xi n hn (AdjoinRoot.root (normalizedEulerPolynomial F xi n)) =
+      affineNormalizedRoot F xi n := by
+  simp [normalizedToAffineRing]
+
 end
 end PaperIIClean.Manuscript.EulerScheme
 #print axioms PaperIIClean.Manuscript.EulerScheme.cleared_root_relation
@@ -100,3 +149,7 @@ end PaperIIClean.Manuscript.EulerScheme
 #print axioms PaperIIClean.Manuscript.EulerScheme.affine_power_root
 #print axioms PaperIIClean.Manuscript.EulerScheme.affine_power_base
 #print axioms PaperIIClean.Manuscript.EulerScheme.normalized_coordinate_equation
+
+#print axioms PaperIIClean.Manuscript.EulerScheme.affine_normalized_root_power
+#print axioms PaperIIClean.Manuscript.EulerScheme.normalizedToAffineRing
+#print axioms PaperIIClean.Manuscript.EulerScheme.normalized_to_affine_root

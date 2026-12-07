@@ -18,6 +18,19 @@ theorem paperII_bdR_fixed_element {x : BdR}
   apply sub_eq_zero.mp
   simpa using ha
 
+/-- Coordinatewise fixed elements in the actual native period ring;
+no abstract fixed-ring hypothesis is needed for the forward direction. -/
+theorem paperII_bdR_fixed_coordinates {I : Type*} (x : I → BdR)
+    (hx : ∀ g : Γ, ∀ i, toGp g • x i = x i) :
+    ∃ a : I → localFieldOf Γ,
+      ∀ i, x i = algebraMap (PadicAlgCl p) BdR (a i).val := by
+  classical
+  have h : ∀ i, ∃ a : localFieldOf Γ,
+      x i = algebraMap (PadicAlgCl p) BdR a.val :=
+    fun i => paperII_bdR_fixed_element Γ (fun g => hx g i)
+  choose a ha using h
+  exact ⟨a,ha⟩
+
 end New.Period
 #print axioms New.Period.tate_eq_zero_of_cyclotomicGp_twist
 #print axioms New.Period.ax_mem_closure_fixedField
@@ -26,3 +39,5 @@ end New.Period
 #print axioms New.Period.smul_tUnit_zpow
 #print axioms New.Period.BdR.exists_sub_mem_of_smul_sub_mem
 #print axioms New.Period.paperII_bdR_fixed_element
+
+#print axioms New.Period.paperII_bdR_fixed_coordinates

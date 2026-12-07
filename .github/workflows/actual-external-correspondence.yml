@@ -28,7 +28,7 @@ jobs:
       - name: Compile exact Artin character correspondence
         working-directory: cft
         env:
-          EXPECTED: '9'
+          EXPECTED: '10'
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = dd6dad148c10d51f94b4d1972d89a4fcaff89314
@@ -75,7 +75,7 @@ jobs:
       - name: Replay selected actual Tate-Sen theorems
         working-directory: upstream/grh
         env:
-          EXPECTED: '7'
+          EXPECTED: '8'
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = 72fead102f663d5c7a407964a13dc0cf9d977207
