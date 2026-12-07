@@ -1,8 +1,8 @@
-name: Isolated repaired valuation verification
+name: Isolated repaired valuation and ramification verification
 on:
   push:
     branches: [integration-lean436-dickson-jacobian]
-    paths: ['.github/workflows/valuation-repair-audit.yml']
+    paths: ['.github/workflows/valuation-repair-audit.yml', 'PaperIIClean/LocalCyclotomicCompletion.lean']
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,14 +32,14 @@ jobs:
           mkdir -p reports
           test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +PaperIIClean.CuspValuedCompletion:olean 2>&1 | tee reports/valuation-build.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +PaperIIClean.LocalCyclotomicCompletion:olean 2>&1 | tee reports/valuation-build.log
       - name: Independently audit repaired natural integer and rational order proofs
         shell: bash
         run: |
           set -euo pipefail
-          printf '%s\n' 'import PaperIIClean.CuspValuedCompletion' '#print axioms PaperIIClean.Module32.completion_nat_order' '#print axioms PaperIIClean.Module32.completion_int_order' '#print axioms PaperIIClean.Module32.completion_rat_order' > integration/ValuationRepairAudit.lean
+          printf '%s\n' 'import PaperIIClean.LocalCyclotomicCompletion' '#print axioms PaperIIClean.Module32.completion_nat_order' '#print axioms PaperIIClean.Module32.completion_int_order' '#print axioms PaperIIClean.Module32.completion_rat_order' '#print axioms PaperIIClean.Module33.completion_ramification_index_eq' '#print axioms PaperIIClean.Module33.completion_value_global' '#print axioms PaperIIClean.Module33.normalized_order_global' > integration/ValuationRepairAudit.lean
           lake env lean integration/ValuationRepairAudit.lean 2>&1 | tee reports/valuation-axioms.log
-          python3 integration/audit_external.py reports/valuation-axioms.log PaperIIClean.Module32.completion_nat_order PaperIIClean.Module32.completion_int_order PaperIIClean.Module32.completion_rat_order | tee reports/valuation-audit.txt
+          python3 integration/audit_external.py reports/valuation-axioms.log PaperIIClean.Module32.completion_nat_order PaperIIClean.Module32.completion_int_order PaperIIClean.Module32.completion_rat_order PaperIIClean.Module33.completion_ramification_index_eq PaperIIClean.Module33.completion_value_global PaperIIClean.Module33.normalized_order_global | tee reports/valuation-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
