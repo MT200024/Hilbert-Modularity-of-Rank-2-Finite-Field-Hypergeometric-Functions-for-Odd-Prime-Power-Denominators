@@ -15,7 +15,7 @@ env:
 jobs:
   recovery:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Reclaim unused hosted-runner SDK space
@@ -132,6 +132,34 @@ jobs:
           set -euo pipefail
           python3 integration/parallel_checkpoint.py recover incoming
           rm -rf -- incoming
+      - name: Discover checkpoint from preceding recovery Run 4
+        id: preceding
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact_id=$(gh api "repos/${{ github.repository }}/actions/runs/47757566062/artifacts" --jq '.artifacts[] | select(.name == "recovered-jacobian-delta" and .expired == false) | .id')
+          if [[ -n "$artifact_id" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Found preceding recovery artifact $artifact_id"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "No Run 4 checkpoint published; retain the previous five validated deltas."
+          fi
+      - name: Retrieve preceding Run 4 recovery delta
+        if: steps.preceding.outputs.available == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47757566062
+          github-token: ${{ github.token }}
+      - name: Recover preceding Run 4 checksummed delta
+        if: steps.preceding.outputs.available == 'true'
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
       - name: Capture new recovery baseline
         run: python3 integration/parallel_checkpoint.py capture reports/recovery-base.json
       - name: Compile selected dependency closure
@@ -147,7 +175,7 @@ jobs:
           for module in "${modules[@]}"; do targets+=("+$module:olean"); done
           set +e
           rm -f reports/disk-guard-stop
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 135m lake --rehash --fail-fast build "${targets[@]}" > >(tee reports/build.log) 2>&1 &
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build "${targets[@]}" > >(tee reports/build.log) 2>&1 &
           build_pid=$!
           (
             while kill -0 "$build_pid" 2>/dev/null; do
