@@ -2,7 +2,7 @@ name: Full Dickson Jacobian and relative Picard verification
 on:
   push:
     branches: [integration-lean436-dickson-jacobian]
-    paths: ['.github/workflows/external-jacobian-full-picard.yml']
+    paths: ['.github/workflows/external-jacobian-full-picard.yml', 'PaperIIClean/CuspValuedCompletion.lean']
   workflow_dispatch:
 permissions:
   contents: read
@@ -270,10 +270,10 @@ jobs:
           fi
           exit "$rc"
       - name: Preserve recovery delta against new baseline
-        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        if: "!cancelled() && steps.build.outcome != 'skipped'"
         run: python3 integration/parallel_checkpoint.py pack reports/recovery-base.json recovery-delta
       - name: Publish recovery checkpoint
-        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        if: "!cancelled() && steps.build.outcome != 'skipped'"
         uses: actions/upload-artifact@v4
         with:
           name: jacobian-full-picard-delta
