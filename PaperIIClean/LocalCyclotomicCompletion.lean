@@ -85,6 +85,13 @@ theorem completion_finrank_pos : 0 < Module.finrank Kv Lw := by
   letI := completion_finite v w
   exact Module.finrank_pos
 
+/-- Compatibility of the two Mathlib ramification-index conventions for
+the actual height-one primes of the number-field extension. -/
+theorem completion_ramification_index_eq :
+    v.asIdeal.ramificationIdx' w.asIdeal = w.asIdeal.ramificationIdx (𝓞 K) := by
+  letI : w.asIdeal.IsPrime := w.isPrime
+  exact Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal w.asIdeal v.ne_bot
+
 /-- On embedded global elements the valuations differ by the ramification power. -/
 theorem completion_value_global (x : K) :
     (Valued.v : Valuation Lw ℤᵐ⁰) (completionMap v w (algebraMap K Kv x)) =
@@ -95,6 +102,7 @@ theorem completion_value_global (x : K) :
     ((Valued.v : Valuation Kv ℤᵐ⁰) (x : Kv)) ^ v.asIdeal.ramificationIdx' w.asIdeal
   rw [HeightOneSpectrum.adicCompletion.valued_coe,
     HeightOneSpectrum.adicCompletion.valued_coe]
+  rw [completion_ramification_index_eq v w]
   exact (HeightOneSpectrum.valuation_liesOver L v w x).symm
 
 /-- Normalizing by p cancels the ramification factor on global elements. -/
