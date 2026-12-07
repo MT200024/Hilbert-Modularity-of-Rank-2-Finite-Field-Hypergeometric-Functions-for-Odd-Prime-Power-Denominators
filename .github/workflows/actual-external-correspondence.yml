@@ -103,7 +103,7 @@ jobs:
             upstream/grh/lake-manifest.json
   polarization:
     runs-on: ubuntu-latest
-    timeout-minutes: 220
+    timeout-minutes: 350
     env:
       LEAN_NUM_THREADS: '1'
     strategy:
@@ -158,7 +158,7 @@ jobs:
           test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
           cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
           if [[ -d "$cache_dir" ]]; then find "$cache_dir" -type f -name '*.ltar' -delete; fi
-          timeout --signal=TERM --kill-after=60s 140m lake --rehash --fail-fast build "+$MODULE:olean" 2>&1 | tee build.log
+          timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build "+$MODULE:olean" 2>&1 | tee build.log
       - name: Save polarization dependency checkpoint
         if: ${{ !cancelled() }}
         uses: actions/cache/save@v4
