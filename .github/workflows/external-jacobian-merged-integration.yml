@@ -3,7 +3,7 @@ name: Actual Dickson Jacobian merged integration
 on:
   push:
     branches: [integration-lean436-dickson-jacobian]
-    paths: ['.github/workflows/external-jacobian-merged-integration.yml', 'PaperIIClean/CuspValuedCompletion.lean']
+    paths: ['.github/workflows/external-jacobian-merged-integration.yml', 'PaperIIClean/CuspValuedCompletion.lean', 'PaperIIClean/LocalCyclotomicCompletion.lean']
   workflow_dispatch:
 permissions:
   contents: read
