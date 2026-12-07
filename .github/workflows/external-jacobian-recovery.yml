@@ -120,6 +120,18 @@ jobs:
           set -euo pipefail
           python3 integration/parallel_checkpoint.py recover incoming
           rm -rf -- incoming
+      - name: Retrieve Run 3 Jacobian recovery delta
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47733645492
+          github-token: ${{ github.token }}
+      - name: Recover Run 3 checksummed Jacobian delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
       - name: Capture new recovery baseline
         run: python3 integration/parallel_checkpoint.py capture reports/recovery-base.json
       - name: Compile selected dependency closure
