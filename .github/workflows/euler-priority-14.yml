@@ -1,0 +1,46 @@
+name: Euler geometry and six priority actual-object bridges
+on:
+  push:
+    branches: [focus-external-dependency-closure]
+    paths: ['PaperIIClean/EulerAffinePowerBridge.lean', '.github/workflows/euler-priority-14.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [EulerAffinePowerBridge, FinalNormalization5Integrated, FinalOrdinary6Integrated, GlobalRankOneClassification, ActualRaynaudRank37, ActualFontaineComparison, TrackCOrdinary39, LabelledGraphTransfer, IntegralResidualChebotarev]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Build and independently replay selected source
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          git rev-parse HEAD > reports/revision.txt
+          lake build "PaperIIClean.$MODULE" 2>&1 | tee reports/build.log
+          lake env lean "PaperIIClean/$MODULE.lean" 2>&1 | tee reports/replay.log
+          sed "s/^import PaperIIClean$/import PaperIIClean.$MODULE/" StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          grep -F "PaperIIClean.$MODULE" reports/audit.log
+          awk -F '\t' '$1=="STRICT_AXIOM_TOTAL" && $2>0 && $3==0 {ok=1} END {exit !ok}' reports/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: euler-priority-${{ matrix.module }}
+          path: reports/
