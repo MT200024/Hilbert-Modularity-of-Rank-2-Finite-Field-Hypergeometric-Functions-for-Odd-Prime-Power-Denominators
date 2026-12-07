@@ -1,0 +1,45 @@
+name: Primitive CRT projector and RM integration
+on:
+  push:
+    branches: [focus-external-dependency-closure]
+    paths: ['PaperIIClean/PrimitiveCRTIntegration.lean','.github/workflows/primitive-crt-integration.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: primitive-crt-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Build, independent replay and strict axiom audit
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          git rev-parse HEAD > reports/revision.txt
+          lake build PaperIIClean.PrimitiveCRTIntegration 2>&1 | tee reports/build.log
+          lake env lean PaperIIClean/PrimitiveCRTIntegration.lean 2>&1 | tee reports/replay.log
+          sed 's/^import PaperIIClean$/import PaperIIClean.PrimitiveCRTIntegration/' StrictAxiomAudit.lean > reports/Audit.lean
+          lake env lean reports/Audit.lean 2>&1 | tee reports/audit.log
+          for target in crt_projector_range crt_old_projector_range actual_primitive_minpoly_from_Bezout; do
+            grep -F "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.$target" reports/audit.log | grep -F PASS
+          done
+          awk -F '\t' '$1=="STRICT_AXIOM_TOTAL" && $2>0 && $3==0 {ok=1} END {exit !ok}' reports/audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: primitive-crt-evidence
+          path: reports/
