@@ -29,8 +29,11 @@ def equationPowerMap (m d : ℕ) :
   AdjoinRoot.lift (eqBase F xi (m*d)) ((eqRoot F xi (m*d))^d) (by
     change (eulerCoverEquation F m xi).eval₂ (eqBase F xi (m*d))
       ((eqRoot F xi (m*d))^d) = 0
-    simp only [eulerCoverEquation, Polynomial.eval₂_sub, Polynomial.eval₂_mul,
-      Polynomial.eval₂_C, Polynomial.eval₂_pow, Polynomial.eval₂_X]
+    have he : eulerCoverEquation F m xi =
+        C (eulerCoverDenominator F) * X^m - C (eulerCoverNumerator F xi) := rfl
+    rw [he, Polynomial.eval₂_sub, Polynomial.eval₂_mul,
+      Polynomial.eval₂_C, Polynomial.eval₂_pow, Polynomial.eval₂_X,
+      Polynomial.eval₂_C]
     rw [← pow_mul, Nat.mul_comm d m, cleared_root_relation]
     exact sub_self _)
 
