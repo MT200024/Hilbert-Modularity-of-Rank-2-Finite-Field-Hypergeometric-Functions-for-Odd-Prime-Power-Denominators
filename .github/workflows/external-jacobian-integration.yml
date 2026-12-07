@@ -137,7 +137,7 @@ jobs:
           path: incoming
           run-id: 47710041879
           github-token: ${{ github.token }}
-      - name: Restore recovered-jacobian-delta
+      - name: Restore recovered-jacobian-delta (nested manifest supported)
         if: steps.external-cache.outputs.cache-matched-key == ''
         run: |
           set -euo pipefail
