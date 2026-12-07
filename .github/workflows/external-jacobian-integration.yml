@@ -371,8 +371,7 @@ jobs:
             echo "No Run 4 checkpoint published; retain the previous five validated deltas."
           fi
       - name: Retrieve preceding Run 4 recovery delta
-        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
-        if: steps.preceding.outputs.available == 'true'
+        if: (steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure') && steps.preceding.outputs.available == 'true'
         uses: actions/download-artifact@v4
         with:
           name: recovered-jacobian-delta
@@ -380,8 +379,7 @@ jobs:
           run-id: 47757566062
           github-token: ${{ github.token }}
       - name: Recover preceding Run 4 checksummed delta
-        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
-        if: steps.preceding.outputs.available == 'true'
+        if: (steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure') && steps.preceding.outputs.available == 'true'
         run: |
           set -euo pipefail
           python3 integration/parallel_checkpoint.py recover incoming
