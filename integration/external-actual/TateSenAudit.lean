@@ -9,12 +9,14 @@ variable {p : ℕ} [ThePrime p] (Γ : Type*) [Group Γ] [OverGp Γ p]
 
 theorem paperII_bdR_fixed_element {x : BdR}
     (hx : ∀ g : Γ, toGp g • x = x) :
-    ∃ a : localFieldOf Γ, x = (a.val : BdR) := by
+    ∃ a : localFieldOf Γ, x = algebraMap (PadicAlgCl p) BdR a.val := by
   obtain ⟨a,ha⟩ := BdR.exists_sub_mem_of_smul_sub_mem Γ
     (⊥ : Submodule BdRPlus BdR) (x := x) (fun g => by
       rw [hx g,sub_self]
       exact Submodule.zero_mem _)
-  exact ⟨a,sub_eq_zero.mp (Submodule.mem_bot.mp ha)⟩
+  refine ⟨a, ?_⟩
+  apply sub_eq_zero.mp
+  simpa using ha
 
 end New.Period
 #print axioms New.Period.tate_eq_zero_of_cyclotomicGp_twist
