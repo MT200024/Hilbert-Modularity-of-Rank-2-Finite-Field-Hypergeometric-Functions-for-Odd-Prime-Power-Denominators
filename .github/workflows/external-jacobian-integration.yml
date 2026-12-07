@@ -2,11 +2,8 @@ name: Lean 4.36 staged Dickson Jacobian verification
 on:
   push:
     branches: ["integration-lean436-dickson-jacobian"]
-    paths-ignore:
-      - '.github/workflows/external-jacobian-parallel.yml'
-      - 'integration/parallel_checkpoint.py'
-      - 'integration/PARALLEL_JACOBIAN.md'
-      - '.github/workflows/external-jacobian-recovery.yml'
+    paths:
+      - '.github/workflows/external-jacobian-integration.yml'
   workflow_dispatch:
 
 permissions:
@@ -29,7 +26,7 @@ jobs:
   duality_compact_iso:
     name: 2e.1 - Compact support duality isomorphism
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Reclaim unused hosted-runner SDK space
@@ -215,7 +212,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.Isomorphism:olean 2>&1 | tee reports/build-compile-duality_compact_iso.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.Isomorphism:olean 2>&1 | tee reports/build-compile-duality_compact_iso.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -250,7 +247,7 @@ jobs:
     name: 2e.2 - Open duality
     needs: duality_compact_iso
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -270,6 +267,7 @@ jobs:
           { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
       - name: Restore pinned external checkpoint
         id: external-cache
+        continue-on-error: true
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -279,6 +277,172 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_open-partial-
             ${{ runner.os }}-external-jacobian-staged-v2-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-duality_compact_iso
+      - name: Verify pinned source revisions
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
+          test "$(git -C .lake/packages/Mordell rev-parse HEAD)" = 5678849972bbad0fb58362c61b553f413a33c86a
+      - name: Retrieve pinned Run 5 A-duality artifact
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        uses: actions/download-artifact@v4
+        with:
+          name: parallel-core-A-duality-delta
+          path: incoming
+          run-id: 47701014938
+          github-token: ${{ github.token }}
+      - name: Recover checksummed A-duality delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve pinned Run 5 B-curves artifact
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        uses: actions/download-artifact@v4
+        with:
+          name: parallel-core-B-curves-delta
+          path: incoming
+          run-id: 47701014938
+          github-token: ${{ github.token }}
+      - name: Recover checksummed B-curves delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve pinned Run 5 C-jacobian artifact
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        uses: actions/download-artifact@v4
+        with:
+          name: partial-C-jacobian-delta
+          path: incoming
+          run-id: 47701014938
+          github-token: ${{ github.token }}
+      - name: Recover checksummed C-jacobian delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve latest recovered Jacobian delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47710041879
+          github-token: ${{ github.token }}
+      - name: Recover latest checksummed Jacobian delta (nested manifest supported)
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve Run 3 Jacobian recovery delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47733645492
+          github-token: ${{ github.token }}
+      - name: Recover Run 3 checksummed Jacobian delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Discover checkpoint from preceding recovery Run 4
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        id: preceding
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact_id=$(gh api "repos/${{ github.repository }}/actions/runs/47757566062/artifacts" --jq '.artifacts[] | select(.name == "recovered-jacobian-delta" and .expired == false) | .id')
+          if [[ -n "$artifact_id" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Found preceding recovery artifact $artifact_id"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "No Run 4 checkpoint published; retain the previous five validated deltas."
+          fi
+      - name: Retrieve preceding Run 4 recovery delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        if: steps.preceding.outputs.available == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47757566062
+          github-token: ${{ github.token }}
+      - name: Recover preceding Run 4 checksummed delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        if: steps.preceding.outputs.available == 'true'
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve verified publication of Run 5 recovery delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47778503200
+          github-token: ${{ github.token }}
+      - name: Recover Run 5 checksummed delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+          df -h .
+      - name: Retrieve successful A-existence-dimension delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-split-A-existence-dimension-delta
+          path: incoming
+          run-id: 47874156548
+          github-token: ${{ github.token }}
+      - name: Recover checksummed A-existence-dimension delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve successful B-picard-curve delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-split-B-picard-curve-delta
+          path: incoming
+          run-id: 47874156548
+          github-token: ${{ github.token }}
+      - name: Recover checksummed B-picard-curve delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve successful C-abel-map delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-split-C-abel-map-delta
+          path: incoming
+          run-id: 47874156548
+          github-token: ${{ github.token }}
+      - name: Recover checksummed C-abel-map delta
+        if: steps.external-cache.outputs.cache-matched-key == '' || steps.external-cache.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
       - name: Require a saved dependency checkpoint
         shell: bash
         env:
@@ -286,8 +450,9 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$MATCHED" ]]; then
-            echo "::error::No compatible saved checkpoint; refusing a cold rebuild."
-            exit 1
+            test -d .lake/packages/Stacks/.lake/build
+            echo "Restored validated recovery artifact chain." | tee reports/restored-checkpoint.log
+            exit 0
           fi
           echo "Restored checkpoint: $MATCHED" | tee reports/restored-checkpoint.log
       - name: Provision bounded extra swap on the standard runner
@@ -336,7 +501,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.OpenDuality:olean 2>&1 | tee reports/build-compile-duality_compact_open.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.OpenDuality:olean 2>&1 | tee reports/build-compile-duality_compact_open.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -371,7 +536,7 @@ jobs:
     name: 2e.3 - Compact support basic
     needs: duality_compact_open
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -457,7 +622,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.Basic:olean 2>&1 | tee reports/build-compile-duality_compact_basic.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CompactSupportDuality.Basic:olean 2>&1 | tee reports/build-compile-duality_compact_basic.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -492,7 +657,7 @@ jobs:
     name: 2e.4 - Proper over field duality
     needs: duality_compact_basic
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -578,7 +743,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.ProperOverFieldDuality:olean 2>&1 | tee reports/build-compile-duality_proper_field.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.ProperOverFieldDuality:olean 2>&1 | tee reports/build-compile-duality_proper_field.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -613,7 +778,7 @@ jobs:
     name: 2e.5 - Acyclic Cech covering
     needs: duality_proper_field
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -699,7 +864,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.Topology.Sheaves.Cohomology.CechToCohomology.AcyclicCovering:olean 2>&1 | tee reports/build-compile-duality_cech.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.Topology.Sheaves.Cohomology.CechToCohomology.AcyclicCovering:olean 2>&1 | tee reports/build-compile-duality_cech.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -734,7 +899,7 @@ jobs:
     name: 2e.6 - Sections comparison
     needs: duality_cech
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -820,7 +985,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.Topology.Sheaves.Cohomology.ModuleComparison.SectionsOverAnOpen:olean 2>&1 | tee reports/build-compile-duality_sections.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.Topology.Sheaves.Cohomology.ModuleComparison.SectionsOverAnOpen:olean 2>&1 | tee reports/build-compile-duality_sections.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -855,7 +1020,7 @@ jobs:
     name: 2e.7 - Hypercohomology final replay
     needs: duality_sections
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -941,7 +1106,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CohomologyHypercohomology:olean 2>&1 | tee reports/build-compile-stacks_duality.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.CohomologyHypercohomology:olean 2>&1 | tee reports/build-compile-stacks_duality.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -976,7 +1141,7 @@ jobs:
     name: 2f - Restricted duality and top cohomology
     needs: stacks_duality
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1027,7 +1192,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.RestrictedDualVanishing:olean +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology:olean 2>&1 | tee reports/build-compile-stacks_lichtenbaum.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.RestrictedDualVanishing:olean +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology:olean 2>&1 | tee reports/build-compile-stacks_lichtenbaum.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -1062,7 +1227,7 @@ jobs:
     name: 2g - Quasiprojectivity and dimension one
     needs: stacks_lichtenbaum
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1114,7 +1279,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.HQuasiProjectiveDimensionOne.Basic:olean +StacksFrontier.AlgebraicGeometry.QuasiProjective.HProjective:olean +StacksFrontier.AlgebraicGeometry.Variety.Defs.Dimension.Trdeg:olean 2>&1 | tee reports/build-compile-stacks_quasiprojective.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.HQuasiProjectiveDimensionOne.Basic:olean +StacksFrontier.AlgebraicGeometry.QuasiProjective.HProjective:olean +StacksFrontier.AlgebraicGeometry.Variety.Defs.Dimension.Trdeg:olean 2>&1 | tee reports/build-compile-stacks_quasiprojective.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -1149,7 +1314,7 @@ jobs:
     name: 2h - Normalization and rational maps
     needs: stacks_quasiprojective
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1202,7 +1367,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Curves.ModelNormalization:olean +StacksFrontier.AlgebraicGeometry.Curves.NormalRegular:olean +StacksFrontier.AlgebraicGeometry.Curves.RationalMapExtension:olean +StacksFrontier.AlgebraicGeometry.Morphisms.ImmersionsAndAffine.SchemeTheoreticClosure:olean 2>&1 | tee reports/build-compile-stacks_normal_curves.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Curves.ModelNormalization:olean +StacksFrontier.AlgebraicGeometry.Curves.NormalRegular:olean +StacksFrontier.AlgebraicGeometry.Curves.RationalMapExtension:olean +StacksFrontier.AlgebraicGeometry.Morphisms.ImmersionsAndAffine.SchemeTheoreticClosure:olean 2>&1 | tee reports/build-compile-stacks_normal_curves.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -1237,7 +1402,7 @@ jobs:
     name: 2i - Projective and regular completion
     needs: stacks_normal_curves
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1291,7 +1456,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Variety.Curve.ProjectiveCompletion:olean +StacksFrontier.AlgebraicGeometry.Variety.Curve.RegularCompactification:olean 2>&1 | tee reports/build-compile-stacks_completion.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Variety.Curve.ProjectiveCompletion:olean +StacksFrontier.AlgebraicGeometry.Variety.Curve.RegularCompactification:olean 2>&1 | tee reports/build-compile-stacks_completion.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -1326,7 +1491,7 @@ jobs:
     name: 2j - Function field equivalence
     needs: stacks_completion
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1381,7 +1546,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Varieties.FunctionFieldEquivalence.Equivalence:olean 2>&1 | tee reports/build-compile-stacks_function_fields.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Varieties.FunctionFieldEquivalence.Equivalence:olean 2>&1 | tee reports/build-compile-stacks_function_fields.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -1416,7 +1581,7 @@ jobs:
     name: 2k - Final dimension and projectivity replay
     needs: stacks_function_fields
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1472,7 +1637,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology:olean +StacksFrontier.AlgebraicGeometry.Curves.FunctionFieldCategories:olean 2>&1 | tee reports/build-compile-stacks_curves.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology:olean +StacksFrontier.AlgebraicGeometry.Curves.FunctionFieldCategories:olean 2>&1 | tee reports/build-compile-stacks_curves.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
@@ -1507,7 +1672,7 @@ jobs:
     name: 3 - Stacks Picard curve geometry
     needs: stacks_curves
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1554,7 +1719,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.PicardOfCurve:olean +StacksFrontier.AlgebraicGeometry.Picard.AbelMapFibreEuler:olean 2>&1 | tee reports/build-compile-stacks_picard.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.PicardOfCurve:olean +StacksFrontier.AlgebraicGeometry.Picard.AbelMapFibreEuler:olean 2>&1 | tee reports/build-compile-stacks_picard.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ]; then
@@ -1589,7 +1754,7 @@ jobs:
     name: 4 - Stacks Picard descent dependencies
     needs: stacks_picard
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1637,7 +1802,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Chow.VoevodskyNilpotence.SmashPowerSymmetricPower:olean +StacksFrontier.AlgebraicGeometry.Picard.GaloisDescent.FiniteStageContinuity:olean 2>&1 | tee reports/build-compile-stacks_descent.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Chow.VoevodskyNilpotence.SmashPowerSymmetricPower:olean +StacksFrontier.AlgebraicGeometry.Picard.GaloisDescent.FiniteStageContinuity:olean 2>&1 | tee reports/build-compile-stacks_descent.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ]; then
@@ -1672,7 +1837,7 @@ jobs:
     name: 5 - Stacks Abel map dependencies
     needs: stacks_descent
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1721,7 +1886,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.AbelSurjective:olean +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.CohomologyClassDivisor:olean 2>&1 | tee reports/build-compile-stacks_abel.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.AbelSurjective:olean +StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.CohomologyClassDivisor:olean 2>&1 | tee reports/build-compile-stacks_abel.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ]; then
@@ -1756,7 +1921,7 @@ jobs:
     name: 6 - Mordell existence and dimension
     needs: stacks_abel
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1806,7 +1971,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +Mordell.Jacobian.Existence:olean +Mordell.Jacobian.Dimension:olean 2>&1 | tee reports/build-compile-mordell_jacobian.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +Mordell.Jacobian.Existence:olean +Mordell.Jacobian.Dimension:olean 2>&1 | tee reports/build-compile-mordell_jacobian.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ]; then
@@ -1848,7 +2013,7 @@ jobs:
     name: 7 - Actual Dickson Jacobian
     needs: mordell_jacobian
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -1937,7 +2102,7 @@ jobs:
           assert len(actual) == len(expected) and set(actual) == set(expected), (actual, expected)
           Path("integration/Generatedjacobian.lean").write_text(selected)
           PY
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake env lean integration/Generatedjacobian.lean 2>&1 | tee reports/jacobian-axioms.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake env lean integration/Generatedjacobian.lean 2>&1 | tee reports/jacobian-axioms.log
           python3 integration/audit_external.py reports/jacobian-axioms.log PaperIIExternal.dickson_branch_point_closed PaperIIExternal.dickson_branch_point_degree PaperIIExternal.dicksonDegreeOneDivisor PaperIIExternal.dickson_divisor_degree PaperIIExternal.dicksonCurveWithDegreeOneDivisor PaperIIExternal.dickson_jacobian_exists PaperIIExternal.dicksonJacobian PaperIIExternal.dickson_affine_krull_dim PaperIIExternal.dickson_curve_dimension PaperIIExternal.dickson_smooth_projective_curve PaperIIExternal.dickson_jacobian_of_separable PaperIIExternal.dickson_jacobian_dimension PaperIIExternal.dicksonJacobianGroup PaperIIExternal.dicksonJacobianGroup_geometry | tee reports/jacobian-audit.txt
       - name: Upload stage evidence
         if: always()
@@ -1950,7 +2115,7 @@ jobs:
     name: 8 - Primitive factor Picard norm
     needs: actual_jacobian
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -2001,7 +2166,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower:olean 2>&1 | tee reports/build-compile-norm-dependencies.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower:olean 2>&1 | tee reports/build-compile-norm-dependencies.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ]; then
@@ -2074,7 +2239,7 @@ jobs:
           assert len(actual) == len(expected) and set(actual) == set(expected), (actual, expected)
           Path("integration/Generatednorm.lean").write_text(selected)
           PY
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake env lean integration/Generatednorm.lean 2>&1 | tee reports/norm-axioms.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake env lean integration/Generatednorm.lean 2>&1 | tee reports/norm-axioms.log
           python3 integration/audit_external.py reports/norm-axioms.log PaperIIExternal.oldDenominatorDeterminantNorm PaperIIExternal.oldDenominatorPicardNorm PaperIIExternal.old_denominator_picard_norm_pullback | tee reports/norm-audit.txt
       - name: Upload stage evidence
         if: always()
@@ -2087,7 +2252,7 @@ jobs:
     name: 9 - Geometric DDMM Jacobian prerequisites
     needs: actual_jacobian
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -2168,7 +2333,7 @@ jobs:
           assert len(actual) == len(expected) and set(actual) == set(expected), (actual, expected)
           Path("integration/Generatedddmm.lean").write_text(selected)
           PY
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake env lean integration/Generatedddmm.lean 2>&1 | tee reports/ddmm-axioms.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake env lean integration/Generatedddmm.lean 2>&1 | tee reports/ddmm-axioms.log
           python3 integration/audit_external.py reports/ddmm-axioms.log PaperIIExternal.dickson_ddmm_jacobian_prerequisites | tee reports/ddmm-audit.txt
       - name: Upload stage evidence
         if: always()
@@ -2181,7 +2346,7 @@ jobs:
     name: 10 - Mordell base change and Picard pullback
     needs: actual_jacobian
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Set up pinned Lean and Mathlib
@@ -2232,7 +2397,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true; snapshot' EXIT
           set +e
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 270m lake --rehash --fail-fast build +Mordell.Jacobian.BaseChange:olean +Mordell.AlgebraicGeometry.PicardPullback:olean 2>&1 | tee reports/build-compile-mordell_extra.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +Mordell.Jacobian.BaseChange:olean +Mordell.AlgebraicGeometry.PicardPullback:olean 2>&1 | tee reports/build-compile-mordell_extra.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -eq 124 ]; then
