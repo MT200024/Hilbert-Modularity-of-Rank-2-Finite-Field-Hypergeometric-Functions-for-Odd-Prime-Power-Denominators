@@ -12,11 +12,15 @@ open MonoidalCategory CartesianMonoidalCategory MonObj
 open PaperIIClean.Manuscript.ToricFactor.Focus34
 noncomputable section
 universe u
+set_option maxHeartbeats 12000000
+set_option maxRecDepth 4096
+set_option synthInstance.maxHeartbeats 1000000
+set_option backward.isDefEq.respectTransparency false
 variable {K : Type u} [Field K]
-local notation "Base" => Spec (CommRingCat.of K)
-local notation "pt" => Over.mk (𝟙 Base)
-variable {C C' C'' : Over Base}
-  {b : pt ⟶ C} {b' : pt ⟶ C'} {b'' : pt ⟶ C''}
+variable {C C' C'' : Over (Spec (CommRingCat.of K))}
+  {b : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶ C}
+  {b' : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶ C'}
+  {b'' : Over.mk (𝟙 (Spec (CommRingCat.of K))) ⟶ C''}
   {J J' J'' : AbelianVarietyData K}
 
 /-- An actual pointed morphism of curves induces a unique group
@@ -25,9 +29,9 @@ theorem pointed_jacobian_map_exists
     (A : PointedJacobian C b J) (A' : PointedJacobian C' b' J')
     (f : C ⟶ C') (hf : b ≫ f = b') :
     ∃! h : J.G ⟶ J'.G,
-      A.abel ≫ (CommGrp.forget _).map h = f ≫ A'.abel := by
-  apply A.universal J' (f ≫ A'.abel)
-  rw [← Category.assoc, hf, A'.pointed]
+      A.abel ≫ (CommGrp.forget (Over (Spec (CommRingCat.of K)))).map h = f ≫ A'.abel := by
+  exact A.universal J' (f ≫ A'.abel) (by
+    rw [← Category.assoc, hf, A'.pointed])
 
 def pointedJacobianMap
     (A : PointedJacobian C b J) (A' : PointedJacobian C' b' J')
@@ -37,7 +41,7 @@ def pointedJacobianMap
 theorem pointedJacobianMap_abel
     (A : PointedJacobian C b J) (A' : PointedJacobian C' b' J')
     (f : C ⟶ C') (hf : b ≫ f = b') :
-    A.abel ≫ (CommGrp.forget _).map (pointedJacobianMap A A' f hf) =
+    A.abel ≫ (CommGrp.forget (Over (Spec (CommRingCat.of K)))).map (pointedJacobianMap A A' f hf) =
       f ≫ A'.abel :=
   (Classical.choose_spec (pointed_jacobian_map_exists A A' f hf)).1
 
@@ -45,7 +49,7 @@ theorem pointedJacobianMap_unique
     (A : PointedJacobian C b J) (A' : PointedJacobian C' b' J')
     (f : C ⟶ C') (hf : b ≫ f = b')
     (h : J.G ⟶ J'.G)
-    (hh : A.abel ≫ (CommGrp.forget _).map h = f ≫ A'.abel) :
+    (hh : A.abel ≫ (CommGrp.forget (Over (Spec (CommRingCat.of K)))).map h = f ≫ A'.abel) :
     h = pointedJacobianMap A A' f hf :=
   (Classical.choose_spec (pointed_jacobian_map_exists A A' f hf)).2 h hh
 
@@ -57,8 +61,8 @@ theorem pointedJacobianMap_comp
     pointedJacobianMap A A' f hf ≫ pointedJacobianMap A' A'' g hg =
       pointedJacobianMap A A'' (f ≫ g) (by rw [← Category.assoc,hf,hg]) := by
   apply pointedJacobianMap_unique
-  rw [Functor.map_comp, ← Category.assoc, pointedJacobianMap_abel,
-    Category.assoc, pointedJacobianMap_abel, ← Category.assoc]
+  simp only [Functor.map_comp, ← Category.assoc, pointedJacobianMap_abel,
+    Category.assoc]
 
 end
 end PaperIIClean.Manuscript.ToricAssembly
