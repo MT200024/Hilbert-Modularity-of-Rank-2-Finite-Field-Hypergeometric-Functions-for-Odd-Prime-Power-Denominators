@@ -3,6 +3,7 @@ on:
   push:
     branches: [integration-lean436-dickson-jacobian]
     paths:
+      - 'PaperIIClean/LocalCyclotomicCompletion.lean'
       - 'PaperIIClean/ActualOldDenominatorOverBase.lean'
       - '.github/workflows/old-denominator-over-base.yml'
   workflow_dispatch:
