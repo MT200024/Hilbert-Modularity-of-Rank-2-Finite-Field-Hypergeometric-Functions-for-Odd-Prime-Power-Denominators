@@ -6480,18 +6480,28 @@ theorem scalar_end_zero :
     structureSheafScalarEnd X (0 : Γ(X,⊤)) = 0 := by
   apply Sheaf.hom_ext
   ext U x
-  change ↥(X.presheaf.obj U) at x
-  change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (0 : Γ(X,⊤))) * x = 0
-  rw [map_zero,zero_mul]
+  first
+  | simp [structureSheafScalarEnd, scalarSectionAt, schemeAdditiveStructureSheaf,
+      AddCommGrpCat.hom_add_apply, AddCommGrpCat.comp_apply, add_mul, mul_assoc]
+    done
+  | with_unfolding_all
+    change ↥(X.presheaf.obj U) at x
+    change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (0 : Γ(X,⊤))) * x = 0
+    rw [map_zero,zero_mul]
 
 set_option backward.isDefEq.respectTransparency false in
 theorem scalar_end_one :
     structureSheafScalarEnd X (1 : Γ(X,⊤)) = 𝟙 (schemeAdditiveStructureSheaf X) := by
   apply Sheaf.hom_ext
   ext U x
-  change ↥(X.presheaf.obj U) at x
-  change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (1 : Γ(X,⊤))) * x = x
-  rw [map_one,one_mul]
+  first
+  | simp [structureSheafScalarEnd, scalarSectionAt, schemeAdditiveStructureSheaf,
+      AddCommGrpCat.hom_add_apply, AddCommGrpCat.comp_apply, add_mul, mul_assoc]
+    done
+  | with_unfolding_all
+    change ↥(X.presheaf.obj U) at x
+    change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (1 : Γ(X,⊤))) * x = x
+    rw [map_one,one_mul]
 
 set_option backward.isDefEq.respectTransparency false in
 theorem scalar_end_add (c d : Γ(X,⊤)) :
@@ -6499,11 +6509,16 @@ theorem scalar_end_add (c d : Γ(X,⊤)) :
       structureSheafScalarEnd X c + structureSheafScalarEnd X d := by
   apply Sheaf.hom_ext
   ext U x
-  change ↥(X.presheaf.obj U) at x
-  change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (c+d)) * x =
-    (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op c) * x +
-    (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op d) * x
-  rw [map_add,add_mul]
+  first
+  | simp [structureSheafScalarEnd, scalarSectionAt, schemeAdditiveStructureSheaf,
+      AddCommGrpCat.hom_add_apply, AddCommGrpCat.comp_apply, add_mul, mul_assoc]
+    done
+  | with_unfolding_all
+    change ↥(X.presheaf.obj U) at x
+    change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (c+d)) * x =
+      (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op c) * x +
+      (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op d) * x
+    rw [map_add,add_mul]
 
 set_option backward.isDefEq.respectTransparency false in
 theorem scalar_end_mul (c d : Γ(X,⊤)) :
@@ -6511,11 +6526,16 @@ theorem scalar_end_mul (c d : Γ(X,⊤)) :
       structureSheafScalarEnd X d ≫ structureSheafScalarEnd X c := by
   apply Sheaf.hom_ext
   ext U x
-  change ↥(X.presheaf.obj U) at x
-  change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (c*d)) * x =
-    (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op c) *
-      ((X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op d) * x)
-  rw [map_mul,mul_assoc]
+  first
+  | simp [structureSheafScalarEnd, scalarSectionAt, schemeAdditiveStructureSheaf,
+      AddCommGrpCat.hom_add_apply, AddCommGrpCat.comp_apply, add_mul, mul_assoc]
+    done
+  | with_unfolding_all
+    change ↥(X.presheaf.obj U) at x
+    change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (c*d)) * x =
+      (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op c) *
+        ((X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op d) * x)
+    rw [map_mul,mul_assoc]
 
 variable {L : Type uCanon} [Field L]
 variable (k : L →+* Γ(X,⊤))
@@ -6646,7 +6666,11 @@ theorem degree_zero_scalar_section (U : X.Opens) (c : Γ(X,⊤))
   change (freeYonedaSectionEquiv J F U (Ext.addEquiv₀
     (x.comp (Ext.mk₀ (structureSheafScalarEnd X c)) (add_zero 0)))) = _
   rw [h,free_yoneda_section_target_natural]
-  rfl
+  first
+  | simp [structureSheafScalarEnd, degreeZeroSectionAddEquiv,
+      schemeAdditiveStructureSheaf]
+    done
+  | with_unfolding_all rfl
 
 set_option backward.isDefEq.respectTransparency false in
 theorem degree_zero_inverse_scalar_section (U : X.Opens) (c : Γ(X,⊤))
@@ -7130,13 +7154,17 @@ theorem curve_overlap_structure :
     ← Spec.map_comp,← CommRingCat.ofHom_comp,Category.assoc]
   congr 1
 
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 12000000 in
 set_option backward.isDefEq.respectTransparency false in
 theorem curve_structural_coefficient_compatibility (c : L) :
     scalarSectionAt (Xc) (structuralCoefficient sC c) U01 =
       curveOverlapCoefficient L N g xi hd c := by
   let e := curveOverlapSectionIso L N g xi hd
-  apply e.commRingCatIsoToRingEquiv.injective
+  have he : Function.Injective e.hom := by
+    intro a b hab
+    have h := congrArg (fun z => e.inv z) hab
+    simpa only [Iso.hom_inv_id_apply] using h
+  apply he
   change e.hom (scalarSectionAt (Xc) (structuralCoefficient sC c) U01) =
     e.hom (e.inv (algebraMap L (affineOverlapRing L N xi) c))
   rw [Iso.inv_hom_id_apply]
