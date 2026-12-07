@@ -1,0 +1,1263 @@
+{
+  "schema_version": 1,
+  "source": {
+    "name": "November 24, 2026 authoritative LaTeX (Pasted text.txt v1)",
+    "lines": 4634,
+    "bytes": 188853
+  },
+  "baseline_commit": "7b7d0b510a2933b9a9555f2857e5887054090383",
+  "method": "Exact statement labels and line ranges extracted from source; direct explicit references in statement and immediately following proof only, not exhaustive mathematical dependencies. Frozen certification imported from existing register, not re-certified.",
+  "nodes": [
+    {
+      "id": 1,
+      "kind": "theorem",
+      "label": "thm:intro-finitefield",
+      "statement_lines": [
+        215,
+        261
+      ],
+      "proof_lines": null,
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [],
+      "other_source_references": [
+        "eq:automorphic-frob-normalization"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Assemble the complete finite-field modularity theorem with exact normalization and all quantifiers."
+    },
+    {
+      "id": 2,
+      "kind": "theorem",
+      "label": "thm:intro-residual",
+      "statement_lines": [
+        275,
+        293
+      ],
+      "proof_lines": null,
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        45
+      ],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Assemble the complete residual theorem with precise local and global hypotheses."
+    },
+    {
+      "id": 3,
+      "kind": "lemma",
+      "label": "lem:cyclotomic-local-facts",
+      "statement_lines": [
+        375,
+        387
+      ],
+      "proof_lines": [
+        389,
+        416
+      ],
+      "scope": "internal",
+      "recorded_status": "unconditional_frozen",
+      "explicit_statement_references": [],
+      "other_source_references": [
+        "eq:root-unity-valuation"
+      ],
+      "citation_keys": [
+        "SerreLocalFields"
+      ],
+      "remaining_obligation": "Close all normalized valuation, residue and ramification clauses on the manuscript fields."
+    },
+    {
+      "id": 4,
+      "kind": "lemma",
+      "label": "lem:GPRV-applicability",
+      "statement_lines": [
+        534,
+        542
+      ],
+      "proof_lines": [
+        543,
+        558
+      ],
+      "scope": "internal",
+      "recorded_status": "unconditional_frozen",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [
+        "GPRV"
+      ],
+      "remaining_obligation": "Match GPRV curve, datum, generic irreducibility and Galois stabilizer; verify cited hypotheses."
+    },
+    {
+      "id": 5,
+      "kind": "proposition",
+      "label": "prop:normalization",
+      "statement_lines": [
+        607,
+        624
+      ],
+      "proof_lines": [
+        626,
+        674
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        7,
+        3
+      ],
+      "other_source_references": [
+        "eq:automorphic-frob-normalization",
+        "sec:promotion",
+        "sec:trace",
+        "eq:mccarthy-specialized-definition",
+        "eq:McCarthy-expanded",
+        "eq:GPRV-trace"
+      ],
+      "citation_keys": [
+        "GPRV",
+        "TripathiPrime"
+      ],
+      "remaining_obligation": "Identify finite-field sums and normalizations, including generator changes."
+    },
+    {
+      "id": 6,
+      "kind": "definition",
+      "label": "def:DO",
+      "statement_lines": [
+        678,
+        706
+      ],
+      "proof_lines": null,
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        16,
+        17
+      ],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Define DO using the actual coefficient embedding and labelled Hodge–Tate weights."
+    },
+    {
+      "id": 7,
+      "kind": "theorem",
+      "label": "thm:input-gprv",
+      "statement_lines": [
+        727,
+        800
+      ],
+      "proof_lines": null,
+      "scope": "cited_input",
+      "recorded_status": "external_input_tracked",
+      "explicit_statement_references": [
+        8,
+        4,
+        22
+      ],
+      "other_source_references": [
+        "sec:gprv-geometry",
+        "eq:finitefield-def"
+      ],
+      "citation_keys": [
+        "GPRV"
+      ],
+      "remaining_obligation": "Identify exact cited result, prove applicability, audit native declarations and actual-object correspondence."
+    },
+    {
+      "id": 8,
+      "kind": "lemma",
+      "label": "lem:GPRV-frob-convention",
+      "statement_lines": [
+        807,
+        812
+      ],
+      "proof_lines": [
+        814,
+        840
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [
+        "MilneEtale",
+        "GPRV"
+      ],
+      "remaining_obligation": "Identify arithmetic/geometric Frobenius actions and the cited trace convention."
+    },
+    {
+      "id": 9,
+      "kind": "definition",
+      "label": "def:input-clusters",
+      "statement_lines": [
+        844,
+        856
+      ],
+      "proof_lines": null,
+      "scope": "internal",
+      "recorded_status": "unconditional_frozen",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Identify actual root sets, clusters, additive depths and maximal proper subclusters."
+    },
+    {
+      "id": 10,
+      "kind": "theorem",
+      "label": "thm:input-ddmm",
+      "statement_lines": [
+        860,
+        871
+      ],
+      "proof_lines": null,
+      "scope": "cited_input",
+      "recorded_status": "external_input_tracked",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Identify exact cited result, prove applicability, audit native declarations and actual-object correspondence."
+    },
+    {
+      "id": 11,
+      "kind": "theorem",
+      "label": "thm:input-raynaud",
+      "statement_lines": [
+        901,
+        911
+      ],
+      "proof_lines": null,
+      "scope": "cited_input",
+      "recorded_status": "external_input_tracked",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Identify exact cited result, prove applicability, audit native declarations and actual-object correspondence."
+    },
+    {
+      "id": 12,
+      "kind": "theorem",
+      "label": "thm:input-hilbert-galois",
+      "statement_lines": [
+        929,
+        974
+      ],
+      "proof_lines": null,
+      "scope": "cited_input",
+      "recorded_status": "external_input_tracked",
+      "explicit_statement_references": [],
+      "other_source_references": [
+        "sec:notation"
+      ],
+      "citation_keys": [
+        "TripathiPrime"
+      ],
+      "remaining_obligation": "Identify exact cited result, prove applicability, audit native declarations and actual-object correspondence."
+    },
+    {
+      "id": 13,
+      "kind": "theorem",
+      "label": "thm:input-cft",
+      "statement_lines": [
+        993,
+        1002
+      ],
+      "proof_lines": null,
+      "scope": "cited_input",
+      "recorded_status": "external_input_tracked",
+      "explicit_statement_references": [],
+      "other_source_references": [
+        "sec:promotion"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Identify exact cited result, prove applicability, audit native declarations and actual-object correspondence."
+    },
+    {
+      "id": 14,
+      "kind": "proposition",
+      "label": "prop:euler",
+      "statement_lines": [
+        1084,
+        1103
+      ],
+      "proof_lines": [
+        1105,
+        1135
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [],
+      "other_source_references": [
+        "eq:euler"
+      ],
+      "citation_keys": [
+        "MilneEtale",
+        "GPRV"
+      ],
+      "remaining_obligation": "Identify normalized Euler curve, deck action, ramification and cohomology rank."
+    },
+    {
+      "id": 15,
+      "kind": "proposition",
+      "label": "prop:Dickson-quotient",
+      "statement_lines": [
+        1148,
+        1155
+      ],
+      "proof_lines": [
+        1157,
+        1236
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        16
+      ],
+      "other_source_references": [
+        "eq:base-euler",
+        "eq:iota",
+        "eq:Dickson-curve",
+        "eq:Dickson-def"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Identify quotient curve, genus and Jacobian factor from actual geometry."
+    },
+    {
+      "id": 16,
+      "kind": "definition",
+      "label": "def:B",
+      "statement_lines": [
+        1312,
+        1323
+      ],
+      "proof_lines": null,
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Construct the specified primitive Jacobian factor up to isogeny."
+    },
+    {
+      "id": 17,
+      "kind": "proposition",
+      "label": "prop:RM-algebraic",
+      "statement_lines": [
+        1337,
+        1347
+      ],
+      "proof_lines": [
+        1349,
+        1407
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        16
+      ],
+      "other_source_references": [],
+      "citation_keys": [
+        "MilneAV"
+      ],
+      "remaining_obligation": "Establish real multiplication on that factor, with the stated field action and descent."
+    },
+    {
+      "id": 18,
+      "kind": "lemma",
+      "label": "lem:labelled-graph",
+      "statement_lines": [
+        1439,
+        1461
+      ],
+      "proof_lines": [
+        1463,
+        1501
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        17,
+        22
+      ],
+      "other_source_references": [
+        "eq:labelled-graph-chain"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Instantiate the equivariant graph comparison on the actual cohomology and projectors."
+    },
+    {
+      "id": 19,
+      "kind": "lemma",
+      "label": "lem:B-irreducible",
+      "statement_lines": [
+        1509,
+        1511
+      ],
+      "proof_lines": [
+        1513,
+        1552
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        55
+      ],
+      "other_source_references": [],
+      "citation_keys": [
+        "MilneEtale",
+        "DeligneWeilI",
+        "ScholzeDeRham",
+        "BrinonConrad"
+      ],
+      "remaining_obligation": "Prove absolute irreducibility of the labelled factor using cited rank-one results and checked hypotheses."
+    },
+    {
+      "id": 20,
+      "kind": "lemma",
+      "label": "lem:Euler-trace-direct",
+      "statement_lines": [
+        1554,
+        1563
+      ],
+      "proof_lines": [
+        1565,
+        1684
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        18
+      ],
+      "other_source_references": [
+        "eq:gprv-specialized-sum",
+        "eq:integral-Euler-trace"
+      ],
+      "citation_keys": [
+        "MilneEtale",
+        "GPRV",
+        "McCarthyFF",
+        "TripathiPrime"
+      ],
+      "remaining_obligation": "Establish the fixed-point sums, character orthogonality and Gauss/Jacobi identities for the actual curves."
+    },
+    {
+      "id": 21,
+      "kind": "lemma",
+      "label": "lem:odd-N-correction",
+      "statement_lines": [
+        1686,
+        1691
+      ],
+      "proof_lines": [
+        1692,
+        1706
+      ],
+      "scope": "internal",
+      "recorded_status": "relative_frozen",
+      "explicit_statement_references": [],
+      "other_source_references": [
+        "eq:shifted-parameters"
+      ],
+      "citation_keys": [
+        "GPRV"
+      ],
+      "remaining_obligation": "Certified at Run 257 relative to explicit GPRV Jacobi and cyclotomic character inputs; see correspondence below."
+    },
+    {
+      "id": 22,
+      "kind": "proposition",
+      "label": "prop:B-GPRV",
+      "statement_lines": [
+        1708,
+        1733
+      ],
+      "proof_lines": [
+        1735,
+        1821
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        21,
+        18,
+        20,
+        7,
+        8,
+        52,
+        19,
+        51,
+        23,
+        5,
+        17
+      ],
+      "other_source_references": [
+        "eq:shifted-parameters",
+        "eq:gprv-specialized-sum",
+        "eq:B-GPRV-restriction",
+        "eq:B-GPRV-comparison"
+      ],
+      "citation_keys": [
+        "GPRV",
+        "Faltings",
+        "NeronModels",
+        "MilneAV"
+      ],
+      "remaining_obligation": "Establish the precise GPRV comparison, compatible-system identification and twist."
+    },
+    {
+      "id": 23,
+      "kind": "lemma",
+      "label": "lem:B-det",
+      "statement_lines": [
+        1847,
+        1855
+      ],
+      "proof_lines": [
+        1857,
+        1909
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [
+        "MilneAV"
+      ],
+      "remaining_obligation": "Identify the pairing, its multiplier, determinant and oddness on the actual representation."
+    },
+    {
+      "id": 24,
+      "kind": "proposition",
+      "label": "prop:direct-residual",
+      "statement_lines": [
+        1913,
+        1926
+      ],
+      "proof_lines": [
+        1928,
+        1994
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        20,
+        23,
+        51,
+        39,
+        45
+      ],
+      "other_source_references": [
+        "eq:integral-Euler-trace"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Identify the residual representation, traces, determinant, density and both character factors."
+    },
+    {
+      "id": 25,
+      "kind": "lemma",
+      "label": "lem:ratio-field",
+      "statement_lines": [
+        2019,
+        2026
+      ],
+      "proof_lines": [
+        2028,
+        2036
+      ],
+      "scope": "internal",
+      "recorded_status": "unconditional_frozen",
+      "explicit_statement_references": [
+        24,
+        3
+      ],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Identify the ratio character on the actual global and local Galois groups."
+    },
+    {
+      "id": 26,
+      "kind": "lemma",
+      "label": "lem:center-bounds",
+      "statement_lines": [
+        2077,
+        2097
+      ],
+      "proof_lines": [
+        2099,
+        2120
+      ],
+      "scope": "internal",
+      "recorded_status": "unconditional_frozen",
+      "explicit_statement_references": [
+        3
+      ],
+      "other_source_references": [
+        "eq:root-unity-valuation"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Transport both centre identities and inequalities to the normalized closure valuation."
+    },
+    {
+      "id": 27,
+      "kind": "lemma",
+      "label": "lem:quadratic-coeff",
+      "statement_lines": [
+        2123,
+        2136
+      ],
+      "proof_lines": [
+        2138,
+        2159
+      ],
+      "scope": "internal",
+      "recorded_status": "unconditional_frozen",
+      "explicit_statement_references": [],
+      "other_source_references": [
+        "eq:Dickson-def"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Transport the complementary Dickson factor valuation; check signs and normalization."
+    },
+    {
+      "id": 28,
+      "kind": "proposition",
+      "label": "prop:twin-splitting-zero",
+      "statement_lines": [
+        2170,
+        2181
+      ],
+      "proof_lines": [
+        2183,
+        2252
+      ],
+      "scope": "internal",
+      "recorded_status": "unconditional_frozen",
+      "explicit_statement_references": [
+        27,
+        26,
+        49
+      ],
+      "other_source_references": [
+        "eq:Dplus-factor",
+        "eq:twin-depth"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Certified at frozen Run 310 by terminal_roots_fixed_generator and the reviewed specialization below."
+    },
+    {
+      "id": 29,
+      "kind": "lemma",
+      "label": "lem:pair-cluster-parity",
+      "statement_lines": [
+        2254,
+        2259
+      ],
+      "proof_lines": [
+        2261,
+        2277
+      ],
+      "scope": "internal",
+      "recorded_status": "unconditional_frozen",
+      "explicit_statement_references": [
+        9
+      ],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Recheck the existing partition certificate at the final revision. Historical certificate: Run 151; recertified at frozen Run 200; final-head recertification pending."
+    },
+    {
+      "id": 30,
+      "kind": "theorem",
+      "label": "thm:deep-toric",
+      "statement_lines": [
+        2279,
+        2287
+      ],
+      "proof_lines": [
+        2289,
+        2357
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        28,
+        26,
+        29,
+        27,
+        10,
+        34
+      ],
+      "other_source_references": [
+        "eq:Dickson-curve"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Apply the cited DDMM criterion to the actual deep-cusp curve and prove the asserted toricity."
+    },
+    {
+      "id": 31,
+      "kind": "lemma",
+      "label": "lem:ternary-centers",
+      "statement_lines": [
+        2378,
+        2399
+      ],
+      "proof_lines": [
+        2400,
+        2416
+      ],
+      "scope": "internal",
+      "recorded_status": "unconditional_frozen",
+      "explicit_statement_references": [
+        26,
+        27
+      ],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Verify the assembled ternary statement and the same valuation transport."
+    },
+    {
+      "id": 32,
+      "kind": "proposition",
+      "label": "prop:ternary-twins",
+      "statement_lines": [
+        2447,
+        2470
+      ],
+      "proof_lines": [
+        2471,
+        2555
+      ],
+      "scope": "internal",
+      "recorded_status": "unconditional_frozen",
+      "explicit_statement_references": [
+        31,
+        49,
+        28
+      ],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Certified at frozen Run 310 by terminal_roots_fixed_generator, fixed_generator_full_branch and the reviewed specializations below."
+    },
+    {
+      "id": 33,
+      "kind": "theorem",
+      "label": "thm:ternary-toric",
+      "statement_lines": [
+        2557,
+        2563
+      ],
+      "proof_lines": [
+        2564,
+        2577
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        10,
+        32,
+        29,
+        34
+      ],
+      "other_source_references": [
+        "eq:ternary-cusp"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Apply the cited DDMM criterion in the ternary case with genus and root hypotheses checked."
+    },
+    {
+      "id": 34,
+      "kind": "lemma",
+      "label": "lem:toric-factor",
+      "statement_lines": [
+        2589,
+        2595
+      ],
+      "proof_lines": [
+        2597,
+        2618
+      ],
+      "scope": "internal",
+      "recorded_status": "relative_frozen",
+      "explicit_statement_references": [
+        53
+      ],
+      "other_source_references": [],
+      "citation_keys": [
+        "SGA7I"
+      ],
+      "remaining_obligation": "**Relative certificate at frozen Run 483**: `PaperIIClean.Manuscript.ToricFactor.Focus34.lemma34_certification_candidate`, commit `043845cad6560f4d4302d9fe5155f15740daa299`; nine explicit literature inputs and semistable geometric data, reviewed in [FOCUS_LEMMA_34.md](FOCUS_LEMMA_34.md). Not unconditional."
+    },
+    {
+      "id": 35,
+      "kind": "corollary",
+      "label": "cor:B-toric",
+      "statement_lines": [
+        2621,
+        2623
+      ],
+      "proof_lines": [
+        2625,
+        2629
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        11,
+        34
+      ],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Derive the exact toric conclusion for B from the preceding results."
+    },
+    {
+      "id": 36,
+      "kind": "lemma",
+      "label": "lem:Raynaud-descent",
+      "statement_lines": [
+        2667,
+        2673
+      ],
+      "proof_lines": [
+        2675,
+        2701
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        3,
+        17
+      ],
+      "other_source_references": [
+        "eq:Raynaud"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Instantiate cited Raynaud uniformization, Tate filtration and Galois descent."
+    },
+    {
+      "id": 37,
+      "kind": "lemma",
+      "label": "lem:Y-rankone",
+      "statement_lines": [
+        2703,
+        2708
+      ],
+      "proof_lines": [
+        2710,
+        2736
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        36
+      ],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Establish actual period dimensions, field action and rank one on the labelled quotient."
+    },
+    {
+      "id": 38,
+      "kind": "lemma",
+      "label": "lem:Y-HT0",
+      "statement_lines": [
+        2738,
+        2742
+      ],
+      "proof_lines": [
+        2744,
+        2756
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        36
+      ],
+      "other_source_references": [],
+      "citation_keys": [
+        "BrinonConrad"
+      ],
+      "remaining_obligation": "Identify finite action and zero Hodge–Tate weights with the cited comparison."
+    },
+    {
+      "id": 39,
+      "kind": "proposition",
+      "label": "prop:DO",
+      "statement_lines": [
+        2758,
+        2764
+      ],
+      "proof_lines": [
+        2766,
+        2778
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        36,
+        37,
+        38,
+        35
+      ],
+      "other_source_references": [
+        "eq:DO-seq"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Construct the ordinary quotient and verify all DO conditions."
+    },
+    {
+      "id": 40,
+      "kind": "corollary",
+      "label": "cor:deep-DO",
+      "statement_lines": [
+        2789,
+        2793
+      ],
+      "proof_lines": [
+        2795,
+        2799
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        30,
+        33,
+        39
+      ],
+      "other_source_references": [
+        "eq:intro-deep-cusp",
+        "eq:ternary-cusp"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Derive DO at both cusps from the actual toricity and ordinarity theorems."
+    },
+    {
+      "id": 41,
+      "kind": "theorem",
+      "label": "thm:SWquoted",
+      "statement_lines": [
+        2812,
+        2840
+      ],
+      "proof_lines": null,
+      "scope": "cited_input",
+      "recorded_status": "external_input_tracked",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Identify exact cited result, prove applicability, audit native declarations and actual-object correspondence."
+    },
+    {
+      "id": 42,
+      "kind": "lemma",
+      "label": "lem:local-weightzero",
+      "statement_lines": [
+        2848,
+        2850
+      ],
+      "proof_lines": [
+        2852,
+        2863
+      ],
+      "scope": "internal",
+      "recorded_status": "relative_frozen",
+      "explicit_statement_references": [
+        54
+      ],
+      "other_source_references": [],
+      "citation_keys": [
+        "SerreAbelian"
+      ],
+      "remaining_obligation": "Certified at Run 257 relative to the cited local algebraicity and reciprocity inputs; see correspondence below."
+    },
+    {
+      "id": 43,
+      "kind": "lemma",
+      "label": "lem:pro-p-removal",
+      "statement_lines": [
+        2865,
+        2878
+      ],
+      "proof_lines": [
+        2879,
+        2892
+      ],
+      "scope": "internal",
+      "recorded_status": "unconditional_frozen",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Complete principal-unit/pro-p character removal for the actual coefficient ring and groups."
+    },
+    {
+      "id": 44,
+      "kind": "lemma",
+      "label": "lem:lattice-ordinary-ordering",
+      "statement_lines": [
+        2894,
+        2908
+      ],
+      "proof_lines": [
+        2909,
+        2934
+      ],
+      "scope": "internal",
+      "recorded_status": "unconditional_frozen",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Establish integral lattice, rank-one quotient and the specified residual ordering."
+    },
+    {
+      "id": 45,
+      "kind": "proposition",
+      "label": "prop:SWcheck",
+      "statement_lines": [
+        2936,
+        2938
+      ],
+      "proof_lines": [
+        2940,
+        3007
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        41,
+        19,
+        24,
+        25,
+        44,
+        6,
+        42,
+        43,
+        23
+      ],
+      "other_source_references": [],
+      "citation_keys": [
+        "MilneEtale",
+        "BrinonConrad"
+      ],
+      "remaining_obligation": "Verify every hypothesis of the precisely cited Skinner–Wiles theorem on the actual representation."
+    },
+    {
+      "id": 46,
+      "kind": "corollary",
+      "label": "cor:V-auto",
+      "statement_lines": [
+        3009,
+        3011
+      ],
+      "proof_lines": [
+        3013,
+        3025
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        45,
+        41,
+        23
+      ],
+      "other_source_references": [],
+      "citation_keys": [
+        "Skinner2009"
+      ],
+      "remaining_obligation": "Apply Skinner–Wiles and prove the stated automorphy and weight conclusion."
+    },
+    {
+      "id": 47,
+      "kind": "lemma",
+      "label": "lem:promotion",
+      "statement_lines": [
+        3065,
+        3075
+      ],
+      "proof_lines": [
+        3077,
+        3090
+      ],
+      "scope": "internal",
+      "recorded_status": "relative_frozen",
+      "explicit_statement_references": [
+        51
+      ],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Certified in the rank-two Hilbert-compatible-system setting of this manuscript at frozen Run 252, relative to the explicit cited Chebotarev and Brauer–Nesbitt inputs. See correspondence below."
+    },
+    {
+      "id": 48,
+      "kind": "proposition",
+      "label": "prop:full-auto",
+      "statement_lines": [
+        3092,
+        3100
+      ],
+      "proof_lines": [
+        3102,
+        3108
+      ],
+      "scope": "internal",
+      "recorded_status": "open",
+      "explicit_statement_references": [
+        47
+      ],
+      "other_source_references": [
+        "rem:descent-choice",
+        "eq:automorphic-quadratic-twist"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Construct the automorphic twist and full compatible-system comparison."
+    },
+    {
+      "id": 49,
+      "kind": "theorem",
+      "label": "thm:input-hensel",
+      "statement_lines": [
+        3436,
+        3440
+      ],
+      "proof_lines": null,
+      "scope": "cited_input",
+      "recorded_status": "external_input_tracked",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [
+        "SerreLocalFields"
+      ],
+      "remaining_obligation": "Identify exact cited result, prove applicability, audit native declarations and actual-object correspondence."
+    },
+    {
+      "id": 50,
+      "kind": "theorem",
+      "label": "thm:input-newton",
+      "statement_lines": [
+        3442,
+        3446
+      ],
+      "proof_lines": null,
+      "scope": "cited_input",
+      "recorded_status": "external_input_tracked",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [
+        "CasselsLocalFields"
+      ],
+      "remaining_obligation": "Identify exact cited result, prove applicability, audit native declarations and actual-object correspondence."
+    },
+    {
+      "id": 51,
+      "kind": "theorem",
+      "label": "thm:input-CBN",
+      "statement_lines": [
+        3448,
+        3457
+      ],
+      "proof_lines": null,
+      "scope": "cited_input",
+      "recorded_status": "external_input_tracked",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [
+        "Chebotarev",
+        "BrauerNesbitt"
+      ],
+      "remaining_obligation": "Identify exact cited result, prove applicability, audit native declarations and actual-object correspondence."
+    },
+    {
+      "id": 52,
+      "kind": "lemma",
+      "label": "lem:input-index-two",
+      "statement_lines": [
+        3468,
+        3479
+      ],
+      "proof_lines": [
+        3481,
+        3507
+      ],
+      "scope": "cited_input",
+      "recorded_status": "external_input_tracked",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Identify exact cited result, prove applicability, audit native declarations and actual-object correspondence."
+    },
+    {
+      "id": 53,
+      "kind": "theorem",
+      "label": "thm:input-poincare-toric",
+      "statement_lines": [
+        3513,
+        3515
+      ],
+      "proof_lines": null,
+      "scope": "cited_input",
+      "recorded_status": "external_input_tracked",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Identify exact cited result, prove applicability, audit native declarations and actual-object correspondence."
+    },
+    {
+      "id": 54,
+      "kind": "theorem",
+      "label": "thm:input-rankone-derham",
+      "statement_lines": [
+        3522,
+        3530
+      ],
+      "proof_lines": null,
+      "scope": "cited_input",
+      "recorded_status": "external_input_tracked",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [],
+      "remaining_obligation": "Identify exact cited result, prove applicability, audit native declarations and actual-object correspondence."
+    },
+    {
+      "id": 55,
+      "kind": "theorem",
+      "label": "thm:input-rankone-global",
+      "statement_lines": [
+        3537,
+        3545
+      ],
+      "proof_lines": [
+        3547,
+        3597
+      ],
+      "scope": "cited_input",
+      "recorded_status": "external_input_tracked",
+      "explicit_statement_references": [],
+      "other_source_references": [],
+      "citation_keys": [
+        "Neukirch",
+        "SerreAbelian"
+      ],
+      "remaining_obligation": "Identify exact cited result, prove applicability, audit native declarations and actual-object correspondence."
+    },
+    {
+      "id": 56,
+      "kind": "proposition",
+      "label": "prop:terminal-strict-audit",
+      "statement_lines": [
+        3608,
+        3614
+      ],
+      "proof_lines": [
+        3615,
+        3625
+      ],
+      "scope": "internal",
+      "recorded_status": "unconditional_frozen",
+      "explicit_statement_references": [
+        26
+      ],
+      "other_source_references": [
+        "sec:ternary"
+      ],
+      "citation_keys": [],
+      "remaining_obligation": "Certified at Run 270; exact normalized twin-depth inequalities for both prime ranges and both cusps."
+    }
+  ]
+}
