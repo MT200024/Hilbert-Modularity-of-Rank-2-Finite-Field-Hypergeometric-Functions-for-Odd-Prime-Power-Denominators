@@ -1,0 +1,307 @@
+name: Full Dickson Jacobian and relative Picard verification
+on:
+  push:
+    branches: [integration-lean436-dickson-jacobian]
+    paths: ['.github/workflows/external-jacobian-full-picard.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jacobian-full-picard-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  LEAN_NUM_THREADS: "1"
+jobs:
+  integration:
+    name: Full source and Picard representation
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reclaim unused hosted-runner SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h /
+          # Only remove unrelated preinstalled SDKs on the ephemeral hosted runner.
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/PyPy /usr/local/swift /usr/local/julia; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          # Hosted-runner Docker images and package downloads are not Lean inputs.
+          sudo apt-get clean
+          if command -v docker >/dev/null && sudo docker info >/dev/null 2>&1; then
+            sudo docker image prune --all --force || true
+            sudo docker builder prune --all --force || true
+          fi
+          for dir in /usr/share/miniconda /usr/local/share/powershell /usr/lib/jvm /usr/share/swift /opt/hostedtoolcache/Java_Microsoft_jdk /opt/hostedtoolcache/Java_Zulu_jdk /opt/hostedtoolcache/PyPy; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h /
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Release downloaded Mathlib cache archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The cache action has already unpacked its Lean artifacts.
+          # Keep every compiled artifact, source and Lake trace; remove only
+          # redundant compressed download archives from the cache directory.
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then
+            du -sh "$cache_dir" || true
+            find "$cache_dir" -type f -name '*.ltar' -delete
+          fi
+          df -h /
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Verify pinned source revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
+          test "$(git -C .lake/packages/Mordell rev-parse HEAD)" = 5678849972bbad0fb58362c61b553f413a33c86a
+      - name: Retrieve pinned Run 5 A-duality artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: parallel-core-A-duality-delta
+          path: incoming
+          run-id: 47701014938
+          github-token: ${{ github.token }}
+      - name: Recover checksummed A-duality delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve pinned Run 5 B-curves artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: parallel-core-B-curves-delta
+          path: incoming
+          run-id: 47701014938
+          github-token: ${{ github.token }}
+      - name: Recover checksummed B-curves delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve pinned Run 5 C-jacobian artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: partial-C-jacobian-delta
+          path: incoming
+          run-id: 47701014938
+          github-token: ${{ github.token }}
+      - name: Recover checksummed C-jacobian delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve latest recovered Jacobian delta
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47710041879
+          github-token: ${{ github.token }}
+      - name: Recover latest checksummed Jacobian delta (nested manifest supported)
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve Run 3 Jacobian recovery delta
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47733645492
+          github-token: ${{ github.token }}
+      - name: Recover Run 3 checksummed Jacobian delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Discover checkpoint from preceding recovery Run 4
+        id: preceding
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact_id=$(gh api "repos/${{ github.repository }}/actions/runs/47757566062/artifacts" --jq '.artifacts[] | select(.name == "recovered-jacobian-delta" and .expired == false) | .id')
+          if [[ -n "$artifact_id" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Found preceding recovery artifact $artifact_id"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "No Run 4 checkpoint published; retain the previous five validated deltas."
+          fi
+      - name: Retrieve preceding Run 4 recovery delta
+        if: steps.preceding.outputs.available == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47757566062
+          github-token: ${{ github.token }}
+      - name: Recover preceding Run 4 checksummed delta
+        if: steps.preceding.outputs.available == 'true'
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve verified publication of Run 5 recovery delta
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47778503200
+          github-token: ${{ github.token }}
+      - name: Recover Run 5 checksummed delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+          df -h .
+      - name: Retrieve successful A-existence-dimension delta
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-split-A-existence-dimension-delta
+          path: incoming
+          run-id: 47874156548
+          github-token: ${{ github.token }}
+      - name: Recover checksummed A-existence-dimension delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve successful B-picard-curve delta
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-split-B-picard-curve-delta
+          path: incoming
+          run-id: 47874156548
+          github-token: ${{ github.token }}
+      - name: Recover checksummed B-picard-curve delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve successful C-abel-map delta
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-split-C-abel-map-delta
+          path: incoming
+          run-id: 47874156548
+          github-token: ${{ github.token }}
+      - name: Recover checksummed C-abel-map delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Record restored Mordell target files
+        shell: bash
+        run: |
+          set -euo pipefail
+          find .lake/packages/Mordell/.lake/build -type f \( -path '*/Mordell/Jacobian/Existence.olean' -o -path '*/Mordell/Jacobian/Dimension.olean' \) | tee reports/restored-mordell-targets.log
+      - name: Capture new recovery baseline
+        run: python3 integration/parallel_checkpoint.py capture reports/recovery-base.json
+      - name: Generate full source and exact 21-declaration audit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("integration/ExternalDicksonJacobian.lean").read_text()
+          selected = ("import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_\n"
+                      "import StacksFrontier.AlgebraicGeometry.GroupScheme.OverField.AbelianVarietyEquivalentDefinitions\n"
+                      + source + "\n"
+                      + Path("integration/ExternalJacobianBridge.lean").read_text() + "\n"
+                      + Path("integration/ExternalDicksonPicardRepresentation.lean").read_text())
+          expected = ["PaperIIExternal.dickson_branch_point_closed","PaperIIExternal.dickson_branch_point_degree","PaperIIExternal.dicksonDegreeOneDivisor","PaperIIExternal.dickson_divisor_degree","PaperIIExternal.dicksonCurveWithDegreeOneDivisor","PaperIIExternal.dickson_jacobian_exists","PaperIIExternal.dicksonJacobian","PaperIIExternal.dickson_affine_krull_dim","PaperIIExternal.dickson_curve_dimension","PaperIIExternal.dickson_smooth_projective_curve","PaperIIExternal.dickson_jacobian_of_separable","PaperIIExternal.dickson_jacobian_dimension","PaperIIExternal.dicksonJacobianGroup","PaperIIExternal.dicksonJacobianGroup_geometry","PaperIIExternal.dickson_ddmm_jacobian_prerequisites","PaperIIExternal.oldDenominatorDeterminantNorm","PaperIIExternal.oldDenominatorPicardNorm","PaperIIExternal.old_denominator_picard_norm_pullback","PaperIIExternal.dicksonPointOver","PaperIIExternal.dickson_picard_representation_isIso_app","PaperIIExternal.dicksonPicardRepresentation"]
+          actual = [line.removeprefix("#print axioms ").strip() for line in selected.splitlines() if line.startswith("#print axioms ")]
+          assert len(actual) == len(expected) and set(actual) == set(expected), (actual, expected)
+          Path("integration/Generatedjacobian.lean").write_text(selected)
+          PY
+      - name: Compile selected dependency closure
+        id: build
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t targets < <(awk '$1 == "import" {print "+" $2 ":olean"}' integration/Generatedjacobian.lean)
+          test "${#targets[@]}" -gt 0
+          set +e
+          rm -f reports/disk-guard-stop
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee reports/build.log) 2>&1 &
+          build_pid=$!
+          (
+            while kill -0 "$build_pid" 2>/dev/null; do
+              free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+              if (( free_kib < 8 * 1024 * 1024 )); then
+                echo "::warning::Disk reserve reached; stop build and save a resumable delta."
+                touch reports/disk-guard-stop
+                # time spawns timeout; terminate timeout so it forwards TERM to Lake.
+                pkill -TERM -P "$build_pid" || true
+                break
+              fi
+              sleep 15
+            done
+          ) &
+          guard_pid=$!
+          wait "$build_pid"
+          rc=$?
+          kill "$guard_pid" 2>/dev/null || true
+          wait "$guard_pid" 2>/dev/null || true
+          if [[ -f reports/disk-guard-stop ]]; then rc=124; fi
+          set -e
+          if [[ "$rc" == 124 || "$rc" == 137 || "$rc" == 143 ]]; then
+            echo "interrupted=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$rc"
+      - name: Preserve recovery delta against new baseline
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        run: python3 integration/parallel_checkpoint.py pack reports/recovery-base.json recovery-delta
+      - name: Publish recovery checkpoint
+        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacobian-full-picard-delta
+          path: |
+            recovery-delta/
+            reports/recovery-base.json
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Require completed dependency compilation
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+        run: test "$OUTCOME" = success
+      - name: Audit actual selected Jacobian theorems
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'import Mordell.Jacobian.Existence' 'import Mordell.Jacobian.Dimension' '#print axioms Faltings.Jacobian.nonempty_and_existsUnique_iso' '#print axioms Faltings.Jacobian.topologicalKrullDim_eq_genus' > integration/RecoveryAudit.lean
+          lake env lean integration/RecoveryAudit.lean 2>&1 | tee reports/axioms.log
+          python3 integration/audit_external.py reports/axioms.log Faltings.Jacobian.nonempty_and_existsUnique_iso Faltings.Jacobian.topologicalKrullDim_eq_genus
+      - name: Strictly verify full source and Picard representation
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v lake env lean integration/Generatedjacobian.lean 2>&1 | tee reports/jacobian-axioms.log
+          python3 integration/audit_external.py reports/jacobian-axioms.log PaperIIExternal.dickson_branch_point_closed PaperIIExternal.dickson_branch_point_degree PaperIIExternal.dicksonDegreeOneDivisor PaperIIExternal.dickson_divisor_degree PaperIIExternal.dicksonCurveWithDegreeOneDivisor PaperIIExternal.dickson_jacobian_exists PaperIIExternal.dicksonJacobian PaperIIExternal.dickson_affine_krull_dim PaperIIExternal.dickson_curve_dimension PaperIIExternal.dickson_smooth_projective_curve PaperIIExternal.dickson_jacobian_of_separable PaperIIExternal.dickson_jacobian_dimension PaperIIExternal.dicksonJacobianGroup PaperIIExternal.dicksonJacobianGroup_geometry PaperIIExternal.dickson_ddmm_jacobian_prerequisites PaperIIExternal.oldDenominatorDeterminantNorm PaperIIExternal.oldDenominatorPicardNorm PaperIIExternal.old_denominator_picard_norm_pullback PaperIIExternal.dicksonPointOver PaperIIExternal.dickson_picard_representation_isIso_app PaperIIExternal.dicksonPicardRepresentation | tee reports/jacobian-audit.txt
+      - name: Upload merged recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacobian-full-picard-evidence
+          path: reports/
+          if-no-files-found: warn
