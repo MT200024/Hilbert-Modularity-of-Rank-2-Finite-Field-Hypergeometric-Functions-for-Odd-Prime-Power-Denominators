@@ -61,8 +61,8 @@ theorem pointedJacobianMap_comp
     pointedJacobianMap A A' f hf ≫ pointedJacobianMap A' A'' g hg =
       pointedJacobianMap A A'' (f ≫ g) (by rw [← Category.assoc,hf,hg]) := by
   apply pointedJacobianMap_unique
-  simp only [Functor.map_comp, ← Category.assoc, pointedJacobianMap_abel,
-    Category.assoc]
+  rw [Functor.map_comp, ← Category.assoc, pointedJacobianMap_abel A A' f hf,
+    Category.assoc, pointedJacobianMap_abel A' A'' g hg, ← Category.assoc]
 
 end
 end PaperIIClean.Manuscript.ToricAssembly
