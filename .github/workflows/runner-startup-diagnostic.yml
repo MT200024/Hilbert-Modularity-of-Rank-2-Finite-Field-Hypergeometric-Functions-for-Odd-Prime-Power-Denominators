@@ -1,0 +1,36 @@
+name: Standard runner startup diagnostic
+on:
+  push:
+    branches: [integration-lean436-dickson-jacobian]
+    paths: ['.github/workflows/runner-startup-diagnostic.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: paper-ii-runner-startup-diagnostic
+  cancel-in-progress: false
+jobs:
+  startup:
+    name: Allocate a standard hosted runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify runner startup without external actions
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'RUNNER_STARTUP_OK\n'
+          uname -srm
+          nproc
+          free -h
+          df -h .
+      - uses: actions/checkout@v4
+      - name: Verify checkout and repaired workflow source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          test -f .github/workflows/external-jacobian-integration.yml
+          test -f .github/workflows/external-jacobian-merged-integration.yml
+          test -f .github/workflows/external-jacobian-full-picard.yml
+          printf 'CHECKOUT_OK\n'
