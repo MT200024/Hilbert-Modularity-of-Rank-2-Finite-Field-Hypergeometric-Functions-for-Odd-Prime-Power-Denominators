@@ -94,7 +94,7 @@ jobs:
           for module in "${modules[@]}"; do targets+=("+$module:olean"); done
           { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
           set +e
-          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
           pid=$!
           (
             while kill -0 "$pid" 2>/dev/null; do
@@ -252,7 +252,7 @@ jobs:
           for module in "${modules[@]}"; do targets+=("+$module:olean"); done
           { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
           set +e
-          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
           pid=$!
           (
             while kill -0 "$pid" 2>/dev/null; do
@@ -387,7 +387,7 @@ jobs:
           for module in "${modules[@]}"; do targets+=("+$module:olean"); done
           { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
           set +e
-          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
           pid=$!
           (
             while kill -0 "$pid" 2>/dev/null; do
@@ -545,7 +545,7 @@ jobs:
           for module in "${modules[@]}"; do targets+=("+$module:olean"); done
           { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
           set +e
-          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
           pid=$!
           (
             while kill -0 "$pid" 2>/dev/null; do
@@ -680,7 +680,7 @@ jobs:
           for module in "${modules[@]}"; do targets+=("+$module:olean"); done
           { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
           set +e
-          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
           pid=$!
           (
             while kill -0 "$pid" 2>/dev/null; do
@@ -838,7 +838,7 @@ jobs:
           for module in "${modules[@]}"; do targets+=("+$module:olean"); done
           { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
           set +e
-          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
           pid=$!
           (
             while kill -0 "$pid" 2>/dev/null; do
@@ -973,7 +973,7 @@ jobs:
           for module in "${modules[@]}"; do targets+=("+$module:olean"); done
           { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
           set +e
-          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
           pid=$!
           (
             while kill -0 "$pid" 2>/dev/null; do
@@ -1131,7 +1131,7 @@ jobs:
           for module in "${modules[@]}"; do targets+=("+$module:olean"); done
           { free -h; nproc; df -h .; } | tee -a ../external-reports/disk.txt
           set +e
-          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
+          setsid /usr/bin/time -v timeout --signal=TERM --kill-after=45s 300m lake build "${targets[@]}" > >(tee ../external-reports/build.log) 2>&1 &
           pid=$!
           (
             while kill -0 "$pid" 2>/dev/null; do
