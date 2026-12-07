@@ -1,0 +1,46 @@
+name: Actual old denominator base-field correspondence
+on:
+  push:
+    branches: [integration-lean436-dickson-jacobian]
+    paths:
+      - 'PaperIIClean/ActualOldDenominatorOverBase.lean'
+      - '.github/workflows/old-denominator-over-base.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: old-denominator-over-base
+  cancel-in-progress: false
+env:
+  LEAN_NUM_THREADS: "1"
+jobs:
+  correspondence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Compile actual curve and base-field correspondence
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +PaperIIClean.ActualOldDenominatorOverBase:olean 2>&1 | tee reports/build.log
+      - name: Independently replay and audit actual over-base map
+        run: |
+          set -euo pipefail
+          lake env lean PaperIIClean/ActualOldDenominatorOverBase.lean 2>&1 | tee reports/axioms.log
+          python3 integration/audit_external.py reports/axioms.log PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_over_base PaperIIClean.Manuscript.ToricGeometry.actualOldDenominatorOver | tee reports/audit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-old-denominator-over-base-evidence
+          path: reports/
