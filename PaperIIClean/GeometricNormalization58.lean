@@ -31,8 +31,7 @@ theorem geometric_trace_transport
   apply trace_of_intertwining _ _ e
   intro x
   rw [he, inverse_lift_on_residue k L res a ha,
-    geometric_action_is_arithmetic_pullback]
-  rfl
+    geometric_action_is_arithmetic_pullback] <;> rfl
 
 /-- The Jacobi factor of Definition 8.11 must be included, not
 silently replaced by the untwisted primitive H1. The input is the
@@ -52,8 +51,7 @@ theorem geometric_trace_transport_twisted
   apply trace_of_intertwining _ _ e
   intro x
   rw [he, inverse_lift_on_residue k L res a ha,
-    geometric_action_is_arithmetic_pullback]
-  rfl
+    geometric_action_is_arithmetic_pullback] <;> rfl
 
 /-- #8 point-counting identity on full H1, transported to the same
 geometric lift. The positive iteration and Lefschetz input are

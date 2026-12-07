@@ -2,7 +2,7 @@ name: Geometric normalization and Jacobian integration
 on:
   push:
     branches: [focus-external-dependency-closure]
-    paths: ['PaperIIClean/GeometricNormalization58.lean','PaperIIClean/PointedJacobianIntegration.lean','.github/workflows/geometric-integration.yml']
+    paths: ['PaperIIClean/GeometricNormalization58.lean','PaperIIClean/PointedJacobianIntegration.lean','PaperIIClean/NamedPrimeGeometricNormalization58.lean','.github/workflows/geometric-integration.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [GeometricNormalization58, PointedJacobianIntegration, FiniteEtaleFixed8, CanonicalRaynaudIntegration, FinalOrdinary39]
+        module: [NamedPrimeGeometricNormalization58, PointedJacobianIntegration, FiniteEtaleFixed8, CanonicalRaynaudIntegration, FinalOrdinary39]
     steps:
       - uses: actions/checkout@v4
         with:
