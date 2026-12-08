@@ -1,0 +1,29 @@
+name: Validate preserved Weil Run 2 checkpoint
+on:
+  push:
+    branches: [focus-correspondence-5-8-24-38]
+    paths: ['.github/workflows/validate-weil-run2-checkpoint.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integrity:
+    name: Verify original 2.69 GB checkpoint without Lean compilation
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate exact artifact ZIP digest and complete tar inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 integration/recover_weil_run2_checkpoint.py --report external-reports/run2-checkpoint-validation.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weil-run2-integrity-evidence
+          path: external-reports/
+          if-no-files-found: warn
+          retention-days: 7
