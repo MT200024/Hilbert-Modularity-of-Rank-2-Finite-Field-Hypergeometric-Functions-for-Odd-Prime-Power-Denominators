@@ -6,6 +6,7 @@ import StacksFrontier.AlgebraicGeometry.Chow.ProperPushforwardClosedSubscheme
 import StacksFrontier.RingTheory.NoetherNormalization.Basic
 import StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology
 import StacksFrontier.AlgebraicGeometry.Curves.FunctionFieldCategories
+import StacksFrontier.AlgebraicGeometry.Variety.Curve.SmoothRelativeDimension
 import StacksFrontier.AlgebraicGeometry.PicardScheme.Jacobian.PicardOfCurve
 import StacksFrontier.AlgebraicGeometry.Picard.AbelMapFibreEuler
 import StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower
@@ -126,7 +127,7 @@ theorem dickson_smooth_projective_curve
     (isProjectiveVariety_iff_isProjectiveMorphism L sc).2
       (isProjectiveMorphism_of_isProper_of_isCurve L sc)
   letI : SmoothOfRelativeDimension 1 sc :=
-    Stacks.Hilbert.smoothOfRelativeDimension_one_of_isCurve sc
+    AlgebraicGeometry.smoothOfRelativeDimension_one_of_isCurve L sc
   letI : GeometricallyIrreducible sc :=
     Stacks.RigidifiedPicard.geometricallyIrreducible_of_isCurve_of_section L sc pc
       (curve_branch_base_point_section L N g xi hd)

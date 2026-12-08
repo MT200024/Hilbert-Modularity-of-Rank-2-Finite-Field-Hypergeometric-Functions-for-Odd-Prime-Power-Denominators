@@ -279,7 +279,7 @@ jobs:
         with:
           name: jacobian-merged-delta
           path: incoming
-          run-id: 47990363560
+          run-id: 47998405651
           github-token: ${{ github.token }}
       - name: Restore checksummed 588 MB delta against exact predecessor
         run: |
@@ -326,6 +326,8 @@ jobs:
           set -euo pipefail
           mapfile -t targets < <(awk '$1 == "import" {print "+" $2 ":olean"}' integration/Generatedjacobian.lean)
           test "${#targets[@]}" -gt 0
+          # Recheck the corrected ramification-index proof from the current branch.
+          targets+=(+PaperIIClean.LocalCyclotomicCompletion:olean)
           set +e
           rm -f reports/disk-guard-stop
           /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build "${targets[@]}" > >(tee reports/build.log) 2>&1 &
@@ -390,6 +392,17 @@ jobs:
           set -euo pipefail
           /usr/bin/time -v lake env lean integration/Generatedjacobian.lean 2>&1 | tee reports/jacobian-axioms.log
           python3 integration/audit_external.py reports/jacobian-axioms.log PaperIIExternal.dickson_branch_point_closed PaperIIExternal.dickson_branch_point_degree PaperIIExternal.dicksonDegreeOneDivisor PaperIIExternal.dickson_divisor_degree PaperIIExternal.dicksonCurveWithDegreeOneDivisor PaperIIExternal.dickson_jacobian_exists PaperIIExternal.dicksonJacobian PaperIIExternal.dickson_affine_krull_dim PaperIIExternal.dickson_curve_dimension PaperIIExternal.dickson_smooth_projective_curve PaperIIExternal.dickson_jacobian_of_separable PaperIIExternal.dickson_jacobian_dimension PaperIIExternal.dicksonJacobianGroup PaperIIExternal.dicksonJacobianGroup_geometry | tee reports/jacobian-audit.txt
+      - name: Strictly audit corrected local cyclotomic completion
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'import PaperIIClean.LocalCyclotomicCompletion' '#print axioms PaperIIClean.Module33.completion_ramification_index_eq' '#print axioms PaperIIClean.Module33.completion_value_global' > integration/LocalCompletionReplay.lean
+          lake env lean integration/LocalCompletionReplay.lean 2>&1 | tee reports/local-completion-replay.log
+          python3 integration/audit_external.py reports/local-completion-replay.log PaperIIClean.Module33.completion_ramification_index_eq PaperIIClean.Module33.completion_value_global
+      - name: Replay all fourteen Jacobian declarations in a fresh Lean process
+        run: |
+          set -euo pipefail
+          lake env lean integration/Generatedjacobian.lean 2>&1 | tee reports/jacobian-replay-axioms.log
+          python3 integration/audit_external.py reports/jacobian-replay-axioms.log PaperIIExternal.dickson_branch_point_closed PaperIIExternal.dickson_branch_point_degree PaperIIExternal.dicksonDegreeOneDivisor PaperIIExternal.dickson_divisor_degree PaperIIExternal.dicksonCurveWithDegreeOneDivisor PaperIIExternal.dickson_jacobian_exists PaperIIExternal.dicksonJacobian PaperIIExternal.dickson_affine_krull_dim PaperIIExternal.dickson_curve_dimension PaperIIExternal.dickson_smooth_projective_curve PaperIIExternal.dickson_jacobian_of_separable PaperIIExternal.dickson_jacobian_dimension PaperIIExternal.dicksonJacobianGroup PaperIIExternal.dicksonJacobianGroup_geometry | tee reports/jacobian-replay-audit.txt
       - name: Upload merged recovery evidence
         if: always()
         uses: actions/upload-artifact@v4
