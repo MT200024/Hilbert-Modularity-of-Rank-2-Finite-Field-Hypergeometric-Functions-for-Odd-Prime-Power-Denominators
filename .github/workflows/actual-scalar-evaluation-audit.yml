@@ -1,0 +1,56 @@
+name: Isolated actual scalar endomorphism audit
+on:
+  push:
+    branches: [integration-lean436-dickson-jacobian]
+    paths: ['.github/workflows/actual-scalar-evaluation-audit.yml', 'PaperIIClean/CompletedCuspParity.lean']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  LEAN_NUM_THREADS: "1"
+jobs:
+  scalar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Extract exact scalar definitions and four laws without curve dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("PaperIIClean/CompletedCuspParity.lean").read_text()
+          imports="\n".join(x for x in p.splitlines() if x.startswith("import Mathlib."))
+          a=p.index("section SchemeScalar\n")
+          b=p.index("end SchemeScalar\n",a)+len("end SchemeScalar\n")
+          i=p.index("set_option backward.isDefEq.respectTransparency false in\ntheorem scalar_end_zero")
+          j=p.index("variable {L : Type uCanon}",i)
+          names=["structureSheafScalarEnd","structure_sheaf_scalar_end_app","scalar_end_zero","scalar_end_one","scalar_end_add","scalar_end_mul"]
+          namespace="PaperIIClean.Manuscript.ToricGeometry"
+          source=imports+"\nnamespace "+namespace+"\nopen CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian Opposite\nopen AlgebraicGeometry\nnoncomputable section\nuniverse uScalar uCanon\n"+p[a:b]+"\nsection\nvariable (X : Scheme.{uCanon})\n"+p[i:j]+"\nend\nend\nend "+namespace+"\n"+"\n".join("#print axioms "+namespace+"."+n for n in names)+"\n"
+          Path("integration/ScalarEvaluationAudit.lean").write_text(source)
+          PY
+      - name: Strictly audit exact scalar source
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 25m lake env lean integration/ScalarEvaluationAudit.lean 2>&1 | tee reports/scalar.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ScalarEvaluationAudit.lean)
+          python3 integration/audit_external.py reports/scalar.log "${names[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-scalar-evaluation-evidence
+          path: |
+            reports/
+            integration/ScalarEvaluationAudit.lean
