@@ -1,0 +1,62 @@
+name: Actual Euler affine deck geometry
+on:
+  push:
+    branches: [focus-correspondence-5-8-24-38]
+    paths: ['PaperIIClean/ActualEulerDeckScheme.lean', '.github/workflows/actual-euler-deck-scheme.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  LEAN_NUM_THREADS: "1"
+jobs:
+  deck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Verify final toolchain and release downloaded cache archives
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.34.0
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 5ed2965256430c3649e86755f9576b54eca72435
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then find "$cache_dir" -type f -name '*.ltar' -delete; fi
+          df -h .
+          free -h
+      - name: Build existing affine Euler dependencies
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 55m lake --rehash --fail-fast build +PaperIIClean.ActualEulerScheme:olean 2>&1 | tee reports/build.log
+      - name: Exact declaration axiom audit
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 15m lake env lean PaperIIClean/ActualEulerDeckScheme.lean 2>&1 | tee reports/axioms.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          expected=set(re.findall(r"^#print axioms (\S+)$",Path("PaperIIClean/ActualEulerDeckScheme.lean").read_text(),re.M))
+          assert len(expected)==11
+          text=Path("reports/axioms.log").read_text()
+          found={}
+          for m in re.finditer(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",text,re.S):
+              found[m[1]]=set(a.strip() for a in (m[2] or "").split(",") if a.strip())
+          assert expected <= found.keys(),(expected-found.keys())
+          for n in sorted(expected):
+              assert found[n] <= {"propext","Classical.choice","Quot.sound"},(n,found[n])
+              print("PASS",n,sorted(found[n]))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: euler-affine-deck-evidence
+          path: reports/
+          retention-days: 7
