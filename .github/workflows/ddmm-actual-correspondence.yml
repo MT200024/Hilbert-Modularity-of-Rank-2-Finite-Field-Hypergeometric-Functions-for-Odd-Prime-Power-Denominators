@@ -1,0 +1,68 @@
+name: DDMM additive clusters and Neron correspondence
+on:
+  push:
+    branches: [focus-external-dependency-closure]
+    paths: ['PaperIIClean/ActualDDMMCorrespondence.lean', '.github/workflows/ddmm-actual-correspondence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  LEAN_NUM_THREADS: "1"
+jobs:
+  correspondence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Check final-toolchain pins and release redundant downloaded archives
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.34.0
+          python3 - <<'PY'
+          import json, subprocess
+          data=json.load(open("lake-manifest.json"))
+          pin=next(x["rev"] for x in data["packages"] if x["name"]=="mathlib")
+          assert subprocess.check_output(["git","-C",".lake/packages/mathlib","rev-parse","HEAD"],text=True).strip()==pin
+          PY
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then find "$cache_dir" -type f -name '*.ltar' -delete; fi
+          free -h
+          df -h .
+      - name: Compile only existing toric assembly closure
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 65m lake --rehash --fail-fast build +PaperIIClean.AssemblyToric30_33_35:olean 2>&1 | tee reports/build.log
+      - name: Strict audit of exact DDMM correspondence declarations
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 15m lake env lean PaperIIClean/ActualDDMMCorrespondence.lean 2>&1 | tee reports/axioms.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          expected = set(re.findall(r"^#print axioms (\S+)$",Path("PaperIIClean/ActualDDMMCorrespondence.lean").read_text(),re.M))
+          assert len(expected)==8
+          text=Path("reports/axioms.log").read_text()
+          found={}
+          for m in re.finditer(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",text,re.S):
+              found[m[1]]=set(a.strip() for a in (m[2] or "").split(",") if a.strip())
+          assert expected <= found.keys(), (expected-found.keys())
+          allowed={"propext","Classical.choice","Quot.sound"}
+          for n in sorted(expected):
+              assert found[n] <= allowed,(n,found[n]-allowed)
+              print("PASS",n,sorted(found[n]))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ddmm-correspondence-evidence
+          path: reports/
+          retention-days: 7
