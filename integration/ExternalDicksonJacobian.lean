@@ -36,7 +36,7 @@ theorem dickson_branch_point_closed :
   exact GenusOne.isClosed_point sc pc (curve_branch_base_point_section L N g xi hd)
 
 theorem dickson_branch_point_degree :
-    sc.residueDegree (GenusOne.point pc) = 1 := by
+    (sc).residueDegree (GenusOne.point pc) = 1 := by
   letI : IsProper sc := glued_curve_absolute_proper L N g xi hd
   have hp : pc ≫ sc = 𝟙 _ := curve_branch_base_point_section L N g xi hd
   letI : IsClosedImmersion pc :=
@@ -52,7 +52,7 @@ def dicksonDegreeOneDivisor :
 
 theorem dickson_divisor_degree :
     (dicksonDegreeOneDivisor L N g xi hd).sum
-      (fun x n => n * (sc.residueDegree x.1 : ℤ)) = 1 := by
+      (fun x n => n * ((sc).residueDegree x.1 : ℤ)) = 1 := by
   classical
   simp [dicksonDegreeOneDivisor, dickson_branch_point_degree]
 
@@ -81,14 +81,17 @@ and its structure map is injective. Thus the actual affine chart has dimension o
 theorem dickson_affine_krull_dim :
     topologicalKrullDim (Spec (CommRingCat.of (affineCoordinateRing L N xi))) = 1 := by
   letI : Module.Finite (Polynomial L) (affineCoordinateRing L N xi) :=
-    affine_double_cover_finite L N xi
+    affine_double_cover_finite N xi
   letI : Algebra.IsIntegral (Polynomial L) (affineCoordinateRing L N xi) :=
     Algebra.IsIntegral.of_finite _ _
   have hpos : 0 < (branchEquation L N xi).natDegree := by
     rw [branchEquation_degree]; decide
+  have hdegree : 0 < (branchEquation L N xi).degree := by
+    rw [Polynomial.degree_eq_natDegree (branchEquation_monic L N xi).ne_zero]
+    exact_mod_cast hpos
   have hinj : Function.Injective (algebraMap (Polynomial L) (affineCoordinateRing L N xi)) := by
     simpa only [AdjoinRoot.algebraMap_eq] using
-      (AdjoinRoot.of.injective_of_monic_of_degree_pos (branchEquation_monic L N xi) hpos)
+      (AdjoinRoot.of.injective_of_monic_of_degree_pos (branchEquation_monic L N xi) hdegree)
   have hd' := ringKrullDim_eq_of_injective_isIntegral
     (algebraMap (Polynomial L) (affineCoordinateRing L N xi)) hinj
     (algebraMap_isIntegral_iff.mpr inferInstance)

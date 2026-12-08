@@ -3,7 +3,7 @@ name: Actual Dickson Jacobian merged integration
 on:
   push:
     branches: [integration-lean436-dickson-jacobian]
-    paths: ['.github/workflows/external-jacobian-merged-integration.yml', 'PaperIIClean/CuspValuedCompletion.lean', 'PaperIIClean/LocalCyclotomicCompletion.lean']
+    paths: ['.github/workflows/external-jacobian-merged-integration.yml', 'PaperIIClean/CuspValuedCompletion.lean', 'PaperIIClean/LocalCyclotomicCompletion.lean', 'integration/ExternalDicksonJacobian.lean', 'integration/ExternalJacobianBridge.lean']
   workflow_dispatch:
 permissions:
   contents: read
@@ -274,14 +274,14 @@ jobs:
               t.extractall(".lake",members=members,filter="data")
           PY
           rm -rf -- incoming
-      - name: Retrieve newly saved 442 MB Jacobian delta
+      - name: Retrieve latest 588 MB Jacobian delta
         uses: actions/download-artifact@v4
         with:
           name: jacobian-merged-delta
           path: incoming
-          run-id: 47967917822
+          run-id: 47990363560
           github-token: ${{ github.token }}
-      - name: Restore checksummed 442 MB delta against exact predecessor
+      - name: Restore checksummed 588 MB delta against exact predecessor
         run: |
           set -euo pipefail
           # The baseline was captured before overlaying this delta, so the next
