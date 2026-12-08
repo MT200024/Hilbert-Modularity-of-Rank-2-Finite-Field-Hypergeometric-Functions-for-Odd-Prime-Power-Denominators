@@ -132,10 +132,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p checkpoint
-          tar -C external-weil -czf checkpoint/compiled.tar.gz .lake/build .lake/packages/Stacks/.lake/build
+          roots=()
+          for d in .lake/build .lake/packages/Stacks/.lake/build; do
+            if [[ -d "external-weil/$d" ]]; then roots+=("$d"); fi
+          done
+          test "${#roots[@]}" -gt 0
+          printf '%s\n' "${roots[@]}" | tee checkpoint/roots.txt
+          tar -C external-weil -czf checkpoint/compiled.tar.gz "${roots[@]}"
           (cd checkpoint && sha256sum compiled.tar.gz > compiled.sha256)
       - name: Publish durable per-target checkpoint
-        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        if: ${{ !cancelled() && hashFiles('checkpoint/compiled.sha256') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: weil-sequential-powers-dependencies-checkpoint
@@ -231,12 +237,13 @@ jobs:
         if: "!cancelled()"
         run: |
           set -euo pipefail
-          if [[ -f checkpoint/compiled.tar.gz && -f checkpoint/compiled.sha256 ]]; then
-            (cd checkpoint && sha256sum -c compiled.sha256)
+          if [[ -f checkpoint/compiled.tar.gz && -f checkpoint/compiled.sha256 ]] &&
+             (cd checkpoint && sha256sum -c compiled.sha256); then
             tar -xzf checkpoint/compiled.tar.gz -C external-weil
             rm -rf checkpoint
           else
-            echo "::warning::No preceding stage artifact; rely on the pinned cache and Lake rehash."
+            echo "::warning::No valid preceding stage artifact; rely on the pinned cache and Lake validation."
+            rm -rf checkpoint
           fi
       - name: Compile independently with bounded checkpoint window
         id: build
@@ -425,10 +432,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p checkpoint
-          tar -C external-weil -czf checkpoint/compiled.tar.gz .lake/build .lake/packages/Stacks/.lake/build
+          roots=()
+          for d in .lake/build .lake/packages/Stacks/.lake/build; do
+            if [[ -d "external-weil/$d" ]]; then roots+=("$d"); fi
+          done
+          test "${#roots[@]}" -gt 0
+          printf '%s\n' "${roots[@]}" | tee checkpoint/roots.txt
+          tar -C external-weil -czf checkpoint/compiled.tar.gz "${roots[@]}"
           (cd checkpoint && sha256sum compiled.tar.gz > compiled.sha256)
       - name: Publish durable per-target checkpoint
-        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        if: ${{ !cancelled() && hashFiles('checkpoint/compiled.sha256') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: weil-sequential-trace-dependencies-checkpoint
@@ -524,12 +537,13 @@ jobs:
         if: "!cancelled()"
         run: |
           set -euo pipefail
-          if [[ -f checkpoint/compiled.tar.gz && -f checkpoint/compiled.sha256 ]]; then
-            (cd checkpoint && sha256sum -c compiled.sha256)
+          if [[ -f checkpoint/compiled.tar.gz && -f checkpoint/compiled.sha256 ]] &&
+             (cd checkpoint && sha256sum -c compiled.sha256); then
             tar -xzf checkpoint/compiled.tar.gz -C external-weil
             rm -rf checkpoint
           else
-            echo "::warning::No preceding stage artifact; rely on the pinned cache and Lake rehash."
+            echo "::warning::No valid preceding stage artifact; rely on the pinned cache and Lake validation."
+            rm -rf checkpoint
           fi
       - name: Compile independently with bounded checkpoint window
         id: build
@@ -718,10 +732,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p checkpoint
-          tar -C external-weil -czf checkpoint/compiled.tar.gz .lake/build .lake/packages/Stacks/.lake/build
+          roots=()
+          for d in .lake/build .lake/packages/Stacks/.lake/build; do
+            if [[ -d "external-weil/$d" ]]; then roots+=("$d"); fi
+          done
+          test "${#roots[@]}" -gt 0
+          printf '%s\n' "${roots[@]}" | tee checkpoint/roots.txt
+          tar -C external-weil -czf checkpoint/compiled.tar.gz "${roots[@]}"
           (cd checkpoint && sha256sum compiled.tar.gz > compiled.sha256)
       - name: Publish durable per-target checkpoint
-        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        if: ${{ !cancelled() && hashFiles('checkpoint/compiled.sha256') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: weil-sequential-frobenius-dependencies-checkpoint
@@ -817,12 +837,13 @@ jobs:
         if: "!cancelled()"
         run: |
           set -euo pipefail
-          if [[ -f checkpoint/compiled.tar.gz && -f checkpoint/compiled.sha256 ]]; then
-            (cd checkpoint && sha256sum -c compiled.sha256)
+          if [[ -f checkpoint/compiled.tar.gz && -f checkpoint/compiled.sha256 ]] &&
+             (cd checkpoint && sha256sum -c compiled.sha256); then
             tar -xzf checkpoint/compiled.tar.gz -C external-weil
             rm -rf checkpoint
           else
-            echo "::warning::No preceding stage artifact; rely on the pinned cache and Lake rehash."
+            echo "::warning::No valid preceding stage artifact; rely on the pinned cache and Lake validation."
+            rm -rf checkpoint
           fi
       - name: Compile independently with bounded checkpoint window
         id: build
@@ -1011,10 +1032,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p checkpoint
-          tar -C external-weil -czf checkpoint/compiled.tar.gz .lake/build .lake/packages/Stacks/.lake/build
+          roots=()
+          for d in .lake/build .lake/packages/Stacks/.lake/build; do
+            if [[ -d "external-weil/$d" ]]; then roots+=("$d"); fi
+          done
+          test "${#roots[@]}" -gt 0
+          printf '%s\n' "${roots[@]}" | tee checkpoint/roots.txt
+          tar -C external-weil -czf checkpoint/compiled.tar.gz "${roots[@]}"
           (cd checkpoint && sha256sum compiled.tar.gz > compiled.sha256)
       - name: Publish durable per-target checkpoint
-        if: "!cancelled() && (steps.build.outcome == 'success' || steps.build.outputs.interrupted == 'true')"
+        if: ${{ !cancelled() && hashFiles('checkpoint/compiled.sha256') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: weil-sequential-smooth-dependencies-checkpoint
@@ -1110,12 +1137,13 @@ jobs:
         if: "!cancelled()"
         run: |
           set -euo pipefail
-          if [[ -f checkpoint/compiled.tar.gz && -f checkpoint/compiled.sha256 ]]; then
-            (cd checkpoint && sha256sum -c compiled.sha256)
+          if [[ -f checkpoint/compiled.tar.gz && -f checkpoint/compiled.sha256 ]] &&
+             (cd checkpoint && sha256sum -c compiled.sha256); then
             tar -xzf checkpoint/compiled.tar.gz -C external-weil
             rm -rf checkpoint
           else
-            echo "::warning::No preceding stage artifact; rely on the pinned cache and Lake rehash."
+            echo "::warning::No valid preceding stage artifact; rely on the pinned cache and Lake validation."
+            rm -rf checkpoint
           fi
       - name: Compile independently with bounded checkpoint window
         id: build
