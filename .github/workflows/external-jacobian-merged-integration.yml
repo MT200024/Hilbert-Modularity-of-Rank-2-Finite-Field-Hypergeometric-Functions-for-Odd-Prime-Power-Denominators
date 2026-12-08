@@ -74,6 +74,39 @@ jobs:
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
           test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
           test "$(git -C .lake/packages/Mordell rev-parse HEAD)" = 5678849972bbad0fb58362c61b553f413a33c86a
+      - name: Use compressed external build storage when supported
+        shell: bash
+        run: |
+          set -euo pipefail
+          # All checkpoint paths remain unchanged; bind mounts preserve Lake's layout.
+          # Only on an ephemeral GitHub-hosted runner. Never touch source or pin files.
+          image="$RUNNER_TEMP/paperii-external.btrfs"
+          volume="$RUNNER_TEMP/paperii-external-volume"
+          mkdir -p "$volume"
+          if ! command -v mkfs.btrfs >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq btrfs-progs || true
+          fi
+          if command -v mkfs.btrfs >/dev/null &&
+             truncate -s 180G "$image" &&
+             sudo mkfs.btrfs -q -f "$image" &&
+             sudo mount -o loop,compress-force=zstd:3 "$image" "$volume"; then
+            sudo chown "$(id -u):$(id -g)" "$volume"
+            for package in Stacks Mordell; do
+              src=".lake/packages/$package/.lake/build"
+              dest="$volume/$package"
+              mkdir -p "$src" "$dest"
+              # Preserve pre-existing cache contents, and check the copy before deletion.
+              rsync -a "$src/" "$dest/"
+              test -z "$(rsync -acni --delete "$src/" "$dest/")"
+              find "$src" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+              sudo mount --bind "$dest" "$src"
+            done
+            echo "Compressed external build storage enabled."
+            df -h . "$volume"
+          else
+            echo "::warning::Compressed volume unavailable; retain ordinary storage and disk guard."
+            rm -f -- "$image"
+          fi
       - name: Retrieve pinned Run 5 A-duality artifact
         uses: actions/download-artifact@v4
         with:
@@ -218,6 +251,45 @@ jobs:
           find .lake/packages/Mordell/.lake/build -type f \( -path '*/Mordell/Jacobian/Existence.olean' -o -path '*/Mordell/Jacobian/Dimension.olean' \) | tee reports/restored-mordell-targets.log
       - name: Capture new recovery baseline
         run: python3 integration/parallel_checkpoint.py capture reports/recovery-base.json
+      - name: Retrieve verified Stage 6 project checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: geometry-stage-6-checkpoint
+          path: incoming
+          run-id: 47967917822
+          github-token: ${{ github.token }}
+      - name: Validate and restore Stage 6 project checkpoint
+        run: |
+          set -euo pipefail
+          sha256sum -c incoming/pins.sha256
+          (cd incoming && sha256sum -c build.sha256)
+          python3 - <<'PY'
+          import pathlib, tarfile
+          with tarfile.open("incoming/build.tar.gz","r:gz") as t:
+              members = t.getmembers()
+              for m in members:
+                  p=pathlib.PurePosixPath(m.name)
+                  if p.is_absolute() or ".." in p.parts or not p.parts or p.parts[0]!="build" or not (m.isfile() or m.isdir()):
+                      raise SystemExit("Unsafe checkpoint member: "+m.name)
+              t.extractall(".lake",members=members,filter="data")
+          PY
+          rm -rf -- incoming
+      - name: Retrieve newly saved 442 MB Jacobian delta
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-merged-delta
+          path: incoming
+          run-id: 47967917822
+          github-token: ${{ github.token }}
+      - name: Restore checksummed 442 MB delta against exact predecessor
+        run: |
+          set -euo pipefail
+          # The baseline was captured before overlaying this delta, so the next
+          # published checkpoint includes both this recovery and any new files.
+          python3 integration/parallel_checkpoint.py restore incoming/reports/recovery-base.json incoming/recovery-delta
+          rm -rf -- incoming
+          du -sh .lake/packages/{Stacks,Mordell}/.lake/build || true
+          df -h . .lake/packages/Stacks/.lake/build
       - name: Generate exact 14-declaration Jacobian audit source
         run: |
           set -euo pipefail
@@ -261,7 +333,8 @@ jobs:
           (
             while kill -0 "$build_pid" 2>/dev/null; do
               free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
-              if (( free_kib < 8 * 1024 * 1024 )); then
+              external_kib=$(df -Pk .lake/packages/Stacks/.lake/build | awk 'NR==2 {print $4}')
+              if (( free_kib < 8 * 1024 * 1024 || external_kib < 8 * 1024 * 1024 )); then
                 echo "::warning::Disk reserve reached; stop build and save a resumable delta."
                 touch reports/disk-guard-stop
                 # time spawns timeout; terminate timeout so it forwards TERM to Lake.
@@ -296,6 +369,12 @@ jobs:
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
+      - name: Release local checkpoint archive after successful publication
+        if: "!cancelled() && steps.build.outcome != 'skipped'"
+        run: |
+          set -euo pipefail
+          rm -rf -- recovery-delta
+          df -h . .lake/packages/Stacks/.lake/build
       - name: Require completed dependency compilation
         env:
           OUTCOME: ${{ steps.build.outcome }}
