@@ -240,16 +240,18 @@ variable (hs : (PaperIIClean.Module42.manuscriptBranch L (n*(2*k+1)) xi).Separab
 local notation "Xn" => gluedQuotientCurve L (n*(2*k+1)) g xi hd
 local notation "Yn" => gluedQuotientCurve L n h xi he
 local notation "qold" => actualOldDenominatorMorphism L n k g h xi hd he hs
-variable [IsFinite qold] [Stacks.Morphisms.IsFiniteLocallyFreeOfRank qold (2*k+1)]
-
-def oldDenominatorDeterminantNorm : Stacks.Norm.MorphismNorm qold (2*k+1) :=
+def oldDenominatorDeterminantNorm
+    [Stacks.Morphisms.IsFiniteLocallyFreeOfRank qold (2*k+1)] : Stacks.Norm.MorphismNorm qold (2*k+1) :=
   (Stacks.Norm.finiteLocallyFreeNormOfRank qold (2*k+1) (by omega)).val
 
-def oldDenominatorPicardNorm : Xn.picardGroup →+ Yn.picardGroup :=
+def oldDenominatorPicardNorm
+    [IsFinite qold] [Stacks.Morphisms.IsFiniteLocallyFreeOfRank qold (2*k+1)] :
+    AlgebraicGeometry.Scheme.picardGroup Xn →+ AlgebraicGeometry.Scheme.picardGroup Yn :=
   (Stacks.Divisors.normPicardData qold (2*k+1)
     (oldDenominatorDeterminantNorm L n k g h xi hd he hs)).picardMap
 
-theorem old_denominator_picard_norm_pullback :
+theorem old_denominator_picard_norm_pullback
+    [IsFinite qold] [Stacks.Morphisms.IsFiniteLocallyFreeOfRank qold (2*k+1)] :
     Stacks.Divisors.HasNormPullbackPower qold (2*k+1)
       (oldDenominatorPicardNorm L n k g h xi hd he hs) :=
   Stacks.Divisors.hasNormPullbackPower_normPicardData qold (2*k+1)

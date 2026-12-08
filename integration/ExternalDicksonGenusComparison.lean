@@ -29,13 +29,18 @@ theorem scalarEndo_forget_eq (r : Γ(X,⊤)) :
     (show X.ringCatSheaf.obj.obj (op U) from r) (𝟙 M) V x
   change ↥(X.presheaf.obj V) at x
   change (scalarEndo M r).val.app V x = scalarSectionAt X r V.unop * x
-  simpa only [scalarEndo, globalSectionsLinear, RingHom.id_apply, scalarSectionAt] using h
+  change (scalarEndo M r).val.app V x =
+    X.presheaf.map (isTerminalTop.from V.unop).op r * x at h
+  have he : isTerminalTop.from V.unop = (homOfLE le_top : V.unop ⟶ U) :=
+    Subsingleton.elim _ _
+  rw [he] at h
+  exact h
 
 variable (L : Type u) [Field L] (f : X ⟶ Spec (CommRingCat.of L))
 
 /-- The comparison of the actual underlying abelian cohomology groups. -/
 def actualCohomologyAddEquiv :
-    cohomologyOverField L f M 1 ≃+ A.H' 1 U :=
+    cohomologyOverField L f M 1 ≃+ (A).H' 1 U :=
   (toHgroup L f M 1).trans
     (hgroupIsoSheafCohomology M U 0).addCommGroupIsoToAddEquiv
 
@@ -62,7 +67,7 @@ theorem actualCohomologyAddEquiv_smul (a : L) (v : cohomologyOverField L f M 1) 
 not merely an additive isomorphism. -/
 def actualCohomologyLinearEquiv :
     letI := actualCohomologyModule X (structuralCoefficient f) U 1
-    cohomologyOverField L f M 1 ≃ₗ[L] A.H' 1 U := by
+    cohomologyOverField L f M 1 ≃ₗ[L] (A).H' 1 U := by
   letI := actualCohomologyModule X (structuralCoefficient f) U 1
   exact { actualCohomologyAddEquiv L f with
           map_smul' := actualCohomologyAddEquiv_smul L f }

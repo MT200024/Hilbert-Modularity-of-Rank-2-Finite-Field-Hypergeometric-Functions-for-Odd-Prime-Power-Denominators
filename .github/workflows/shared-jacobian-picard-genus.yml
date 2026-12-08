@@ -15,7 +15,7 @@ env:
   LEAN_NUM_THREADS: "1"
 jobs:
   integration:
-    name: Shared checkpoint closure and 27 exact declaration audits
+    name: Run 7 checkpoint and sequential 14, 21, 20 declaration audits
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
@@ -314,36 +314,54 @@ jobs:
           set -euo pipefail
           python3 integration/parallel_checkpoint.py restore incoming/reports/recovery-base.json incoming/recovery-delta
           rm -rf -- incoming
-      - name: Discover completed preceding Jacobian checkpoint
-        id: latest
+      - name: Require successful Run 7 Jacobian checkpoint
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          state=$(gh api "repos/${{ github.repository }}/actions/runs/47990363560" --jq '.status')
-          test "$state" = completed
-          artifact=$(gh api "repos/${{ github.repository }}/actions/runs/47990363560/artifacts" --jq '.artifacts[] | select(.name == "jacobian-merged-delta" and .expired == false) | .id')
-          if [[ -n "$artifact" ]]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::No preceding new delta; prior three validated deltas retained."
-          fi
-      - name: Download newest Jacobian delta
-        if: steps.latest.outputs.available == 'true'
+          test "$(gh api repos/${{ github.repository }}/actions/runs/48041364425 --jq '.conclusion')" = success
+          test "$(gh api repos/${{ github.repository }}/actions/runs/48041364425 --jq '.head_sha')" = ac60937f076229a07283babeaeb1e11ea0085a75
+      - name: Download successful Run 7 Jacobian delta
         uses: actions/download-artifact@v4
         with:
           name: jacobian-merged-delta
           path: incoming
-          run-id: 47990363560
+          run-id: 48041364425
           github-token: ${{ github.token }}
-      - name: Restore newest Jacobian delta last
-        if: steps.latest.outputs.available == 'true'
+      - name: Restore successful Run 7 delta last
         run: |
           set -euo pipefail
           python3 integration/parallel_checkpoint.py restore incoming/reports/recovery-base.json incoming/recovery-delta
           rm -rf -- incoming
           df -h . .lake/packages/Stacks/.lake/build
+      - name: Generate exact 14-declaration Jacobian audit source
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("integration/ExternalDicksonJacobian.lean").read_text()
+          ddmm = "/-! Both manuscript cusp ranges,"
+          norm = "/-! Norm of the actual old-denominator map"
+          assert source.count(ddmm) == source.count(norm) == 1
+          base, rest = source.split(ddmm)
+          ddmm_body, norm_body = rest.split(norm)
+          base = base.replace("import StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower\n", "")
+          kind = "jacobian"
+          if kind == "jacobian":
+              selected = ("import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_\n"
+                          "import StacksFrontier.AlgebraicGeometry.GroupScheme.OverField.AbelianVarietyEquivalentDefinitions\n"
+                          + base + "\n" + Path("integration/ExternalJacobianBridge.lean").read_text())
+          elif kind == "ddmm":
+              selected = "\n".join(line for line in base.splitlines() if not line.startswith("#print axioms")) + "\n" + ddmm + ddmm_body
+          elif kind == "norm":
+              selected = "import PaperIIClean.CompletedCuspParity\nimport StacksFrontier.AlgebraicGeometry.NormInvertible.PullbackPower\n" + norm + norm_body
+          else:
+              raise ValueError(kind)
+          expected = ["PaperIIExternal.dickson_branch_point_closed","PaperIIExternal.dickson_branch_point_degree","PaperIIExternal.dicksonDegreeOneDivisor","PaperIIExternal.dickson_divisor_degree","PaperIIExternal.dicksonCurveWithDegreeOneDivisor","PaperIIExternal.dickson_jacobian_exists","PaperIIExternal.dicksonJacobian","PaperIIExternal.dickson_affine_krull_dim","PaperIIExternal.dickson_curve_dimension","PaperIIExternal.dickson_smooth_projective_curve","PaperIIExternal.dickson_jacobian_of_separable","PaperIIExternal.dickson_jacobian_dimension","PaperIIExternal.dicksonJacobianGroup","PaperIIExternal.dicksonJacobianGroup_geometry"]
+          actual = [line.removeprefix("#print axioms ").strip() for line in selected.splitlines() if line.startswith("#print axioms ")]
+          assert len(actual) == len(expected) and set(actual) == set(expected), (actual, expected)
+          Path("integration/GeneratedJacobianReplay.lean").write_text(selected)
+          PY
       - name: Generate full source and exact 21-declaration audit
         run: |
           set -euo pipefail
@@ -365,13 +383,16 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          p=Path("integration/Generatedjacobian.lean")
+          p=Path("integration/GeneratedJacobianReplay.lean")
           imports=[
             "StacksFrontier.AlgebraicGeometry.Curves.GenusCurve.CohomologyComparison",
             "StacksFrontier.AlgebraicGeometry.TopDegreeCoherentFiniteness.Scalars",
             "StacksFrontier.AlgebraicGeometry.Cohomology.UniformVanishing.SheafComparisonUnconditional",
           ]
-          p.write_text("".join("import "+x+"\n" for x in imports)+p.read_text()+"\n"+Path("integration/ExternalDicksonGenusComparison.lean").read_text())
+          selected = "".join("import "+x+"\n" for x in imports)+p.read_text()+"\n"+Path("integration/ExternalDicksonGenusComparison.lean").read_text()
+          names = [x.removeprefix("#print axioms ").strip() for x in selected.splitlines() if x.startswith("#print axioms ")]
+          assert len(names) == len(set(names)) == 20
+          Path("integration/GeneratedJacobianGenus.lean").write_text(selected)
           PY
       - name: Compile selected dependency closure
         id: build
@@ -379,7 +400,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t targets < <(awk '$1 == "import" {print "+" $2 ":olean"}' integration/Generatedjacobian.lean)
+          mapfile -t targets < <(awk '$1 == "import" {print "+" $2 ":olean"}' integration/Generatedjacobian.lean integration/GeneratedJacobianReplay.lean integration/GeneratedJacobianGenus.lean | sort -u)
           test "${#targets[@]}" -gt 0
           set +e
           rm -f reports/disk-guard-stop
@@ -440,15 +461,35 @@ jobs:
           printf '%s\n' 'import Mordell.Jacobian.Existence' 'import Mordell.Jacobian.Dimension' '#print axioms Faltings.Jacobian.nonempty_and_existsUnique_iso' '#print axioms Faltings.Jacobian.topologicalKrullDim_eq_genus' > integration/RecoveryAudit.lean
           lake env lean integration/RecoveryAudit.lean 2>&1 | tee reports/axioms.log
           python3 integration/audit_external.py reports/axioms.log Faltings.Jacobian.nonempty_and_existsUnique_iso Faltings.Jacobian.topologicalKrullDim_eq_genus
-      - name: Strictly verify all 27 Jacobian Picard and genus declarations
+      - name: Independent runner replay of Run 7 Jacobian (14 declarations)
         run: |
           set -euo pipefail
-          /usr/bin/time -v lake env lean integration/Generatedjacobian.lean 2>&1 | tee reports/jacobian-axioms.log
-          python3 integration/audit_external.py reports/jacobian-axioms.log PaperIIExternal.dickson_branch_point_closed PaperIIExternal.dickson_branch_point_degree PaperIIExternal.dicksonDegreeOneDivisor PaperIIExternal.dickson_divisor_degree PaperIIExternal.dicksonCurveWithDegreeOneDivisor PaperIIExternal.dickson_jacobian_exists PaperIIExternal.dicksonJacobian PaperIIExternal.dickson_affine_krull_dim PaperIIExternal.dickson_curve_dimension PaperIIExternal.dickson_smooth_projective_curve PaperIIExternal.dickson_jacobian_of_separable PaperIIExternal.dickson_jacobian_dimension PaperIIExternal.dicksonJacobianGroup PaperIIExternal.dicksonJacobianGroup_geometry PaperIIExternal.dickson_ddmm_jacobian_prerequisites PaperIIExternal.oldDenominatorDeterminantNorm PaperIIExternal.oldDenominatorPicardNorm PaperIIExternal.old_denominator_picard_norm_pullback PaperIIExternal.dicksonPointOver PaperIIExternal.dickson_picard_representation_isIso_app PaperIIExternal.dicksonPicardRepresentation PaperIIExternal.scalarEndo_forget_eq PaperIIExternal.actualCohomologyAddEquiv PaperIIExternal.actualCohomologyAddEquiv_smul PaperIIExternal.actualCohomologyLinearEquiv PaperIIExternal.external_genus_eq_actual PaperIIExternal.dickson_jacobian_dimension_exact | tee reports/jacobian-audit.txt
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/GeneratedJacobianReplay.lean)
+          test "${#names[@]}" -eq 14
+          /usr/bin/time -v lake env lean integration/GeneratedJacobianReplay.lean 2>&1 | tee reports/jacobian-independent-axioms.log
+          python3 integration/audit_external.py reports/jacobian-independent-axioms.log "${names[@]}" | tee reports/jacobian-independent-audit.txt
+      - name: Strictly verify 21 Jacobian and Picard declarations
+        run: |
+          set -euo pipefail
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/Generatedjacobian.lean)
+          test "${#names[@]}" -eq 21
+          /usr/bin/time -v lake env lean integration/Generatedjacobian.lean 2>&1 | tee reports/picard-axioms.log
+          python3 integration/audit_external.py reports/picard-axioms.log "${names[@]}" | tee reports/picard-audit.txt
+      - name: Strictly verify 20 Jacobian and exact genus declarations
+        run: |
+          set -euo pipefail
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/GeneratedJacobianGenus.lean)
+          test "${#names[@]}" -eq 20
+          /usr/bin/time -v lake env lean integration/GeneratedJacobianGenus.lean 2>&1 | tee reports/genus-axioms.log
+          python3 integration/audit_external.py reports/genus-axioms.log "${names[@]}" | tee reports/genus-audit.txt
       - name: Upload merged recovery evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: jacobian-picard-genus-shared-evidence
-          path: reports/
+          path: |
+            reports/
+            integration/GeneratedJacobianReplay.lean
+            integration/Generatedjacobian.lean
+            integration/GeneratedJacobianGenus.lean
           if-no-files-found: warn

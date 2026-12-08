@@ -31,3 +31,13 @@ Do not update the 17/43 register until successful strict replay and complete cor
 - All listed strict passes have exactly the allowed dependency set Classical.choice, Quot.sound, propext. These are compatibility-branch (Lean 4.36.0) evidence, not a whole-paper replay on the main toolchain.
 - Actual Jacobian, relative Picard and exact genus comparison jobs remain in progress at this check. Their current detailed logs return BlobNotFound; no new proof failure can be inferred.
 - Certification count unchanged: 17/43 (13 unconditional, 4 relative). No manuscript edits or new certificates.
+
+## Run 7 and sequential Picard/genus continuation — 2026-12-08
+
+Run 7 (48041364425), job 147391227410, revision ac60937f076229a07283babeaeb1e11ea0085a75: 14/14 strict declaration audits and fresh Lean process replay succeeded, including actual smooth projective curve, Jacobian existence, dimension equal to external genus, and group geometry. Corrected local completion audit succeeded. Artifact jacobian-merged-delta (588433983 bytes) is pinned for the next run. This is not yet independent runner replay or full manuscript certification.
+
+- #15: the actual separable glued Dickson curve has a verified Jacobian; the external genus-to-H1 scalar-compatible comparison, invariant function field correspondence, and actual primitive factor identification still require verification.
+- #16: the verified primitive scheme image is only for a supplied endomorphism. Need the actual relative degree-zero norm/pullback morphisms on the Jacobians, proven finite locally free degree of the old-denominator maps, actual CRT projector image and its abelian group/smoothness/connectedness properties, and the isogeny identification. Absolute Picard norm conditional on finiteness and rank does not discharge these obligations.
+- #17: need algebraic endomorphisms on that same primitive abelian factor, the cyclotomic real-field relations and faithful field action in End^0, and base-field descent; no RM certificate claimed.
+
+The shared workflow is the next staged continuation, using the corrected Run 7 source and checkpoint; audits 14, 21, 20 separately on a new runner. New source repairs are candidates until successful Lean verification. No changes to the manuscript, pinned toolchain, main or certification total (17/43, 13 unconditional and 4 relative).

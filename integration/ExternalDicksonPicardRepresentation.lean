@@ -18,6 +18,7 @@ over every test scheme. -/
 def dicksonPointOver (T : Over (Spec (CommRingCat.of L))) :
     T ⟶ Over.mk sc :=
   Over.homMk (T.hom ≫ pc) (by
+    change (T.hom ≫ pc) ≫ sc = T.hom
     rw [Category.assoc, curve_branch_base_point_section L N g xi hd, Category.comp_id])
 
 /-- Pointwise representability of the actual degree-zero relative Picard
