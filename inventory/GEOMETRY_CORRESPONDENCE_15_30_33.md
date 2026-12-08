@@ -21,3 +21,13 @@ Both conclusions concern potential total toricity of the actual Jacobian AND the
 - No independent formalization of the full DDMM reduction theorem has been established here. A relative certificate must list its exact literature hypotheses and scope; an unconditional certificate requires closing them.
 
 Do not update the 17/43 register until successful strict replay and complete correspondence review. The 4 relative certificates are distinct from unconditional certificates.
+
+
+## Verified evidence update — 2026-12-08 UTC
+
+- Full geometry Run 5 (47967917822), job 147152631959, frozen revision f07b941a2166c5ca8eb75129175c3247d22847b3: success, 18364 build jobs, 184/184 explicit strict declaration audits. In particular both ddmm_actual_padic_curve_prerequisites and ddmm_actual_padic_curve_genus_prerequisites pass. This supersedes the pending Stage 6 notes above; it does not prove DDMM's reduction theorem.
+- Old denominator Run 3 (47982157737), job 147193800743, revision ead17c2b689cf24b07cee8bbdb117a6f443b020d: 18366 build jobs, two strict passes. Independent checkpoint replay Run 4 (47982180036), job 147200382549, revision 0f23f225d47fa4bd6ac2bcc95152db227721f5a0: same two strict passes. Declarations: actual_old_denominator_over_base, actualOldDenominatorOver. No finite-flat degree, norm or primitive projector claim follows automatically.
+- Primitive scheme image Run 2 (47983857205), job 147199373866, revision b3037cf15442294b6b4c89e7fae16aa2e285516b: 5367 build jobs, six strict passes: PaperIIExternal.PrimitiveImage.imageOver, projection, projection_inclusion, image_geometry, exists_restriction, restriction_unique. The actual scheme-theoretic image of a supplied endomorphism is integral and proper under the stated hypotheses, and commuting endomorphisms restrict uniquely. Specialization to the manuscript's cleared CRT endomorphism, group structure, smoothness, abelian variety identification and dimension remain necessary.
+- All listed strict passes have exactly the allowed dependency set Classical.choice, Quot.sound, propext. These are compatibility-branch (Lean 4.36.0) evidence, not a whole-paper replay on the main toolchain.
+- Actual Jacobian, relative Picard and exact genus comparison jobs remain in progress at this check. Their current detailed logs return BlobNotFound; no new proof failure can be inferred.
+- Certification count unchanged: 17/43 (13 unconditional, 4 relative). No manuscript edits or new certificates.
