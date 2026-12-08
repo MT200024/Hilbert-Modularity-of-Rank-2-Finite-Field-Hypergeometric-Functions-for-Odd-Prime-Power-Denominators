@@ -67,6 +67,7 @@ def actualCohomologyLinearEquiv :
   exact { actualCohomologyAddEquiv L f with
           map_smul' := actualCohomologyAddEquiv_smul L f }
 
+variable [CharZero L]
 set_option maxHeartbeats 12000000 in
 set_option backward.isDefEq.respectTransparency false in
 theorem external_genus_eq_actual (N g : ℕ) (xi : ℚ)
@@ -78,7 +79,6 @@ theorem external_genus_eq_actual (N g : ℕ) (xi : ℚ)
     (structureSheafCohomologyIsoCohomologyOverField L sc 1).toLinearEquiv.finrank_eq]
   exact (actualCohomologyLinearEquiv L sc).finrank_eq
 
-variable [CharZero L]
 set_option maxHeartbeats 12000000 in
 set_option backward.isDefEq.respectTransparency false in
 theorem dickson_jacobian_dimension_exact (N g : ℕ) (xi : ℚ)
