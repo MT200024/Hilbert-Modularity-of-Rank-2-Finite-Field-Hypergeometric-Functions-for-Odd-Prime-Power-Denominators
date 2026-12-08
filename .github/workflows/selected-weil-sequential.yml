@@ -70,6 +70,11 @@ jobs:
           for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then
+            find "$cache_dir" -type f -name '*.ltar' -delete
+          fi
+          sudo apt-get clean
           df -h .
       - name: Record cache restoration provenance
         env:
@@ -80,6 +85,15 @@ jobs:
           if [[ -z "$MATCHED" ]]; then
             echo "::warning::No compatible cache found; checkpoint artifact recovery or bounded rebuild is required."
           fi
+      - name: Validate and reuse original Run 2 Weil checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # The original upload lacks a trusted inner checksum. Verify the exact
+          # GitHub ZIP digest and the complete gzip/tar inventory before reuse.
+          python3 integration/recover_weil_run2_checkpoint.py --restore external-weil --report external-reports/run2-checkpoint-validation.json
+          df -h .
       - name: Compile independently with bounded checkpoint window
         id: build
         continue-on-error: true
@@ -149,6 +163,11 @@ jobs:
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
+      - name: Release local archive after successful publication
+        if: ${{ !cancelled() && hashFiles('checkpoint/compiled.sha256') != '' }}
+        run: |
+          rm -rf -- checkpoint
+          df -h .
       - name: Reject interrupted or failed build
         env:
           OUTCOME: ${{ steps.build.outcome }}
@@ -216,6 +235,11 @@ jobs:
           for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then
+            find "$cache_dir" -type f -name '*.ltar' -delete
+          fi
+          sudo apt-get clean
           df -h .
       - name: Record cache restoration provenance
         env:
@@ -370,6 +394,11 @@ jobs:
           for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then
+            find "$cache_dir" -type f -name '*.ltar' -delete
+          fi
+          sudo apt-get clean
           df -h .
       - name: Record cache restoration provenance
         env:
@@ -449,6 +478,11 @@ jobs:
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
+      - name: Release local archive after successful publication
+        if: ${{ !cancelled() && hashFiles('checkpoint/compiled.sha256') != '' }}
+        run: |
+          rm -rf -- checkpoint
+          df -h .
       - name: Reject interrupted or failed build
         env:
           OUTCOME: ${{ steps.build.outcome }}
@@ -516,6 +550,11 @@ jobs:
           for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then
+            find "$cache_dir" -type f -name '*.ltar' -delete
+          fi
+          sudo apt-get clean
           df -h .
       - name: Record cache restoration provenance
         env:
@@ -670,6 +709,11 @@ jobs:
           for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then
+            find "$cache_dir" -type f -name '*.ltar' -delete
+          fi
+          sudo apt-get clean
           df -h .
       - name: Record cache restoration provenance
         env:
@@ -749,6 +793,11 @@ jobs:
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
+      - name: Release local archive after successful publication
+        if: ${{ !cancelled() && hashFiles('checkpoint/compiled.sha256') != '' }}
+        run: |
+          rm -rf -- checkpoint
+          df -h .
       - name: Reject interrupted or failed build
         env:
           OUTCOME: ${{ steps.build.outcome }}
@@ -816,6 +865,11 @@ jobs:
           for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then
+            find "$cache_dir" -type f -name '*.ltar' -delete
+          fi
+          sudo apt-get clean
           df -h .
       - name: Record cache restoration provenance
         env:
@@ -970,6 +1024,11 @@ jobs:
           for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then
+            find "$cache_dir" -type f -name '*.ltar' -delete
+          fi
+          sudo apt-get clean
           df -h .
       - name: Record cache restoration provenance
         env:
@@ -1049,6 +1108,11 @@ jobs:
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
+      - name: Release local archive after successful publication
+        if: ${{ !cancelled() && hashFiles('checkpoint/compiled.sha256') != '' }}
+        run: |
+          rm -rf -- checkpoint
+          df -h .
       - name: Reject interrupted or failed build
         env:
           OUTCOME: ${{ steps.build.outcome }}
@@ -1116,6 +1180,11 @@ jobs:
           for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost; do
             if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
           done
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then
+            find "$cache_dir" -type f -name '*.ltar' -delete
+          fi
+          sudo apt-get clean
           df -h .
       - name: Record cache restoration provenance
         env:
