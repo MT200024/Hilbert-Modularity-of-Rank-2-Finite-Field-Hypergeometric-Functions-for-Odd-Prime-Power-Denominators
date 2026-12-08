@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: old-denominator-over-base
   cancel-in-progress: false
@@ -28,6 +29,28 @@ jobs:
           lint: false
           use-mathlib-cache: true
           use-github-cache: false
+      - name: Retrieve successful Stage 6 checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: geometry-stage-6-checkpoint
+          path: incoming
+          run-id: 47967917822
+          github-token: ${{ github.token }}
+      - name: Validate and recover pinned project build
+        run: |
+          set -euo pipefail
+          sha256sum -c incoming/pins.sha256
+          (cd incoming && sha256sum -c build.sha256)
+          python3 - <<'PY'
+          import pathlib, tarfile
+          with tarfile.open("incoming/build.tar.gz","r:gz") as t:
+              for m in t.getmembers():
+                  p=pathlib.PurePosixPath(m.name)
+                  if p.is_absolute() or ".." in p.parts or p.parts[0]!="build":
+                      raise SystemExit("Unsafe checkpoint member")
+              t.extractall(".lake",filter="data")
+          PY
+          rm -rf incoming
       - name: Compile actual curve and base-field correspondence
         run: |
           set -euo pipefail
