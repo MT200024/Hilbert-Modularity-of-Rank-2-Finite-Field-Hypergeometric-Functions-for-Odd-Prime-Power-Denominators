@@ -5996,7 +5996,7 @@ set_option backward.isDefEq.respectTransparency false in
 structure sheaf, with naturality under restriction. -/
 def structureSheafScalarEnd (c : Γ(X,⊤)) :
     schemeAdditiveStructureSheaf X ⟶ schemeAdditiveStructureSheaf X :=
-  Sheaf.Hom.mk
+  InducedCategory.homMk
     { app := fun U => by
         change AddCommGrpCat.of (X.presheaf.obj U) ⟶ AddCommGrpCat.of (X.presheaf.obj U)
         exact AddCommGrpCat.ofHom
@@ -6014,12 +6014,21 @@ def structureSheafScalarEnd (c : Γ(X,⊤)) :
         congr 1
         exact scalar_section_restriction X c i.unop }
 
+/-- Evaluate the actual sheaf endomorphism on a section. -/
+set_option backward.isDefEq.respectTransparency false in
+theorem structure_sheaf_scalar_end_app (c : Γ(X,⊤)) (U : X.Opens)
+    (x : Γ(X,U)) :
+    (show Γ(X,U) from (structureSheafScalarEnd X c).hom.app (op U) x) =
+      scalarSectionAt X c U * x := by
+  rfl
+
 end SchemeScalar
 end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.extScalarActionModule
 #print axioms PaperIIClean.Manuscript.ToricGeometry.ext_boundary_scalar_natural
 #print axioms PaperIIClean.Manuscript.ToricGeometry.structureSheafScalarEnd
+#print axioms PaperIIClean.Manuscript.ToricGeometry.structure_sheaf_scalar_end_app
 
 /-! Actual stalk localization and the valuation criterion.
 Dedekindness of the affine coordinate rings is not assumed silently;
@@ -6481,13 +6490,10 @@ theorem scalar_end_zero :
   apply Sheaf.hom_ext
   ext U x
   first
-  | simp [structureSheafScalarEnd, scalarSectionAt, schemeAdditiveStructureSheaf,
-      AddCommGrpCat.hom_add_apply, AddCommGrpCat.comp_apply, add_mul, mul_assoc]
-    done
-  | with_unfolding_all
-    change ↥(X.presheaf.obj U) at x
+  | change ↥(X.presheaf.obj U) at x
     change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (0 : Γ(X,⊤))) * x = 0
     rw [map_zero,zero_mul]
+  | simp [structure_sheaf_scalar_end_app, scalarSectionAt, structureSheafScalarEnd, schemeAdditiveStructureSheaf, AddCommGrpCat.hom_add_apply, AddCommGrpCat.comp_apply, add_mul, mul_assoc]
 
 set_option backward.isDefEq.respectTransparency false in
 theorem scalar_end_one :
@@ -6495,13 +6501,10 @@ theorem scalar_end_one :
   apply Sheaf.hom_ext
   ext U x
   first
-  | simp [structureSheafScalarEnd, scalarSectionAt, schemeAdditiveStructureSheaf,
-      AddCommGrpCat.hom_add_apply, AddCommGrpCat.comp_apply, add_mul, mul_assoc]
-    done
-  | with_unfolding_all
-    change ↥(X.presheaf.obj U) at x
+  | change ↥(X.presheaf.obj U) at x
     change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (1 : Γ(X,⊤))) * x = x
     rw [map_one,one_mul]
+  | simp [structure_sheaf_scalar_end_app, scalarSectionAt, structureSheafScalarEnd, schemeAdditiveStructureSheaf, AddCommGrpCat.hom_add_apply, AddCommGrpCat.comp_apply, add_mul, mul_assoc]
 
 set_option backward.isDefEq.respectTransparency false in
 theorem scalar_end_add (c d : Γ(X,⊤)) :
@@ -6510,15 +6513,12 @@ theorem scalar_end_add (c d : Γ(X,⊤)) :
   apply Sheaf.hom_ext
   ext U x
   first
-  | simp [structureSheafScalarEnd, scalarSectionAt, schemeAdditiveStructureSheaf,
-      AddCommGrpCat.hom_add_apply, AddCommGrpCat.comp_apply, add_mul, mul_assoc]
-    done
-  | with_unfolding_all
-    change ↥(X.presheaf.obj U) at x
+  | change ↥(X.presheaf.obj U) at x
     change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (c+d)) * x =
       (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op c) * x +
       (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op d) * x
     rw [map_add,add_mul]
+  | simp [structure_sheaf_scalar_end_app, scalarSectionAt, structureSheafScalarEnd, schemeAdditiveStructureSheaf, AddCommGrpCat.hom_add_apply, AddCommGrpCat.comp_apply, add_mul, mul_assoc]
 
 set_option backward.isDefEq.respectTransparency false in
 theorem scalar_end_mul (c d : Γ(X,⊤)) :
@@ -6527,15 +6527,12 @@ theorem scalar_end_mul (c d : Γ(X,⊤)) :
   apply Sheaf.hom_ext
   ext U x
   first
-  | simp [structureSheafScalarEnd, scalarSectionAt, schemeAdditiveStructureSheaf,
-      AddCommGrpCat.hom_add_apply, AddCommGrpCat.comp_apply, add_mul, mul_assoc]
-    done
-  | with_unfolding_all
-    change ↥(X.presheaf.obj U) at x
+  | change ↥(X.presheaf.obj U) at x
     change (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op (c*d)) * x =
       (X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op c) *
         ((X.presheaf.map (homOfLE le_top : U.unop ⟶ ⊤).op d) * x)
     rw [map_mul,mul_assoc]
+  | simp [structure_sheaf_scalar_end_app, scalarSectionAt, structureSheafScalarEnd, schemeAdditiveStructureSheaf, AddCommGrpCat.hom_add_apply, AddCommGrpCat.comp_apply, add_mul, mul_assoc]
 
 variable {L : Type uCanon} [Field L]
 variable (k : L →+* Γ(X,⊤))
@@ -6667,10 +6664,11 @@ theorem degree_zero_scalar_section (U : X.Opens) (c : Γ(X,⊤))
     (x.comp (Ext.mk₀ (structureSheafScalarEnd X c)) (add_zero 0)))) = _
   rw [h,free_yoneda_section_target_natural]
   first
+  | exact structure_sheaf_scalar_end_app X c U
+      (degreeZeroSectionAddEquiv J F U x)
+  | rfl
   | simp [structureSheafScalarEnd, degreeZeroSectionAddEquiv,
       schemeAdditiveStructureSheaf]
-    done
-  | with_unfolding_all rfl
 
 set_option backward.isDefEq.respectTransparency false in
 theorem degree_zero_inverse_scalar_section (U : X.Opens) (c : Γ(X,⊤))
