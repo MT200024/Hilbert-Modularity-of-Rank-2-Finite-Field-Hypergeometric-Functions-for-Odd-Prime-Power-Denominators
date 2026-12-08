@@ -30,9 +30,12 @@ theorem actual_old_denominator_over_base : qold ≫ sY = sX := by
     exact hh
   apply ext_of_isDominant_of_isSeparated (terminal.from (Spec (CommRingCat.of L)))
     (by simp) i0
+  have hx : i0 ≫ sX = affineCoverMap L (n*(2*k+1)) xi ≫ baseAffineStructure L :=
+    glued_curve_structure_left L (n*(2*k+1)) g xi hd
+  have hy : j0 ≫ sY = affineCoverMap L n xi ≫ baseAffineStructure L :=
+    glued_curve_structure_left L n h xi he
   rw [← Category.assoc, actual_old_denominator_morphism_affine,
-    Category.assoc, glued_curve_structure_left, old_affine_map_over_field,
-    ← glued_curve_structure_left]
+    Category.assoc, hy, old_affine_map_over_field, ← hx]
 
 /-- The old-denominator map in the category on which the relative Picard
 functors and their base changes are defined. -/
