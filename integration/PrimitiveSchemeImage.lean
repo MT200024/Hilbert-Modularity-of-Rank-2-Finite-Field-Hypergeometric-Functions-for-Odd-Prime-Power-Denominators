@@ -16,8 +16,12 @@ def imageOver : Over S := Over.mk (e.imageι ≫ s)
 
 def inclusion : imageOver s e ⟶ Over.mk s := Over.homMk e.imageι
 
+set_option backward.isDefEq.respectTransparency false in
 def projection (he : e ≫ s = s) : Over.mk s ⟶ imageOver s e :=
-  Over.homMk e.toImage (by rw [← Category.assoc, e.toImage_imageι, he])
+  Over.homMk e.toImage (by
+    change e.toImage ≫ (e.imageι ≫ s) = s
+    exact (Category.assoc _ _ _).symm.trans
+      ((congrArg (fun f : X ⟶ X => f ≫ s) e.toImage_imageι).trans he))
 
 theorem projection_inclusion (he : e ≫ s = s) :
     (projection s e he ≫ inclusion s e).left = e :=
@@ -68,6 +72,7 @@ theorem restriction_unique (t : X ⟶ X) (b c : e.image ⟶ e.image)
 end
 end PaperIIExternal.PrimitiveImage
 #print axioms PaperIIExternal.PrimitiveImage.imageOver
+#print axioms PaperIIExternal.PrimitiveImage.projection
 #print axioms PaperIIExternal.PrimitiveImage.projection_inclusion
 #print axioms PaperIIExternal.PrimitiveImage.image_geometry
 #print axioms PaperIIExternal.PrimitiveImage.exists_restriction
