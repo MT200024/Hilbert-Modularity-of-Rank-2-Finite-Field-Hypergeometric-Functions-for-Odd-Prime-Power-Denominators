@@ -6014,8 +6014,8 @@ def structureSheafScalarEnd (c : Γ(X,⊤)) :
         congr 1
         exact scalar_section_restriction X c i.unop }
 
-/-- Evaluate the actual sheaf endomorphism on a section. -/
 set_option backward.isDefEq.respectTransparency false in
+/-- Evaluate the actual sheaf endomorphism on a section. -/
 theorem structure_sheaf_scalar_end_app (c : Γ(X,⊤)) (U : X.Opens)
     (x : Γ(X,U)) :
     (show Γ(X,U) from (structureSheafScalarEnd X c).hom.app (op U) x) =
