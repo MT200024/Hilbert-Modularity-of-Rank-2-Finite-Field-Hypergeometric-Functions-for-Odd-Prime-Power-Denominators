@@ -39,10 +39,10 @@ theorem image_geometry [IsIntegral X] [IsProper s] (he : e ≫ s = s) :
     (isIntegral_iff_irreducibleSpace_and_isReduced e.image).2
       ⟨inferInstance, inferInstance⟩, inferInstance⟩
 
+set_option maxHeartbeats 4000000 in
 /-- A commuting actual endomorphism restricts to the scheme image.
 This is the geometric step needed to restrict the deck operator to
 the image of a polynomial in that operator. -/
-set_option maxHeartbeats 4000000 in
 theorem exists_restriction (t : X ⟶ X) [QuasiCompact e]
     (h : e ≫ t = t ≫ e) :
     ∃ b : e.image ⟶ e.image, b ≫ e.imageι = e.imageι ≫ t := by
