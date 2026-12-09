@@ -43,7 +43,19 @@ def actualOldDenominatorOver :
     Over.mk sX ⟶ Over.mk sY :=
   Over.homMk qold (actual_old_denominator_over_base L n k g h xi hd he hs)
 
+/-- The actual old-denominator morphism is proper: both models are proper
+over the base field, and the already established base identity identifies
+the composite. No finiteness or rank hypothesis is introduced. -/
+theorem actual_old_denominator_isProper : IsProper qold := by
+  letI : IsProper sY := glued_curve_absolute_proper L n h xi he
+  letI : IsProper (qold ≫ sY) := by
+    rw [actual_old_denominator_over_base L n k g h xi hd he hs]
+    exact glued_curve_absolute_proper L (n*(2*k+1)) g xi hd
+  exact IsProper.of_comp qold sY
+
 end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_over_base
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actualOldDenominatorOver
+
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isProper

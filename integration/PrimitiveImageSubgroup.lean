@@ -29,10 +29,10 @@ theorem projection_comp_inclusion :
   ext
   exact f.left.toImage_imageι
 
+set_option maxHeartbeats 6000000 in
 /-- Descent of a factorization through the scheme image along a
 schematically dominant map. This is the kernel-ideal argument used
 for multiplication and inverse, not an abstract group assumption. -/
-set_option maxHeartbeats 6000000 in
 theorem image_factor_of_dominant {D H : Over S}
     (r : D ⟶ H) (a : H ⟶ G.X) (b : D ⟶ G.X)
     [IsSchemeTheoreticallyDominant r.left] (h : r ≫ a = b ≫ f) :
@@ -84,13 +84,13 @@ theorem image_multiplication_factor [IsMonHom f]
   apply image_factor_of_dominant G f
     (imageProjection G f ⊗ₘ imageProjection G f)
     ((imageInclusion G f ⊗ₘ imageInclusion G f) ≫ μ[G.X]) μ[G.X]
-  rw [← Category.assoc, ← tensorHom_comp_tensorHom,
+  rw [← Category.assoc, tensorHom_comp_tensorHom,
     projection_comp_inclusion]
   exact (IsMonHom.mul_hom f).symm
 
+set_option maxHeartbeats 8000000 in
 /-- Actual subgroup structure on the same closed scheme image, using
 Stacks 0G8L. No chosen primitive abelian variety is a parameter. -/
-set_option maxHeartbeats 8000000 in
 theorem image_closed_subgroup [IsMonHom f] [QuasiCompact f.left]
     [IsSchemeTheoreticallyDominant
       (imageProjection G f ⊗ₘ imageProjection G f).left] :

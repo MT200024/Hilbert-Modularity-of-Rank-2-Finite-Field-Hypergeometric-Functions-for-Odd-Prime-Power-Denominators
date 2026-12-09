@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: paper-ii-stage-four-${{ github.ref }}
+  cancel-in-progress: false
 env:
   LEAN_NUM_THREADS: "1"
 jobs:
