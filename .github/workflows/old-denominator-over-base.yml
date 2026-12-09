@@ -453,7 +453,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t targets < <(awk '$1 == "import" && $2 != "PrimitiveImageFieldProduct" {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
+          mapfile -t targets < <(awk '$1 == "import" && $2 != "PrimitiveImageFieldProduct" && $2 != "PrimitiveImageSubgroup" {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
           test "${#targets[@]}" -gt 0
           # The hosted job is limited to 360 minutes. Reserve 35 minutes
           # for checkpoint packaging, upload, and proof verification.
