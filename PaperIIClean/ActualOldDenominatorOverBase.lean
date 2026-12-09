@@ -25,7 +25,8 @@ local notation "i0" => curveAffineChartInclusion L (n*(2*k+1)) g xi hd
 local notation "j0" => curveAffineChartInclusion L n h xi he
 local notation "qold" => actualOldDenominatorMorphism L n k g h xi hd he hs
 
-set_option maxHeartbeats 8000000 in
+set_option maxHeartbeats 60000000 in
+set_option synthInstance.maxHeartbeats 1000000 in
 set_option backward.isDefEq.respectTransparency false in
 theorem actual_old_denominator_over_base : qold ≫ sY = sX := by
   letI : IsIntegral Xn := glued_curve_integral L (n*(2*k+1)) g xi hd hs
@@ -66,9 +67,10 @@ theorem old_dickson_at_neg_two (k : ℕ) :
   have hh := Module26.D_eval (-1 : L) (by norm_num) (2*k+1)
   norm_num [pow_add, pow_mul] at hh ⊢ <;> exact hh
 
-/-- The image of the affine coordinate Z-2 is nonzero in the source ring,
+/- The image of the affine coordinate Z-2 is nonzero in the source ring,
 by injectivity of the monic quadratic algebra's coefficient embedding. -/
-set_option maxHeartbeats 8000000 in
+set_option maxHeartbeats 60000000 in
+set_option synthInstance.maxHeartbeats 1000000 in
 theorem old_affine_coordinate_difference_ne_zero :
     oldAffineRingMap L n k xi (affineBaseCoordinate L n xi - 2) ≠ 0 := by
   have hpos : 0 < (branchEquation L (n*(2*k+1)) xi).natDegree := by
@@ -85,18 +87,19 @@ theorem old_affine_coordinate_difference_ne_zero :
   apply sub_ne_zero.mpr
   intro hh
   have hp : Module26.D L (2*k+1) = (2 : Polynomial L) :=
-    hinj (by simpa using hh)
+    hinj (hh.trans (by simp only [map_ofNat]))
   have hv := congrArg (Polynomial.eval (-2 : L)) hp
   rw [old_dickson_at_neg_two L k] at hv
   norm_num at hv
 
-/-- Two actual points of the source curve have distinct images: the
+/- Two actual points of the source curve have distinct images: the
 generic affine prime and the rational branch prime. No nonconstancy
 assumption is included. -/
-set_option maxHeartbeats 12000000 in
+set_option maxHeartbeats 60000000 in
+set_option synthInstance.maxHeartbeats 1000000 in
 set_option backward.isDefEq.respectTransparency false in
 theorem actual_old_denominator_nonconstant :
-    ∃ a b : Xn, qold.base a ≠ qold.base b := by
+    ∃ a b : Xn, (qold).base a ≠ (qold).base b := by
   let R := affineCoordinateRing L (n*(2*k+1)) xi
   letI : IsDomain R := (glued_curve_integral_charts L (n*(2*k+1)) g xi hd hs).1
   let a : PrimeSpectrum R := ⟨⊥, Ideal.isPrime_bot⟩
@@ -108,57 +111,68 @@ theorem actual_old_denominator_nonconstant :
     change branchBasePointRingMap L (n*(2*k+1)) xi (oldAffineRingMap L n k xi z)
       ∈ (⊥ : Ideal L)
     rw [← RingHom.comp_apply, old_affine_point_ring_compatibility]
-    simp [z, (branch_base_point_coordinates L n xi).1]
+    rw [Ideal.mem_bot]
+    change branchBasePointRingMap L n xi (affineBaseCoordinate L n xi - 2) = 0
+    rw [map_sub, (branch_base_point_coordinates L n xi).1, map_ofNat, sub_self]
   have hneq : PrimeSpectrum.comap (oldAffineRingMap L n k xi) a ≠
       PrimeSpectrum.comap (oldAffineRingMap L n k xi) b := by
     intro heq
     rw [← heq] at hz
     change oldAffineRingMap L n k xi z ∈ (⊥ : Ideal R) at hz
     exact old_affine_coordinate_difference_ne_zero L n k xi (Ideal.mem_bot.mp hz)
-  refine ⟨i0.base a, i0.base b, ?_⟩
+  refine ⟨(i0).base a, (i0).base b, ?_⟩
   intro hab
   have hh : (i0 ≫ qold).base a = (i0 ≫ qold).base b := hab
   rw [actual_old_denominator_morphism_affine L n k g h xi hd he hs] at hh
-  have hj : j0.base ((oldAffineCurveMap L n k xi).base a) =
-      j0.base ((oldAffineCurveMap L n k xi).base b) := hh
-  exact hneq (j0.isOpenEmbedding.injective hj)
+  have hj : (j0).base ((oldAffineCurveMap L n k xi).base a) =
+      (j0).base ((oldAffineCurveMap L n k xi).base b) := hh
+  exact hneq ((j0).isOpenEmbedding.injective hj)
 
-/-- Dimension of the actual source curve, via its integral affine chart.
+/- Dimension of the actual source curve, via its integral affine chart.
 This repeats the small dimension argument independently of the heavy
 Jacobian library. -/
-set_option maxHeartbeats 8000000 in
-theorem actual_old_denominator_source_dimension :
-    topologicalKrullDim Xn = 1 := by
-  letI : IsIntegral Xn := glued_curve_integral L (n*(2*k+1)) g xi hd hs
-  letI : IsProper sX := glued_curve_absolute_proper L (n*(2*k+1)) g xi hd
-  letI : IsDomain (affineCoordinateRing L (n*(2*k+1)) xi) :=
-    (glued_curve_integral_charts L (n*(2*k+1)) g xi hd hs).1
-  letI : Module.Finite (Polynomial L) (affineCoordinateRing L (n*(2*k+1)) xi) :=
-    affine_double_cover_finite (n*(2*k+1)) xi
-  letI : Algebra.IsIntegral (Polynomial L) (affineCoordinateRing L (n*(2*k+1)) xi) :=
+set_option maxHeartbeats 60000000 in
+set_option synthInstance.maxHeartbeats 1000000 in
+theorem actual_dickson_curve_dimension_for_old_map (M j : ℕ)
+    (hdM : (Module42.manuscriptBranch L M xi).natDegree = 2*j+2)
+    (hsM : (Module42.manuscriptBranch L M xi).Separable) :
+    topologicalKrullDim (gluedQuotientCurve L M j xi hdM) = 1 := by
+  letI : IsIntegral (gluedQuotientCurve L M j xi hdM) := glued_curve_integral L M j xi hdM hsM
+  letI : IsProper (gluedCurveStructure L M j xi hdM) := glued_curve_absolute_proper L M j xi hdM
+  letI : IsDomain (affineCoordinateRing L M xi) :=
+    (glued_curve_integral_charts L M j xi hdM hsM).1
+  letI : Module.Finite (Polynomial L) (affineCoordinateRing L M xi) :=
+    affine_double_cover_finite M xi
+  letI : Algebra.IsIntegral (Polynomial L) (affineCoordinateRing L M xi) :=
     Algebra.IsIntegral.of_finite _ _
-  have hpos : 0 < (branchEquation L (n*(2*k+1)) xi).natDegree := by
+  have hpos : 0 < (branchEquation L M xi).natDegree := by
     rw [branchEquation_degree]; decide
-  have hdegree : 0 < (branchEquation L (n*(2*k+1)) xi).degree := by
-    rw [Polynomial.degree_eq_natDegree (branchEquation_monic L (n*(2*k+1)) xi).ne_zero]
+  have hdegree : 0 < (branchEquation L M xi).degree := by
+    rw [Polynomial.degree_eq_natDegree (branchEquation_monic L M xi).ne_zero]
     exact_mod_cast hpos
   have hinj : Function.Injective
-      (algebraMap (Polynomial L) (affineCoordinateRing L (n*(2*k+1)) xi)) := by
+      (algebraMap (Polynomial L) (affineCoordinateRing L M xi)) := by
     simpa only [AdjoinRoot.algebraMap_eq] using
       (AdjoinRoot.of.injective_of_monic_of_degree_pos
-        (branchEquation_monic L (n*(2*k+1)) xi) hdegree)
+        (branchEquation_monic L M xi) hdegree)
   have hdim := ringKrullDim_eq_of_injective_isIntegral
-    (algebraMap (Polynomial L) (affineCoordinateRing L (n*(2*k+1)) xi)) hinj
+    (algebraMap (Polynomial L) (affineCoordinateRing L M xi)) hinj
     (algebraMap_isIntegral_iff.mpr inferInstance)
-  refine (Stacks.Duality.Lichtenbaum.topologicalKrullDim_eq_of_isOpenImmersion L i0 sX).trans ?_
-  change topologicalKrullDim (PrimeSpectrum (affineCoordinateRing L (n*(2*k+1)) xi)) = 1
+  refine (Stacks.Duality.Lichtenbaum.topologicalKrullDim_eq_of_isOpenImmersion L (curveAffineChartInclusion L M j xi hdM) (gluedCurveStructure L M j xi hdM)).trans ?_
+  change topologicalKrullDim (PrimeSpectrum (affineCoordinateRing L M xi)) = 1
   rw [PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim, ← hdim,
     Polynomial.ringKrullDim_of_isNoetherianRing, ringKrullDim_eq_zero_of_field]
   simp
 
-/-- Finiteness of the actual global old-denominator map, not a conditional
+include hs in
+theorem actual_old_denominator_source_dimension :
+    topologicalKrullDim Xn = 1 :=
+  actual_dickson_curve_dimension_for_old_map L xi (n*(2*k+1)) g hd hs
+
+/- Finiteness of the actual global old-denominator map, not a conditional
 norm construction. The generic degree and flatness are separate goals. -/
-set_option maxHeartbeats 12000000 in
+set_option maxHeartbeats 60000000 in
+set_option synthInstance.maxHeartbeats 1000000 in
 theorem actual_old_denominator_isFinite : IsFinite qold := by
   letI : IsIntegral Xn := glued_curve_integral L (n*(2*k+1)) g xi hd hs
   letI : IsProper sX := glued_curve_absolute_proper L (n*(2*k+1)) g xi hd
@@ -170,10 +184,11 @@ theorem actual_old_denominator_isFinite : IsFinite qold := by
     (le_of_eq (actual_old_denominator_source_dimension L n k g xi hd hs))
     (actual_old_denominator_nonconstant L n k g h xi hd he hs)
 
-/-- Flatness of the specified old-denominator map between the two
+/- Flatness of the specified old-denominator map between the two
 separable Dickson models. Target separability is explicit, not an
 assumption of flatness or of the desired rank. -/
-set_option maxHeartbeats 12000000 in
+set_option maxHeartbeats 60000000 in
+set_option synthInstance.maxHeartbeats 1000000 in
 set_option backward.isDefEq.respectTransparency false in
 theorem actual_old_denominator_isFlat
     (hsY : (Module42.manuscriptBranch L n xi).Separable) :
@@ -188,20 +203,21 @@ theorem actual_old_denominator_isFlat
   letI : IsVariety L sY := {}
   letI : IsCurve L sX := { topologicalKrullDim_eq_one :=
     actual_old_denominator_source_dimension L n k g xi hd hs }
-  have hdimY : topologicalKrullDim (gluedQuotientCurve L n h xi he) = 1 := by
-    simpa using actual_old_denominator_source_dimension L n 0 h xi he hsY
+  have hdimY : topologicalKrullDim (gluedQuotientCurve L n h xi he) = 1 :=
+    actual_dickson_curve_dimension_for_old_map L xi n h he hsY
   letI : IsCurve L sY := { topologicalKrullDim_eq_one := hdimY }
   letI : IsNormal (gluedQuotientCurve L n h xi he) :=
     isNormal_of_smooth_over_field sY
   obtain ⟨a,b,hab⟩ := actual_old_denominator_nonconstant L n k g h xi hd he hs
   have hrange : (Set.range qold).Nontrivial :=
-    ⟨qold.base a, ⟨a,rfl⟩, qold.base b, ⟨b,rfl⟩, hab⟩
+    ⟨(qold).base a, ⟨a,rfl⟩, (qold).base b, ⟨b,rfl⟩, hab⟩
   exact (Flat.iff_flat_stalkMap qold).2
     (isFlat_of_nonconstant_of_isNormal sX sY qold
       (actual_old_denominator_over_base L n k g h xi hd he hs) hrange)
 
-/-- Finite local freeness, without yet asserting its constant rank. -/
-set_option maxHeartbeats 12000000 in
+/- Finite local freeness, without yet asserting its constant rank. -/
+set_option maxHeartbeats 60000000 in
+set_option synthInstance.maxHeartbeats 1000000 in
 theorem actual_old_denominator_isFiniteLocallyFree
     (hsY : (Module42.manuscriptBranch L n xi).Separable) :
     Stacks.Morphisms.IsFiniteLocallyFree qold := by
@@ -222,6 +238,7 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.old_dickson_at_neg_two
 #print axioms PaperIIClean.Manuscript.ToricGeometry.old_affine_coordinate_difference_ne_zero
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_nonconstant
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_dickson_curve_dimension_for_old_map
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_source_dimension
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFinite
 

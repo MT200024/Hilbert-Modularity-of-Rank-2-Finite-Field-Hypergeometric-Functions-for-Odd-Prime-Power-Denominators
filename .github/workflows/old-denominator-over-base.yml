@@ -453,8 +453,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t targets < <(awk '$1 == "import" && $2 != "PrimitiveImageFieldProduct" && $2 != "PrimitiveImageSubgroup" {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
+          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
           test "${#targets[@]}" -gt 0
+          printf '%s\n' "${targets[@]}" | tee reports/dependency-targets.txt
           # The hosted job is limited to 360 minutes. Reserve 35 minutes
           # for checkpoint packaging, upload, and proof verification.
           remaining=$((19500 - $(date +%s) + $(cat "$RUNNER_TEMP/old-map-start")))
@@ -516,7 +517,7 @@ jobs:
         run: |
           set -euo pipefail
           lake env lean PaperIIClean/ActualOldDenominatorOverBase.lean 2>&1 | tee reports/axioms.log
-          python3 integration/audit_external.py reports/axioms.log PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_over_base PaperIIClean.Manuscript.ToricGeometry.actualOldDenominatorOver PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isProper PaperIIClean.Manuscript.ToricGeometry.old_dickson_at_neg_two PaperIIClean.Manuscript.ToricGeometry.old_affine_coordinate_difference_ne_zero PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_nonconstant PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_source_dimension PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFinite PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFlat PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFiniteLocallyFree | tee reports/audit.txt
+          python3 integration/audit_external.py reports/axioms.log PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_over_base PaperIIClean.Manuscript.ToricGeometry.actualOldDenominatorOver PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isProper PaperIIClean.Manuscript.ToricGeometry.old_dickson_at_neg_two PaperIIClean.Manuscript.ToricGeometry.old_affine_coordinate_difference_ne_zero PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_nonconstant PaperIIClean.Manuscript.ToricGeometry.actual_dickson_curve_dimension_for_old_map PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_source_dimension PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFinite PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFlat PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFiniteLocallyFree | tee reports/audit.txt
       - name: Verify actual affine degree infrastructure
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |
