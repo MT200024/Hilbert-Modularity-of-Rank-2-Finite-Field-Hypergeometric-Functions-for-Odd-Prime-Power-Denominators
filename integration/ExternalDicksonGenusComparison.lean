@@ -82,6 +82,10 @@ theorem external_genus_eq_actual (N g : ℕ) (xi : ℚ)
   let sc := gluedCurveStructure L N g xi hd
   rw [genus_eq_finrank_structureSheafCohomology,
     (structureSheafCohomologyIsoCohomologyOverField L sc 1).toLinearEquiv.finrank_eq]
+  letI : Module L ((schemeAdditiveStructureSheaf
+      (gluedQuotientCurve L N g xi hd)).H' 1 ⊤) :=
+    actualCohomologyModule (gluedQuotientCurve L N g xi hd)
+      (structuralCoefficient sc) ⊤ 1
   exact (actualCohomologyLinearEquiv L sc).finrank_eq
 
 set_option maxHeartbeats 12000000 in

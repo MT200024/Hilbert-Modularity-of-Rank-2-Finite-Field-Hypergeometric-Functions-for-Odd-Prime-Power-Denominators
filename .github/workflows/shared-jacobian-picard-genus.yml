@@ -334,6 +334,19 @@ jobs:
           python3 integration/parallel_checkpoint.py restore incoming/reports/recovery-base.json incoming/recovery-delta
           rm -rf -- incoming
           df -h . .lake/packages/Stacks/.lake/build
+      - name: Download shared Run 2 recovery checkpoint (both Jacobian and Picard audits passed)
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-picard-genus-shared-delta
+          path: incoming
+          run-id: 48187899407
+          github-token: ${{ github.token }}
+      - name: Restore checksummed shared Run 2 delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py restore incoming/reports/recovery-base.json incoming/recovery-delta
+          rm -rf -- incoming
+          df -h . .lake/packages/Stacks/.lake/build
       - name: Generate exact 14-declaration Jacobian audit source
         run: |
           set -euo pipefail
