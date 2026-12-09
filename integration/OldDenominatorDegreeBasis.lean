@@ -100,6 +100,8 @@ theorem actual_dickson_affine_rank_two (L : Type u) [Field L] (N : ℕ) (xi : �
   rw [Module.finrank_eq_card_basis b, Fintype.card_fin]
   exact branchEquation_degree L N xi
 
+set_option maxHeartbeats 8000000 in
+set_option backward.isDefEq.respectTransparency false in
 /-- The actual old-denominator map respects the polynomial base square
 for every coefficient polynomial, not only the generator. -/
 theorem actual_old_affine_base_square (L : Type u) [Field L] [CharZero L]
@@ -108,7 +110,8 @@ theorem actual_old_affine_base_square (L : Type u) [Field L] [CharZero L]
       (algebraMap (Polynomial L) (affineCoordinateRing L n xi)) =
     (algebraMap (Polynomial L) (affineCoordinateRing L (n*(2*k+1)) xi)).comp
       (Polynomial.compRingHom (PaperIIClean.Module26.D L (2*k+1))) := by
-  ext p
+  apply RingHom.ext
+  intro p
   change oldAffineRingMap L n k xi (AdjoinRoot.of (branchEquation L n xi) p) =
     oldAffineBaseMap L n k xi p
   rw [oldAffineRingMap, AdjoinRoot.lift_of]
@@ -130,6 +133,48 @@ theorem double_cover_tower_degree {K E P F : Type u}
   rw [hP, hF] at h2
   omega
 
+/-- Monicity and exact degree of the actual Dickson polynomial, derived
+from Module26's recurrence, including the n=0 boundary separately. -/
+theorem dickson_monic_degree_succ (L : Type u) [Field L] (n : ℕ) :
+    (PaperIIClean.Module26.D L (n+1)).Monic ∧
+    (PaperIIClean.Module26.D L (n+1)).natDegree = n+1 := by
+  have h : ∀ j : ℕ, (PaperIIClean.Module26.D L j).natDegree = j ∧
+      (PaperIIClean.Module26.D L (j+1)).Monic ∧
+      (PaperIIClean.Module26.D L (j+1)).natDegree = j+1 := by
+    intro j
+    induction j with
+    | zero =>
+      simp [PaperIIClean.Module26.D_zero, PaperIIClean.Module26.D_one]
+    | succ j ih =>
+      refine ⟨ih.2.2, ?_, ?_⟩
+      have hm : (X * PaperIIClean.Module26.D L (j+1)).Monic :=
+        monic_X.mul ih.2.1
+      have hd : (X * PaperIIClean.Module26.D L (j+1)).natDegree = j+1+1 := by
+        rw [mul_comm, natDegree_mul_X ih.2.1.ne_zero, ih.2.2]
+      have hlt : (PaperIIClean.Module26.D L j).natDegree <
+          (X * PaperIIClean.Module26.D L (j+1)).natDegree := by
+        rw [ih.1, hd]
+        omega
+      · rw [PaperIIClean.Module26.D_recurrence]
+        exact hm.sub_of_left (degree_lt_degree hlt)
+      · rw [PaperIIClean.Module26.D_recurrence,
+          natDegree_sub_eq_left_of_natDegree_lt hlt, hd]
+  exact (h n).2
+
+/-- Exact rank of polynomial substitution by the manuscript's odd
+Dickson polynomial; this is not yet the rank of the curve morphism. -/
+theorem actual_dickson_substitution_rank (L : Type u) [Field L] (k : ℕ) :
+    letI : Algebra (Polynomial L) (Polynomial L) :=
+      (Polynomial.aeval (PaperIIClean.Module26.D L (2*k+1))).toRingHom.toAlgebra
+    letI : Module (Polynomial L) (Polynomial L) := Algebra.toModule
+    Module.finrank (Polynomial L) (Polynomial L) = 2*k+1 := by
+  obtain ⟨hm,hd⟩ := dickson_monic_degree_succ L (2*k)
+  have hp : 0 < (PaperIIClean.Module26.D L (2*k+1)).natDegree := by
+    rw [hd]
+    omega
+  exact (monic_substitution_finrank L _ hm hp).trans hd
+
+
 end
 end PaperIIExternal.OldDegree
 #print axioms PaperIIExternal.OldDegree.monic_substitution_basis
@@ -137,3 +182,6 @@ end PaperIIExternal.OldDegree
 #print axioms PaperIIExternal.OldDegree.actual_dickson_affine_rank_two
 #print axioms PaperIIExternal.OldDegree.actual_old_affine_base_square
 #print axioms PaperIIExternal.OldDegree.double_cover_tower_degree
+
+#print axioms PaperIIExternal.OldDegree.dickson_monic_degree_succ
+#print axioms PaperIIExternal.OldDegree.actual_dickson_substitution_rank

@@ -43,8 +43,9 @@ theorem image_abelian_variety_over_charZero {K : Type u} [Field K] [CharZero K]
     change QuasiCompact ((imageProjection G f).left ≫ e.hom.left)
     infer_instance
   letI : IsDominant r.left := inferInstance
-  letI : IsReduced G.X.left :=
-    GeometricallyIntegral.isIntegral_of_subsingleton (f := G.X.hom) |>.toIsReduced
+  letI : IsIntegral G.X.left :=
+    GeometricallyIntegral.isIntegral_of_subsingleton (f := G.X.hom)
+  letI : IsReduced G.X.left := inferInstance
   letI : IsReduced B.carrier.X.left :=
     IsSchemeTheoreticallyDominant.isReduced r.left
   letI : GeometricallyReduced B.carrier.X.hom :=
