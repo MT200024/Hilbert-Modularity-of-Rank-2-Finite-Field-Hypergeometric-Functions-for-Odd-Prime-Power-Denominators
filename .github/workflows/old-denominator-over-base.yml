@@ -61,10 +61,32 @@ jobs:
     needs: image
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 360
     steps:
+      - name: Record compilation job start
+        run: date +%s > "$RUNNER_TEMP/old-map-start"
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
+      - name: Reclaim unused hosted-runner SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h /
+          # Only remove unrelated preinstalled SDKs on the ephemeral hosted runner.
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/PyPy /usr/local/swift /usr/local/julia; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          # Hosted-runner Docker images and package downloads are not Lean inputs.
+          sudo apt-get clean
+          if command -v docker >/dev/null && sudo docker info >/dev/null 2>&1; then
+            sudo docker image prune --all --force || true
+            sudo docker builder prune --all --force || true
+          fi
+          for dir in /usr/share/miniconda /usr/local/share/powershell /usr/lib/jvm /usr/share/swift /opt/hostedtoolcache/Java_Microsoft_jdk /opt/hostedtoolcache/Java_Zulu_jdk /opt/hostedtoolcache/PyPy; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h /
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
         with:
           auto-config: false
           build: false
@@ -72,14 +94,217 @@ jobs:
           lint: false
           use-mathlib-cache: true
           use-github-cache: false
-      - name: Retrieve successful Stage 6 checkpoint
+      - name: Release downloaded Mathlib cache archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The cache action has already unpacked its Lean artifacts.
+          # Keep every compiled artifact, source and Lake trace; remove only
+          # redundant compressed download archives from the cache directory.
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then
+            du -sh "$cache_dir" || true
+            find "$cache_dir" -type f -name '*.ltar' -delete
+          fi
+          df -h /
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Verify pinned source revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
+          test "$(git -C .lake/packages/Mordell rev-parse HEAD)" = 5678849972bbad0fb58362c61b553f413a33c86a
+      - name: Use compressed external build storage when supported
+        shell: bash
+        run: |
+          set -euo pipefail
+          # All checkpoint paths remain unchanged; bind mounts preserve Lake's layout.
+          # Only on an ephemeral GitHub-hosted runner. Never touch source or pin files.
+          image="$RUNNER_TEMP/paperii-external.btrfs"
+          volume="$RUNNER_TEMP/paperii-external-volume"
+          mkdir -p "$volume"
+          if ! command -v mkfs.btrfs >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq btrfs-progs || true
+          fi
+          if command -v mkfs.btrfs >/dev/null &&
+             truncate -s 180G "$image" &&
+             sudo mkfs.btrfs -q -f "$image" &&
+             sudo mount -o loop,compress-force=zstd:3 "$image" "$volume"; then
+            sudo chown "$(id -u):$(id -g)" "$volume"
+            for package in Stacks Mordell; do
+              src=".lake/packages/$package/.lake/build"
+              dest="$volume/$package"
+              mkdir -p "$src" "$dest"
+              # Preserve pre-existing cache contents, and check the copy before deletion.
+              rsync -a "$src/" "$dest/"
+              test -z "$(rsync -acni --delete "$src/" "$dest/")"
+              find "$src" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+              sudo mount --bind "$dest" "$src"
+            done
+            echo "Compressed external build storage enabled."
+            df -h . "$volume"
+          else
+            echo "::warning::Compressed volume unavailable; retain ordinary storage and disk guard."
+            rm -f -- "$image"
+          fi
+      - name: Retrieve pinned Run 5 A-duality artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: parallel-core-A-duality-delta
+          path: incoming
+          run-id: 47701014938
+          github-token: ${{ github.token }}
+      - name: Recover checksummed A-duality delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve pinned Run 5 B-curves artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: parallel-core-B-curves-delta
+          path: incoming
+          run-id: 47701014938
+          github-token: ${{ github.token }}
+      - name: Recover checksummed B-curves delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve pinned Run 5 C-jacobian artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: partial-C-jacobian-delta
+          path: incoming
+          run-id: 47701014938
+          github-token: ${{ github.token }}
+      - name: Recover checksummed C-jacobian delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve latest recovered Jacobian delta
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47710041879
+          github-token: ${{ github.token }}
+      - name: Recover latest checksummed Jacobian delta (nested manifest supported)
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve Run 3 Jacobian recovery delta
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47733645492
+          github-token: ${{ github.token }}
+      - name: Recover Run 3 checksummed Jacobian delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Discover checkpoint from preceding recovery Run 4
+        id: preceding
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact_id=$(gh api "repos/${{ github.repository }}/actions/runs/47757566062/artifacts" --jq '.artifacts[] | select(.name == "recovered-jacobian-delta" and .expired == false) | .id')
+          if [[ -n "$artifact_id" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Found preceding recovery artifact $artifact_id"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "No Run 4 checkpoint published; retain the previous five validated deltas."
+          fi
+      - name: Retrieve preceding Run 4 recovery delta
+        if: steps.preceding.outputs.available == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47757566062
+          github-token: ${{ github.token }}
+      - name: Recover preceding Run 4 checksummed delta
+        if: steps.preceding.outputs.available == 'true'
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve verified publication of Run 5 recovery delta
+        uses: actions/download-artifact@v4
+        with:
+          name: recovered-jacobian-delta
+          path: incoming
+          run-id: 47778503200
+          github-token: ${{ github.token }}
+      - name: Recover Run 5 checksummed delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+          df -h .
+      - name: Retrieve successful A-existence-dimension delta
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-split-A-existence-dimension-delta
+          path: incoming
+          run-id: 47874156548
+          github-token: ${{ github.token }}
+      - name: Recover checksummed A-existence-dimension delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve successful B-picard-curve delta
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-split-B-picard-curve-delta
+          path: incoming
+          run-id: 47874156548
+          github-token: ${{ github.token }}
+      - name: Recover checksummed B-picard-curve delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Retrieve successful C-abel-map delta
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-split-C-abel-map-delta
+          path: incoming
+          run-id: 47874156548
+          github-token: ${{ github.token }}
+      - name: Recover checksummed C-abel-map delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Record restored Mordell target files
+        shell: bash
+        run: |
+          set -euo pipefail
+          find .lake/packages/Mordell/.lake/build -type f \( -path '*/Mordell/Jacobian/Existence.olean' -o -path '*/Mordell/Jacobian/Dimension.olean' \) | tee reports/restored-mordell-targets.log
+      - name: Capture new recovery baseline
+        run: python3 integration/parallel_checkpoint.py capture reports/recovery-base.json
+      - name: Retrieve verified Stage 6 project checkpoint
         uses: actions/download-artifact@v4
         with:
           name: geometry-stage-6-checkpoint
           path: incoming
           run-id: 47967917822
           github-token: ${{ github.token }}
-      - name: Validate and recover pinned project build
+      - name: Validate and restore Stage 6 project checkpoint
         run: |
           set -euo pipefail
           sha256sum -c incoming/pins.sha256
@@ -87,20 +312,204 @@ jobs:
           python3 - <<'PY'
           import pathlib, tarfile
           with tarfile.open("incoming/build.tar.gz","r:gz") as t:
-              for m in t.getmembers():
+              members = t.getmembers()
+              for m in members:
                   p=pathlib.PurePosixPath(m.name)
-                  if p.is_absolute() or ".." in p.parts or p.parts[0]!="build":
-                      raise SystemExit("Unsafe checkpoint member")
-              t.extractall(".lake",filter="data")
+                  if p.is_absolute() or ".." in p.parts or not p.parts or p.parts[0]!="build" or not (m.isfile() or m.isdir()):
+                      raise SystemExit("Unsafe checkpoint member: "+m.name)
+              t.extractall(".lake",members=members,filter="data")
           PY
-          rm -rf incoming
+          rm -rf -- incoming
+      - name: Retrieve newly saved 442 MB Jacobian delta
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-merged-delta
+          path: incoming
+          run-id: 47967917822
+          github-token: ${{ github.token }}
+      - name: Restore checksummed 442 MB delta against exact predecessor
+        run: |
+          set -euo pipefail
+          # The baseline was captured before overlaying this delta, so the next
+          # published checkpoint includes both this recovery and any new files.
+          python3 integration/parallel_checkpoint.py restore incoming/reports/recovery-base.json incoming/recovery-delta
+          rm -rf -- incoming
+          du -sh .lake/packages/{Stacks,Mordell}/.lake/build || true
+          df -h . .lake/packages/Stacks/.lake/build
+      - name: Recover prior Picard delta
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-full-picard-delta
+          path: incoming
+          run-id: 47967917822
+          github-token: ${{ github.token }}
+      - name: Restore and release Picard archive
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py restore incoming/reports/recovery-base.json incoming/recovery-delta
+          rm -rf -- incoming
+      - name: Recover prior genus delta
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-genus-delta
+          path: incoming
+          run-id: 47971290423
+          github-token: ${{ github.token }}
+      - name: Restore and release genus archive
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py restore incoming/reports/recovery-base.json incoming/recovery-delta
+          rm -rf -- incoming
+      - name: Require successful Run 7 Jacobian checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/${{ github.repository }}/actions/runs/48041364425 --jq '.conclusion')" = success
+          test "$(gh api repos/${{ github.repository }}/actions/runs/48041364425 --jq '.head_sha')" = ac60937f076229a07283babeaeb1e11ea0085a75
+      - name: Download successful Run 7 Jacobian delta
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-merged-delta
+          path: incoming
+          run-id: 48041364425
+          github-token: ${{ github.token }}
+      - name: Restore successful Run 7 delta last
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py restore incoming/reports/recovery-base.json incoming/recovery-delta
+          rm -rf -- incoming
+          df -h . .lake/packages/Stacks/.lake/build
+      - name: Download shared Run 2 recovery checkpoint (both Jacobian and Picard audits passed)
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-picard-genus-shared-delta
+          path: incoming
+          run-id: 48187899407
+          github-token: ${{ github.token }}
+      - name: Restore checksummed shared Run 2 delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py restore incoming/reports/recovery-base.json incoming/recovery-delta
+          rm -rf -- incoming
+          df -h . .lake/packages/Stacks/.lake/build
+      - name: Require successful shared Run 3 checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/${{ github.repository }}/actions/runs/48194211919 --jq '.conclusion')" = success
+          test "$(gh api repos/${{ github.repository }}/actions/runs/48194211919 --jq '.head_sha')" = 287d6300989f0bc303b0bf22f0fc551660caff65
+      - name: Retrieve verified shared Run 3 Jacobian Picard genus delta
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-picard-genus-shared-delta
+          path: incoming
+          run-id: 48194211919
+          github-token: ${{ github.token }}
+      - name: Restore shared Run 3 delta
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py restore incoming/reports/recovery-base.json incoming/recovery-delta
+          rm -rf -- incoming
+          df -h . .lake/packages/Stacks/.lake/build
+      - name: Capture Stage 4 recovery baseline before previous delta
+        run: python3 integration/parallel_checkpoint.py capture reports/old-map-base.json
+      - name: Find most recent compatible Stage 4 dependency checkpoint
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          candidates=$(gh api "repos/${{ github.repository }}/actions/workflows/old-denominator-over-base.yml/runs?branch=integration-lean436-dickson-jacobian&status=completed&per_page=20" --jq '.workflow_runs[].id')
+          for run in $candidates; do
+            artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name == "old-map-external-delta" and .expired == false) | .id' | head -n 1)
+            if [[ -n "$artifact" ]]; then
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+              echo "Using previous checkpoint from run $run, artifact $artifact"
+              exit 0
+            fi
+          done
+          echo "No prior Stage 4 delta found; use the validated shared library chain."
+      - name: Download prior Stage 4 dependency checkpoint
+        if: steps.previous.outputs.run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: old-map-external-delta
+          path: incoming
+          run-id: ${{ steps.previous.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Restore prior Stage 4 dependency checkpoint
+        if: steps.previous.outputs.run != ''
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Compile selected imports with time reserved for recovery
+        id: deps
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t targets < <(awk '$1 == "import" {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean | sort -u)
+          test "${#targets[@]}" -gt 0
+          # The hosted job is limited to 360 minutes. Reserve 35 minutes
+          # for checkpoint packaging, upload, and proof verification.
+          remaining=$((19500 - $(date +%s) + $(cat "$RUNNER_TEMP/old-map-start")))
+          if (( remaining <= 60 )); then
+            echo "::warning::No dependency budget remains; preserve current checkpoint."
+            exit 124
+          fi
+          echo "Dependency budget: $remaining seconds (up to 325 minutes after job start)"
+          set +e
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s "${remaining}s" lake --rehash --fail-fast build "${targets[@]}" > >(tee reports/dependency-build.log) 2>&1 &
+          pid=$!
+          (
+            while kill -0 "$pid" 2>/dev/null; do
+              free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
+              external_kib=$(df -Pk .lake/packages/Stacks/.lake/build | awk 'NR==2 {print $4}')
+              if (( free_kib < 8 * 1024 * 1024 || external_kib < 8 * 1024 * 1024 )); then
+                touch reports/disk-guard-stop
+                pkill -TERM -P "$pid" || true
+                break
+              fi
+              sleep 15
+            done
+          ) &
+          guard=$!
+          wait "$pid"
+          rc=$?
+          kill "$guard" 2>/dev/null || true
+          wait "$guard" 2>/dev/null || true
+          if [[ -f reports/disk-guard-stop ]]; then rc=124; fi
+          echo "Dependency build exit code: $rc"
+          exit "$rc"
+      - name: Save cumulative Stage 4 dependency delta even on failure
+        if: "!cancelled() && steps.deps.outcome != 'skipped'"
+        run: python3 integration/parallel_checkpoint.py pack reports/old-map-base.json old-map-delta
+      - name: Publish resumable Stage 4 checkpoint
+        if: "!cancelled() && steps.deps.outcome != 'skipped'"
+        uses: actions/upload-artifact@v4
+        with:
+          name: old-map-external-delta
+          path: |
+            old-map-delta/
+            reports/old-map-base.json
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Release published checkpoint archive
+        if: "!cancelled() && steps.deps.outcome != 'skipped'"
+        run: rm -rf -- old-map-delta
+      - name: Require successful dependency build
+        env:
+          OUTCOME: ${{ steps.deps.outcome }}
+        run: test "$OUTCOME" = success
       - name: Compile actual curve and base-field correspondence
         run: |
           set -euo pipefail
-          mkdir -p reports
           test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
-          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
-          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 300m lake --rehash --fail-fast build +PaperIIClean.ActualOldDenominatorOverBase:olean 2>&1 | tee reports/build.log
+          /usr/bin/time -v lake --rehash --fail-fast build +PaperIIClean.ActualOldDenominatorOverBase:olean 2>&1 | tee reports/build.log
       - name: Independently replay and audit actual over-base map
         run: |
           set -euo pipefail
