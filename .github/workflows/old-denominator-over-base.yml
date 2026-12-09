@@ -62,7 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           lake env lean PaperIIClean/ActualOldDenominatorOverBase.lean 2>&1 | tee reports/axioms.log
-          python3 integration/audit_external.py reports/axioms.log PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_over_base PaperIIClean.Manuscript.ToricGeometry.actualOldDenominatorOver PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isProper | tee reports/audit.txt
+          python3 integration/audit_external.py reports/axioms.log PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_over_base PaperIIClean.Manuscript.ToricGeometry.actualOldDenominatorOver PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isProper PaperIIClean.Manuscript.ToricGeometry.old_dickson_at_neg_two PaperIIClean.Manuscript.ToricGeometry.old_affine_coordinate_difference_ne_zero PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_nonconstant PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_source_dimension PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFinite | tee reports/audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

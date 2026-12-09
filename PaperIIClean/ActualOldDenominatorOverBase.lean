@@ -1,4 +1,7 @@
 import PaperIIClean.CompletedCuspParity
+import StacksFrontier.AlgebraicGeometry.CurveFiniteMorphism.Basic
+import StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology
+import StacksFrontier.RingTheory.NoetherNormalization.Basic
 
 /-! The actual old-denominator map of the manuscript is a morphism over
 the coefficient field, not merely an underlying map of schemes.
@@ -53,9 +56,126 @@ theorem actual_old_denominator_isProper : IsProper qold := by
     exact glued_curve_absolute_proper L (n*(2*k+1)) g xi hd
   exact IsProper.of_comp qold sY
 
+/-- The odd Dickson polynomial distinguishes the two rational values
+2 and -2. This is a polynomial identity over the actual coefficient field. -/
+theorem old_dickson_at_neg_two (k : ℕ) :
+    (Module26.D L (2*k+1)).eval (-2 : L) = -2 := by
+  have hh := Module26.D_eval (-1 : L) (by norm_num) (2*k+1)
+  norm_num [pow_add, pow_mul] at hh ⊢ <;> exact hh
+
+/-- The image of the affine coordinate Z-2 is nonzero in the source ring,
+by injectivity of the monic quadratic algebra's coefficient embedding. -/
+set_option maxHeartbeats 8000000 in
+theorem old_affine_coordinate_difference_ne_zero :
+    oldAffineRingMap L n k xi (affineBaseCoordinate L n xi - 2) ≠ 0 := by
+  have hpos : 0 < (branchEquation L (n*(2*k+1)) xi).natDegree := by
+    rw [branchEquation_degree]; decide
+  have hdegree : 0 < (branchEquation L (n*(2*k+1)) xi).degree := by
+    rw [Polynomial.degree_eq_natDegree (branchEquation_monic L (n*(2*k+1)) xi).ne_zero]
+    exact_mod_cast hpos
+  have hinj : Function.Injective
+      (algebraMap (Polynomial L) (affineCoordinateRing L (n*(2*k+1)) xi)) := by
+    simpa only [AdjoinRoot.algebraMap_eq] using
+      (AdjoinRoot.of.injective_of_monic_of_degree_pos
+        (branchEquation_monic L (n*(2*k+1)) xi) hdegree)
+  rw [map_sub, (old_affine_ring_map_coordinates L n k xi).1, map_ofNat]
+  apply sub_ne_zero.mpr
+  intro hh
+  have hp : Module26.D L (2*k+1) = (2 : Polynomial L) :=
+    hinj (by simpa using hh)
+  have hv := congrArg (Polynomial.eval (-2 : L)) hp
+  rw [old_dickson_at_neg_two L k] at hv
+  norm_num at hv
+
+/-- Two actual points of the source curve have distinct images: the
+generic affine prime and the rational branch prime. No nonconstancy
+assumption is included. -/
+set_option maxHeartbeats 12000000 in
+set_option backward.isDefEq.respectTransparency false in
+theorem actual_old_denominator_nonconstant :
+    ∃ a b : Xn, qold.base a ≠ qold.base b := by
+  let R := affineCoordinateRing L (n*(2*k+1)) xi
+  letI : IsDomain R := (glued_curve_integral_charts L (n*(2*k+1)) g xi hd hs).1
+  let a : PrimeSpectrum R := ⟨⊥, Ideal.isPrime_bot⟩
+  let b : PrimeSpectrum R :=
+    PrimeSpectrum.comap (branchBasePointRingMap L (n*(2*k+1)) xi)
+      (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum L)
+  let z : affineCoordinateRing L n xi := affineBaseCoordinate L n xi - 2
+  have hz : z ∈ (PrimeSpectrum.comap (oldAffineRingMap L n k xi) b).asIdeal := by
+    change branchBasePointRingMap L (n*(2*k+1)) xi (oldAffineRingMap L n k xi z)
+      ∈ (⊥ : Ideal L)
+    rw [← RingHom.comp_apply, old_affine_point_ring_compatibility]
+    simp [z, (branch_base_point_coordinates L n xi).1]
+  have hneq : PrimeSpectrum.comap (oldAffineRingMap L n k xi) a ≠
+      PrimeSpectrum.comap (oldAffineRingMap L n k xi) b := by
+    intro heq
+    rw [← heq] at hz
+    change oldAffineRingMap L n k xi z ∈ (⊥ : Ideal R) at hz
+    exact old_affine_coordinate_difference_ne_zero L n k xi (Ideal.mem_bot.mp hz)
+  refine ⟨i0.base a, i0.base b, ?_⟩
+  intro hab
+  have hh : (i0 ≫ qold).base a = (i0 ≫ qold).base b := hab
+  rw [actual_old_denominator_morphism_affine L n k g h xi hd he hs] at hh
+  have hj : j0.base ((oldAffineCurveMap L n k xi).base a) =
+      j0.base ((oldAffineCurveMap L n k xi).base b) := hh
+  exact hneq (j0.isOpenEmbedding.injective hj)
+
+/-- Dimension of the actual source curve, via its integral affine chart.
+This repeats the small dimension argument independently of the heavy
+Jacobian library. -/
+set_option maxHeartbeats 8000000 in
+theorem actual_old_denominator_source_dimension :
+    topologicalKrullDim Xn = 1 := by
+  letI : IsIntegral Xn := glued_curve_integral L (n*(2*k+1)) g xi hd hs
+  letI : IsProper sX := glued_curve_absolute_proper L (n*(2*k+1)) g xi hd
+  letI : IsDomain (affineCoordinateRing L (n*(2*k+1)) xi) :=
+    (glued_curve_integral_charts L (n*(2*k+1)) g xi hd hs).1
+  letI : Module.Finite (Polynomial L) (affineCoordinateRing L (n*(2*k+1)) xi) :=
+    affine_double_cover_finite (n*(2*k+1)) xi
+  letI : Algebra.IsIntegral (Polynomial L) (affineCoordinateRing L (n*(2*k+1)) xi) :=
+    Algebra.IsIntegral.of_finite _ _
+  have hpos : 0 < (branchEquation L (n*(2*k+1)) xi).natDegree := by
+    rw [branchEquation_degree]; decide
+  have hdegree : 0 < (branchEquation L (n*(2*k+1)) xi).degree := by
+    rw [Polynomial.degree_eq_natDegree (branchEquation_monic L (n*(2*k+1)) xi).ne_zero]
+    exact_mod_cast hpos
+  have hinj : Function.Injective
+      (algebraMap (Polynomial L) (affineCoordinateRing L (n*(2*k+1)) xi)) := by
+    simpa only [AdjoinRoot.algebraMap_eq] using
+      (AdjoinRoot.of.injective_of_monic_of_degree_pos
+        (branchEquation_monic L (n*(2*k+1)) xi) hdegree)
+  have hdim := ringKrullDim_eq_of_injective_isIntegral
+    (algebraMap (Polynomial L) (affineCoordinateRing L (n*(2*k+1)) xi)) hinj
+    (algebraMap_isIntegral_iff.mpr inferInstance)
+  refine (Stacks.Duality.Lichtenbaum.topologicalKrullDim_eq_of_isOpenImmersion L i0 sX).trans ?_
+  change topologicalKrullDim (PrimeSpectrum (affineCoordinateRing L (n*(2*k+1)) xi)) = 1
+  rw [PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim, ← hdim,
+    Polynomial.ringKrullDim_of_isNoetherianRing, ringKrullDim_eq_zero_of_field]
+  simp
+
+/-- Finiteness of the actual global old-denominator map, not a conditional
+norm construction. The generic degree and flatness are separate goals. -/
+set_option maxHeartbeats 12000000 in
+theorem actual_old_denominator_isFinite : IsFinite qold := by
+  letI : IsIntegral Xn := glued_curve_integral L (n*(2*k+1)) g xi hd hs
+  letI : IsProper sX := glued_curve_absolute_proper L (n*(2*k+1)) g xi hd
+  letI : IsProper qold := actual_old_denominator_isProper L n k g h xi hd he hs
+  letI : IsLocallyNoetherian Xn := LocallyOfFiniteType.isLocallyNoetherian sX
+  letI : CompactSpace Xn := QuasiCompact.compactSpace_of_compactSpace sX
+  letI : IsNoetherian Xn := ⟨⟩
+  exact AlgebraicGeometry.isFinite_of_isProper_of_exists_apply_ne qold
+    (le_of_eq (actual_old_denominator_source_dimension L n k g xi hd hs))
+    (actual_old_denominator_nonconstant L n k g h xi hd he hs)
+
 end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_over_base
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actualOldDenominatorOver
 
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isProper
+
+#print axioms PaperIIClean.Manuscript.ToricGeometry.old_dickson_at_neg_two
+#print axioms PaperIIClean.Manuscript.ToricGeometry.old_affine_coordinate_difference_ne_zero
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_nonconstant
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_source_dimension
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFinite

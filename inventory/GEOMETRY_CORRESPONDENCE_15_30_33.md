@@ -58,3 +58,9 @@ Frozen revision 287d6300989f0bc303b0bf22f0fc551660caff65, run 48194211919, job 1
 - #17: restrict the actual deck correspondence to the same CRT image and prove the real cyclotomic relations, faithfulness and descent. Existing algebraic identities alone do not supply the geometric action.
 
 New candidate actual_old_denominator_isProper removes the properness obligation using the already proved over-base identity; its audit is pending. No manuscript edits, no new axioms, no change to certification count 17/43 (13 unconditional, 4 relative).
+
+
+## Stage 4 successful audits and finiteness continuation
+
+- Old-denominator Run 5 (48229496141, job 148050412007) and primitive subgroup Run 2 (48229496045, job 148049426456), revision c60d40cdd9ea63dbc166010a4009ea8f25608697: strict audits 3/3 and 8/8 passed. The new properness result is verified. The subgroup multiplication and closed subgroup criterion still require product schematic dominance.
+- Next candidate: distinguish generic and rational branch primes via the actual affine coordinate Z-2, establish source dimension one and Noetherianity, apply the pinned Stacks finiteness theorem. New declarations remain candidates until strict replay. Flatness, exact rank, relative norm and actual primitive factor remain open. No manuscript certificate added; 17/43 unchanged.
