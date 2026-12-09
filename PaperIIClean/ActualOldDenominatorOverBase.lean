@@ -1,4 +1,7 @@
 import PaperIIClean.CompletedCuspParity
+import StacksFrontier.AlgebraicGeometry.Curves.FlatMorphism
+import StacksFrontier.AlgebraicGeometry.Properties.NormalConnectedIntegral
+import StacksFrontier.AlgebraicGeometry.FiniteLocallyFree.FiniteFlat
 import StacksFrontier.AlgebraicGeometry.CurveFiniteMorphism.Basic
 import StacksFrontier.AlgebraicGeometry.Duality.Lichtenbaum.VarietyTopCohomology
 import StacksFrontier.RingTheory.NoetherNormalization.Basic
@@ -167,6 +170,48 @@ theorem actual_old_denominator_isFinite : IsFinite qold := by
     (le_of_eq (actual_old_denominator_source_dimension L n k g xi hd hs))
     (actual_old_denominator_nonconstant L n k g h xi hd he hs)
 
+/-- Flatness of the specified old-denominator map between the two
+separable Dickson models. Target separability is explicit, not an
+assumption of flatness or of the desired rank. -/
+set_option maxHeartbeats 12000000 in
+set_option backward.isDefEq.respectTransparency false in
+theorem actual_old_denominator_isFlat
+    (hsY : (Module42.manuscriptBranch L n xi).Separable) :
+    Flat qold := by
+  letI : IsIntegral Xn := glued_curve_integral L (n*(2*k+1)) g xi hd hs
+  letI : IsIntegral (gluedQuotientCurve L n h xi he) :=
+    glued_curve_integral L n h xi he hsY
+  letI : IsProper sX := glued_curve_absolute_proper L (n*(2*k+1)) g xi hd
+  letI : IsProper sY := glued_curve_absolute_proper L n h xi he
+  letI : Smooth sY := glued_curve_smooth L n h xi he hsY
+  letI : IsVariety L sX := {}
+  letI : IsVariety L sY := {}
+  letI : IsCurve L sX := { topologicalKrullDim_eq_one :=
+    actual_old_denominator_source_dimension L n k g xi hd hs }
+  have hdimY : topologicalKrullDim (gluedQuotientCurve L n h xi he) = 1 := by
+    simpa using actual_old_denominator_source_dimension L n 0 h xi he hsY
+  letI : IsCurve L sY := { topologicalKrullDim_eq_one := hdimY }
+  letI : IsNormal (gluedQuotientCurve L n h xi he) :=
+    isNormal_of_smooth_over_field sY
+  obtain ⟨a,b,hab⟩ := actual_old_denominator_nonconstant L n k g h xi hd he hs
+  have hrange : (Set.range qold).Nontrivial :=
+    ⟨qold.base a, ⟨a,rfl⟩, qold.base b, ⟨b,rfl⟩, hab⟩
+  exact (Flat.iff_flat_stalkMap qold).2
+    (isFlat_of_nonconstant_of_isNormal sX sY qold
+      (actual_old_denominator_over_base L n k g h xi hd he hs) hrange)
+
+/-- Finite local freeness, without yet asserting its constant rank. -/
+set_option maxHeartbeats 12000000 in
+theorem actual_old_denominator_isFiniteLocallyFree
+    (hsY : (Module42.manuscriptBranch L n xi).Separable) :
+    Stacks.Morphisms.IsFiniteLocallyFree qold := by
+  letI : IsProper sY := glued_curve_absolute_proper L n h xi he
+  letI : IsLocallyNoetherian (gluedQuotientCurve L n h xi he) :=
+    LocallyOfFiniteType.isLocallyNoetherian sY
+  exact (Stacks.Morphisms.isFiniteLocallyFree_iff_isFinite_flat_of_isLocallyNoetherian qold).2
+    ⟨actual_old_denominator_isFinite L n k g h xi hd he hs,
+      actual_old_denominator_isFlat L n k g h xi hd he hs hsY⟩
+
 end
 end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_over_base
@@ -179,3 +224,6 @@ end PaperIIClean.Manuscript.ToricGeometry
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_nonconstant
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_source_dimension
 #print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFinite
+
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFlat
+#print axioms PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFiniteLocallyFree

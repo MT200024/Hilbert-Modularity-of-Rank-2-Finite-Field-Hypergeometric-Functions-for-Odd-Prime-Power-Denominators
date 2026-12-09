@@ -64,3 +64,8 @@ New candidate actual_old_denominator_isProper removes the properness obligation 
 
 - Old-denominator Run 5 (48229496141, job 148050412007) and primitive subgroup Run 2 (48229496045, job 148049426456), revision c60d40cdd9ea63dbc166010a4009ea8f25608697: strict audits 3/3 and 8/8 passed. The new properness result is verified. The subgroup multiplication and closed subgroup criterion still require product schematic dominance.
 - Next candidate: distinguish generic and rational branch primes via the actual affine coordinate Z-2, establish source dimension one and Noetherianity, apply the pinned Stacks finiteness theorem. New declarations remain candidates until strict replay. Flatness, exact rank, relative norm and actual primitive factor remain open. No manuscript certificate added; 17/43 unchanged.
+
+
+## Sequential Stage 4 continuation
+
+Run 6 (48238243830) was still compiling at deployment; its eight audits have not yet passed. The next workflow first audits the three field-product dominance and subgroup declarations, then builds and audits ten actual old-denominator declarations (including Run 6 targets and two new flatness/finite local freeness candidates). The independent subgroup track is sequenced before the old-map job to avoid concurrent heavy compilation. Target separability is explicit and must match the manuscript. No exact rank claim: the function-field degree 2*k+1 remains to be proved, then relative norm preservation/naturality and actual CRT projector specialization, abelian variety structure, RM and correspondence. Certification unchanged 17/43; no new custom axioms or manuscript edits.

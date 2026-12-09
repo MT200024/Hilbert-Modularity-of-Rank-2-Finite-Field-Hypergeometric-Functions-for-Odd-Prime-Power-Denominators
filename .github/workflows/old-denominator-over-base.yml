@@ -6,6 +6,7 @@ on:
       - 'PaperIIClean/LocalCyclotomicCompletion.lean'
       - 'PaperIIClean/ActualOldDenominatorOverBase.lean'
       - '.github/workflows/old-denominator-over-base.yml'
+      - 'integration/PrimitiveImageFieldProduct.lean'
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +17,49 @@ concurrency:
 env:
   LEAN_NUM_THREADS: "1"
 jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Verify pinned versions and compile only subgroup image dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 45m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.Variety.Defs.SchemeTheoreticImage:olean +Mathlib.AlgebraicGeometry.Morphisms.Proper:olean +Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion:olean +StacksFrontier.AlgebraicGeometry.GroupScheme.Subgroups.Defs:olean +Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_:olean 2>&1 | tee reports/build.log
+      - name: Strict subgroup image audit
+        run: |
+          set -euo pipefail
+          lake env lean integration/PrimitiveImageSubgroup.lean 2>&1 | tee reports/axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/PrimitiveImageSubgroup.lean)
+          python3 integration/audit_external.py reports/axioms.log "${names[@]}" | tee reports/audit.txt
+      - name: Audit product dominance over a field and actual image subgroup
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean
+          lake env lean -o .lake/build/lib/lean/PrimitiveImageSubgroup.olean integration/PrimitiveImageSubgroup.lean > reports/subgroup-replay.log 2>&1
+          lake env lean integration/PrimitiveImageFieldProduct.lean 2>&1 | tee reports/field-product.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/PrimitiveImageFieldProduct.lean)
+          python3 integration/audit_external.py reports/field-product.log "${names[@]}" | tee reports/field-product-audit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: primitive-field-product-evidence
+          path: reports/
   correspondence:
+    needs: image
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
@@ -62,7 +105,7 @@ jobs:
         run: |
           set -euo pipefail
           lake env lean PaperIIClean/ActualOldDenominatorOverBase.lean 2>&1 | tee reports/axioms.log
-          python3 integration/audit_external.py reports/axioms.log PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_over_base PaperIIClean.Manuscript.ToricGeometry.actualOldDenominatorOver PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isProper PaperIIClean.Manuscript.ToricGeometry.old_dickson_at_neg_two PaperIIClean.Manuscript.ToricGeometry.old_affine_coordinate_difference_ne_zero PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_nonconstant PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_source_dimension PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFinite | tee reports/audit.txt
+          python3 integration/audit_external.py reports/axioms.log PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_over_base PaperIIClean.Manuscript.ToricGeometry.actualOldDenominatorOver PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isProper PaperIIClean.Manuscript.ToricGeometry.old_dickson_at_neg_two PaperIIClean.Manuscript.ToricGeometry.old_affine_coordinate_difference_ne_zero PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_nonconstant PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_source_dimension PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFinite PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFlat PaperIIClean.Manuscript.ToricGeometry.actual_old_denominator_isFiniteLocallyFree | tee reports/audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
