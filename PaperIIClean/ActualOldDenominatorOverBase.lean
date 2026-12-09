@@ -92,6 +92,27 @@ theorem old_affine_coordinate_difference_ne_zero :
   rw [old_dickson_at_neg_two L k] at hv
   norm_num at hv
 
+/- Separate the elementary ring-homomorphism calculation from the geometric
+proof, so backward elaboration's relaxed transparency does not trigger
+unrelated scalar-action typeclass searches. -/
+set_option maxHeartbeats 8000000 in
+private theorem branch_base_point_coordinate_difference_zero :
+    branchBasePointRingMap L n xi (affineBaseCoordinate L n xi - 2) = 0 := by
+  let f : affineCoordinateRing L n xi →+* L := branchBasePointRingMap L n xi
+  have hcoord : f (affineBaseCoordinate L n xi) = (2 : L) :=
+    (branch_base_point_coordinates L n xi).1
+  have htwo : f (2 : affineCoordinateRing L n xi) = (2 : L) := by
+    calc
+      f (2 : affineCoordinateRing L n xi) = f (1 + 1) := by
+        rw [one_add_one_eq_two]
+      _ = f 1 + f 1 := map_add f 1 1
+      _ = 2 := by rw [map_one, one_add_one_eq_two]
+  change f (affineBaseCoordinate L n xi - 2) = 0
+  calc
+    f (affineBaseCoordinate L n xi - 2) =
+        f (affineBaseCoordinate L n xi) - f 2 := map_sub f _ _
+    _ = 0 := by rw [hcoord, htwo, sub_self]
+
 /- Two actual points of the source curve have distinct images: the
 generic affine prime and the rational branch prime. No nonconstancy
 assumption is included. -/
@@ -112,8 +133,7 @@ theorem actual_old_denominator_nonconstant :
       ∈ (⊥ : Ideal L)
     rw [← RingHom.comp_apply, old_affine_point_ring_compatibility]
     rw [Ideal.mem_bot]
-    change branchBasePointRingMap L n xi (affineBaseCoordinate L n xi - 2) = 0
-    rw [map_sub, (branch_base_point_coordinates L n xi).1, map_ofNat, sub_self]
+    exact branch_base_point_coordinate_difference_zero L n xi
   have hneq : PrimeSpectrum.comap (oldAffineRingMap L n k xi) a ≠
       PrimeSpectrum.comap (oldAffineRingMap L n k xi) b := by
     intro heq
