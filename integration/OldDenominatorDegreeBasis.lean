@@ -1,5 +1,7 @@
 import PaperIIClean.CompletedCuspParity
 import Mathlib.LinearAlgebra.Dimension.Domain
+import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.RingTheory.Algebraic.Integral
 
 /-! Exact-degree development for the actual old-denominator morphism.
 The polynomial substitution basis proof is adapted from the pinned Stacks
@@ -175,6 +177,153 @@ theorem actual_dickson_substitution_rank (L : Type u) [Field L] (k : ℕ) :
   exact (monic_substitution_finrank L _ hm hp).trans hd
 
 
+/-! Separate the two polynomial-ring types using ULift. This avoids the
+identity algebra and substitution algebra competing for the same typeclass.
+The ring maps in the square are exactly the manuscript's maps. -/
+
+section ActualGenericDegree
+
+variable (L : Type u) [Field L] [CharZero L]
+variable (n k : ℕ) (xi : ℚ)
+local notation "R" => Polynomial L
+local notation "P" => ULift.{u} (Polynomial L)
+local notation "A" => affineCoordinateRing L n xi
+local notation "B" => affineCoordinateRing L (n*(2*k+1)) xi
+local notation "D" => PaperIIClean.Module26.D L (2*k+1)
+
+noncomputable def liftedDicksonSubstitution : R →+* P :=
+  ULift.ringEquiv.symm.toRingHom.comp (Polynomial.compRingHom D)
+
+noncomputable def liftedSourceCoefficient : P →+* B :=
+  (algebraMap R B).comp ULift.ringEquiv.toRingHom
+
+set_option maxHeartbeats 8000000 in
+theorem lifted_dickson_substitution_rank :
+    letI : Algebra R P := (liftedDicksonSubstitution L k).toAlgebra
+    Module.finrank R P = 2*k+1 := by
+  letI : Algebra R R := (Polynomial.aeval D).toRingHom.toAlgebra
+  letI : Algebra R P := (liftedDicksonSubstitution L k).toAlgebra
+  have hh : Module.finrank R R = 2*k+1 :=
+    actual_dickson_substitution_rank L k
+  have he : Module.finrank R R = Module.finrank R P :=
+    Algebra.finrank_eq_of_equiv_equiv (RingEquiv.refl R)
+      (ULift.ringEquiv.symm : R ≃+* P) (by
+        apply RingHom.ext
+        intro x
+        rfl)
+  exact he.symm.trans hh
+
+set_option maxHeartbeats 8000000 in
+theorem lifted_source_quadratic_rank :
+    letI : Algebra P B := (liftedSourceCoefficient L n k xi).toAlgebra
+    Module.finrank P B = 2 := by
+  letI : Algebra P B := (liftedSourceCoefficient L n k xi).toAlgebra
+  have he : Module.finrank P B = Module.finrank R B :=
+    Algebra.finrank_eq_of_equiv_equiv (ULift.ringEquiv : P ≃+* R)
+      (RingEquiv.refl B) (by
+        apply RingHom.ext
+        intro x
+        rfl)
+  exact he.trans (actual_dickson_affine_rank_two L (n*(2*k+1)) xi)
+
+set_option maxHeartbeats 20000000 in
+set_option synthInstance.maxHeartbeats 500000 in
+theorem actual_old_affine_rank [IsDomain A] [IsDomain B] :
+    letI : Algebra A B := (oldAffineRingMap L n k xi).toAlgebra
+    Module.finrank A B = 2*k+1 := by
+  let coeff : P →+* B := liftedSourceCoefficient L n k xi
+  let base : R →+* B := oldAffineBaseMap L n k xi
+  letI : Algebra A B := (oldAffineRingMap L n k xi).toAlgebra
+  letI : Algebra P B := coeff.toAlgebra
+  letI : Algebra R P := (liftedDicksonSubstitution L k).toAlgebra
+  letI : Algebra R B := base.toAlgebra
+  letI : IsScalarTower R P B := IsScalarTower.of_algebraMap_eq (by
+    intro x
+    rfl)
+  letI : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' (by
+    change oldAffineBaseMap L n k xi =
+      (oldAffineRingMap L n k xi).comp (algebraMap R A)
+    exact (actual_old_affine_base_square L n k xi).symm)
+  have hP : Module.finrank R P = 2*k+1 :=
+    lifted_dickson_substitution_rank L k
+  have hB : Module.finrank P B = 2 :=
+    lifted_source_quadratic_rank L n k xi
+  have hPB : FaithfulSMul P B := by
+    by_contra hn
+    have hz := Module.finrank_eq_zero_of_not_faithfulSMul hn
+    omega
+  letI : FaithfulSMul P B := hPB
+  letI : Module.IsTorsionFree P B :=
+    (Module.isTorsionFree_iff_faithfulSMul).2 hPB
+  have htotal := Module.IsTorsionFree.finrank_mul_finrank R P B
+  rw [hP, hB] at htotal
+  have hRB : FaithfulSMul R B := by
+    by_contra hn
+    have hz := Module.finrank_eq_zero_of_not_faithfulSMul hn
+    omega
+  letI : FaithfulSMul R B := hRB
+  letI : Module.Finite R A := affine_double_cover_finite n xi
+  letI : Algebra.IsAlgebraic R A := inferInstance
+  letI : FaithfulSMul A B :=
+    Algebra.IsAlgebraic.faithfulSMul_tower_top R A B
+  letI : Module.IsTorsionFree A B := inferInstance
+  have hA : Module.finrank R A = 2 := actual_dickson_affine_rank_two L n xi
+  have htotal' := Module.IsTorsionFree.finrank_mul_finrank R A B
+  rw [hA] at htotal'
+  omega
+
+/-- The actual old-denominator coordinate-ring map is injective, not a
+chosen embedding unrelated to that morphism. -/
+theorem actual_old_affine_faithful [IsDomain A] [IsDomain B] :
+    letI : Algebra A B := (oldAffineRingMap L n k xi).toAlgebra
+    FaithfulSMul A B := by
+  letI : Algebra A B := (oldAffineRingMap L n k xi).toAlgebra
+  have hr : Module.finrank A B = 2*k+1 := actual_old_affine_rank L n k xi
+  by_contra hn
+  have hz := Module.finrank_eq_zero_of_not_faithfulSMul hn
+  omega
+
+set_option maxHeartbeats 20000000 in
+/-- Fraction-field extension induced by the actual affine map. The field
+degree is obtained from the actual ring rank, using the pinned localization
+theorem, without a hypothesis assuming the degree. -/
+theorem actual_old_affine_fraction_degree [IsDomain A] [IsDomain B] :
+    letI : Algebra A B := (oldAffineRingMap L n k xi).toAlgebra
+    letI : FaithfulSMul A B := actual_old_affine_faithful L n k xi
+    letI : Algebra (FractionRing A) (FractionRing B) :=
+      FractionRing.liftAlgebra A (FractionRing B)
+    Module.finrank (FractionRing A) (FractionRing B) = 2*k+1 := by
+  letI : Algebra A B := (oldAffineRingMap L n k xi).toAlgebra
+  letI : FaithfulSMul A B := actual_old_affine_faithful L n k xi
+  letI : Algebra (FractionRing A) (FractionRing B) :=
+    FractionRing.liftAlgebra A (FractionRing B)
+  exact (IsFractionRing.finrank_eq A (FractionRing A) B (FractionRing B)).trans
+    (actual_old_affine_rank L n k xi)
+
+set_option maxHeartbeats 20000000 in
+/-- Specialize the coordinate fraction-field computation to the actual
+separable manuscript curves using the already proved integral chart theorem.
+The comparison to Scheme.functionField and global degreeOver/constant
+finite locally free rank is a subsequent geometric identification. -/
+theorem actual_separable_dickson_fraction_degree
+    (g h : ℕ)
+    (hd : (PaperIIClean.Module42.manuscriptBranch L (n*(2*k+1)) xi).natDegree = 2*g+2)
+    (he : (PaperIIClean.Module42.manuscriptBranch L n xi).natDegree = 2*h+2)
+    (hs : (PaperIIClean.Module42.manuscriptBranch L (n*(2*k+1)) xi).Separable)
+    (ht : (PaperIIClean.Module42.manuscriptBranch L n xi).Separable) :
+    letI : IsDomain A := (glued_curve_integral_charts L n h xi he ht).1
+    letI : IsDomain B := (glued_curve_integral_charts L (n*(2*k+1)) g xi hd hs).1
+    letI : Algebra A B := (oldAffineRingMap L n k xi).toAlgebra
+    letI : FaithfulSMul A B := actual_old_affine_faithful L n k xi
+    letI : Algebra (FractionRing A) (FractionRing B) :=
+      FractionRing.liftAlgebra A (FractionRing B)
+    Module.finrank (FractionRing A) (FractionRing B) = 2*k+1 := by
+  letI : IsDomain A := (glued_curve_integral_charts L n h xi he ht).1
+  letI : IsDomain B := (glued_curve_integral_charts L (n*(2*k+1)) g xi hd hs).1
+  exact actual_old_affine_fraction_degree L n k xi
+
+end ActualGenericDegree
+
 end
 end PaperIIExternal.OldDegree
 #print axioms PaperIIExternal.OldDegree.monic_substitution_basis
@@ -185,3 +334,12 @@ end PaperIIExternal.OldDegree
 
 #print axioms PaperIIExternal.OldDegree.dickson_monic_degree_succ
 #print axioms PaperIIExternal.OldDegree.actual_dickson_substitution_rank
+
+#print axioms PaperIIExternal.OldDegree.liftedDicksonSubstitution
+#print axioms PaperIIExternal.OldDegree.liftedSourceCoefficient
+#print axioms PaperIIExternal.OldDegree.lifted_dickson_substitution_rank
+#print axioms PaperIIExternal.OldDegree.lifted_source_quadratic_rank
+#print axioms PaperIIExternal.OldDegree.actual_old_affine_rank
+#print axioms PaperIIExternal.OldDegree.actual_old_affine_faithful
+#print axioms PaperIIExternal.OldDegree.actual_old_affine_fraction_degree
+#print axioms PaperIIExternal.OldDegree.actual_separable_dickson_fraction_degree

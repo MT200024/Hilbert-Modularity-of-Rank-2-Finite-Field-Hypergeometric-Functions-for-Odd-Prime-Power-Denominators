@@ -524,7 +524,7 @@ jobs:
           set -euo pipefail
           lake env lean integration/OldDenominatorDegreeBasis.lean 2>&1 | tee reports/old-degree-axioms.log
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/OldDenominatorDegreeBasis.lean)
-          test "${#names[@]}" -eq 7
+          test "${#names[@]}" -eq 15
           python3 integration/audit_external.py reports/old-degree-axioms.log "${names[@]}" | tee reports/old-degree-audit.txt
       - name: Verify abelian geometry of the same scheme image
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
