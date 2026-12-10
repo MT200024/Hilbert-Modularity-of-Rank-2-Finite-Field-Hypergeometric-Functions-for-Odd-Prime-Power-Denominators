@@ -10,6 +10,8 @@ on:
       - 'integration/OldDenominatorDegreeBasis.lean'
       - 'integration/DicksonQuotientFixedField.lean'
       - 'integration/ActualOldDenominatorRank.lean'
+      - 'integration/AffineFunctionFieldDegree.lean'
+      - 'integration/ActualOldPicardNorm.lean'
       - 'integration/PrimitiveImageAbelian.lean'
   workflow_dispatch:
 permissions:
@@ -455,7 +457,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/ActualOldDenominatorRank.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
+          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/AffineFunctionFieldDegree.lean integration/ActualOldDenominatorRank.lean integration/ActualOldPicardNorm.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
           test "${#targets[@]}" -gt 0
           printf '%s\n' "${targets[@]}" | tee reports/dependency-targets.txt
           # The hosted job is limited to 360 minutes. Reserve 35 minutes
@@ -536,16 +538,37 @@ jobs:
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/DicksonQuotientFixedField.lean)
           test "${#names[@]}" -eq 11
           python3 integration/audit_external.py reports/dickson-quotient-axioms.log "${names[@]}" | tee reports/dickson-quotient-audit.txt
-      - name: Verify actual global degree rank and Picard norm
+      - name: Verify generic affine function-field comparison and global rank transport
+        id: affine_ff
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        timeout-minutes: 15
         run: |
           set -euo pipefail
           mkdir -p .lake/build/lib/lean
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/AffineFunctionFieldDegree.olean integration/AffineFunctionFieldDegree.lean 2>&1 | tee reports/affine-function-field-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/AffineFunctionFieldDegree.lean)
+          test "${#names[@]}" -eq 3
+          python3 integration/audit_external.py reports/affine-function-field-axioms.log "${names[@]}" | tee reports/affine-function-field-audit.txt
+      - name: Verify exact global rank on actual Dickson curves
+        id: actual_rank
+        if: ${{ !cancelled() && steps.affine_ff.outcome == 'success' }}
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
           lake env lean -o .lake/build/lib/lean/OldDenominatorDegreeBasis.olean integration/OldDenominatorDegreeBasis.lean > reports/old-degree-replay.log 2>&1
-          lake env lean integration/ActualOldDenominatorRank.lean 2>&1 | tee reports/actual-global-degree-axioms.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 18m lake env lean -o .lake/build/lib/lean/ActualOldDenominatorRank.olean integration/ActualOldDenominatorRank.lean 2>&1 | tee reports/actual-global-degree-axioms.log
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualOldDenominatorRank.lean)
-          test "${#names[@]}" -eq 4
+          test "${#names[@]}" -eq 3
           python3 integration/audit_external.py reports/actual-global-degree-axioms.log "${names[@]}" | tee reports/actual-global-degree-audit.txt
+      - name: Verify absolute Picard norm after exact rank passes
+        if: ${{ !cancelled() && steps.actual_rank.outcome == 'success' }}
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 7m lake env lean integration/ActualOldPicardNorm.lean 2>&1 | tee reports/actual-picard-norm-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualOldPicardNorm.lean)
+          test "${#names[@]}" -eq 2
+          python3 integration/audit_external.py reports/actual-picard-norm-axioms.log "${names[@]}" | tee reports/actual-picard-norm-audit.txt
       - name: Verify abelian geometry of the same scheme image
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |

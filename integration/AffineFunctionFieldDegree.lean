@@ -1,0 +1,134 @@
+import Mathlib.LinearAlgebra.Dimension.Localization
+import StacksFrontier.AlgebraicGeometry.Chow.RationalFunctions.OpenImmersion
+import StacksFrontier.AlgebraicGeometry.Curves.SeparableClosedPoint
+
+/-! Proposition #15: transport the verified actual affine degree to the
+actual scheme morphism, then specialize the determinant norm. Neither
+a prescribed rank nor a function-field comparison is assumed. -/
+open AlgebraicGeometry CategoryTheory Polynomial
+namespace PaperIIExternal.ActualRank
+noncomputable section
+universe u
+
+/-- Proof-irrelevant transport of the actual function-field map along
+an equality of dominant morphisms. -/
+private theorem dominant_map_congr {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
+    (f g : X ⟶ Y) [IsDominant f] [IsDominant g] (h : f = g) :
+    dominantFunctionFieldMap f = dominantFunctionFieldMap g := by
+  subst g
+  rfl
+
+set_option maxHeartbeats 30000000 in
+set_option backward.isDefEq.respectTransparency false in
+private theorem affine_generic_germ_natural {R S : CommRingCat.{u}}
+    [IsDomain R] [IsDomain S] (f : R ⟶ S) [IsDominant (Spec.map f)] (x : R) :
+    dominantFunctionFieldMap (Spec.map f) (algebraMap R (Spec R).functionField x) =
+      algebraMap S (Spec S).functionField (f x) := by
+  letI : Nonempty (⊤ : (Spec R).Opens) := ⟨⟨genericPoint (Spec R), trivial⟩⟩
+  letI : Nonempty (⊤ : (Spec S).Opens) := ⟨⟨genericPoint (Spec S), trivial⟩⟩
+  have hn : (Spec.map f).appTop ((Scheme.ΓSpecIso R).inv x) =
+      (Scheme.ΓSpecIso S).inv (f x) := by
+    simpa only [CommRingCat.comp_apply] using
+      congrArg (fun m : R ⟶ Γ(Spec S, ⊤) => m x)
+        (Scheme.ΓSpecIso_inv_naturality f).symm
+  change dominantFunctionFieldMap (Spec.map f)
+    ((Spec R).germToFunctionField ⊤ ((Scheme.ΓSpecIso R).inv x)) =
+      (Spec S).germToFunctionField ⊤ ((Scheme.ΓSpecIso S).inv (f x))
+  rw [dominantFunctionFieldMap_germToFunctionField_of_mem (Spec.map f)
+    (genericPoint (Spec S)) ⊤ trivial ⊤ trivial le_top]
+  congr 1
+
+set_option maxHeartbeats 40000000 in
+set_option backward.isDefEq.respectTransparency false in
+theorem affine_function_field_degree {R S : CommRingCat.{u}}
+    [IsDomain R] [IsDomain S] (f : R ⟶ S) (hf : Function.Injective f.hom)
+    [IsDominant (Spec.map f)] :
+    letI : Algebra R S := f.hom.toAlgebra
+    letI : Algebra (Spec R).functionField (Spec S).functionField :=
+      (dominantFunctionFieldMap (Spec.map f)).toAlgebra
+    Module.finrank (Spec R).functionField (Spec S).functionField =
+      Module.finrank R S := by
+  letI : Algebra R S := f.hom.toAlgebra
+  letI : Algebra (Spec R).functionField (Spec S).functionField :=
+    (dominantFunctionFieldMap (Spec.map f)).toAlgebra
+  letI : Algebra R (Spec R).functionField := inferInstance
+  letI : Algebra S (Spec S).functionField := inferInstance
+  letI : IsFractionRing R (Spec R).functionField := functionField_isFractionRing_of_affine R
+  letI : IsFractionRing S (Spec S).functionField := functionField_isFractionRing_of_affine S
+  letI : Algebra R (Spec S).functionField :=
+    ((algebraMap S (Spec S).functionField).comp f.hom).toAlgebra
+  letI : IsScalarTower R S (Spec S).functionField :=
+    IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+  letI : IsScalarTower R (Spec R).functionField (Spec S).functionField := by
+    apply IsScalarTower.of_algebraMap_eq
+    intro x
+    change algebraMap S (Spec S).functionField (f x) =
+      dominantFunctionFieldMap (Spec.map f) (algebraMap R (Spec R).functionField x)
+    exact (affine_generic_germ_natural f x).symm
+  exact IsFractionRing.finrank_eq R (Spec R).functionField S (Spec S).functionField
+
+
+/-- The function-field extension of a dominant chart is compatible with
+the actual global morphism. This proof is generic in the schemes, so
+elaboration does not unfold the glued curve or quadratic coordinate rings. -/
+set_option maxHeartbeats 8000000 in
+theorem chart_function_field_finrank {U V X Y : Scheme.{u}}
+    [IsIntegral U] [IsIntegral V] [IsIntegral X] [IsIntegral Y]
+    (a : U ⟶ V) (q : X ⟶ Y) (i : U ⟶ X) (j : V ⟶ Y)
+    [IsDominant a] [IsDominant q] [IsDominant i] [IsDominant j]
+    [IsOpenImmersion i] [IsOpenImmersion j] (hsq : i ≫ q = a ≫ j) :
+    letI : Algebra Y.functionField X.functionField :=
+      (dominantFunctionFieldMap q).toAlgebra
+    letI : Algebra V.functionField U.functionField :=
+      (dominantFunctionFieldMap a).toAlgebra
+    Module.finrank Y.functionField X.functionField =
+      Module.finrank V.functionField U.functionField := by
+  letI : Algebra Y.functionField X.functionField := (dominantFunctionFieldMap q).toAlgebra
+  letI : Algebra V.functionField U.functionField := (dominantFunctionFieldMap a).toAlgebra
+  let eX := Stacks.Chow.functionFieldEquiv_openImmersion i
+  let eY := Stacks.Chow.functionFieldEquiv_openImmersion j
+  have hc : (dominantFunctionFieldMap a).comp eY.toRingHom =
+      eX.toRingHom.comp (dominantFunctionFieldMap q) := by
+    change (dominantFunctionFieldMap a).comp (dominantFunctionFieldMap j) =
+      (dominantFunctionFieldMap i).comp (dominantFunctionFieldMap q)
+    calc
+      _ = dominantFunctionFieldMap (a ≫ j) :=
+        (Stacks.Chow.dominantFunctionFieldMap_comp a j).symm
+      _ = dominantFunctionFieldMap (i ≫ q) :=
+        dominant_map_congr _ _ hsq.symm
+      _ = _ := Stacks.Chow.dominantFunctionFieldMap_comp i q
+  exact Algebra.finrank_eq_of_equiv_equiv eY eX hc
+
+/-- A rank computation on the actual affine chart determines the global
+rank of the morphism of proper integral curves. -/
+set_option maxHeartbeats 8000000 in
+theorem global_rank_of_chart_finrank {K : Type u} [Field K]
+    {U V X Y : Scheme.{u}}
+    [IsIntegral U] [IsIntegral V] [IsIntegral X] [IsIntegral Y]
+    (sX : X ⟶ Spec (.of K)) (sY : Y ⟶ Spec (.of K))
+    [IsCurve K sX] [IsCurve K sY] [IsProper sX] [IsProper sY] [IsNormal Y]
+    (a : U ⟶ V) (q : X ⟶ Y) (i : U ⟶ X) (j : V ⟶ Y)
+    [IsDominant a] [IsDominant i] [IsDominant j]
+    [IsOpenImmersion i] [IsOpenImmersion j]
+    (hq : q ≫ sY = sX) (hnc : ¬ ∃ y : Y, ∀ x : X, q.base x = y)
+    (hsq : i ≫ q = a ≫ j) (d : ℕ)
+    (ha : letI : Algebra V.functionField U.functionField :=
+      (dominantFunctionFieldMap a).toAlgebra
+      Module.finrank V.functionField U.functionField = d) :
+    Stacks.Morphisms.IsFiniteLocallyFreeOfRank q d := by
+  letI : LocallyOfFiniteType q := locallyOfFiniteType_of_isCurve_comp K sX sY q hq
+  letI : IsDominant q := isDominant_of_not_constant K sX sY q hnc
+  letI : Algebra Y.functionField X.functionField := (dominantFunctionFieldMap q).toAlgebra
+  have hdegree : degreeOver q = d := by
+    rw [degreeOver_eq_finrank q (by rfl)]
+    exact (chart_function_field_finrank a q i j hsq).trans ha
+  have hrank := isFiniteLocallyFreeOfRank_degreeOver_of_not_constant sX sY q hq hnc
+  change Stacks.Morphisms.IsFiniteLocallyFreeOfRank q (degreeOver q) at hrank
+  rw [hdegree] at hrank
+  exact hrank
+
+end
+end PaperIIExternal.ActualRank
+#print axioms PaperIIExternal.ActualRank.affine_function_field_degree
+#print axioms PaperIIExternal.ActualRank.chart_function_field_finrank
+#print axioms PaperIIExternal.ActualRank.global_rank_of_chart_finrank
