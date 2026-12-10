@@ -146,7 +146,6 @@ theorem dickson_monic_degree_succ (L : Type u) [Field L] (n : ℕ) :
     | zero =>
       simp [PaperIIClean.Module26.D_zero, PaperIIClean.Module26.D_one]
     | succ j ih =>
-      refine ⟨ih.2.2, ?_, ?_⟩
       have hm : (X * PaperIIClean.Module26.D L (j+1)).Monic :=
         monic_X.mul ih.2.1
       have hd : (X * PaperIIClean.Module26.D L (j+1)).natDegree = j+1+1 := by
@@ -155,6 +154,7 @@ theorem dickson_monic_degree_succ (L : Type u) [Field L] (n : ℕ) :
           (X * PaperIIClean.Module26.D L (j+1)).natDegree := by
         rw [ih.1, hd]
         omega
+      refine ⟨ih.2.2, ?_, ?_⟩
       · rw [PaperIIClean.Module26.D_recurrence]
         exact hm.sub_of_left (degree_lt_degree hlt)
       · rw [PaperIIClean.Module26.D_recurrence,
