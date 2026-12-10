@@ -285,6 +285,10 @@ theorem actual_old_affine_rank [IsDomain A] [IsDomain B] :
     have hz := Module.finrank_eq_zero_of_not_faithfulSMul hn
     omega
   letI : FaithfulSMul P B := hPB
+  -- ULift carries the ring operations but no inferred domain instance here.
+  -- Transport the domain property along the actual ring equivalence.
+  letI : IsDomain P := Function.Injective.isDomain
+    (ULift.ringEquiv : P ≃+* R) (ULift.ringEquiv : P ≃+* R).injective
   letI : Module.IsTorsionFree P B :=
     (Module.isTorsionFree_iff_faithfulSMul).2 hPB
   have htotal := Module.IsTorsionFree.finrank_mul_finrank R P B

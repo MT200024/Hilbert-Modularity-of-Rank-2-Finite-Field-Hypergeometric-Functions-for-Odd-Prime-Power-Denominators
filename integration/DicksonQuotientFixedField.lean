@@ -148,6 +148,9 @@ theorem invariant_coordinates_recover_euler
   let T := IntermediateField.adjoin S ({U} : Set E)
   change T = ⊤
   have hU : U ∈ T := IntermediateField.subset_adjoin S _ (by simp)
+  -- IntermediateField.pow_mem in the pinned library uses integer powers.
+  -- Use the generic submonoid closure lemma for natural powers instead.
+  have hpow (j : ℕ) : U ^ j ∈ T := _root_.pow_mem hU j
   have hW : quotientW U V k ∈ S :=
     IntermediateField.subset_adjoin L _ (by simp)
   have hWT : quotientW U V k ∈ T :=
@@ -159,7 +162,7 @@ theorem invariant_coordinates_recover_euler
     field_simp [hu,sub_ne_zero.mpr hu1,pow_ne_zero _ hu]
   have hVT : V ∈ T := by
     rw [← hV]
-    exact T.div_mem (T.mul_mem hWT (T.pow_mem hU (k+1 : ℕ)))
+    exact T.div_mem (T.mul_mem hWT (hpow (k+1)))
       (T.sub_mem hU T.one_mem)
   have hxiE : algebraMap L E xi ≠ 0 := by
     intro hz
@@ -173,7 +176,7 @@ theorem invariant_coordinates_recover_euler
   have hxT : x ∈ T := by
     rw [← hx]
     exact T.div_mem (T.add_mem (T.add_mem hVT T.one_mem)
-      (T.pow_mem hU (2*k+1 : ℕ))) (T.mul_mem (T.natCast_mem 2) hxiT)
+      (hpow (2*k+1))) (T.mul_mem (T.natCast_mem 2) hxiT)
   apply (IntermediateField.restrictScalars_eq_top_iff (K := L)).mp
   apply top_unique
   rw [← hgen, IntermediateField.adjoin_le_iff]
