@@ -8,6 +8,7 @@ on:
       - '.github/workflows/old-denominator-over-base.yml'
       - 'integration/PrimitiveImageFieldProduct.lean'
       - 'integration/OldDenominatorDegreeBasis.lean'
+      - 'integration/DicksonQuotientFixedField.lean'
       - 'integration/PrimitiveImageAbelian.lean'
   workflow_dispatch:
 permissions:
@@ -453,7 +454,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
+          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
           test "${#targets[@]}" -gt 0
           printf '%s\n' "${targets[@]}" | tee reports/dependency-targets.txt
           # The hosted job is limited to 360 minutes. Reserve 35 minutes
@@ -526,6 +527,14 @@ jobs:
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/OldDenominatorDegreeBasis.lean)
           test "${#names[@]}" -eq 15
           python3 integration/audit_external.py reports/old-degree-axioms.log "${names[@]}" | tee reports/old-degree-audit.txt
+      - name: Verify Proposition 15 invariant coordinates and fixed-field bridge
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          lake env lean integration/DicksonQuotientFixedField.lean 2>&1 | tee reports/dickson-quotient-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/DicksonQuotientFixedField.lean)
+          test "${#names[@]}" -eq 10
+          python3 integration/audit_external.py reports/dickson-quotient-axioms.log "${names[@]}" | tee reports/dickson-quotient-audit.txt
       - name: Verify abelian geometry of the same scheme image
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |
