@@ -181,12 +181,15 @@ theorem actual_dickson_substitution_rank (L : Type u) [Field L] (k : ℕ) :
 identity algebra and substitution algebra competing for the same typeclass.
 The ring maps in the square are exactly the manuscript's maps. -/
 
+/-- A named lifted polynomial type avoids explicit universe syntax in quotations. -/
+abbrev LiftedPolynomial (L : Type u) [Field L] := ULift.{u} (Polynomial L)
+
 section ActualGenericDegree
 
 variable (L : Type u) [Field L] [CharZero L]
 variable (n k : ℕ) (xi : ℚ)
 local notation "R" => Polynomial L
-local notation "P" => ULift.{u} (Polynomial L)
+local notation "P" => LiftedPolynomial L
 local notation "A" => affineCoordinateRing L n xi
 local notation "B" => affineCoordinateRing L (n*(2*k+1)) xi
 local notation "D" => PaperIIClean.Module26.D L (2*k+1)
@@ -202,6 +205,7 @@ theorem lifted_dickson_substitution_rank :
     letI : Algebra R P := (liftedDicksonSubstitution L k).toAlgebra
     Module.finrank R P = 2*k+1 := by
   letI : Algebra R R := (Polynomial.aeval D).toRingHom.toAlgebra
+  letI : Module R R := Algebra.toModule
   letI : Algebra R P := (liftedDicksonSubstitution L k).toAlgebra
   have hh : Module.finrank R R = 2*k+1 :=
     actual_dickson_substitution_rank L k
@@ -237,8 +241,14 @@ theorem actual_old_affine_rank [IsDomain A] [IsDomain B] :
   letI : Algebra P B := coeff.toAlgebra
   letI : Algebra R P := (liftedDicksonSubstitution L k).toAlgebra
   letI : Algebra R B := base.toAlgebra
+  -- The canonical AdjoinRoot action uses ordinary coefficient inclusion.
+  -- Select the substitution action explicitly for this tower.
+  letI : Module R B := base.toAlgebra.toModule
+  letI : SMul R B := base.toAlgebra.toSMul
   letI : IsScalarTower R P B := IsScalarTower.of_algebraMap_eq (by
     intro x
+    change oldAffineBaseMap L n k xi x =
+      liftedSourceCoefficient L n k xi (liftedDicksonSubstitution L k x)
     rfl)
   letI : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' (by
     change oldAffineBaseMap L n k xi =

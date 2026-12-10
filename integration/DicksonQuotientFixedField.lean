@@ -60,9 +60,9 @@ theorem quotient_w_invariant (tau : E ≃+* E) (U V : E) (k : ℕ)
   unfold quotientW
   rw [map_div₀,map_mul,map_sub,map_one,map_pow,hU,hV,inv_pow]
   have hpower : U^(2*k+1) = (U^k)^2*U := by
-    rw [pow_succ, ← pow_mul]
-    congr 1
-    omega
+    calc
+      U^(2*k+1) = U^(k*2+1) := congrArg (fun j : ℕ => U^j) (by omega)
+      _ = (U^k)^2*U := by rw [pow_succ, pow_mul]
   rw [hpower, pow_succ]
   field_simp [hu,pow_ne_zero k hu]
   <;> ring
@@ -83,9 +83,9 @@ theorem dickson_quotient_equation (xi U V : E) (k : ℕ) (hu : U ≠ 0)
   have hW : (quotientW U V k)^2 = (V^2/U^(2*k+1))*((U-1)^2/U) := by
     unfold quotientW
     have he : U^(2*k+1) = (U^k)^2*U := by
-      rw [pow_succ, ← pow_mul]
-      congr 1
-      omega
+      calc
+        U^(2*k+1) = U^(k*2+1) := congrArg (fun j : ℕ => U^j) (by omega)
+        _ = (U^k)^2*U := by rw [pow_succ, pow_mul]
     rw [he,pow_succ]
     field_simp [hu,pow_ne_zero k hu]
     <;> ring
@@ -122,11 +122,11 @@ theorem quadratic_generator_fixed_field {K : Type u} [Field K] [Algebra K E]
   have htwo : Module.finrank K (IntermediateField.adjoin K ({U} : Set E)) = 2 := by omega
   rw [hgen,IntermediateField.finrank_top'] at htwo
   letI : IsSimpleOrder (IntermediateField K E) :=
-    IntermediateField.isSimpleOrder_of_finrank_prime (htwo.symm ▸ Nat.prime_two)
+    IntermediateField.isSimpleOrder_of_finrank_prime K E (by rw [htwo]; exact Nat.prime_two)
   let J := FixedBy.intermediateField K E tau
   have hj : J ≠ ⊤ := by
     intro h
-    have hm : U ∈ J := h ▸ IntermediateField.mem_top
+    have hm : U ∈ J := by rw [h]; exact IntermediateField.mem_top
     exact hmove hm
   have hjbot : J = ⊥ := (IsSimpleOrder.eq_bot_or_eq_top J).resolve_right hj
   refine ⟨htwo, fun y => ?_⟩
@@ -157,15 +157,19 @@ theorem invariant_coordinates_recover_euler
   have hV : quotientW U V k * U^(k+1)/(U-1) = V := by
     unfold quotientW
     field_simp [hu,sub_ne_zero.mpr hu1,pow_ne_zero _ hu]
-  have hVT : V ∈ T := hV ▸ T.div_mem (T.mul_mem hWT (T.pow_mem hU _))
-    (T.sub_mem hU T.one_mem)
+  have hVT : V ∈ T := by
+    rw [← hV]
+    exact T.div_mem (T.mul_mem hWT (T.pow_mem hU (k+1)))
+      (T.sub_mem hU T.one_mem)
   have hxiE : algebraMap L E xi ≠ 0 := (algebraMap L E).injective.ne hxi
   have hx : (V+1+U^(2*k+1))/(2*algebraMap L E xi) = x := by
     dsimp [V,eulerV]
     field_simp [hxiE]
     <;> ring
-  have hxT : x ∈ T := hx ▸ T.div_mem (T.add_mem (T.add_mem hVT T.one_mem)
-    (T.pow_mem hU _)) (T.mul_mem (T.natCast_mem 2) hxiT)
+  have hxT : x ∈ T := by
+    rw [← hx]
+    exact T.div_mem (T.add_mem (T.add_mem hVT T.one_mem)
+      (T.pow_mem hU (2*k+1))) (T.mul_mem (T.natCast_mem 2) hxiT)
   apply (IntermediateField.restrictScalars_eq_top_iff (K := L)).mp
   apply top_unique
   rw [← hgen, IntermediateField.adjoin_le_iff]
