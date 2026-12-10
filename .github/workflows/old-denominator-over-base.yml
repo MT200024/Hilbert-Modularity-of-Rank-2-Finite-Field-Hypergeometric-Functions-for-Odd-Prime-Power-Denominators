@@ -9,6 +9,7 @@ on:
       - 'integration/PrimitiveImageFieldProduct.lean'
       - 'integration/OldDenominatorDegreeBasis.lean'
       - 'integration/DicksonQuotientFixedField.lean'
+      - 'integration/ActualOldDenominatorRank.lean'
       - 'integration/PrimitiveImageAbelian.lean'
   workflow_dispatch:
 permissions:
@@ -454,7 +455,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
+          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/ActualOldDenominatorRank.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
           test "${#targets[@]}" -gt 0
           printf '%s\n' "${targets[@]}" | tee reports/dependency-targets.txt
           # The hosted job is limited to 360 minutes. Reserve 35 minutes
@@ -533,8 +534,18 @@ jobs:
           set -euo pipefail
           lake env lean integration/DicksonQuotientFixedField.lean 2>&1 | tee reports/dickson-quotient-axioms.log
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/DicksonQuotientFixedField.lean)
-          test "${#names[@]}" -eq 10
+          test "${#names[@]}" -eq 11
           python3 integration/audit_external.py reports/dickson-quotient-axioms.log "${names[@]}" | tee reports/dickson-quotient-audit.txt
+      - name: Verify actual global degree rank and Picard norm
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean
+          lake env lean -o .lake/build/lib/lean/OldDenominatorDegreeBasis.olean integration/OldDenominatorDegreeBasis.lean > reports/old-degree-replay.log 2>&1
+          lake env lean integration/ActualOldDenominatorRank.lean 2>&1 | tee reports/actual-global-degree-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualOldDenominatorRank.lean)
+          test "${#names[@]}" -eq 4
+          python3 integration/audit_external.py reports/actual-global-degree-axioms.log "${names[@]}" | tee reports/actual-global-degree-audit.txt
       - name: Verify abelian geometry of the same scheme image
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |
