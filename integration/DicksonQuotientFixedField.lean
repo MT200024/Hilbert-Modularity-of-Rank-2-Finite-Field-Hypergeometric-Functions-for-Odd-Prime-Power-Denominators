@@ -226,8 +226,8 @@ theorem euler_fixed_field_of_generators
     calc
       tau V = eulerV (algebraMap L E xi) ((algebraMap L E xi)*x)⁻¹ U⁻¹ k := by
         dsimp [V,eulerV]
-        rw [map_sub,map_mul,map_add,map_pow,hU,hX,tau.commutes]
-        simp
+        simp only [map_sub,map_mul,map_add,map_pow,map_one,map_ofNat,
+          hU,hX,tau.commutes]
       _ = -V/U^(2*k+1) :=
         euler_involution_discriminant _ x U k hx hu hxiE he
   have hz : tau Z = Z := quotient_z_invariant tau.toRingEquiv U hU
@@ -248,10 +248,10 @@ theorem euler_fixed_field_of_generators
   let p : Polynomial S := X^2-C zS*X+1
   have hp : p.Monic := by
     dsimp [p]
-    monicity
+    monicity <;> norm_num
   have hd : p.natDegree = 2 := by
     dsimp [p]
-    compute_degree
+    compute_degree <;> norm_num
   have hr : aeval U p = 0 := by
     dsimp [p,zS,Z,quotientZ]
     simp only [map_add,map_sub,map_mul,map_pow,map_one,aeval_X,aeval_C]

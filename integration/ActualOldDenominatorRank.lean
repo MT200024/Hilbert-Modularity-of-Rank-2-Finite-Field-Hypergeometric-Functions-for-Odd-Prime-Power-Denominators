@@ -13,40 +13,66 @@ namespace PaperIIExternal.ActualRank
 noncomputable section
 universe u
 
+/-- Proof-irrelevant transport of the actual function-field map along
+an equality of dominant morphisms. -/
+private theorem dominant_map_congr {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
+    (f g : X ⟶ Y) [IsDominant f] [IsDominant g] (h : f = g) :
+    dominantFunctionFieldMap f = dominantFunctionFieldMap g := by
+  subst g
+  rfl
+
 set_option maxHeartbeats 30000000 in
 set_option backward.isDefEq.respectTransparency false in
-theorem affine_function_field_degree {R S : Type u} [CommRing R] [CommRing S]
-    [IsDomain R] [IsDomain S] (f : R →+* S) (hf : Function.Injective f)
-    [IsDominant (Spec.map (CommRingCat.ofHom f))] :
-    letI : Algebra R S := f.toAlgebra
-    letI : Algebra (Spec (.of R)).functionField (Spec (.of S)).functionField :=
-      (dominantFunctionFieldMap (Spec.map (CommRingCat.ofHom f))).toAlgebra
-    Module.finrank (Spec (.of R)).functionField (Spec (.of S)).functionField =
+private theorem affine_generic_germ_natural {R S : CommRingCat.{u}}
+    [IsDomain R] [IsDomain S] (f : R ⟶ S) [IsDominant (Spec.map f)] (x : R) :
+    dominantFunctionFieldMap (Spec.map f) (algebraMap R (Spec R).functionField x) =
+      algebraMap S (Spec S).functionField (f x) := by
+  letI : Nonempty (⊤ : (Spec R).Opens) := ⟨⟨genericPoint (Spec R), trivial⟩⟩
+  letI : Nonempty (⊤ : (Spec S).Opens) := ⟨⟨genericPoint (Spec S), trivial⟩⟩
+  have hn : (Spec.map f).appTop ((Scheme.ΓSpecIso R).inv x) =
+      (Scheme.ΓSpecIso S).inv (f x) := by
+    simpa only [CommRingCat.comp_apply] using
+      congrArg (fun m : R ⟶ Γ(Spec S, ⊤) => m x)
+        (Scheme.ΓSpecIso_inv_naturality f).symm
+  change dominantFunctionFieldMap (Spec.map f)
+    ((Spec R).germToFunctionField ⊤ ((Scheme.ΓSpecIso R).inv x)) =
+      (Spec S).germToFunctionField ⊤ ((Scheme.ΓSpecIso S).inv (f x))
+  rw [dominantFunctionFieldMap_germToFunctionField_of_mem (Spec.map f)
+    (genericPoint (Spec S)) ⊤ trivial ⊤ trivial le_top]
+  congr 1
+  have htop : (Spec.map f).appLE ⊤ ⊤ (by simp) = (Spec.map f).appTop := by
+    simp [Scheme.Hom.appLE, Scheme.Hom.appTop]
+    <;> rfl
+  rw [htop,hn]
+
+set_option maxHeartbeats 40000000 in
+set_option backward.isDefEq.respectTransparency false in
+theorem affine_function_field_degree {R S : CommRingCat.{u}}
+    [IsDomain R] [IsDomain S] (f : R ⟶ S) (hf : Function.Injective f.hom)
+    [IsDominant (Spec.map f)] :
+    letI : Algebra R S := f.hom.toAlgebra
+    letI : Algebra (Spec R).functionField (Spec S).functionField :=
+      (dominantFunctionFieldMap (Spec.map f)).toAlgebra
+    Module.finrank (Spec R).functionField (Spec S).functionField =
       Module.finrank R S := by
-  let a : Spec (.of S) ⟶ Spec (.of R) := Spec.map (CommRingCat.ofHom f)
-  letI : Algebra R S := f.toAlgebra
-  letI : Algebra (Spec (.of R)).functionField (Spec (.of S)).functionField :=
-    (dominantFunctionFieldMap a).toAlgebra
-  letI : Algebra R (Spec (.of S)).functionField :=
-    ((algebraMap S (Spec (.of S)).functionField).comp f).toAlgebra
-  letI : IsScalarTower R S (Spec (.of S)).functionField :=
+  letI : Algebra R S := f.hom.toAlgebra
+  letI : Algebra (Spec R).functionField (Spec S).functionField :=
+    (dominantFunctionFieldMap (Spec.map f)).toAlgebra
+  letI : Algebra R (Spec R).functionField := inferInstance
+  letI : Algebra S (Spec S).functionField := inferInstance
+  letI : IsFractionRing R (Spec R).functionField := functionField_isFractionRing_of_affine R
+  letI : IsFractionRing S (Spec S).functionField := functionField_isFractionRing_of_affine S
+  letI : Algebra R (Spec S).functionField :=
+    ((algebraMap S (Spec S).functionField).comp f.hom).toAlgebra
+  letI : IsScalarTower R S (Spec S).functionField :=
     IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  have hη : a.base (genericPoint (Spec (.of S))) = genericPoint (Spec (.of R)) :=
-    ((tfae_isDominant_of_isIntegral a).out 1 2).mp (inferInstance : IsDominant a)
-  letI : IsScalarTower R (Spec (.of R)).functionField (Spec (.of S)).functionField := by
+  letI : IsScalarTower R (Spec R).functionField (Spec S).functionField := by
     apply IsScalarTower.of_algebraMap_eq
     intro x
-    change algebraMap S (Spec (.of S)).functionField (f x) =
-      dominantFunctionFieldMap a (algebraMap R (Spec (.of R)).functionField x)
-    -- The actual affine generic-stalk map is natural on coefficient rings.
-    have hh := AlgebraicGeometry.stalkMap_toStalk_apply
-      (CommRingCat.ofHom f) (genericPoint (Spec (.of S))) x
-    dsimp [dominantFunctionFieldMap]
-    simp only [RingHom.algebraMap_toAlgebra]
-    -- The stalk transport along hη is the ordinary germ transport.
-    simpa [a, Scheme.functionField, hη, ← ConcreteCategory.comp_apply] using hh.symm
-  exact IsFractionRing.finrank_eq R (Spec (.of R)).functionField S
-    (Spec (.of S)).functionField
+    change algebraMap S (Spec S).functionField (f x) =
+      dominantFunctionFieldMap (Spec.map f) (algebraMap R (Spec R).functionField x)
+    exact (affine_generic_germ_natural f x).symm
+  exact IsFractionRing.finrank_eq R (Spec R).functionField S (Spec S).functionField
 
 variable (L : Type u) [Field L] [CharZero L]
 variable (n k g h : ℕ) (xi : ℚ)
@@ -65,7 +91,9 @@ local notation "j0" => curveAffineChartInclusion L n h xi he
 local notation "q" => actualOldDenominatorMorphism L n k g h xi hd he hs
 local notation "a" => oldAffineCurveMap L n k xi
 
-set_option maxHeartbeats 60000000 in
+include hs ht
+
+set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxHeartbeats 1000000 in
 set_option backward.isDefEq.respectTransparency false in
 theorem actual_old_denominator_rank :
@@ -85,15 +113,17 @@ theorem actual_old_denominator_rank :
     actual_dickson_curve_dimension_for_old_map L xi n h he ht }
   letI : IsNormal Yn := isNormal_of_smooth_over_field sY
   have hq := actual_old_denominator_over_base L n k g h xi hd he hs
-  have hnc : ¬ ∃ y : Yn, ∀ x : Xn, q.base x = y := by
+  have hnc : ¬ ∃ y : Yn, ∀ x : Xn, (q).base x = y := by
     rintro ⟨y,hy⟩
     obtain ⟨b,c,hbc⟩ := actual_old_denominator_nonconstant L n k g h xi hd he hs
     exact hbc ((hy b).trans (hy c).symm)
   letI : LocallyOfFiniteType q := locallyOfFiniteType_of_isCurve_comp L sX sY q hq
   letI : IsDominant q := isDominant_of_not_constant L sX sY q hnc
-  letI : IsDominant i0 := ⟨i0.isOpenEmbedding.isOpen_range.dense (Set.range_nonempty _)⟩
-  letI : IsDominant j0 := ⟨j0.isOpenEmbedding.isOpen_range.dense (Set.range_nonempty _)⟩
+  letI : IsDominant i0 := ⟨(i0).isOpenEmbedding.isOpen_range.dense (Set.range_nonempty _)⟩
+  letI : IsDominant j0 := ⟨(j0).isOpenEmbedding.isOpen_range.dense (Set.range_nonempty _)⟩
   letI : Algebra A B := (oldAffineRingMap L n k xi).toAlgebra
+  letI : Module A B := Algebra.toModule
+  letI : SMul A B := (inferInstance : Module A B).toSMul
   letI : FaithfulSMul A B := OldDegree.actual_old_affine_faithful L n k xi
   have hinj : Function.Injective (oldAffineRingMap L n k xi) :=
     FaithfulSMul.algebraMap_injective A B
@@ -102,23 +132,35 @@ theorem actual_old_denominator_rank :
     rw [genericPoint_eq_bot_of_affine,genericPoint_eq_bot_of_affine]
     apply PrimeSpectrum.ext
     change Ideal.comap (oldAffineRingMap L n k xi) ⊥ = ⊥
-    ext x
-    simp [Ideal.mem_bot, map_eq_zero_iff _ hinj]
+    apply Ideal.ext
+    intro x
+    change oldAffineRingMap L n k xi x ∈ (⊥ : Ideal B) ↔ x ∈ (⊥ : Ideal A)
+    simp only [Ideal.mem_bot]
+    constructor
+    · intro hx
+      apply hinj
+      rw [hx, map_zero]
+    · intro hx
+      rw [hx, map_zero]
   let eX := Stacks.Chow.functionFieldEquiv_openImmersion i0
   let eY := Stacks.Chow.functionFieldEquiv_openImmersion j0
-  letI : Algebra Yn.functionField Xn.functionField := (dominantFunctionFieldMap q).toAlgebra
+  letI : Algebra (Yn).functionField (Xn).functionField := (dominantFunctionFieldMap q).toAlgebra
   letI : Algebra (Spec (.of A)).functionField (Spec (.of B)).functionField :=
     (dominantFunctionFieldMap a).toAlgebra
   have hsq : (dominantFunctionFieldMap a).comp eY.toRingHom =
       eX.toRingHom.comp (dominantFunctionFieldMap q) := by
     change (dominantFunctionFieldMap a).comp (dominantFunctionFieldMap j0) =
       (dominantFunctionFieldMap i0).comp (dominantFunctionFieldMap q)
-    rw [← Stacks.Chow.dominantFunctionFieldMap_comp,
-      ← Stacks.Chow.dominantFunctionFieldMap_comp,
-      actual_old_denominator_morphism_affine L n k g h xi hd he hs]
+    calc
+      _ = dominantFunctionFieldMap (a ≫ j0) :=
+        (Stacks.Chow.dominantFunctionFieldMap_comp a j0).symm
+      _ = dominantFunctionFieldMap (i0 ≫ q) :=
+        dominant_map_congr _ _ (actual_old_denominator_morphism_affine L n k g h xi hd he hs).symm
+      _ = _ := Stacks.Chow.dominantFunctionFieldMap_comp i0 q
   have hcomp := Algebra.finrank_eq_of_equiv_equiv eY eX hsq
   have ha : Module.finrank (Spec (.of A)).functionField (Spec (.of B)).functionField =
-      2*k+1 := (affine_function_field_degree (oldAffineRingMap L n k xi) hinj).trans
+      2*k+1 := (affine_function_field_degree (R := CommRingCat.of A) (S := CommRingCat.of B)
+        (CommRingCat.ofHom (oldAffineRingMap L n k xi)) hinj).trans
       (OldDegree.actual_old_affine_rank L n k xi)
   have hdegree : degreeOver q = 2*k+1 := by
     rw [degreeOver_eq_finrank q (by rfl)]
