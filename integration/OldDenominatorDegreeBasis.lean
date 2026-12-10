@@ -200,51 +200,73 @@ noncomputable def liftedDicksonSubstitution : R →+* P :=
 noncomputable def liftedSourceCoefficient : P →+* B :=
   (algebraMap R B).comp ULift.ringEquiv.toRingHom
 
-set_option maxHeartbeats 8000000 in
+set_option maxHeartbeats 30000000 in
+set_option backward.isDefEq.respectTransparency false in
 theorem lifted_dickson_substitution_rank :
     letI : Algebra R P := (liftedDicksonSubstitution L k).toAlgebra
+    letI : Module R P := Algebra.toModule
     Module.finrank R P = 2*k+1 := by
   letI : Algebra R R := (Polynomial.aeval D).toRingHom.toAlgebra
   letI : Module R R := Algebra.toModule
   letI : Algebra R P := (liftedDicksonSubstitution L k).toAlgebra
+  letI : Module R P := Algebra.toModule
   have hh : Module.finrank R R = 2*k+1 :=
     actual_dickson_substitution_rank L k
-  have he : Module.finrank R R = Module.finrank R P :=
-    Algebra.finrank_eq_of_equiv_equiv (RingEquiv.refl R)
-      (ULift.ringEquiv.symm : R ≃+* P) (by
+  have he := Algebra.finrank_eq_of_equiv_equiv
+      (R₀ := R) (S₀ := R) (R₁ := R) (S₁ := P)
+      (RingEquiv.refl R) (ULift.ringEquiv.symm : R ≃+* P) (by
         apply RingHom.ext
         intro x
         rfl)
   exact he.symm.trans hh
 
-set_option maxHeartbeats 8000000 in
+set_option maxHeartbeats 40000000 in
+set_option synthInstance.maxHeartbeats 1000000 in
+set_option backward.isDefEq.respectTransparency false in
 theorem lifted_source_quadratic_rank :
     letI : Algebra P B := (liftedSourceCoefficient L n k xi).toAlgebra
+    letI : Module P B := Algebra.toModule
     Module.finrank P B = 2 := by
+  let standard : Algebra R B := inferInstance
   letI : Algebra P B := (liftedSourceCoefficient L n k xi).toAlgebra
-  have he : Module.finrank P B = Module.finrank R B :=
-    Algebra.finrank_eq_of_equiv_equiv (ULift.ringEquiv : P ≃+* R)
-      (RingEquiv.refl B) (by
-        apply RingHom.ext
-        intro x
-        rfl)
+  letI : Module P B := Algebra.toModule
+  letI : Algebra R B := standard
+  letI : Module R B := Algebra.toModule
+  have he := Algebra.finrank_eq_of_equiv_equiv
+    (R₀ := P) (S₀ := B) (R₁ := R) (S₁ := B)
+    (ULift.ringEquiv : P ≃+* R)
+    (RingEquiv.refl B) (by
+      apply RingHom.ext
+      intro x
+      rfl)
   exact he.trans (actual_dickson_affine_rank_two L (n*(2*k+1)) xi)
 
-set_option maxHeartbeats 20000000 in
-set_option synthInstance.maxHeartbeats 500000 in
+set_option maxHeartbeats 40000000 in
+set_option synthInstance.maxHeartbeats 1000000 in
+set_option backward.isDefEq.respectTransparency false in
 theorem actual_old_affine_rank [IsDomain A] [IsDomain B] :
     letI : Algebra A B := (oldAffineRingMap L n k xi).toAlgebra
     Module.finrank A B = 2*k+1 := by
   let coeff : P →+* B := liftedSourceCoefficient L n k xi
   let base : R →+* B := oldAffineBaseMap L n k xi
+  let standard : Algebra R A := inferInstance
   letI : Algebra A B := (oldAffineRingMap L n k xi).toAlgebra
+  letI : Module A B := Algebra.toModule
+  letI : SMul A B := (inferInstance : Module A B).toSMul
   letI : Algebra P B := coeff.toAlgebra
+  letI : Module P B := Algebra.toModule
+  letI : SMul P B := (inferInstance : Module P B).toSMul
   letI : Algebra R P := (liftedDicksonSubstitution L k).toAlgebra
+  letI : Module R P := Algebra.toModule
+  letI : SMul R P := (inferInstance : Module R P).toSMul
+  letI : Algebra R A := standard
+  letI : Module R A := Algebra.toModule
+  letI : SMul R A := (inferInstance : Module R A).toSMul
   letI : Algebra R B := base.toAlgebra
-  -- The canonical AdjoinRoot action uses ordinary coefficient inclusion.
-  -- Select the substitution action explicitly for this tower.
-  letI : Module R B := base.toAlgebra.toModule
-  letI : SMul R B := base.toAlgebra.toSMul
+  -- Explicitly choose the actions from the same ring homomorphisms;
+  -- the inherited ULift and AdjoinRoot actions otherwise take priority.
+  letI : Module R B := Algebra.toModule
+  letI : SMul R B := (inferInstance : Module R B).toSMul
   letI : IsScalarTower R P B := IsScalarTower.of_algebraMap_eq (by
     intro x
     change oldAffineBaseMap L n k xi x =

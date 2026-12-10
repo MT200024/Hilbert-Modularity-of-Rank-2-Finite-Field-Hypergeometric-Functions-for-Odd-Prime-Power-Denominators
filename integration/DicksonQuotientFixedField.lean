@@ -159,9 +159,13 @@ theorem invariant_coordinates_recover_euler
     field_simp [hu,sub_ne_zero.mpr hu1,pow_ne_zero _ hu]
   have hVT : V ∈ T := by
     rw [← hV]
-    exact T.div_mem (T.mul_mem hWT (T.pow_mem hU (k+1)))
+    exact T.div_mem (T.mul_mem hWT (T.pow_mem hU (k+1 : ℕ)))
       (T.sub_mem hU T.one_mem)
-  have hxiE : algebraMap L E xi ≠ 0 := (algebraMap L E).injective.ne hxi
+  have hxiE : algebraMap L E xi ≠ 0 := by
+    intro hz
+    apply hxi
+    apply (algebraMap L E).injective
+    rw [hz, map_zero]
   have hx : (V+1+U^(2*k+1))/(2*algebraMap L E xi) = x := by
     dsimp [V,eulerV]
     field_simp [hxiE]
@@ -169,7 +173,7 @@ theorem invariant_coordinates_recover_euler
   have hxT : x ∈ T := by
     rw [← hx]
     exact T.div_mem (T.add_mem (T.add_mem hVT T.one_mem)
-      (T.pow_mem hU (2*k+1))) (T.mul_mem (T.natCast_mem 2) hxiT)
+      (T.pow_mem hU (2*k+1 : ℕ))) (T.mul_mem (T.natCast_mem 2) hxiT)
   apply (IntermediateField.restrictScalars_eq_top_iff (K := L)).mp
   apply top_unique
   rw [← hgen, IntermediateField.adjoin_le_iff]
