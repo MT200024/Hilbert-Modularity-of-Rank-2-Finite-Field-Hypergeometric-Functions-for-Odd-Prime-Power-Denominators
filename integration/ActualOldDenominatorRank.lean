@@ -40,10 +40,6 @@ private theorem affine_generic_germ_natural {R S : CommRingCat.{u}}
   rw [dominantFunctionFieldMap_germToFunctionField_of_mem (Spec.map f)
     (genericPoint (Spec S)) ⊤ trivial ⊤ trivial le_top]
   congr 1
-  have htop : (Spec.map f).appLE ⊤ ⊤ (by simp) = (Spec.map f).appTop := by
-    simp [Scheme.Hom.appLE, Scheme.Hom.appTop]
-    <;> rfl
-  rw [htop,hn]
 
 set_option maxHeartbeats 40000000 in
 set_option backward.isDefEq.respectTransparency false in
@@ -127,7 +123,7 @@ theorem actual_old_denominator_rank :
   letI : FaithfulSMul A B := OldDegree.actual_old_affine_faithful L n k xi
   have hinj : Function.Injective (oldAffineRingMap L n k xi) :=
     FaithfulSMul.algebraMap_injective A B
-  letI : IsDominant a := by
+  letI haDom : IsDominant a := by
     apply ((tfae_isDominant_of_isIntegral a).out 1 2).mpr
     rw [genericPoint_eq_bot_of_affine,genericPoint_eq_bot_of_affine]
     apply PrimeSpectrum.ext
@@ -158,10 +154,17 @@ theorem actual_old_denominator_rank :
         dominant_map_congr _ _ (actual_old_denominator_morphism_affine L n k g h xi hd he hs).symm
       _ = _ := Stacks.Chow.dominantFunctionFieldMap_comp i0 q
   have hcomp := Algebra.finrank_eq_of_equiv_equiv eY eX hsq
+  -- The dominance proof above concerns exactly this Spec.map, but
+  -- instance synthesis does not unfold oldAffineCurveMap to find it.
+  -- Pass the already proved dominance explicitly, not as a new hypothesis.
+  have ha0 := @affine_function_field_degree (CommRingCat.of A) (CommRingCat.of B)
+    (inferInstance : IsDomain A) (inferInstance : IsDomain B)
+    (CommRingCat.ofHom (oldAffineRingMap L n k xi)) hinj
+    (by
+      change IsDominant a
+      exact haDom)
   have ha : Module.finrank (Spec (.of A)).functionField (Spec (.of B)).functionField =
-      2*k+1 := (affine_function_field_degree (R := CommRingCat.of A) (S := CommRingCat.of B)
-        (CommRingCat.ofHom (oldAffineRingMap L n k xi)) hinj).trans
-      (OldDegree.actual_old_affine_rank L n k xi)
+      2*k+1 := ha0.trans (OldDegree.actual_old_affine_rank L n k xi)
   have hdegree : degreeOver q = 2*k+1 := by
     rw [degreeOver_eq_finrank q (by rfl)]
     exact hcomp.trans ha
