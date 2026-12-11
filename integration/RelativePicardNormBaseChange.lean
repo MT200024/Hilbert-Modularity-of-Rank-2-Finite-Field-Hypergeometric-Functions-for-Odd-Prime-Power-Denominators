@@ -64,10 +64,33 @@ theorem canonical_norm_baseChange (f : X ⟶ Y) (f' : X' ⟶ Y')
     normPicardData_picardMap_picardClass f' N' M' hM'
   have hp : pullbackPicardHom g' (X.picardClass M hM) = X'.picardClass M' hM' :=
     pullbackPicardHom_picardClass g' M hM
+  -- Norm and Divisors each choose a determinant norm. Their choices
+  -- need not be definitionally equal. Work with the exact Norm version
+  -- used in canonicalPicardNorm, via its sectionwise determinant formula.
+  letI : Stacks.Morphisms.IsFiniteLocallyFree f :=
+    Stacks.Morphisms.IsFiniteLocallyFreeOfRank.isFiniteLocallyFree f d
+  letI : Stacks.Morphisms.IsFiniteLocallyFree f' :=
+    Stacks.Morphisms.IsFiniteLocallyFreeOfRank.isFiniteLocallyFree f' d
+  have hN : ∀ (U : Y.Opens) (s : Γ(X, f ⁻¹ᵁ U)),
+      N'.toMorphismNormMap.app (g ⁻¹ᵁ U)
+        (g'.appLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ (g ⁻¹ᵁ U))
+          (preimage_le_preimage_of_comp_eq sq.w le_rfl) s) =
+      g.app U (N.toMorphismNormMap.app U s) := by
+    intro U s
+    change (Stacks.Norm.finiteLocallyFreeNormOfRank f' d hd).val.app (g ⁻¹ᵁ U)
+        (g'.appLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ (g ⁻¹ᵁ U))
+          (preimage_le_preimage_of_comp_eq sq.w le_rfl) s) =
+      g.app U ((Stacks.Norm.finiteLocallyFreeNormOfRank f d hd).val.app U s)
+    rw [Stacks.Norm.finiteLocallyFreeNormOfRank_app,
+      Stacks.Norm.finiteLocallyFreeNormOfRank_app]
+    exact Stacks.Norm.normApp_baseChange f f' g' g sq U s
   have hbc : pullbackPicardClass g P hP = Y'.picardClass P' hP' := by
-    -- The two library definitions of the positive constant-rank norm
-    -- use the same canonical determinant norm.
-    exact pullbackPicardClass_normInvertible_baseChange f f' g' g d hd sq M hM
+    letI := hP
+    exact (Y'.picardClass_eq_iff _ _ _ _).mpr
+      ⟨pullbackNormInvertibleIso f f' g' g sq.w N.toMorphismNormMap
+        N'.toMorphismNormMap hN M hM
+        (hasTrivializingTargetCover_of_isFinite_of_isInvertible f M hM)
+        (hasTrivializingTargetCover_of_isFinite_of_isInvertible f' M' hM')⟩
   change pullbackPicardHom g (canonicalPicardNorm f d hd (X.picardClass M hM)) =
     canonicalPicardNorm f' d hd (pullbackPicardHom g' (X.picardClass M hM))
   exact (congrArg (pullbackPicardHom g) hleft).trans
