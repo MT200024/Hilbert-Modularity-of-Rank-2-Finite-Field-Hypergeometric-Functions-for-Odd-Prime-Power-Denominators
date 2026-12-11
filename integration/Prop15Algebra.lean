@@ -48,7 +48,8 @@ theorem euler_relation_under_involution (xi x U : E) (N : ℕ)
   calc
     xi*((xi*x)⁻¹)^2-(1+(U⁻¹)^N)*(xi*x)⁻¹+(U⁻¹)^N =
         (xi*x^2-(1+U^N)*x+U^N)/(xi*x^2*U^N) := by
-          rw [inv_pow]
+          have hpow : (U⁻¹)^N = (U^N)⁻¹ := inv_pow U N
+          simp only [hpow, inv_pow]
           field_simp [hxi,hx,hp]
           <;> ring
     _ = 0 := by rw [h,zero_div]

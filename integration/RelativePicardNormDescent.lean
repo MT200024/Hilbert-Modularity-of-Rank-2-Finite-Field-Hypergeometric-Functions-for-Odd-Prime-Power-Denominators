@@ -49,13 +49,29 @@ set_option maxHeartbeats 4000000 in
 theorem siteCurveMap_transition {T U : BigFppfOver B S hS} (a : T ⟶ U) :
     baseChangeMap B hX hS fX a ≫ siteCurveMap B hX hY hS fX fY q hq U =
       siteCurveMap B hX hY hS fX fY q hq T ≫ baseChangeMap B hY hS fY a := by
+  have hxf : Stacks.PicardFunctor.baseChangeMap B hX hS fX a ≫
+      pullback.fst sx (B.inclusion.map U.hom) =
+      pullback.fst sx (B.inclusion.map T.hom) := by
+    simp only [Stacks.PicardFunctor.baseChangeMap, pullback.map,
+      pullback.lift_fst, Category.comp_id]
+  have hyf : Stacks.PicardFunctor.baseChangeMap B hY hS fY a ≫
+      pullback.fst sy (B.inclusion.map U.hom) =
+      pullback.fst sy (B.inclusion.map T.hom) := by
+    simp only [Stacks.PicardFunctor.baseChangeMap, pullback.map,
+      pullback.lift_fst, Category.comp_id]
+  have hxs : Stacks.PicardFunctor.baseChangeMap B hX hS fX a ≫
+      pullback.snd sx (B.inclusion.map U.hom) =
+      pullback.snd sx (B.inclusion.map T.hom) ≫ B.inclusion.map a.left :=
+    pullback.lift_snd _ _ _
+  have hys : Stacks.PicardFunctor.baseChangeMap B hY hS fY a ≫
+      pullback.snd sy (B.inclusion.map U.hom) =
+      pullback.snd sy (B.inclusion.map T.hom) ≫ B.inclusion.map a.left :=
+    pullback.lift_snd _ _ _
   apply pullback.hom_ext
-  · simp only [Category.assoc,siteCurveMap_fst]
-    simp only [baseChangeMap,pullback.map,pullback.lift_fst,Category.comp_id,
-      ← Category.assoc,siteCurveMap_fst]
-  · simp only [Category.assoc,siteCurveMap_snd]
-    simp only [baseChangeMap,pullback.map,pullback.lift_snd,← Category.assoc,
-      siteCurveMap_snd]
+  · simp only [Category.assoc, siteCurveMap_fst, hyf]
+    rw [← Category.assoc, hxf, siteCurveMap_fst]
+  · simp only [Category.assoc, siteCurveMap_snd, hxs, hys]
+    rw [← Category.assoc, siteCurveMap_snd]
 
 set_option maxHeartbeats 4000000 in
 theorem siteCurveMap_transition_cartesian {T U : BigFppfOver B S hS} (a : T ⟶ U) :
@@ -67,10 +83,10 @@ theorem siteCurveMap_transition_cartesian {T U : BigFppfOver B S hS} (a : T ⟶ 
     (curve_baseChange_cartesian sx sy q hq (B.inclusion.map U.hom))
   have hx : baseChangeMap B hX hS fX a ≫ pullback.fst sx (B.inclusion.map U.hom) =
       pullback.fst sx (B.inclusion.map T.hom) := by
-    simp only [baseChangeMap,pullback.map,pullback.lift_fst,Category.comp_id]
+    simp only [Stacks.PicardFunctor.baseChangeMap,pullback.map,pullback.lift_fst,Category.comp_id]
   have hy : baseChangeMap B hY hS fY a ≫ pullback.fst sy (B.inclusion.map U.hom) =
       pullback.fst sy (B.inclusion.map T.hom) := by
-    simp only [baseChangeMap,pullback.map,pullback.lift_fst,Category.comp_id]
+    simp only [Stacks.PicardFunctor.baseChangeMap,pullback.map,pullback.lift_fst,Category.comp_id]
   rw [hx,hy]
   exact curve_baseChange_cartesian sx sy q hq (B.inclusion.map T.hom)
 
@@ -85,8 +101,16 @@ theorem sitePicardNorm_natural {T U : BigFppfOver B S hS} (a : T ⟶ U)
     (c : picardAt B hX hS fX U) :
     picardMap B hY hS fY a (sitePicardNorm B hX hY hS fX fY q hq d hd U c) =
       sitePicardNorm B hX hY hS fX fY q hq d hd T (picardMap B hX hS fX a c) := by
-  letI := curve_baseChange_rank sx sy q hq (B.inclusion.map U.hom) d
-  letI := curve_baseChange_rank sx sy q hq (B.inclusion.map T.hom) d
+  letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank
+      (siteCurveMap B hX hY hS fX fY q hq U) d := by
+    change Stacks.Morphisms.IsFiniteLocallyFreeOfRank
+      (curveBaseChangeMap sx sy q hq (B.inclusion.map U.hom)) d
+    exact curve_baseChange_rank sx sy q hq (B.inclusion.map U.hom) d
+  letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank
+      (siteCurveMap B hX hY hS fX fY q hq T) d := by
+    change Stacks.Morphisms.IsFiniteLocallyFreeOfRank
+      (curveBaseChangeMap sx sy q hq (B.inclusion.map T.hom)) d
+    exact curve_baseChange_rank sx sy q hq (B.inclusion.map T.hom) d
   change Stacks.Picard.schemePullbackClass (baseChangeMap B hY hS fY a) _ =
     sitePicardNorm B hX hY hS fX fY q hq d hd T
       (Stacks.Picard.schemePullbackClass (baseChangeMap B hX hS fX a) c)
