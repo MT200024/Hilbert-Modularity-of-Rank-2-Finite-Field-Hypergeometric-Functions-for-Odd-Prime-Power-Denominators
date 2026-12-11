@@ -181,6 +181,50 @@ theorem spec_map_finrank_of_positive_rank {R S : CommRingCat.{u}}
   have hinj : Function.Injective f.hom := FaithfulSMul.algebraMap_injective R S
   exact (affine_function_field_degree f hinj).trans hr
 
+
+/-- The actual affine function-field rank, using the dominant map induced
+by the specified ring homomorphism. This is a proposition, not an assumed
+instance or a replacement rank invariant. Keeping its head opaque during
+elaboration prevents concrete coordinate-ring and stalk computations. -/
+@[irreducible] def AffineFunctionFieldRank {R S : CommRingCat.{u}}
+    [IsDomain R] [IsDomain S] (f : R ⟶ S) (d : ℕ) : Prop :=
+  ∃ h : IsDominant (Spec.map f),
+    letI : IsDominant (Spec.map f) := h
+    letI : Algebra (Spec R).functionField (Spec S).functionField :=
+      (dominantFunctionFieldMap (Spec.map f)).toAlgebra
+    Module.finrank (Spec R).functionField (Spec S).functionField = d
+
+set_option maxHeartbeats 4000000 in
+theorem spec_map_has_function_field_rank {R S : CommRingCat.{u}}
+    [IsDomain R] [IsDomain S] (f : R ⟶ S) (d : ℕ) (hd : 0 < d)
+    (hr : letI : Algebra R S := f.hom.toAlgebra
+      Module.finrank R S = d) :
+    AffineFunctionFieldRank f d := by
+  unfold AffineFunctionFieldRank
+  exact ⟨spec_map_dominant_of_positive_rank f d hd hr,
+    spec_map_finrank_of_positive_rank f d hd hr⟩
+
+set_option maxHeartbeats 4000000 in
+/-- Transport a proved rank of a specified affine chart to the actual
+global finite locally free rank, unpacking the same dominance witness
+and the morphism-induced algebra only in the abstract setting. -/
+theorem global_rank_of_spec_chart_rank {K : Type u} [Field K]
+    {R S : CommRingCat.{u}} [IsDomain R] [IsDomain S]
+    {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
+    (sX : X ⟶ Spec (.of K)) (sY : Y ⟶ Spec (.of K))
+    [IsCurve K sX] [IsCurve K sY] [IsProper sX] [IsProper sY] [IsNormal Y]
+    (f : R ⟶ S) (q : X ⟶ Y)
+    (i : Spec S ⟶ X) (j : Spec R ⟶ Y)
+    [IsDominant i] [IsDominant j] [IsOpenImmersion i] [IsOpenImmersion j]
+    (hq : q ≫ sY = sX) (hnc : ¬ ∃ y : Y, ∀ x : X, q.base x = y)
+    (hsq : i ≫ q = Spec.map f ≫ j) (d : ℕ)
+    (hr : AffineFunctionFieldRank f d) :
+    Stacks.Morphisms.IsFiniteLocallyFreeOfRank q d := by
+  unfold AffineFunctionFieldRank at hr
+  obtain ⟨hdom,hrank⟩ := hr
+  letI : IsDominant (Spec.map f) := hdom
+  exact global_rank_of_chart_finrank sX sY (Spec.map f) q i j hq hnc hsq d hrank
+
 end
 end PaperIIExternal.ActualRank
 #print axioms PaperIIExternal.ActualRank.affine_function_field_degree
@@ -189,3 +233,7 @@ end PaperIIExternal.ActualRank
 
 #print axioms PaperIIExternal.ActualRank.spec_map_dominant_of_positive_rank
 #print axioms PaperIIExternal.ActualRank.spec_map_finrank_of_positive_rank
+
+#print axioms PaperIIExternal.ActualRank.AffineFunctionFieldRank
+#print axioms PaperIIExternal.ActualRank.spec_map_has_function_field_rank
+#print axioms PaperIIExternal.ActualRank.global_rank_of_spec_chart_rank

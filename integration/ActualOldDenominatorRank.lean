@@ -54,8 +54,10 @@ theorem actual_old_denominator_rank :
     exact hbc ((hy b).trans (hy c).symm)
   letI : IsDominant i0 := ⟨(i0).isOpenEmbedding.isOpen_range.dense (Set.range_nonempty _)⟩
   letI : IsDominant j0 := ⟨(j0).isOpenEmbedding.isOpen_range.dense (Set.range_nonempty _)⟩
-  letI : IsDominant a := actual_old_affine_dominant L n k g h xi hd he hs ht
-  exact global_rank_of_chart_finrank sX sY a q i0 j0 hq hnc
+  -- Work with the rank predicate of the exact affine ring morphism;
+  -- no concrete comparison of function-field algebra terms is required.
+  exact global_rank_of_spec_chart_rank sX sY
+    (CommRingCat.ofHom (oldAffineRingMap L n k xi)) q i0 j0 hq hnc
     (actual_old_denominator_morphism_affine L n k g h xi hd he hs) (2*k+1)
     (actual_old_affine_scheme_finrank L n k g h xi hd he hs ht)
 

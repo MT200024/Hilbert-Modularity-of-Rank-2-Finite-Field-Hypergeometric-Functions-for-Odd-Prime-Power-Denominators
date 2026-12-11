@@ -51,13 +51,13 @@ set_option synthInstance.maxHeartbeats 200000 in
 theorem actual_old_affine_scheme_finrank :
     letI : IsDomain A := (glued_curve_integral_charts L n h xi he ht).1
     letI : IsDomain B := (glued_curve_integral_charts L (n*(2*k+1)) g xi hd hs).1
-    letI : IsDominant a := actual_old_affine_dominant L n k g h xi hd he hs ht
-    letI : Algebra (Spec (.of A)).functionField (Spec (.of B)).functionField :=
-      (dominantFunctionFieldMap a).toAlgebra
-    Module.finrank (Spec (.of A)).functionField (Spec (.of B)).functionField = 2*k+1 := by
+    AffineFunctionFieldRank (CommRingCat.ofHom (oldAffineRingMap L n k xi)) (2*k+1) := by
   let hA : IsDomain A := (glued_curve_integral_charts L n h xi he ht).1
   let hB : IsDomain B := (glued_curve_integral_charts L (n*(2*k+1)) g xi hd hs).1
-  exact @spec_map_finrank_of_positive_rank (CommRingCat.of A) (CommRingCat.of B)
+  -- The exact same bundled rings and map occur on both sides.
+  -- Keep the function-field rank predicate opaque here; unfold it
+  -- only in the generic transport theorem on abstract schemes.
+  exact @spec_map_has_function_field_rank (CommRingCat.of A) (CommRingCat.of B)
     hA hB (CommRingCat.ofHom (oldAffineRingMap L n k xi)) (2*k+1) (by omega)
     (@OldDegree.actual_old_affine_rank L _ _ n k xi hA hB)
 

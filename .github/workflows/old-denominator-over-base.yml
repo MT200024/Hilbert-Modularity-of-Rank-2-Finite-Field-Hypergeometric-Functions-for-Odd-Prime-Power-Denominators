@@ -548,7 +548,7 @@ jobs:
           mkdir -p .lake/build/lib/lean
           /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/AffineFunctionFieldDegree.olean integration/AffineFunctionFieldDegree.lean 2>&1 | tee reports/affine-function-field-axioms.log
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/AffineFunctionFieldDegree.lean)
-          test "${#names[@]}" -eq 5
+          test "${#names[@]}" -eq 8
           python3 integration/audit_external.py reports/affine-function-field-axioms.log "${names[@]}" | tee reports/affine-function-field-audit.txt
       - name: Verify actual affine specialization in its own Lean process
         id: actual_affine
