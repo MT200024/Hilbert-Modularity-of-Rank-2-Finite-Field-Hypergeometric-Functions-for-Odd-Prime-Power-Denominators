@@ -19,6 +19,8 @@ on:
       - 'integration/PicardNormDegreeZero.lean'
       - 'integration/ActualRelativePicardDescent.lean'
       - 'integration/PrimitiveImageAbelian.lean'
+      - 'integration/PicardNormFieldExtension.lean'
+      - 'integration/Prop15Algebra.lean'
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,6 +31,34 @@ concurrency:
 env:
   LEAN_NUM_THREADS: "1"
 jobs:
+  lightweight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Independently audit primitive projector and Euler involution algebra
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean integration/Prop15Algebra.lean 2>&1 | tee reports/prop15-algebra-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/Prop15Algebra.lean)
+          test "${#names[@]}" -eq 6
+          python3 integration/audit_external.py reports/prop15-algebra-axioms.log "${names[@]}" | tee reports/prop15-algebra-audit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prop15-lightweight-algebra-evidence
+          path: reports/
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -626,6 +656,16 @@ jobs:
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/PicardNormDegreeZero.lean)
           test "${#names[@]}" -eq 3
           python3 integration/audit_external.py reports/norm-degree-zero-axioms.log "${names[@]}" | tee reports/norm-degree-zero-audit.txt
+      - name: Verify degree invariance and norm degree zero across algebraically closed field extension
+        id: degree_extension
+        if: ${{ !cancelled() && steps.picard_descent.outcome == 'success' && steps.degree_zero.outcome == 'success' }}
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 10m lake env lean -o .lake/build/lib/lean/PicardNormFieldExtension.olean integration/PicardNormFieldExtension.lean 2>&1 | tee reports/degree-extension-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/PicardNormFieldExtension.lean)
+          test "${#names[@]}" -eq 3
+          python3 integration/audit_external.py reports/degree-extension-axioms.log "${names[@]}" | tee reports/degree-extension-audit.txt
       - name: Verify actual sheafified Dickson relative Picard norm
         id: actual_descent
         if: ${{ !cancelled() && steps.picard_descent.outcome == 'success' && steps.degree_zero.outcome == 'success' }}
