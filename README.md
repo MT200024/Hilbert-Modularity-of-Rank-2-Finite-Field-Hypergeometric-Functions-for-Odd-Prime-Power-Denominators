@@ -2,6 +2,12 @@
 
 **Target:** *Hilbert Modularity of Finite-Field Hypergeometric Functions for Odd Prime-Power Denominators*.
 
+## Official Paper II verification environment (2026-12-11)
+
+The author has explicitly selected **Lean v4.36.0** as the final verification toolchain for the entire Paper II article. This supersedes earlier requirements to return to Lean v4.34.0, including historical correspondence entries. Backward compatibility with v4.34.0 is no longer a certification criterion. The current integration branch already pins v4.36.0 and its compatible dependency revisions. Preserve the exact LaTeX source and all existing verified evidence. The main branch's older environment is retained as a historical baseline until the compatible integration is independently replayed; do not change its version string alone without migrating the dependency pins and proofs together.
+
+For final article certification, independently replay all exact manuscript declarations and transitive dependencies under the pinned v4.36.0 environment. Require successful compilation, exact source correspondence, zero admitted proofs / sorryAx, and no axioms beyond propext, Classical.choice and Quot.sound. Previously certified results on other toolchains require replay under v4.36.0 before claiming a unified whole-article certificate. Keep the current Proposition 15 sequential heavy campaign, checkpoint recovery and lightweight independent development. Do not invalidate saved checkpoints or rebuild just to change a version policy. This policy change alone certifies no additional manuscript statement.
+
 ## Important scope statement
 
 This project **does not yet provide machine-checked proofs of all 56 manuscript statements**. It provides a complete, label-preserving, verbatim statement + proof dossier and a newly organized Mathlib-based executable **foundation**. No declaration has been inserted to assume the conclusion of the main theorem.
