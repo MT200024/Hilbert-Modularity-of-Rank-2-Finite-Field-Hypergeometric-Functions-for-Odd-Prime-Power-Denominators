@@ -68,10 +68,10 @@ theorem affine_function_field_degree {R S : CommRingCat.{u}}
   exact IsFractionRing.finrank_eq R (Spec R).functionField S (Spec S).functionField
 
 
+set_option maxHeartbeats 8000000 in
 /-- The function-field extension of a dominant chart is compatible with
 the actual global morphism. This proof is generic in the schemes, so
 elaboration does not unfold the glued curve or quadratic coordinate rings. -/
-set_option maxHeartbeats 8000000 in
 theorem chart_function_field_finrank {U V X Y : Scheme.{u}}
     [IsIntegral U] [IsIntegral V] [IsIntegral X] [IsIntegral Y]
     (a : U ⟶ V) (q : X ⟶ Y) (i : U ⟶ X) (j : V ⟶ Y)
@@ -99,9 +99,9 @@ theorem chart_function_field_finrank {U V X Y : Scheme.{u}}
       _ = _ := Stacks.Chow.dominantFunctionFieldMap_comp i q
   exact Algebra.finrank_eq_of_equiv_equiv eY eX hc
 
+set_option maxHeartbeats 8000000 in
 /-- A rank computation on the actual affine chart determines the global
 rank of the morphism of proper integral curves. -/
-set_option maxHeartbeats 8000000 in
 theorem global_rank_of_chart_finrank {K : Type u} [Field K]
     {U V X Y : Scheme.{u}}
     [IsIntegral U] [IsIntegral V] [IsIntegral X] [IsIntegral Y]

@@ -30,10 +30,10 @@ local notation "a" => oldAffineCurveMap L n k xi
 include hd he hs ht
 
 
-/-- Explicit injectivity and dominance of the actual affine chart map. -/
 set_option maxHeartbeats 12000000 in
 set_option synthInstance.maxHeartbeats 500000 in
 set_option backward.isDefEq.respectTransparency false in
+/-- Explicit injectivity and dominance of the actual affine chart map. -/
 theorem actual_old_affine_dominant : IsDominant a := by
   letI : IsDomain A := (glued_curve_integral_charts L n h xi he ht).1
   letI : IsDomain B := (glued_curve_integral_charts L (n*(2*k+1)) g xi hd hs).1
@@ -58,12 +58,12 @@ theorem actual_old_affine_dominant : IsDominant a := by
   · intro hx
     rw [hx,map_zero]
 
-/-- Specialize the generic affine function-field rank comparison.
-Explicitly choose the coordinate ring algebra and dominance; keep this
-calculation separate from all global curve typeclass searches. -/
 set_option maxHeartbeats 15000000 in
 set_option synthInstance.maxHeartbeats 500000 in
 set_option backward.isDefEq.respectTransparency false in
+/-- Specialize the generic affine function-field rank comparison.
+Explicitly choose the coordinate ring algebra and dominance; keep this
+calculation separate from all global curve typeclass searches. -/
 theorem actual_old_affine_scheme_finrank :
     letI : IsDomain A := (glued_curve_integral_charts L n h xi he ht).1
     letI : IsDomain B := (glued_curve_integral_charts L (n*(2*k+1)) g xi hd hs).1
