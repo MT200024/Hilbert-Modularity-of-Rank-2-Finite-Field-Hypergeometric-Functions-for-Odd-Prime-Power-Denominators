@@ -127,8 +127,65 @@ theorem global_rank_of_chart_finrank {K : Type u} [Field K]
   rw [hdegree] at hrank
   exact hrank
 
+
+set_option maxHeartbeats 4000000 in
+/-- A positive coordinate-ring rank forces the actual affine map to be
+dominant. Work with abstract bundled rings, not unfolded Dickson algebras. -/
+theorem spec_map_dominant_of_positive_rank {R S : CommRingCat.{u}}
+    [IsDomain R] [IsDomain S] (f : R ⟶ S) (d : ℕ) (hd : 0 < d)
+    (hr : letI : Algebra R S := f.hom.toAlgebra
+      Module.finrank R S = d) :
+    IsDominant (Spec.map f) := by
+  letI : Algebra R S := f.hom.toAlgebra
+  have hfaith : FaithfulSMul R S := by
+    by_contra hn
+    have hz := Module.finrank_eq_zero_of_not_faithfulSMul hn
+    omega
+  letI : FaithfulSMul R S := hfaith
+  have hinj : Function.Injective f.hom := FaithfulSMul.algebraMap_injective R S
+  apply ((tfae_isDominant_of_isIntegral (Spec.map f)).out 1 2).mpr
+  rw [genericPoint_eq_bot_of_affine,genericPoint_eq_bot_of_affine]
+  apply PrimeSpectrum.ext
+  change Ideal.comap f.hom ⊥ = ⊥
+  apply Ideal.ext
+  intro x
+  change f.hom x ∈ (⊥ : Ideal S) ↔ x ∈ (⊥ : Ideal R)
+  simp only [Ideal.mem_bot]
+  constructor
+  · intro hx
+    apply hinj
+    rw [hx,map_zero]
+  · intro hx
+    rw [hx,map_zero]
+
+set_option maxHeartbeats 4000000 in
+/-- The scheme function-field rank inherits the already proved positive
+coordinate-ring rank, with the same morphism-induced algebra structure. -/
+theorem spec_map_finrank_of_positive_rank {R S : CommRingCat.{u}}
+    [IsDomain R] [IsDomain S] (f : R ⟶ S) (d : ℕ) (hd : 0 < d)
+    (hr : letI : Algebra R S := f.hom.toAlgebra
+      Module.finrank R S = d) :
+    letI : IsDominant (Spec.map f) := spec_map_dominant_of_positive_rank f d hd hr
+    letI : Algebra (Spec R).functionField (Spec S).functionField :=
+      (dominantFunctionFieldMap (Spec.map f)).toAlgebra
+    Module.finrank (Spec R).functionField (Spec S).functionField = d := by
+  letI : IsDominant (Spec.map f) := spec_map_dominant_of_positive_rank f d hd hr
+  letI : Algebra (Spec R).functionField (Spec S).functionField :=
+    (dominantFunctionFieldMap (Spec.map f)).toAlgebra
+  letI : Algebra R S := f.hom.toAlgebra
+  have hfaith : FaithfulSMul R S := by
+    by_contra hn
+    have hz := Module.finrank_eq_zero_of_not_faithfulSMul hn
+    omega
+  letI : FaithfulSMul R S := hfaith
+  have hinj : Function.Injective f.hom := FaithfulSMul.algebraMap_injective R S
+  exact (affine_function_field_degree f hinj).trans hr
+
 end
 end PaperIIExternal.ActualRank
 #print axioms PaperIIExternal.ActualRank.affine_function_field_degree
 #print axioms PaperIIExternal.ActualRank.chart_function_field_finrank
 #print axioms PaperIIExternal.ActualRank.global_rank_of_chart_finrank
+
+#print axioms PaperIIExternal.ActualRank.spec_map_dominant_of_positive_rank
+#print axioms PaperIIExternal.ActualRank.spec_map_finrank_of_positive_rank

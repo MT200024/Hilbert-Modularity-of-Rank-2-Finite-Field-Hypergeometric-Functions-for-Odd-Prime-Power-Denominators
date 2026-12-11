@@ -10,6 +10,7 @@ on:
       - 'integration/OldDenominatorDegreeBasis.lean'
       - 'integration/DicksonQuotientFixedField.lean'
       - 'integration/ActualOldDenominatorRank.lean'
+      - 'integration/ActualOldAffineDegree.lean'
       - 'integration/AffineFunctionFieldDegree.lean'
       - 'integration/ActualOldPicardNorm.lean'
       - 'integration/PrimitiveImageAbelian.lean'
@@ -457,7 +458,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/AffineFunctionFieldDegree.lean integration/ActualOldDenominatorRank.lean integration/ActualOldPicardNorm.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
+          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/AffineFunctionFieldDegree.lean integration/ActualOldAffineDegree.lean integration/ActualOldDenominatorRank.lean integration/ActualOldPicardNorm.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
           test "${#targets[@]}" -gt 0
           printf '%s\n' "${targets[@]}" | tee reports/dependency-targets.txt
           # The hosted job is limited to 360 minutes. Reserve 35 minutes
@@ -547,18 +548,28 @@ jobs:
           mkdir -p .lake/build/lib/lean
           /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/AffineFunctionFieldDegree.olean integration/AffineFunctionFieldDegree.lean 2>&1 | tee reports/affine-function-field-axioms.log
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/AffineFunctionFieldDegree.lean)
-          test "${#names[@]}" -eq 3
+          test "${#names[@]}" -eq 5
           python3 integration/audit_external.py reports/affine-function-field-axioms.log "${names[@]}" | tee reports/affine-function-field-audit.txt
-      - name: Verify exact global rank on actual Dickson curves
-        id: actual_rank
+      - name: Verify actual affine specialization in its own Lean process
+        id: actual_affine
         if: ${{ !cancelled() && steps.affine_ff.outcome == 'success' }}
-        timeout-minutes: 25
+        timeout-minutes: 12
         run: |
           set -euo pipefail
           lake env lean -o .lake/build/lib/lean/OldDenominatorDegreeBasis.olean integration/OldDenominatorDegreeBasis.lean > reports/old-degree-replay.log 2>&1
-          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 18m lake env lean -o .lake/build/lib/lean/ActualOldDenominatorRank.olean integration/ActualOldDenominatorRank.lean 2>&1 | tee reports/actual-global-degree-axioms.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/ActualOldAffineDegree.olean integration/ActualOldAffineDegree.lean 2>&1 | tee reports/actual-affine-degree-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualOldAffineDegree.lean)
+          test "${#names[@]}" -eq 2
+          python3 integration/audit_external.py reports/actual-affine-degree-axioms.log "${names[@]}" | tee reports/actual-affine-degree-audit.txt
+      - name: Verify exact global rank on actual Dickson curves
+        id: actual_rank
+        if: ${{ !cancelled() && steps.actual_affine.outcome == 'success' }}
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 10m lake env lean -o .lake/build/lib/lean/ActualOldDenominatorRank.olean integration/ActualOldDenominatorRank.lean 2>&1 | tee reports/actual-global-degree-axioms.log
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualOldDenominatorRank.lean)
-          test "${#names[@]}" -eq 3
+          test "${#names[@]}" -eq 1
           python3 integration/audit_external.py reports/actual-global-degree-axioms.log "${names[@]}" | tee reports/actual-global-degree-audit.txt
       - name: Verify absolute Picard norm after exact rank passes
         if: ${{ !cancelled() && steps.actual_rank.outcome == 'success' }}
