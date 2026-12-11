@@ -42,14 +42,38 @@ theorem canonical_norm_baseChange (f : X ⟶ Y) (f' : X' ⟶ Y')
   have hM' : IsInvertible X'.presheaf X'.ringCatIsSheaf
       ((modulePullback g'.toLRSHom.toShHom).obj M) :=
     Stacks.RingedSpace.modulePullback_isInvertible _ M
-  rw [pullbackPicardHom_picardClass g' M hM]
+  -- The representative theorem returns the unbundled picardClass,
+  -- whereas pullbackPicardHom_picardClass uses Scheme.picardClass.
+  -- Convert by definitional equality, not syntactic rewriting.
+  let N := (Stacks.Norm.finiteLocallyFreeNormOfRank f d hd).val
+  let N' := (Stacks.Norm.finiteLocallyFreeNormOfRank f' d hd).val
+  let M' := (modulePullback g'.toLRSHom.toShHom).obj M
+  let P := normInvertible f N.toMorphismNormMap M
+  let P' := normInvertible f' N'.toMorphismNormMap M'
+  have hP : IsInvertible Y.presheaf Y.ringCatIsSheaf P :=
+    isInvertible_normInvertible f N.toMorphismNormMap M
+      (hasTrivializingTargetCover_of_isFinite_of_isInvertible f M hM)
+  have hP' : IsInvertible Y'.presheaf Y'.ringCatIsSheaf P' :=
+    isInvertible_normInvertible f' N'.toMorphismNormMap M'
+      (hasTrivializingTargetCover_of_isFinite_of_isInvertible f' M' hM')
+  have hleft : canonicalPicardNorm f d hd (X.picardClass M hM) =
+      Y.picardClass P hP :=
+    normPicardData_picardMap_picardClass f N M hM
+  have hright : canonicalPicardNorm f' d hd (X'.picardClass M' hM') =
+      Y'.picardClass P' hP' :=
+    normPicardData_picardMap_picardClass f' N' M' hM'
+  have hp : pullbackPicardHom g' (X.picardClass M hM) = X'.picardClass M' hM' :=
+    pullbackPicardHom_picardClass g' M hM
+  have hbc : pullbackPicardClass g P hP = Y'.picardClass P' hP' := by
+    -- The two library definitions of the positive constant-rank norm
+    -- use the same canonical determinant norm.
+    exact pullbackPicardClass_normInvertible_baseChange f f' g' g d hd sq M hM
   change pullbackPicardHom g (canonicalPicardNorm f d hd (X.picardClass M hM)) =
-    canonicalPicardNorm f' d hd
-      (X'.picardClass ((modulePullback g'.toLRSHom.toShHom).obj M) hM')
-  simp only [canonicalPicardNorm,normPicardData_picardMap_picardClass,
-    pullbackPicardHom_picardClass]
-  simpa only [Stacks.Divisors.finiteLocallyFreeNormOfRank,Stacks.Norm.finiteLocallyFreeNormOfRank]
-    using pullbackPicardClass_normInvertible_baseChange f f' g' g d hd sq M hM
+    canonicalPicardNorm f' d hd (pullbackPicardHom g' (X.picardClass M hM))
+  exact (congrArg (pullbackPicardHom g) hleft).trans
+    ((pullbackPicardHom_picardClass g P hP).trans
+      (hbc.trans (hright.symm.trans
+        (congrArg (canonicalPicardNorm f' d hd) hp).symm)))
 
 set_option maxHeartbeats 4000000 in
 set_option backward.isDefEq.respectTransparency false in
@@ -62,11 +86,14 @@ theorem canonical_norm_pullback_zsmul (f : X ⟶ Y) (d : ℕ)
   letI := hM
   have h := hasNormPullbackPower_normPicardData f d
     (Stacks.Norm.finiteLocallyFreeNormOfRank f d hd).val M hM
-  rw [pullbackPicardHom_picardClass f M hM]
-  change (normPicardData f d (Stacks.Norm.finiteLocallyFreeNormOfRank f d hd).val).picardMap
-    (X.picardClass ((modulePullback f.toLRSHom.toShHom).obj M)
-      (isInvertible_modulePullback_of_isInvertible f M hM)) = (d : ℤ) • Y.picardClass M hM
-  exact h.trans (picardClass_tensorPower Y.presheaf Y.ringCatIsSheaf M (d : ℤ))
+  have hp : pullbackPicardHom f (Y.picardClass M hM) =
+      X.picardClass ((modulePullback f.toLRSHom.toShHom).obj M)
+        (isInvertible_modulePullback_of_isInvertible f M hM) :=
+    pullbackPicardHom_picardClass f M hM
+  change canonicalPicardNorm f d hd (pullbackPicardHom f (Y.picardClass M hM)) =
+    (d : ℤ) • Y.picardClass M hM
+  exact (congrArg (canonicalPicardNorm f d hd) hp).trans
+    (h.trans (picardClass_tensorPower Y.presheaf Y.ringCatIsSheaf M (d : ℤ)))
 
 /-- A specified morphism over S induces the actual map X_T → Y_T. -/
 def curveBaseChangeMap {S T : Scheme.{u}} (sX : X ⟶ S) (sY : Y ⟶ S)
