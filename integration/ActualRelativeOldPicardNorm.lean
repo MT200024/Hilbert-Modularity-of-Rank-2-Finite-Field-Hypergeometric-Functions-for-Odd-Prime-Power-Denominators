@@ -56,7 +56,7 @@ def actualOldBaseChangePicardNorm {T : Scheme.{u}} (t : T ⟶ Spec (.of L)) :
 
 set_option maxHeartbeats 4000000 in
 theorem actual_old_baseChange_norm_natural {T : Scheme.{u}} (t : T ⟶ Spec (.of L))
-    (c : Xn.picardGroup) :
+    (c : Scheme.picardGroup Xn) :
     pullbackPicardHom (pullback.fst sY t)
       (actual_old_picard_norm L n k g h xi hd he hs ht c) =
     actualOldBaseChangePicardNorm L n k g h xi hd he hs ht t
