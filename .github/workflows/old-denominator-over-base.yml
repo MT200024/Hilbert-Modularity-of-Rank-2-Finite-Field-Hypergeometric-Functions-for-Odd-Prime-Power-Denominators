@@ -21,6 +21,7 @@ on:
       - 'integration/PrimitiveImageAbelian.lean'
       - 'integration/PicardNormFieldExtension.lean'
       - 'integration/Prop15Algebra.lean'
+      - 'integration/ActualGeometricPicardDegreeZero.lean'
   workflow_dispatch:
 permissions:
   contents: read
@@ -493,7 +494,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/AffineFunctionFieldDegree.lean integration/ActualOldAffineDegree.lean integration/ActualOldDenominatorRank.lean integration/ActualOldPicardNorm.lean integration/RelativePicardNormBaseChange.lean integration/ActualRelativeOldPicardNorm.lean integration/RelativePicardNormDescent.lean integration/PicardNormDegreeZero.lean integration/ActualRelativePicardDescent.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
+          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/AffineFunctionFieldDegree.lean integration/ActualOldAffineDegree.lean integration/ActualOldDenominatorRank.lean integration/ActualOldPicardNorm.lean integration/RelativePicardNormBaseChange.lean integration/ActualRelativeOldPicardNorm.lean integration/RelativePicardNormDescent.lean integration/PicardNormDegreeZero.lean integration/ActualRelativePicardDescent.lean integration/ActualGeometricPicardDegreeZero.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
           test "${#targets[@]}" -gt 0
           printf '%s\n' "${targets[@]}" | tee reports/dependency-targets.txt
           # The hosted job is limited to 360 minutes. Reserve 35 minutes
@@ -676,6 +677,16 @@ jobs:
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualRelativePicardDescent.lean)
           test "${#names[@]}" -eq 3
           python3 integration/audit_external.py reports/actual-relative-descent-axioms.log "${names[@]}" | tee reports/actual-relative-descent-audit.txt
+      - name: Verify actual geometric field-point degree-zero norm and pullback
+        id: actual_geometric_degree_zero
+        if: ${{ !cancelled() && steps.actual_descent.outcome == 'success' && steps.degree_extension.outcome == 'success' }}
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 15m lake env lean -o .lake/build/lib/lean/ActualGeometricPicardDegreeZero.olean integration/ActualGeometricPicardDegreeZero.lean 2>&1 | tee reports/actual-geometric-degree-zero-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualGeometricPicardDegreeZero.lean)
+          test "${#names[@]}" -eq 7
+          python3 integration/audit_external.py reports/actual-geometric-degree-zero-axioms.log "${names[@]}" | tee reports/actual-geometric-degree-zero-audit.txt
       - name: Verify abelian geometry of the same scheme image
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |
