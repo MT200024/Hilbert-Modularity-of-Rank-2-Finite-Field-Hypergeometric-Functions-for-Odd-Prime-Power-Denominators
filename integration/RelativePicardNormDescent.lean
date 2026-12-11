@@ -69,7 +69,7 @@ theorem siteCurveMap_transition {T U : BigFppfOver B S hS} (a : T ⟶ U) :
     pullback.lift_snd _ _ _
   apply pullback.hom_ext
   · simp only [Category.assoc, siteCurveMap_fst, hyf]
-    rw [← Category.assoc, hxf, siteCurveMap_fst]
+    rw [← Category.assoc, hxf]
   · simp only [Category.assoc, siteCurveMap_snd, hxs, hys]
     rw [← Category.assoc, siteCurveMap_snd]
 
