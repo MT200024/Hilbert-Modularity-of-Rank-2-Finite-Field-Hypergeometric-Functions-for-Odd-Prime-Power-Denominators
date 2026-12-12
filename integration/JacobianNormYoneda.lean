@@ -36,7 +36,9 @@ theorem representedPicZeroMap_natural
       JY.ι.app (op T) (F.app (op T) ((pointedJacobianIso sX JX σX hσX).inv.app (op T) a)) := by
   let α := (pointedJacobianIso sX JX σX hσX).inv ≫
     whiskerRight F (forget AddCommGrpCat) ≫ JY.ι
-  exact map_yonedaEquiv α a
+  have h := map_yonedaEquiv α a
+  change a ≫ yonedaEquiv α = α.app (op T) a at h
+  exact h
 
 theorem representedPicZeroMap_class
     (F : relativePicZeroFunctor L sX ⟶ relativePicZeroFunctor L sY)
@@ -105,12 +107,12 @@ def jacobianPointHom (T : Over (Spec (.of L))) :
     have h := J.map_add (op T) 0 0
     rw [zero_add] at h
     apply mul_left_cancel (a := J.ι.app (op T) 0)
-    rw [← h, mul_one]
+    rw [← h]
   map_mul' a b := J.map_add (op T) (Multiplicative.toAdd a) (Multiplicative.toAdd b)
 
 theorem jacobian_iota_zsmul (T : Over (Spec (.of L)))
     (z : (relativePicZeroFunctor L s).obj (op T)) (m : ℤ) :
-    J.ι.app (op T) (m • z) = (J.ι.app (op T) z) ^ m :=
+    J.ι.app (op T) (m • z) = (show T ⟶ J.J from J.ι.app (op T) z) ^ m :=
   map_zpow (jacobianPointHom s J T) (Multiplicative.ofAdd z) m
 
 theorem jacobian_iota_representative
@@ -144,7 +146,8 @@ theorem representedPicZeroMap_mul
       rw [JX.map_add, hx, hy]
     _ = JY.ι.app (op T) (F.app (op T) (x+y)) :=
       representedPicZeroMap_class sX sY JX JY σX hσX F T (x+y)
-    _ = JY.ι.app (op T) (F.app (op T) x) * JY.ι.app (op T) (F.app (op T) y) := by
+    _ = (show T ⟶ JY.J from JY.ι.app (op T) (F.app (op T) x)) *
+      (show T ⟶ JY.J from JY.ι.app (op T) (F.app (op T) y)) := by
       rw [map_add, JY.map_add]
     _ = _ := by
       rw [← representedPicZeroMap_class sX sY JX JY σX hσX F T x,
