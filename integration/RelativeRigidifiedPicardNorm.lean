@@ -87,12 +87,6 @@ theorem overPicardNorm_pullback (T : Over S) (c : (bc sY T).picardGroup) :
 end OverMaps
 
 section GeometricTest
-variable {L : Type u} [Field L] [CharZero L]
-variable {X Y : Scheme.{u}} (sX : X ⟶ Spec (.of L)) (sY : Y ⟶ Spec (.of L))
-variable [IsProper sX] [IsProper sY] [IsCurve L sX] [GeometricallyIrreducible sX] [Smooth sX]
-variable (hX : topologicalKrullDim X ≤ 1) (hY : topologicalKrullDim Y ≤ 1)
-variable (dimX : ∀ t, topologicalKrullDim ↥(sX.fiber t) ≤ 1)
-variable (dimY : ∀ t, topologicalKrullDim ↥(sY.fiber t) ≤ 1)
 
 /-- The two degree homomorphisms are defined using the same representative
 of a line-bundle class, not merely equal on divisor classes. -/
@@ -102,12 +96,19 @@ theorem represented_degree_agrees {K : Type u} [Field K] {Z : Scheme.{u}}
     invertibleCurveDegreeHom K s h c = Stacks.Picard.picardDegree s h c := by
   rfl
 
+set_option maxHeartbeats 12000000 in
+set_option synthInstance.maxHeartbeats 1000000 in
 /-- A natural family of additive maps of Picard groups preserves
 fibre degree zero: test at the algebraic closure of each residue field.
 Naturality is the only compatibility hypothesis; no degree preservation
 is assumed. The following applications supply actual norm and pullback. -/
-set_option maxHeartbeats 12000000 in
 theorem natural_picard_hom_preserves_fibre_degreeZero
+    {L : Type u} [Field L] [CharZero L]
+    {X Y : Scheme.{u}} (sX : X ⟶ Spec (.of L)) (sY : Y ⟶ Spec (.of L))
+    [IsProper sX] [IsProper sY] [IsCurve L sX] [GeometricallyIrreducible sX] [Smooth sX]
+    (hX : topologicalKrullDim X ≤ 1) (hY : topologicalKrullDim Y ≤ 1)
+    (dimX : ∀ t, topologicalKrullDim ↥(sX.fiber t) ≤ 1)
+    (dimY : ∀ t, topologicalKrullDim ↥(sY.fiber t) ≤ 1)
     (F : ∀ T : Over (Spec (.of L)), (bc sX T).picardGroup →+ (bc sY T).picardGroup)
     (hF : ∀ {T U : Over (Spec (.of L))} (a : T ⟶ U) (c : (bc sX U).picardGroup),
       Stacks.Picard.schemePullbackClass (bcMap sY a) (F U c) =
@@ -124,7 +125,7 @@ theorem natural_picard_hom_preserves_fibre_degreeZero
     fieldSpecMap (T.left.residueField t) K ≫ T.left.fromSpecResidueField t
   let ψ : CommRingCat.of L ⟶ CommRingCat.of K := Spec.preimage (p ≫ T.hom)
   letI : Algebra L K := ψ.hom.toAlgebra
-  letI : CharZero K := Algebra.charZero_of_charZero L
+  letI : CharZero K := Algebra.charZero_of_charZero L K
   let U : Over (Spec (.of L)) := Over.mk (fieldSpecMap L K)
   let a : U ⟶ T := Over.homMk p (by
     change p ≫ T.hom = Spec.map ψ
@@ -144,9 +145,9 @@ theorem natural_picard_hom_preserves_fibre_degreeZero
     (topologicalKrullDim_fiber_bcProj_le sY dimY U) z (F T c)
   rw [hz, hc t] at hx
   rw [hz, hF a c] at hy
-  have hdimX' : topologicalKrullDim (bc sX U) ≤ 1 :=
+  have hdimX' : topologicalKrullDim ↥(bc sX U) ≤ 1 :=
     (topologicalKrullDim_baseChange L K _ _ sX (IsPullback.of_hasPullback _ _)).le.trans hX
-  have hdimY' : topologicalKrullDim (bc sY U) ≤ 1 :=
+  have hdimY' : topologicalKrullDim ↥(bc sY U) ≤ 1 :=
     (topologicalKrullDim_baseChange L K _ _ sY (IsPullback.of_hasPullback _ _)).le.trans hY
   rw [relativeInvertibleDegreeHomAt_eq_invertibleCurveDegreeHom _ _ hdimX',
     represented_degree_agrees] at hx
@@ -200,6 +201,8 @@ theorem rigidifyPicardHom_natural {T U : Over S} (a : T ⟶ U) (c : (bc s U).pic
 
 variable [IsProper s] [LocallyOfFiniteType s]
 variable (dim : ∀ t, topologicalKrullDim ↥(s.fiber t) ≤ 1)
+set_option synthInstance.maxHeartbeats 1000000 in
+set_option maxHeartbeats 4000000 in
 theorem rigidifyPicardHom_degree (T : Over S) (c : (bc s T).picardGroup) (t : T.left) :
     relativeInvertibleDegreeHomAt (bcProj s T) (topologicalKrullDim_fiber_bcProj_le s dim T) t
       (rigidifyPicardHom s σ hσ T c) =
