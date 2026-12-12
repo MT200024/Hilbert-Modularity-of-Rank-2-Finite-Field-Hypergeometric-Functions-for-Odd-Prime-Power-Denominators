@@ -199,7 +199,9 @@ theorem rigidifyPicardHom_natural {T U : Over S} (a : T ⟶ U) (c : (bc s U).pic
         (Stacks.Picard.schemePullbackClass (bcMap s a) c))
   rw [schemePullbackClass_bcProj_natural, schemePullbackClass_bcSection_natural]
 
-variable [IsProper s] [LocallyOfFiniteType s]
+-- Properness already supplies LocallyOfFiniteType via the pinned Mathlib class.
+-- Avoid a redundant instance parameter and the expensive overlap-linter search.
+variable [IsProper s]
 variable (dim : ∀ t, topologicalKrullDim ↥(s.fiber t) ≤ 1)
 set_option synthInstance.maxHeartbeats 1000000 in
 set_option maxHeartbeats 4000000 in
