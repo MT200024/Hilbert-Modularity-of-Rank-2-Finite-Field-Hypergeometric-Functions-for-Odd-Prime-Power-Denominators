@@ -159,8 +159,12 @@ theorem representedPicZeroMap_mul
       representedPicZeroMap_class sX sY JX JY σX hσX F T (x+y)
     _ = (show T ⟶ JY.J from JY.ι.app (op T) (F.app (op T) x)) *
       (show T ⟶ JY.J from JY.ι.app (op T) (F.app (op T) y)) := by
+      let f : ((relativePicZeroFunctor L sX).obj (op T)) →+
+          ((relativePicZeroFunctor L sY).obj (op T)) := (F.app (op T)).hom
       have hF : F.app (op T) (x+y) =
-          F.app (op T) x + F.app (op T) y := map_add (F.app (op T)) x y
+          F.app (op T) x + F.app (op T) y := by
+        change f (x+y) = f x + f y
+        exact f.map_add x y
       calc
         _ = JY.ι.app (op T) (F.app (op T) x + F.app (op T) y) :=
           congrArg (fun z : (relativePicZeroFunctor L sY).obj (op T) => JY.ι.app (op T) z) hF
