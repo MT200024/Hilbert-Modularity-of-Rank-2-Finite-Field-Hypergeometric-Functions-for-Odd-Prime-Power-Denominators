@@ -23,6 +23,8 @@ on:
       - 'integration/Prop15Algebra.lean'
       - 'integration/ActualGeometricPicardDegreeZero.lean'
       - 'integration/RelativeRigidifiedPicardNorm.lean'
+      - 'integration/RelativePicardZeroMaps.lean'
+      - 'integration/JacobianNormYoneda.lean'
   workflow_dispatch:
 permissions:
   contents: read
@@ -495,7 +497,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/AffineFunctionFieldDegree.lean integration/ActualOldAffineDegree.lean integration/ActualOldDenominatorRank.lean integration/ActualOldPicardNorm.lean integration/RelativePicardNormBaseChange.lean integration/ActualRelativeOldPicardNorm.lean integration/RelativePicardNormDescent.lean integration/PicardNormDegreeZero.lean integration/ActualRelativePicardDescent.lean integration/ActualGeometricPicardDegreeZero.lean integration/RelativeRigidifiedPicardNorm.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
+          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/AffineFunctionFieldDegree.lean integration/ActualOldAffineDegree.lean integration/ActualOldDenominatorRank.lean integration/ActualOldPicardNorm.lean integration/RelativePicardNormBaseChange.lean integration/ActualRelativeOldPicardNorm.lean integration/RelativePicardNormDescent.lean integration/PicardNormDegreeZero.lean integration/ActualRelativePicardDescent.lean integration/ActualGeometricPicardDegreeZero.lean integration/RelativeRigidifiedPicardNorm.lean integration/RelativePicardZeroMaps.lean integration/JacobianNormYoneda.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
           test "${#targets[@]}" -gt 0
           printf '%s\n' "${targets[@]}" | tee reports/dependency-targets.txt
           # The hosted job is limited to 360 minutes. Reserve 35 minutes
@@ -698,6 +700,26 @@ jobs:
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/RelativeRigidifiedPicardNorm.lean)
           test "${#names[@]}" -eq 15
           python3 integration/audit_external.py reports/rigidified-relative-norm-axioms.log "${names[@]}" | tee reports/rigidified-relative-norm-audit.txt
+      - name: Verify quotient degree-zero Picard norm and pullback
+        id: piczero_maps
+        if: ${{ !cancelled() && steps.rigidified_relative_norm.outcome == 'success' }}
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 15m lake env lean -o .lake/build/lib/lean/RelativePicardZeroMaps.olean integration/RelativePicardZeroMaps.lean 2>&1 | tee reports/piczero_maps-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/RelativePicardZeroMaps.lean)
+          test "${#names[@]}" -eq 14
+          python3 integration/audit_external.py reports/piczero_maps-axioms.log "${names[@]}" | tee reports/piczero_maps-audit.txt
+      - name: Verify represented Jacobian maps via Yoneda
+        id: jacobian_yoneda
+        if: ${{ !cancelled() && steps.piczero_maps.outcome == 'success' }}
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 15m lake env lean -o .lake/build/lib/lean/JacobianNormYoneda.olean integration/JacobianNormYoneda.lean 2>&1 | tee reports/jacobian_yoneda-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/JacobianNormYoneda.lean)
+          test "${#names[@]}" -eq 7
+          python3 integration/audit_external.py reports/jacobian_yoneda-axioms.log "${names[@]}" | tee reports/jacobian_yoneda-audit.txt
       - name: Verify abelian geometry of the same scheme image
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |
