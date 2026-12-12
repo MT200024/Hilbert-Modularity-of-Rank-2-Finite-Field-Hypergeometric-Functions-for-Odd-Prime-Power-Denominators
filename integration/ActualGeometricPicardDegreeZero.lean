@@ -44,7 +44,7 @@ def fieldChangeDegree {L K : Type u} [Field L] [Field K] [Algebra L K]
     IsPullback.of_hasPullback s t
   letI : IsProper (pullback.snd s t) :=
     Stacks.AbelMap.isProper_of_isPullback s _ _ hp
-  have hdim : topologicalKrullDim (pullback s t) ≤ 1 :=
+  have hdim : topologicalKrullDim ↥(pullback s t) ≤ 1 :=
     (topologicalKrullDim_baseChange L K _ _ s hp).le.trans hX
   exact Stacks.Picard.picardDegree (pullback.snd s t) hdim
 
@@ -75,9 +75,9 @@ theorem fieldChange_hom_degreeZero
     Stacks.AbelMap.smoothOfRelativeDimension_one_of_isPullback sX _ _ hx
   letI : Smooth (pullback.snd sX t) :=
     SmoothOfRelativeDimension.smooth 1 _
-  have hx' : topologicalKrullDim (pullback sX t) ≤ 1 :=
+  have hx' : topologicalKrullDim ↥(pullback sX t) ≤ 1 :=
     (topologicalKrullDim_baseChange L K _ _ sX hx).le.trans hX
-  have hy' : topologicalKrullDim (pullback sY t) ≤ 1 :=
+  have hy' : topologicalKrullDim ↥(pullback sY t) ≤ 1 :=
     (topologicalKrullDim_baseChange L K _ _ sY hy).le.trans hY
   change Stacks.Picard.picardDegree (pullback.snd sY t) hy' (F c) = 0
   change Stacks.Picard.picardDegree (pullback.snd sX t) hx' c = 0 at hc
