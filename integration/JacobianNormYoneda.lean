@@ -85,3 +85,93 @@ end PaperIIExternal.RelativeNorm
 #print axioms PaperIIExternal.RelativeNorm.jacobianNorm
 #print axioms PaperIIExternal.RelativeNorm.jacobianPullback
 #print axioms PaperIIExternal.RelativeNorm.jacobian_norm_pullback_class
+
+namespace PaperIIExternal.RelativeNorm
+open CategoryTheory AlgebraicGeometry Opposite Faltings
+noncomputable section
+universe u
+attribute [local instance] CategoryTheory.Hom.group
+
+section PointLaw
+variable {L : Type u} [Field L] {X : Scheme.{u}}
+variable (s : X ⟶ Spec (.of L)) [IsSmoothProjectiveCurve L s]
+variable (J : Jacobian L s)
+
+def jacobianPointHom (T : Over (Spec (.of L))) :
+    Multiplicative ((relativePicZeroFunctor L s).obj (op T)) →* (T ⟶ J.J) where
+  toFun z := J.ι.app (op T) (Multiplicative.toAdd z)
+  map_one' := by
+    change J.ι.app (op T) 0 = 1
+    have h := J.map_add (op T) 0 0
+    rw [zero_add] at h
+    apply mul_left_cancel (a := J.ι.app (op T) 0)
+    rw [← h, mul_one]
+  map_mul' a b := J.map_add (op T) (Multiplicative.toAdd a) (Multiplicative.toAdd b)
+
+theorem jacobian_iota_zsmul (T : Over (Spec (.of L)))
+    (z : (relativePicZeroFunctor L s).obj (op T)) (m : ℤ) :
+    J.ι.app (op T) (m • z) = (J.ι.app (op T) z) ^ m :=
+  map_zpow (jacobianPointHom s J T) (Multiplicative.ofAdd z) m
+
+theorem jacobian_iota_representative
+    (σ : Spec (.of L) ⟶ X) (hσ : σ ≫ s = 𝟙 _)
+    (T : Over (Spec (.of L))) (a : T ⟶ J.J) :
+    J.ι.app (op T) ((pointedJacobianIso s J σ hσ).inv.app (op T) a) = a := by
+  have h := congrArg (fun f => f a) ((pointedJacobianIso s J σ hσ).inv_hom_id_app (op T))
+  exact h
+
+end PointLaw
+
+section SchemeLaw
+variable {L : Type u} [Field L] {X Y : Scheme.{u}}
+variable (sX : X ⟶ Spec (.of L)) (sY : Y ⟶ Spec (.of L))
+variable [IsSmoothProjectiveCurve L sX] [IsSmoothProjectiveCurve L sY]
+variable (JX : Jacobian L sX) (JY : Jacobian L sY)
+variable (σX : Spec (.of L) ⟶ X) (hσX : σX ≫ sX = 𝟙 _)
+
+theorem representedPicZeroMap_mul
+    (F : relativePicZeroFunctor L sX ⟶ relativePicZeroFunctor L sY)
+    (T : Over (Spec (.of L))) (a b : T ⟶ JX.J) :
+    (a * b) ≫ representedPicZeroMap sX sY JX JY σX hσX F =
+      (a ≫ representedPicZeroMap sX sY JX JY σX hσX F) *
+      (b ≫ representedPicZeroMap sX sY JX JY σX hσX F) := by
+  let x := (pointedJacobianIso sX JX σX hσX).inv.app (op T) a
+  let y := (pointedJacobianIso sX JX σX hσX).inv.app (op T) b
+  have hx : JX.ι.app (op T) x = a := jacobian_iota_representative sX JX σX hσX T a
+  have hy : JX.ι.app (op T) y = b := jacobian_iota_representative sX JX σX hσX T b
+  calc
+    _ = JX.ι.app (op T) (x+y) ≫ representedPicZeroMap sX sY JX JY σX hσX F := by
+      rw [JX.map_add, hx, hy]
+    _ = JY.ι.app (op T) (F.app (op T) (x+y)) :=
+      representedPicZeroMap_class sX sY JX JY σX hσX F T (x+y)
+    _ = JY.ι.app (op T) (F.app (op T) x) * JY.ι.app (op T) (F.app (op T) y) := by
+      rw [map_add, JY.map_add]
+    _ = _ := by
+      rw [← representedPicZeroMap_class sX sY JX JY σX hσX F T x,
+        ← representedPicZeroMap_class sX sY JX JY σX hσX F T y, hx, hy]
+
+variable [CharZero L]
+variable (q : X ⟶ Y) (hq : q ≫ sY = sX)
+variable (d : ℕ) [Stacks.Morphisms.IsFiniteLocallyFreeOfRank q d] (hd : 0 < d)
+variable (σY : Spec (.of L) ⟶ Y) (hσY : σY ≫ sY = 𝟙 _)
+
+theorem jacobian_norm_pullback_multiplication :
+    jacobianPullback sX sY q hq JX JY σY hσY ≫
+      jacobianNorm sX sY q hq d hd JX JY σX hσX =
+        (𝟙 JY.J) ^ (d : ℤ) := by
+  let z := (pointedJacobianIso sY JY σY hσY).inv.app (op JY.J) (𝟙 JY.J)
+  have hz : JY.ι.app (op JY.J) z = 𝟙 JY.J :=
+    jacobian_iota_representative sY JY σY hσY JY.J (𝟙 JY.J)
+  have h := jacobian_norm_pullback_class sX sY q hq d hd JX JY σX hσX σY hσY JY.J z
+  rw [hz, Category.id_comp, jacobian_iota_zsmul, hz] at h
+  exact h
+
+end SchemeLaw
+end
+end PaperIIExternal.RelativeNorm
+
+#print axioms PaperIIExternal.RelativeNorm.jacobianPointHom
+#print axioms PaperIIExternal.RelativeNorm.jacobian_iota_zsmul
+#print axioms PaperIIExternal.RelativeNorm.jacobian_iota_representative
+#print axioms PaperIIExternal.RelativeNorm.representedPicZeroMap_mul
+#print axioms PaperIIExternal.RelativeNorm.jacobian_norm_pullback_multiplication
