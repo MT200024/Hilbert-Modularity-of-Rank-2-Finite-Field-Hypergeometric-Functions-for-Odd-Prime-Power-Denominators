@@ -199,16 +199,22 @@ theorem rigidifyPicardHom_natural {T U : Over S} (a : T ⟶ U) (c : (bc s U).pic
         (Stacks.Picard.schemePullbackClass (bcMap s a) c))
   rw [schemePullbackClass_bcProj_natural, schemePullbackClass_bcSection_natural]
 
--- Properness already supplies LocallyOfFiniteType via the pinned Mathlib class.
--- Avoid a redundant instance parameter and the expensive overlap-linter search.
-variable [IsProper s]
+-- Properness supplies finite type. Pass the exact parent projection
+-- explicitly: global typeclass search on this dependent scheme expression
+-- timed out even with a large heartbeat budget.
+variable [hp : IsProper s]
 variable (dim : ∀ t, topologicalKrullDim ↥(s.fiber t) ≤ 1)
 set_option synthInstance.maxHeartbeats 1000000 in
 set_option maxHeartbeats 4000000 in
 theorem rigidifyPicardHom_degree (T : Over S) (c : (bc s T).picardGroup) (t : T.left) :
-    relativeInvertibleDegreeHomAt (bcProj s T) (topologicalKrullDim_fiber_bcProj_le s dim T) t
+    relativeInvertibleDegreeHomAt (bcProj s T)
+      (@topologicalKrullDim_fiber_bcProj_le X S s
+        (@IsProper.toLocallyOfFiniteType X S s hp) dim T) t
       (rigidifyPicardHom s σ hσ T c) =
-    relativeInvertibleDegreeHomAt (bcProj s T) (topologicalKrullDim_fiber_bcProj_le s dim T) t c := by
+    relativeInvertibleDegreeHomAt (bcProj s T)
+      (@topologicalKrullDim_fiber_bcProj_le X S s
+        (@IsProper.toLocallyOfFiniteType X S s hp) dim T) t c := by
+  letI : LocallyOfFiniteType s := @IsProper.toLocallyOfFiniteType X S s hp
   change relativeInvertibleDegreeHomAt _ _ t
     (c - Stacks.Picard.schemePullbackClass (bcProj s T)
       (Stacks.Picard.schemePullbackClass (bcSection s σ hσ T) c)) = _
