@@ -27,7 +27,7 @@ def pointedJacobianIso : relativePicZeroFunctor L sX ⋙ forget AddCommGrpCat �
 def representedPicZeroMap (F : relativePicZeroFunctor L sX ⟶ relativePicZeroFunctor L sY) :
     JX.J ⟶ JY.J :=
   yonedaEquiv ((pointedJacobianIso sX JX σX hσX).inv ≫
-    whiskerRight F (forget AddCommGrpCat) ≫ JY.ι)
+    Functor.whiskerRight F (forget AddCommGrpCat) ≫ JY.ι)
 
 theorem representedPicZeroMap_natural
     (F : relativePicZeroFunctor L sX ⟶ relativePicZeroFunctor L sY)
@@ -35,9 +35,10 @@ theorem representedPicZeroMap_natural
     a ≫ representedPicZeroMap sX sY JX JY σX hσX F =
       JY.ι.app (op T) (F.app (op T) ((pointedJacobianIso sX JX σX hσX).inv.app (op T) a)) := by
   let α := (pointedJacobianIso sX JX σX hσX).inv ≫
-    whiskerRight F (forget AddCommGrpCat) ≫ JY.ι
+    Functor.whiskerRight F (forget AddCommGrpCat) ≫ JY.ι
   have h := map_yonedaEquiv α a
-  change a ≫ yonedaEquiv α = α.app (op T) a at h
+  change a ≫ yonedaEquiv α =
+    JY.ι.app (op T) (F.app (op T) ((pointedJacobianIso sX JX σX hσX).inv.app (op T) a)) at h
   exact h
 
 theorem representedPicZeroMap_class
@@ -103,11 +104,13 @@ def jacobianPointHom (T : Over (Spec (.of L))) :
     Multiplicative ((relativePicZeroFunctor L s).obj (op T)) →* (T ⟶ J.J) where
   toFun z := J.ι.app (op T) (Multiplicative.toAdd z)
   map_one' := by
-    change J.ι.app (op T) 0 = 1
-    have h := J.map_add (op T) 0 0
-    rw [zero_add] at h
-    apply mul_left_cancel (a := J.ι.app (op T) 0)
-    rw [← h]
+    let e : T ⟶ J.J := J.ι.app (op T) 0
+    change e = (1 : T ⟶ J.J)
+    have h : e = e * e := by
+      have h' := J.map_add (op T) 0 0
+      rw [zero_add] at h'
+      exact h'
+    exact mul_left_cancel (h.symm.trans (mul_one e).symm)
   map_mul' a b := J.map_add (op T) (Multiplicative.toAdd a) (Multiplicative.toAdd b)
 
 theorem jacobian_iota_zsmul (T : Over (Spec (.of L)))
@@ -137,18 +140,31 @@ theorem representedPicZeroMap_mul
     (a * b) ≫ representedPicZeroMap sX sY JX JY σX hσX F =
       (a ≫ representedPicZeroMap sX sY JX JY σX hσX F) *
       (b ≫ representedPicZeroMap sX sY JX JY σX hσX F) := by
-  let x := (pointedJacobianIso sX JX σX hσX).inv.app (op T) a
-  let y := (pointedJacobianIso sX JX σX hσX).inv.app (op T) b
+  let x : (relativePicZeroFunctor L sX).obj (op T) :=
+    (pointedJacobianIso sX JX σX hσX).inv.app (op T) a
+  let y : (relativePicZeroFunctor L sX).obj (op T) :=
+    (pointedJacobianIso sX JX σX hσX).inv.app (op T) b
   have hx : JX.ι.app (op T) x = a := jacobian_iota_representative sX JX σX hσX T a
   have hy : JX.ι.app (op T) y = b := jacobian_iota_representative sX JX σX hσX T b
   calc
     _ = JX.ι.app (op T) (x+y) ≫ representedPicZeroMap sX sY JX JY σX hσX F := by
-      rw [JX.map_add, hx, hy]
+      have hxy : (show T ⟶ JX.J from JX.ι.app (op T) (x+y)) = a * b := by
+        calc
+          _ = (show T ⟶ JX.J from JX.ι.app (op T) x) *
+              (show T ⟶ JX.J from JX.ι.app (op T) y) := JX.map_add (op T) x y
+          _ = a * b := congrArg₂ (fun (v w : T ⟶ JX.J) => v * w) hx hy
+      exact congrArg (fun v : T ⟶ JX.J =>
+        v ≫ representedPicZeroMap sX sY JX JY σX hσX F) hxy.symm
     _ = JY.ι.app (op T) (F.app (op T) (x+y)) :=
       representedPicZeroMap_class sX sY JX JY σX hσX F T (x+y)
     _ = (show T ⟶ JY.J from JY.ι.app (op T) (F.app (op T) x)) *
       (show T ⟶ JY.J from JY.ι.app (op T) (F.app (op T) y)) := by
-      rw [map_add, JY.map_add]
+      have hF : F.app (op T) (x+y) =
+          F.app (op T) x + F.app (op T) y := map_add (F.app (op T)) x y
+      calc
+        _ = JY.ι.app (op T) (F.app (op T) x + F.app (op T) y) :=
+          congrArg (fun z : (relativePicZeroFunctor L sY).obj (op T) => JY.ι.app (op T) z) hF
+        _ = _ := JY.map_add (op T) (F.app (op T) x) (F.app (op T) y)
     _ = _ := by
       rw [← representedPicZeroMap_class sX sY JX JY σX hσX F T x,
         ← representedPicZeroMap_class sX sY JX JY σX hσX F T y, hx, hy]
@@ -162,7 +178,8 @@ theorem jacobian_norm_pullback_multiplication :
     jacobianPullback sX sY q hq JX JY σY hσY ≫
       jacobianNorm sX sY q hq d hd JX JY σX hσX =
         (𝟙 JY.J) ^ (d : ℤ) := by
-  let z := (pointedJacobianIso sY JY σY hσY).inv.app (op JY.J) (𝟙 JY.J)
+  let z : (relativePicZeroFunctor L sY).obj (op JY.J) :=
+    (pointedJacobianIso sY JY σY hσY).inv.app (op JY.J) (𝟙 JY.J)
   have hz : JY.ι.app (op JY.J) z = 𝟙 JY.J :=
     jacobian_iota_representative sY JY σY hσY JY.J (𝟙 JY.J)
   have h := jacobian_norm_pullback_class sX sY q hq d hd JX JY σX hσX σY hσY JY.J z
