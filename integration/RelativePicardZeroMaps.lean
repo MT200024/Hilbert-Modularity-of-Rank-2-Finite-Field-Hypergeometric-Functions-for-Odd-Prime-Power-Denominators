@@ -108,11 +108,19 @@ def quotientPicardNat : relativePicZeroFunctor L sX ⟶ relativePicZeroFunctor L
   naturality := by
     intro T U a
     ext z
-    change QuotientAddGroup.mk
-        (degreeZeroHom sX sY F hF U.unop (degreeZeroMap sX a.unop z)) =
-      QuotientAddGroup.mk
-        (degreeZeroMap sY a.unop (degreeZeroHom sX sY F hF T.unop z))
-    rw [degreeZeroHom_natural]
+    -- The input is a quotient class, not a member of degreeZero.
+    -- Choose a representative in the exact small Picard model.
+    have hs : Function.Surjective (fun w : degreeZero sX T.unop =>
+        (QuotientAddGroup.mk' (baseClasses sX T.unop) w :
+          (relativePicZeroFunctor L sX).obj T)) :=
+      QuotientAddGroup.mk'_surjective (baseClasses sX T.unop)
+    obtain ⟨w, rfl⟩ := hs z
+    change (QuotientAddGroup.mk' (baseClasses sY U.unop))
+        (degreeZeroHom sX sY F hF U.unop (degreeZeroMap sX a.unop w)) =
+      (QuotientAddGroup.mk' (baseClasses sY U.unop))
+        (degreeZeroMap sY a.unop (degreeZeroHom sX sY F hF T.unop w))
+    exact congrArg (QuotientAddGroup.mk' (baseClasses sY U.unop))
+      (degreeZeroHom_natural sX sY F hF a.unop w).symm
 
 end Descend
 
@@ -149,18 +157,27 @@ theorem picZero_norm_pullback (T : Over (Spec (.of L)))
     (z : (relativePicZeroFunctor L sY).obj (op T)) :
     (picZeroNorm sX sY q hq d hd).app (op T)
       ((picZeroPullback sX sY q hq).app (op T) z) = (d : ℤ) • z := by
-  change _ = (d : ℤ) • (z : degreeZero sY T ⧸ baseClasses sY T)
-  induction z using QuotientAddGroup.induction_on with
-  | H z =>
-    rw [← map_zsmul (QuotientAddGroup.mk' (baseClasses sY T))]
-    apply congrArg (QuotientAddGroup.mk' (baseClasses sY T))
+  have hs : Function.Surjective (fun w : degreeZero sY T =>
+      (QuotientAddGroup.mk' (baseClasses sY T) w :
+        (relativePicZeroFunctor L sY).obj (op T))) :=
+    QuotientAddGroup.mk'_surjective (baseClasses sY T)
+  obtain ⟨w, rfl⟩ := hs z
+  let P := degreeZeroHom sY sX
+    (fun U => pullbackPicardHom (overCurveMap sX sY q hq U))
+    (fun a c => overPicardPullback_natural sX sY q hq a c) T
+  let N := degreeZeroHom sX sY (overPicardNorm sX sY q hq d hd)
+    (fun a c => overPicardNorm_natural sX sY q hq d hd a c) T
+  have h : N (P w) = (d : ℤ) • w := by
     apply Subtype.ext
     apply (smallEquiv (bc sY T)).injective
     change smallEquiv _ (smallPicardMap sX sY
       (overPicardNorm sX sY q hq d hd) T
-      (smallPicardMap sY sX (fun U => pullbackPicardHom (overCurveMap sX sY q hq U)) T z.val)) =
-      smallEquiv _ ((d : ℤ) • z.val)
+      (smallPicardMap sY sX (fun U => pullbackPicardHom (overCurveMap sX sY q hq U)) T w.val)) =
+      smallEquiv _ ((d : ℤ) • w.val)
     rw [smallPicardMap_class, smallPicardMap_class, map_zsmul, overPicardNorm_pullback]
+  change (QuotientAddGroup.mk' (baseClasses sY T)) (N (P w)) =
+    (d : ℤ) • (QuotientAddGroup.mk' (baseClasses sY T)) w
+  rw [h, map_zsmul]
 
 end ActualMaps
 end
