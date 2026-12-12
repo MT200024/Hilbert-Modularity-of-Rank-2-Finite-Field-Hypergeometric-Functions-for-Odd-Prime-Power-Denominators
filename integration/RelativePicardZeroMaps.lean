@@ -31,6 +31,8 @@ variable (hF : ∀ {T U : Over (Spec (.of L))} (a : T ⟶ U) (c : (bc sX U).pica
       schemePullbackClass (bcMap sY a) (F U c) =
         F T (schemePullbackClass (bcMap sX a) c))
 
+include hF
+
 set_option maxHeartbeats 10000000 in
 set_option synthInstance.maxHeartbeats 1000000 in
 theorem smallPicardMap_mem_degreeZero (T : Over (Spec (.of L))) (z : degreeZero sX T) :
@@ -62,10 +64,13 @@ variable (hbase : ∀ (T : Over (Spec (.of L))) (b : T.left.picardGroup),
       e • schemePullbackClass (bcProj sY T) b)
 
 set_option maxHeartbeats 6000000 in
+include hbase in
 theorem degreeZeroHom_mem_baseClasses (T : Over (Spec (.of L))) :
     baseClasses sX T ≤ (baseClasses sY T).comap (degreeZeroHom sX sY F hF T) := by
   intro z hz
   obtain ⟨b,hb⟩ := AddSubgroup.mem_addSubgroupOf.1 hz
+  change smallSchemePullbackClassHom (bcProj sX T) b = z.val at hb
+  change degreeZeroHom sX sY F hF T z ∈ baseClasses sY T
   apply AddSubgroup.mem_addSubgroupOf.2
   refine ⟨e • b, ?_⟩
   change smallSchemePullbackClassHom (bcProj sY T) (e • b) =
