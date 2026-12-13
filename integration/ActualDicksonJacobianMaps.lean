@@ -247,8 +247,12 @@ theorem actual_dickson_jacobian_norm_pullback :
   letI := dickson_smooth_projective_curve L n h xi he ht
   letI := actual_old_denominator_rank L n k g h xi hd he hs ht
   letI := (JY).grpObj
-  exact jacobian_norm_pullback_multiplication sX sY JX JY σX hσX q hq
+  -- Elaborate the general identity without the expensive specialized
+  -- expected type; reduce only the two wrappers, not the curve geometry.
+  have hmul := jacobian_norm_pullback_multiplication sX sY JX JY σX hσX q hq
     (2*k+1) (by omega) σY hσY
+  dsimp only [actualDicksonJacobianPullback, actualDicksonJacobianNorm]
+  exact hmul
 
 end Old
 end

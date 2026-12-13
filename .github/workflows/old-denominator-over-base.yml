@@ -19,6 +19,7 @@ on:
       - 'integration/PicardNormDegreeZero.lean'
       - 'integration/ActualRelativePicardDescent.lean'
       - 'integration/PrimitiveImageAbelian.lean'
+      - 'integration/ActualPrimitiveJacobianImage.lean'
       - 'integration/PicardNormFieldExtension.lean'
       - 'integration/Prop15Algebra.lean'
       - 'integration/ActualGeometricPicardDegreeZero.lean'
@@ -732,14 +733,25 @@ jobs:
           test "${#names[@]}" -eq 16
           python3 integration/audit_external.py reports/actual-jacobian-maps-axioms.log "${names[@]}" | tee reports/actual-jacobian-maps-audit.txt
       - name: Verify abelian geometry of the same scheme image
+        id: primitive_image_geometry
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |
           set -euo pipefail
           mkdir -p .lake/build/lib/lean
           lake env lean -o .lake/build/lib/lean/PrimitiveImageSubgroup.olean integration/PrimitiveImageSubgroup.lean > reports/primitive-subgroup-replay.log 2>&1
           lake env lean -o .lake/build/lib/lean/PrimitiveImageFieldProduct.olean integration/PrimitiveImageFieldProduct.lean > reports/primitive-product-replay.log 2>&1
-          lake env lean integration/PrimitiveImageAbelian.lean 2>&1 | tee reports/primitive-abelian-axioms.log
+          lake env lean -o .lake/build/lib/lean/PrimitiveImageAbelian.olean integration/PrimitiveImageAbelian.lean 2>&1 | tee reports/primitive-abelian-axioms.log
           python3 integration/audit_external.py reports/primitive-abelian-axioms.log PaperIIExternal.PrimitiveSubgroup.image_abelian_variety_over_charZero | tee reports/primitive-abelian-audit.txt
+      - name: Verify actual cleared primitive Jacobian image
+        id: actual_primitive_image
+        if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome == 'success' && steps.primitive_image_geometry.outcome == 'success' }}
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 25m lake env lean -o .lake/build/lib/lean/ActualPrimitiveJacobianImage.olean integration/ActualPrimitiveJacobianImage.lean 2>&1 | tee reports/actual-primitive-image-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualPrimitiveJacobianImage.lean)
+          test "${#names[@]}" -eq 10
+          python3 integration/audit_external.py reports/actual-primitive-image-axioms.log "${names[@]}" | tee reports/actual-primitive-image-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
