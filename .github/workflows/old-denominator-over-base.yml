@@ -722,6 +722,14 @@ jobs:
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/JacobianNormYoneda.lean)
           test "${#names[@]}" -eq 13
           python3 integration/audit_external.py reports/jacobian_yoneda-axioms.log "${names[@]}" | tee reports/jacobian_yoneda-audit.txt
+      - name: Publish strict replay evidence before actual Jacobian specialization
+        if: ${{ !cancelled() && steps.jacobian_yoneda.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: actual-jacobian-prefix-evidence
+          path: reports/
+          if-no-files-found: error
+          retention-days: 14
       - name: Replay actual Dickson Jacobians and verify norm-pullback scheme identity
         id: actual_jacobian_maps
         if: ${{ !cancelled() && steps.jacobian_yoneda.outcome == 'success' }}

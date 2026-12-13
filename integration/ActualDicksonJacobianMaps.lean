@@ -195,6 +195,8 @@ def actualDicksonJacobian
   letI := dickson_smooth_projective_curve L N g xi hd hs
   exact dicksonJacobian L N g xi hd
 
+#print axioms PaperIIExternal.ActualRank.actualDicksonJacobian
+
 section Old
 variable (L : Type u) [Field L] [CharZero L]
 variable (n k g h : ℕ) (xi : ℚ)
@@ -225,6 +227,8 @@ def actualDicksonJacobianMapPair :=
   jacobianNormPullbackPair sX sY JX JY σX hσX q hq
     (2*k+1) (by omega) σY hσY
 
+#print axioms PaperIIExternal.ActualRank.actualDicksonJacobianMapPair
+
 -- Both maps now project from the same specialization. Their underlying
 -- definitions are still precisely the represented norm and pullback.
 set_option maxHeartbeats 12000000 in
@@ -232,10 +236,14 @@ set_option synthInstance.maxHeartbeats 1000000 in
 def actualDicksonJacobianNorm :=
   (actualDicksonJacobianMapPair L n k g h xi hd he hs ht).val.2
 
+#print axioms PaperIIExternal.ActualRank.actualDicksonJacobianNorm
+
 set_option maxHeartbeats 12000000 in
 set_option synthInstance.maxHeartbeats 1000000 in
 def actualDicksonJacobianPullback :=
   (actualDicksonJacobianMapPair L n k g h xi hd he hs ht).val.1
+
+#print axioms PaperIIExternal.ActualRank.actualDicksonJacobianPullback
 
 set_option maxHeartbeats 12000000 in
 set_option synthInstance.maxHeartbeats 1000000 in
@@ -249,12 +257,9 @@ theorem actual_dickson_jacobian_norm_pullback :
   dsimp only [actualDicksonJacobianPullback, actualDicksonJacobianNorm]
   exact (actualDicksonJacobianMapPair L n k g h xi hd he hs ht).property
 
+#print axioms PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback
+
 end Old
 end
 end PaperIIExternal.ActualRank
-#print axioms PaperIIExternal.ActualRank.actualDicksonJacobian
-#print axioms PaperIIExternal.ActualRank.actualDicksonJacobianNorm
-#print axioms PaperIIExternal.ActualRank.actualDicksonJacobianPullback
-#print axioms PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback
 
-#print axioms PaperIIExternal.ActualRank.actualDicksonJacobianMapPair
