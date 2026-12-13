@@ -720,7 +720,7 @@ jobs:
           set -euo pipefail
           /usr/bin/time -v timeout --signal=TERM --kill-after=30s 15m lake env lean -o .lake/build/lib/lean/JacobianNormYoneda.olean integration/JacobianNormYoneda.lean 2>&1 | tee reports/jacobian_yoneda-axioms.log
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/JacobianNormYoneda.lean)
-          test "${#names[@]}" -eq 12
+          test "${#names[@]}" -eq 13
           python3 integration/audit_external.py reports/jacobian_yoneda-axioms.log "${names[@]}" | tee reports/jacobian_yoneda-audit.txt
       - name: Replay actual Dickson Jacobians and verify norm-pullback scheme identity
         id: actual_jacobian_maps
@@ -730,7 +730,7 @@ jobs:
           set -euo pipefail
           /usr/bin/time -v timeout --signal=TERM --kill-after=30s 25m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianMaps.olean integration/ActualDicksonJacobianMaps.lean 2>&1 | tee reports/actual-jacobian-maps-axioms.log
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualDicksonJacobianMaps.lean)
-          test "${#names[@]}" -eq 16
+          test "${#names[@]}" -eq 17
           python3 integration/audit_external.py reports/actual-jacobian-maps-axioms.log "${names[@]}" | tee reports/actual-jacobian-maps-audit.txt
       - name: Verify abelian geometry of the same scheme image
         id: primitive_image_geometry

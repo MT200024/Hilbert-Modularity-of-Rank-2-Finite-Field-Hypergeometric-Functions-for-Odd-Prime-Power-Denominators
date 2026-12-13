@@ -168,7 +168,8 @@ theorem actual_dickson_cleared_primitive_image :
     (curve_branch_base_point_section L (n*(2*k+1)) g xi hd)
     (curveBranchBasePoint L n h xi he)
     (curve_branch_base_point_section L n h xi he)
-  dsimp only [actualDicksonJacobianNorm, actualDicksonJacobianPullback]
+  dsimp only [actualDicksonJacobianNorm, actualDicksonJacobianPullback,
+    actualDicksonJacobianMapPair, jacobianNormPullbackPair]
   exact himage
 
 end Dickson

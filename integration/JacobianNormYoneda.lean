@@ -190,6 +190,17 @@ theorem jacobian_norm_pullback_multiplication :
   rw [hz, Category.id_comp, jacobian_iota_zsmul, hz] at h
   exact h
 
+/-- Keep the two actual represented morphisms and their verified relation
+together. A specialization can project the proof instead of comparing
+independently elaborated copies of the dependent curve expressions. -/
+def jacobianNormPullbackPair :
+    {m : (JY.J ⟶ JX.J) × (JX.J ⟶ JY.J) //
+      m.1 ≫ m.2 = (𝟙 JY.J) ^ (d : ℤ)} :=
+  ⟨(jacobianPullback sX sY q hq JX JY σY hσY,
+     jacobianNorm sX sY q hq d hd JX JY σX hσX),
+    jacobian_norm_pullback_multiplication sX sY JX JY σX hσX
+      q hq d hd σY hσY⟩
+
 end SchemeLaw
 end
 end PaperIIExternal.RelativeNorm
@@ -199,3 +210,5 @@ end PaperIIExternal.RelativeNorm
 #print axioms PaperIIExternal.RelativeNorm.jacobian_iota_representative
 #print axioms PaperIIExternal.RelativeNorm.representedPicZeroMap_mul
 #print axioms PaperIIExternal.RelativeNorm.jacobian_norm_pullback_multiplication
+
+#print axioms PaperIIExternal.RelativeNorm.jacobianNormPullbackPair

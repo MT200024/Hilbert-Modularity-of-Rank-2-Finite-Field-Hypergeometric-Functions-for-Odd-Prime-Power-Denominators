@@ -213,26 +213,29 @@ local notation "σY" => curveBranchBasePoint L n h xi he
 local notation "hσX" => curve_branch_base_point_section L (n*(2*k+1)) g xi hd
 local notation "hσY" => curve_branch_base_point_section L n h xi he
 
+/-- Specialize the checked package once, with the same curve, rank,
+and Jacobian instances. The return type is inferred from the term,
+not re-elaborated as a separate dependent scheme expression. -/
 set_option maxHeartbeats 12000000 in
 set_option synthInstance.maxHeartbeats 1000000 in
-def actualDicksonJacobianNorm :
-    letI := dickson_smooth_projective_curve L (n*(2*k+1)) g xi hd hs
-    letI := dickson_smooth_projective_curve L n h xi he ht
-    (JX).J ⟶ (JY).J := by
+def actualDicksonJacobianMapPair :=
   letI := dickson_smooth_projective_curve L (n*(2*k+1)) g xi hd hs
   letI := dickson_smooth_projective_curve L n h xi he ht
   letI := actual_old_denominator_rank L n k g h xi hd he hs ht
-  exact jacobianNorm sX sY q hq (2*k+1) (by omega) JX JY σX hσX
+  jacobianNormPullbackPair sX sY JX JY σX hσX q hq
+    (2*k+1) (by omega) σY hσY
+
+-- Both maps now project from the same specialization. Their underlying
+-- definitions are still precisely the represented norm and pullback.
+set_option maxHeartbeats 12000000 in
+set_option synthInstance.maxHeartbeats 1000000 in
+def actualDicksonJacobianNorm :=
+  (actualDicksonJacobianMapPair L n k g h xi hd he hs ht).val.2
 
 set_option maxHeartbeats 12000000 in
 set_option synthInstance.maxHeartbeats 1000000 in
-def actualDicksonJacobianPullback :
-    letI := dickson_smooth_projective_curve L (n*(2*k+1)) g xi hd hs
-    letI := dickson_smooth_projective_curve L n h xi he ht
-    (JY).J ⟶ (JX).J := by
-  letI := dickson_smooth_projective_curve L (n*(2*k+1)) g xi hd hs
-  letI := dickson_smooth_projective_curve L n h xi he ht
-  exact jacobianPullback sX sY q hq JX JY σY hσY
+def actualDicksonJacobianPullback :=
+  (actualDicksonJacobianMapPair L n k g h xi hd he hs ht).val.1
 
 set_option maxHeartbeats 12000000 in
 set_option synthInstance.maxHeartbeats 1000000 in
@@ -243,16 +246,8 @@ theorem actual_dickson_jacobian_norm_pullback :
     actualDicksonJacobianPullback L n k g h xi hd he hs ht ≫
       actualDicksonJacobianNorm L n k g h xi hd he hs ht =
         (𝟙 (JY).J) ^ ((2*k+1 : ℕ) : ℤ) := by
-  letI := dickson_smooth_projective_curve L (n*(2*k+1)) g xi hd hs
-  letI := dickson_smooth_projective_curve L n h xi he ht
-  letI := actual_old_denominator_rank L n k g h xi hd he hs ht
-  letI := (JY).grpObj
-  -- Elaborate the general identity without the expensive specialized
-  -- expected type; reduce only the two wrappers, not the curve geometry.
-  have hmul := jacobian_norm_pullback_multiplication sX sY JX JY σX hσX q hq
-    (2*k+1) (by omega) σY hσY
   dsimp only [actualDicksonJacobianPullback, actualDicksonJacobianNorm]
-  exact hmul
+  exact (actualDicksonJacobianMapPair L n k g h xi hd he hs ht).property
 
 end Old
 end
@@ -261,3 +256,5 @@ end PaperIIExternal.ActualRank
 #print axioms PaperIIExternal.ActualRank.actualDicksonJacobianNorm
 #print axioms PaperIIExternal.ActualRank.actualDicksonJacobianPullback
 #print axioms PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback
+
+#print axioms PaperIIExternal.ActualRank.actualDicksonJacobianMapPair
