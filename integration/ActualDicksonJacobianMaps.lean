@@ -215,7 +215,10 @@ local notation "hσY" => curve_branch_base_point_section L n h xi he
 
 set_option maxHeartbeats 12000000 in
 set_option synthInstance.maxHeartbeats 1000000 in
-def actualDicksonJacobianNorm : (JX).J ⟶ (JY).J := by
+def actualDicksonJacobianNorm :
+    letI := dickson_smooth_projective_curve L (n*(2*k+1)) g xi hd hs
+    letI := dickson_smooth_projective_curve L n h xi he ht
+    (JX).J ⟶ (JY).J := by
   letI := dickson_smooth_projective_curve L (n*(2*k+1)) g xi hd hs
   letI := dickson_smooth_projective_curve L n h xi he ht
   letI := actual_old_denominator_rank L n k g h xi hd he hs ht
@@ -223,7 +226,10 @@ def actualDicksonJacobianNorm : (JX).J ⟶ (JY).J := by
 
 set_option maxHeartbeats 12000000 in
 set_option synthInstance.maxHeartbeats 1000000 in
-def actualDicksonJacobianPullback : (JY).J ⟶ (JX).J := by
+def actualDicksonJacobianPullback :
+    letI := dickson_smooth_projective_curve L (n*(2*k+1)) g xi hd hs
+    letI := dickson_smooth_projective_curve L n h xi he ht
+    (JY).J ⟶ (JX).J := by
   letI := dickson_smooth_projective_curve L (n*(2*k+1)) g xi hd hs
   letI := dickson_smooth_projective_curve L n h xi he ht
   exact jacobianPullback sX sY q hq JX JY σY hσY
@@ -231,6 +237,8 @@ def actualDicksonJacobianPullback : (JY).J ⟶ (JX).J := by
 set_option maxHeartbeats 12000000 in
 set_option synthInstance.maxHeartbeats 1000000 in
 theorem actual_dickson_jacobian_norm_pullback :
+    letI := dickson_smooth_projective_curve L (n*(2*k+1)) g xi hd hs
+    letI := dickson_smooth_projective_curve L n h xi he ht
     letI := (JY).grpObj
     actualDicksonJacobianPullback L n k g h xi hd he hs ht ≫
       actualDicksonJacobianNorm L n k g h xi hd he hs ht =
@@ -239,10 +247,8 @@ theorem actual_dickson_jacobian_norm_pullback :
   letI := dickson_smooth_projective_curve L n h xi he ht
   letI := actual_old_denominator_rank L n k g h xi hd he hs ht
   letI := (JY).grpObj
-  exact jacobian_norm_pullback_multiplication sX sY
-    (JX := JX) (JY := JY) (σX := σX) (hσX := hσX)
-    (q := q) (hq := hq) (d := 2*k+1) (hd := by omega)
-    (σY := σY) (hσY := hσY)
+  exact jacobian_norm_pullback_multiplication sX sY JX JY σX hσX q hq
+    (2*k+1) (by omega) σY hσY
 
 end Old
 end
