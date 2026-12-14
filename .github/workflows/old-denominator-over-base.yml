@@ -267,7 +267,21 @@ jobs:
         run: |
           echo "Legacy Run 5 A/B/C and initial recovered Jacobian deltas unavailable."
           echo "Recover surviving checkpoints with unchanged checksum and pin validation."
+      - name: Discover surviving Run 3 recovery delta
+        id: legacy3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact_id=$(gh api "repos/${{ github.repository }}/actions/runs/47733645492/artifacts" --jq '.artifacts[] | select(.name == "recovered-jacobian-delta" and .expired == false) | .id')
+          if [[ -n "$artifact_id" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Legacy Run 3 delta unavailable; recover surviving deltas and rebuild missing imports."
+          fi
       - name: Retrieve Run 3 Jacobian recovery delta
+        if: steps.legacy3.outputs.available == 'true'
         uses: actions/download-artifact@v4
         with:
           name: recovered-jacobian-delta
@@ -275,6 +289,7 @@ jobs:
           run-id: 47733645492
           github-token: ${{ github.token }}
       - name: Recover Run 3 checksummed Jacobian delta
+        if: steps.legacy3.outputs.available == 'true'
         run: |
           set -euo pipefail
           python3 integration/parallel_checkpoint.py recover incoming
@@ -307,7 +322,21 @@ jobs:
           set -euo pipefail
           python3 integration/parallel_checkpoint.py recover incoming
           rm -rf -- incoming
+      - name: Discover surviving Run 5 recovery delta
+        id: legacy5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact_id=$(gh api "repos/${{ github.repository }}/actions/runs/47778503200/artifacts" --jq '.artifacts[] | select(.name == "recovered-jacobian-delta" and .expired == false) | .id')
+          if [[ -n "$artifact_id" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Legacy Run 5 delta unavailable; recover surviving deltas and rebuild missing imports."
+          fi
       - name: Retrieve verified publication of Run 5 recovery delta
+        if: steps.legacy5.outputs.available == 'true'
         uses: actions/download-artifact@v4
         with:
           name: recovered-jacobian-delta
@@ -315,6 +344,7 @@ jobs:
           run-id: 47778503200
           github-token: ${{ github.token }}
       - name: Recover Run 5 checksummed delta
+        if: steps.legacy5.outputs.available == 'true'
         run: |
           set -euo pipefail
           python3 integration/parallel_checkpoint.py recover incoming
