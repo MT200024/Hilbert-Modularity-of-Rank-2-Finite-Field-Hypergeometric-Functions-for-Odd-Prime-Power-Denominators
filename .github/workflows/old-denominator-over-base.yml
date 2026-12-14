@@ -30,6 +30,8 @@ on:
       - 'integration/ActualDicksonJacobianModel.lean'
       - 'integration/PrimitiveJacobianProjector.lean'
       - 'integration/NormalizedEulerKummerField.lean'
+      - 'integration/NormalizedEulerInvolution.lean'
+      - 'integration/PrimitiveJacobianIsogeny.lean'
   workflow_dispatch:
 permissions:
   contents: read
@@ -110,7 +112,7 @@ jobs:
           path: reports/
   euler-field:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: leanprover/lean-action@v1
@@ -127,14 +129,36 @@ jobs:
           mkdir -p reports
           test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
-          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 20m lake --rehash --fail-fast build +PaperIIClean.GPRVGeometricIrreducibility:olean +Mathlib.RingTheory.AdjoinRoot:olean +Mathlib.FieldTheory.RatFunc.AsPolynomial:olean +Mathlib.FieldTheory.IntermediateField.Adjoin.Basic:olean 2>&1 | tee reports/euler-build.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 20m lake --rehash --fail-fast build +PaperIIClean.GPRVGeometricIrreducibility:olean +PaperIIClean.DicksonQuadraticCoefficient:olean +Mathlib.RingTheory.Algebraic.Integral:olean +Mathlib.RingTheory.AdjoinRoot:olean +Mathlib.FieldTheory.RatFunc.AsPolynomial:olean +Mathlib.FieldTheory.IntermediateField.Adjoin.Basic:olean 2>&1 | tee reports/euler-build.log
       - name: Strict audit of the concrete Kummer function field and coordinates
         run: |
           set -euo pipefail
-          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean integration/NormalizedEulerKummerField.lean 2>&1 | tee reports/normalized-euler-field-axioms.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/NormalizedEulerKummerField.olean integration/NormalizedEulerKummerField.lean 2>&1 | tee reports/normalized-euler-field-axioms.log
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/NormalizedEulerKummerField.lean)
           test "${#names[@]}" -eq 11
           python3 integration/audit_external.py reports/normalized-euler-field-axioms.log "${names[@]}" | tee reports/normalized-euler-field-audit.txt
+      - name: Preserve successful Kummer field audit before inversion
+        uses: actions/upload-artifact@v4
+        with:
+          name: normalized-euler-field-strict-prefix
+          path: reports/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Replay exact Dickson fixed field theorem
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 5m lake env lean -o .lake/build/lib/lean/DicksonQuotientFixedField.olean integration/DicksonQuotientFixedField.lean 2>&1 | tee reports/euler-dickson-fixed-replay.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/DicksonQuotientFixedField.lean)
+          test "${#names[@]}" -eq 11
+          python3 integration/audit_external.py reports/euler-dickson-fixed-replay.log "${names[@]}" | tee reports/euler-dickson-fixed-audit.txt
+      - name: Verify actual Euler involution and fixed field
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 10m lake env lean integration/NormalizedEulerInvolution.lean 2>&1 | tee reports/normalized-euler-involution-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/NormalizedEulerInvolution.lean)
+          test "${#names[@]}" -eq 20
+          python3 integration/audit_external.py reports/normalized-euler-involution-axioms.log "${names[@]}" | tee reports/normalized-euler-involution-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -464,6 +488,8 @@ jobs:
         run: |
           set -euo pipefail
           candidates=$(gh api "repos/${{ github.repository }}/actions/workflows/old-denominator-over-base.yml/runs?branch=integration-lean436-dickson-jacobian&status=completed&per_page=20" --jq '.workflow_runs[].id')
+          # Run 55 saved a substantially enlarged delta before its build timeout.
+          candidates="$candidates 49209622131"
           for run in $candidates; do
             artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name == "old-map-external-delta" and .expired == false) | .id' | head -n 1)
             if [[ -n "$artifact" ]]; then
@@ -798,6 +824,17 @@ jobs:
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualPrimitiveJacobianImage.lean)
           test "${#names[@]}" -eq 1
           python3 integration/audit_external.py reports/actual_primitive_image-axioms.log "${names[@]}" | tee reports/actual_primitive_image-audit.txt
+      - name: Verify primitive complement and characteristic-zero multiplication isogeny
+        id: primitive_isogeny
+        if: ${{ !cancelled() && steps.primitive_projector.outcome == 'success' }}
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 12m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.GroupScheme.AbelianVariety.ZPowEtaleOfIsUnit:olean +StacksFrontier.AlgebraicGeometry.Morphisms.Proper.FiniteFibres:olean 2>&1 | tee reports/primitive-isogeny-build.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 5m lake env lean -o .lake/build/lib/lean/PrimitiveJacobianIsogeny.olean integration/PrimitiveJacobianIsogeny.lean 2>&1 | tee reports/primitive-isogeny-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/PrimitiveJacobianIsogeny.lean)
+          test "${#names[@]}" -eq 6
+          python3 integration/audit_external.py reports/primitive-isogeny-axioms.log "${names[@]}" | tee reports/primitive-isogeny-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

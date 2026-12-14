@@ -1,0 +1,258 @@
+import NormalizedEulerKummerField
+import DicksonQuotientFixedField
+import Mathlib.RingTheory.Algebraic.Integral
+
+/-! Construct the manuscript involution on the concrete Kummer quotient.
+All homomorphisms below act on the actual field defined in the verified
+NormalizedEulerKummerField module. The field-to-smooth-curve comparison
+remains a separate obligation. -/
+namespace PaperIIExternal.NormalizedEuler
+open Polynomial
+noncomputable section
+universe u
+variable (K : Type u) [Field K] (xi : K)
+
+theorem radicand_ne_zero : radicand K xi ≠ 0 := by
+  intro h
+  have hv := PaperIIClean.Step9.euler_value K xi
+  change RatFunc.polynomialValuationX K (radicand K xi) = WithZero.exp (-1 : ℤ) at hv
+  rw [h, map_zero] at hv
+  have hlog := congrArg (WithZero.log : WithZero (Multiplicative ℤ) → ℤ) hv
+  rw [WithZero.log_exp] at hlog
+  have hz : WithZero.log (0 : WithZero (Multiplicative ℤ)) = 0 := rfl
+  rw [hz] at hlog
+  omega
+
+theorem base_denominator_ne_zero : (1 : RatFunc K) - RatFunc.X ≠ 0 := by
+  intro h
+  apply radicand_ne_zero K xi
+  simp [radicand, h]
+
+theorem base_numerator_factor_ne_zero : (1 : RatFunc K) - RatFunc.C xi * RatFunc.X ≠ 0 := by
+  intro h
+  apply radicand_ne_zero K xi
+  simp [radicand, h]
+
+theorem reciprocalX_transcendental (hxi : xi ≠ 0) :
+    Transcendental K ((RatFunc.C xi * RatFunc.X)⁻¹ : RatFunc K) := by
+  intro h
+  apply RatFunc.transcendental_X (K := K)
+  have hc : (RatFunc.C xi : RatFunc K) ≠ 0 := by
+    intro h0
+    apply hxi
+    apply RatFunc.C_injective
+    simpa using h0
+  have ha : IsAlgebraic K (RatFunc.C xi : RatFunc K) := by
+    change IsAlgebraic K (algebraMap K (RatFunc K) xi)
+    exact isAlgebraic_algebraMap xi
+  have hprod := ha.inv.mul h.inv
+  rw [inv_inv] at hprod
+  have heq : (RatFunc.C xi : RatFunc K)⁻¹ * (RatFunc.C xi * RatFunc.X) = RatFunc.X := by
+    rw [← mul_assoc, inv_mul_cancel₀ hc, one_mul]
+  rwa [heq] at hprod
+
+def reciprocalBase (hxi : xi ≠ 0) : RatFunc K →ₐ[K] RatFunc K :=
+  (IntermediateField.adjoin K
+    ({(RatFunc.C xi * RatFunc.X)⁻¹} : Set (RatFunc K))).val.comp
+    (RatFunc.algEquivOfTranscendental _
+      (reciprocalX_transcendental K xi hxi)).toAlgHom
+
+theorem reciprocalBase_X (hxi : xi ≠ 0) :
+    reciprocalBase K xi hxi RatFunc.X = (RatFunc.C xi * RatFunc.X)⁻¹ := by
+  exact RatFunc.algEquivOfTranscendental_X _
+    (reciprocalX_transcendental K xi hxi)
+
+theorem reciprocalBase_radicand (hxi : xi ≠ 0) :
+    reciprocalBase K xi hxi (radicand K xi) = (radicand K xi)⁻¹ := by
+  have hc : (RatFunc.C xi : RatFunc K) ≠ 0 := by
+    intro hz
+    apply hxi
+    apply RatFunc.C_injective
+    simpa using hz
+  have hx : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
+  have h1 := base_denominator_ne_zero K xi
+  have h2 := base_numerator_factor_ne_zero K xi
+  have h3 : (1 : RatFunc K) - (RatFunc.C xi * RatFunc.X)⁻¹ ≠ 0 := by
+    intro hz
+    have h := (sub_eq_zero.mp hz).symm
+    have h' : RatFunc.C xi * RatFunc.X = (1 : RatFunc K) := by
+      simpa only [inv_inv, inv_one] using congrArg (fun t : RatFunc K => t⁻¹) h
+    exact h2 (sub_eq_zero.mpr h'.symm)
+  unfold radicand
+  rw [map_div₀, map_mul, map_sub, map_one, map_mul, reciprocalBase_X]
+  have hconst : reciprocalBase K xi hxi (RatFunc.C xi) = RatFunc.C xi :=
+    (reciprocalBase K xi hxi).commutes xi
+  rw [hconst]
+  field_simp [hc,hx,h1,h2,h3] <;> ring
+
+/-- Algebra maps out of the rational function field agree once they
+agree on the genuine transcendental generator. -/
+theorem ratFunc_algHom_ext {F : Type u} [Field F] [Algebra K F]
+    (f g : RatFunc K →ₐ[K] F) (h : f RatFunc.X = g RatFunc.X) : f = g := by
+  have hp (p : K[X]) :
+      f (algebraMap K[X] (RatFunc K) p) =
+      g (algebraMap K[X] (RatFunc K) p) := by
+    induction p using Polynomial.induction_on' with
+    | add p q hp hq =>
+      simp only [map_add,hp,hq]
+    | monomial n c =>
+      rw [← C_mul_X_pow_eq_monomial, map_mul, map_pow,
+        RatFunc.algebraMap_C, RatFunc.algebraMap_X,
+        map_mul, map_pow, map_mul, map_pow, h]
+      have hc : f (RatFunc.C c) = g (RatFunc.C c) :=
+        (f.commutes c).trans (g.commutes c).symm
+      rw [hc]
+  apply AlgHom.ext
+  intro b
+  rw [← RatFunc.num_div_denom b, map_div₀, map_div₀, hp, hp]
+
+section Actual
+variable (N : ℕ)
+variable [Fact (Irreducible (kummerPolynomial K xi N))]
+local notation "E" => EulerField K xi N
+local notation "P" => kummerPolynomial K xi N
+local notation "x" => xCoordinate K xi N
+local notation "U" => uCoordinate K xi N
+
+def reciprocalCoefficientMap (hxi : xi ≠ 0) : RatFunc K →ₐ[K] E :=
+  (AdjoinRoot.ofAlgHom K P).comp (reciprocalBase K xi hxi)
+
+theorem reciprocal_root_relation (hxi : xi ≠ 0) :
+    P.eval₂ (reciprocalCoefficientMap K xi N hxi).toRingHom U⁻¹ = 0 := by
+  change ((X : Polynomial (RatFunc K))^N - C (radicand K xi)).eval₂
+    (reciprocalCoefficientMap K xi N hxi).toRingHom U⁻¹ = 0
+  rw [eval₂_sub, eval₂_pow, eval₂_X, eval₂_C, inv_pow, uCoordinate_pow]
+  change (algebraMap (RatFunc K) E (radicand K xi))⁻¹ -
+    algebraMap (RatFunc K) E (reciprocalBase K xi hxi (radicand K xi)) = 0
+  rw [reciprocalBase_radicand, map_inv₀, sub_self]
+
+def inversionHom (hxi : xi ≠ 0) : E →ₐ[K] E :=
+  AdjoinRoot.liftAlgHom P (reciprocalCoefficientMap K xi N hxi) U⁻¹
+    (reciprocal_root_relation K xi N hxi)
+
+theorem inversionHom_x (hxi : xi ≠ 0) :
+    inversionHom K xi N hxi x = (algebraMap K E xi * x)⁻¹ := by
+  change (AdjoinRoot.liftAlgHom P (reciprocalCoefficientMap K xi N hxi) U⁻¹
+    (reciprocal_root_relation K xi N hxi)) (AdjoinRoot.of P RatFunc.X) = _
+  rw [AdjoinRoot.liftAlgHom_of]
+  change algebraMap (RatFunc K) E (reciprocalBase K xi hxi RatFunc.X) = _
+  rw [reciprocalBase_X, map_inv₀, map_mul]
+  rfl
+
+theorem inversionHom_u (hxi : xi ≠ 0) :
+    inversionHom K xi N hxi U = U⁻¹ :=
+  AdjoinRoot.liftAlgHom_root P _ _ _
+
+theorem inversionHom_square (hxi : xi ≠ 0) :
+    (inversionHom K xi N hxi).comp (inversionHom K xi N hxi) = AlgHom.id K E := by
+  apply AdjoinRoot.algHom_ext'
+  · apply ratFunc_algHom_ext K
+    change inversionHom K xi N hxi (inversionHom K xi N hxi x) = x
+    rw [inversionHom_x, map_inv₀, map_mul, AlgHom.commutes, inversionHom_x]
+    have hxiE : algebraMap K E xi ≠ 0 := by
+      intro hz
+      exact hxi ((algebraMap K E).injective (hz.trans (map_zero _).symm))
+    field_simp [hxiE,xCoordinate_ne_zero K xi N] <;> ring
+  · change inversionHom K xi N hxi (inversionHom K xi N hxi U) = U
+    rw [inversionHom_u, map_inv₀, inversionHom_u, inv_inv]
+
+def eulerInvolution (hxi : xi ≠ 0) : E ≃ₐ[K] E :=
+  AlgEquiv.ofAlgHom (inversionHom K xi N hxi) (inversionHom K xi N hxi)
+    (inversionHom_square K xi N hxi) (inversionHom_square K xi N hxi)
+
+theorem eulerInvolution_x (hxi : xi ≠ 0) :
+    eulerInvolution K xi N hxi x = (algebraMap K E xi * x)⁻¹ :=
+  inversionHom_x K xi N hxi
+
+theorem eulerInvolution_u (hxi : xi ≠ 0) :
+    eulerInvolution K xi N hxi U = U⁻¹ :=
+  inversionHom_u K xi N hxi
+
+theorem uCoordinate_inv_ne_self (hN : N ≠ 0) : U⁻¹ ≠ U := by
+  intro hm
+  have hu := uCoordinate_ne_zero K xi N hN
+  have h2 : U^2 = 1 := by rw [pow_two, ← hm, inv_mul_cancel₀ hu]
+  have hp : (U^N)^2 = 1 := by
+    rw [← pow_mul, Nat.mul_comm N 2, pow_mul, h2, one_pow]
+  rw [uCoordinate_pow, ← map_pow] at hp
+  have hr : (radicand K xi)^2 = 1 :=
+    (algebraMap (RatFunc K) E).injective (hp.trans (map_one _).symm)
+  have hv := congrArg (fun t : RatFunc K => RatFunc.polynomialValuationX K t) hr
+  have hv0 := PaperIIClean.Step9.euler_value K xi
+  change RatFunc.polynomialValuationX K (radicand K xi) = WithZero.exp (-1 : ℤ) at hv0
+  rw [map_pow, map_one, hv0] at hv
+  have hlog := congrArg (WithZero.log : WithZero (Multiplicative ℤ) → ℤ) hv
+  rw [WithZero.log_pow, WithZero.log_exp] at hlog
+  norm_num at hlog
+
+theorem actual_euler_quadratic :
+    algebraMap K E xi*x^2-(1+U^N)*x+U^N=0 := by
+  have hx1 : 1 - x ≠ 0 := by
+    intro hz
+    apply base_denominator_ne_zero K xi
+    apply (algebraMap (RatFunc K) E).injective
+    simpa only [map_sub, map_one, xCoordinate, map_zero] using hz
+  have h := uCoordinate_pow K xi N
+  change U^N = algebraMap (RatFunc K) E
+    (RatFunc.X*(1-RatFunc.C xi*RatFunc.X)/(1-RatFunc.X)) at h
+  rw [map_div₀,map_mul,map_sub,map_one,map_mul,map_sub,map_one] at h
+  change U^N = x*(1-algebraMap K E xi*x)/(1-x) at h
+  have h' := (eq_div_iff hx1).mp h
+  linear_combination h'
+
+end Actual
+
+section Odd
+variable [CharZero K] (k : ℕ)
+variable [Fact (Irreducible (kummerPolynomial K xi (2*k+1)))]
+open PaperIIExternal.DicksonQuotient
+local notation "Eo" => EulerField K xi (2*k+1)
+local notation "xo" => xCoordinate K xi (2*k+1)
+local notation "uo" => uCoordinate K xi (2*k+1)
+
+/-- Fixed field of the actual inversion on the concrete Kummer field.
+The irreducibility instance is furnished for odd prime powers by the
+already verified primePower_irreducible theorem. -/
+theorem actual_euler_fixed_field (hxi : xi ≠ 0) :
+    let V := eulerV (algebraMap K Eo xi) xo uo k
+    let S := IntermediateField.adjoin K ({quotientZ uo,quotientW uo V k} : Set Eo)
+    Module.finrank S Eo = 2 ∧
+      (∀ y : Eo, eulerInvolution K xi (2*k+1) hxi y = y ↔ y ∈ S) ∧
+      (quotientW uo V k)^2 =
+        (quotientZ uo-2)*((PaperIIClean.Module26.D Eo (2*k+1)).eval (quotientZ uo)+
+          2-4*algebraMap K Eo xi) := by
+  letI : CharZero Eo := ⟨fun m n h => Nat.cast_injective (R := K)
+    ((algebraMap K Eo).injective (by simpa only [map_natCast] using h))⟩
+  exact euler_fixed_field_of_generators xi xo uo k (eulerInvolution K xi (2*k+1) hxi)
+    hxi (xCoordinate_ne_zero K xi (2*k+1))
+    (uCoordinate_ne_zero K xi (2*k+1) (by omega))
+    (uCoordinate_inv_ne_self K xi (2*k+1) (by omega))
+    (actual_euler_quadratic K xi (2*k+1))
+    (eulerInvolution_u K xi (2*k+1) hxi)
+    (eulerInvolution_x K xi (2*k+1) hxi)
+    (eulerCoordinates_generate K xi (2*k+1))
+
+end Odd
+end
+end PaperIIExternal.NormalizedEuler
+
+#print axioms PaperIIExternal.NormalizedEuler.radicand_ne_zero
+#print axioms PaperIIExternal.NormalizedEuler.base_denominator_ne_zero
+#print axioms PaperIIExternal.NormalizedEuler.base_numerator_factor_ne_zero
+#print axioms PaperIIExternal.NormalizedEuler.reciprocalX_transcendental
+#print axioms PaperIIExternal.NormalizedEuler.reciprocalBase
+#print axioms PaperIIExternal.NormalizedEuler.reciprocalBase_X
+#print axioms PaperIIExternal.NormalizedEuler.reciprocalBase_radicand
+#print axioms PaperIIExternal.NormalizedEuler.ratFunc_algHom_ext
+#print axioms PaperIIExternal.NormalizedEuler.reciprocalCoefficientMap
+#print axioms PaperIIExternal.NormalizedEuler.reciprocal_root_relation
+#print axioms PaperIIExternal.NormalizedEuler.inversionHom
+#print axioms PaperIIExternal.NormalizedEuler.inversionHom_x
+#print axioms PaperIIExternal.NormalizedEuler.inversionHom_u
+#print axioms PaperIIExternal.NormalizedEuler.inversionHom_square
+#print axioms PaperIIExternal.NormalizedEuler.eulerInvolution
+#print axioms PaperIIExternal.NormalizedEuler.eulerInvolution_x
+#print axioms PaperIIExternal.NormalizedEuler.eulerInvolution_u
+#print axioms PaperIIExternal.NormalizedEuler.uCoordinate_inv_ne_self
+#print axioms PaperIIExternal.NormalizedEuler.actual_euler_quadratic
+#print axioms PaperIIExternal.NormalizedEuler.actual_euler_fixed_field
