@@ -27,6 +27,9 @@ on:
       - 'integration/RelativePicardZeroMaps.lean'
       - 'integration/JacobianNormYoneda.lean'
       - 'integration/ActualDicksonJacobianMaps.lean'
+      - 'integration/ActualDicksonJacobianModel.lean'
+      - 'integration/PrimitiveJacobianProjector.lean'
+      - 'integration/NormalizedEulerKummerField.lean'
   workflow_dispatch:
 permissions:
   contents: read
@@ -104,6 +107,38 @@ jobs:
         if: always()
         with:
           name: primitive-field-product-evidence
+          path: reports/
+  euler-field:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Build Euler field prerequisites with pinned Lean
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 20m lake --rehash --fail-fast build +PaperIIClean.GPRVGeometricIrreducibility:olean +Mathlib.RingTheory.AdjoinRoot:olean +Mathlib.FieldTheory.RatFunc.AsPolynomial:olean +Mathlib.FieldTheory.IntermediateField.Adjoin.Basic:olean 2>&1 | tee reports/euler-build.log
+      - name: Strict audit of the concrete Kummer function field and coordinates
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean integration/NormalizedEulerKummerField.lean 2>&1 | tee reports/normalized-euler-field-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/NormalizedEulerKummerField.lean)
+          test "${#names[@]}" -eq 11
+          python3 integration/audit_external.py reports/normalized-euler-field-axioms.log "${names[@]}" | tee reports/normalized-euler-field-audit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: normalized-euler-kummer-field-evidence
           path: reports/
   correspondence:
     needs: image
@@ -499,7 +534,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/AffineFunctionFieldDegree.lean integration/ActualOldAffineDegree.lean integration/ActualOldDenominatorRank.lean integration/ActualOldPicardNorm.lean integration/RelativePicardNormBaseChange.lean integration/ActualRelativeOldPicardNorm.lean integration/RelativePicardNormDescent.lean integration/PicardNormDegreeZero.lean integration/ActualRelativePicardDescent.lean integration/ActualGeometricPicardDegreeZero.lean integration/RelativeRigidifiedPicardNorm.lean integration/RelativePicardZeroMaps.lean integration/JacobianNormYoneda.lean integration/ActualDicksonJacobianMaps.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
+          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/AffineFunctionFieldDegree.lean integration/ActualOldAffineDegree.lean integration/ActualOldDenominatorRank.lean integration/ActualOldPicardNorm.lean integration/RelativePicardNormBaseChange.lean integration/ActualRelativeOldPicardNorm.lean integration/RelativePicardNormDescent.lean integration/PicardNormDegreeZero.lean integration/ActualRelativePicardDescent.lean integration/ActualGeometricPicardDegreeZero.lean integration/RelativeRigidifiedPicardNorm.lean integration/RelativePicardZeroMaps.lean integration/JacobianNormYoneda.lean integration/ActualDicksonJacobianMaps.lean integration/ActualDicksonJacobianModel.lean integration/PrimitiveJacobianProjector.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
           test "${#targets[@]}" -gt 0
           printf '%s\n' "${targets[@]}" | tee reports/dependency-targets.txt
           # The hosted job is limited to 360 minutes. Reserve 35 minutes
@@ -730,16 +765,24 @@ jobs:
           path: reports/
           if-no-files-found: error
           retention-days: 14
-      - name: Replay actual Dickson Jacobians and verify norm-pullback scheme identity
-        id: actual_jacobian_maps
+      - name: Replay and strictly audit the actual Dickson Jacobian model
+        id: actual_jacobian_model
         if: ${{ !cancelled() && steps.jacobian_yoneda.outcome == 'success' }}
-        timeout-minutes: 30
+        timeout-minutes: 15
         run: |
           set -euo pipefail
-          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 25m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianMaps.olean integration/ActualDicksonJacobianMaps.lean 2>&1 | tee reports/actual-jacobian-maps-axioms.log
-          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualDicksonJacobianMaps.lean)
-          test "${#names[@]}" -eq 17
-          python3 integration/audit_external.py reports/actual-jacobian-maps-axioms.log "${names[@]}" | tee reports/actual-jacobian-maps-audit.txt
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 10m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianModel.olean integration/ActualDicksonJacobianModel.lean 2>&1 | tee reports/actual_jacobian_model-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualDicksonJacobianModel.lean)
+          test "${#names[@]}" -eq 12
+          python3 integration/audit_external.py reports/actual_jacobian_model-axioms.log "${names[@]}" | tee reports/actual_jacobian_model-audit.txt
+      - name: Preserve actual-dickson-model-evidence strict evidence
+        if: ${{ !cancelled() && steps.actual_jacobian_model.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: actual-dickson-model-evidence
+          path: reports/
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify abelian geometry of the same scheme image
         id: primitive_image_geometry
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
@@ -750,16 +793,52 @@ jobs:
           lake env lean -o .lake/build/lib/lean/PrimitiveImageFieldProduct.olean integration/PrimitiveImageFieldProduct.lean > reports/primitive-product-replay.log 2>&1
           lake env lean -o .lake/build/lib/lean/PrimitiveImageAbelian.olean integration/PrimitiveImageAbelian.lean 2>&1 | tee reports/primitive-abelian-axioms.log
           python3 integration/audit_external.py reports/primitive-abelian-axioms.log PaperIIExternal.PrimitiveSubgroup.image_abelian_variety_over_charZero | tee reports/primitive-abelian-audit.txt
-      - name: Verify actual cleared primitive Jacobian image
-        id: actual_primitive_image
-        if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome == 'success' && steps.primitive_image_geometry.outcome == 'success' }}
+      - name: Verify generic cleared primitive Jacobian projector
+        id: primitive_projector
+        if: ${{ !cancelled() && steps.jacobian_yoneda.outcome == 'success' && steps.primitive_image_geometry.outcome == 'success' }}
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 10m lake env lean -o .lake/build/lib/lean/PrimitiveJacobianProjector.olean integration/PrimitiveJacobianProjector.lean 2>&1 | tee reports/primitive_projector-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/PrimitiveJacobianProjector.lean)
+          test "${#names[@]}" -eq 9
+          python3 integration/audit_external.py reports/primitive_projector-axioms.log "${names[@]}" | tee reports/primitive_projector-audit.txt
+      - name: Preserve primitive-projector-evidence strict evidence
+        if: ${{ !cancelled() && steps.primitive_projector.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: primitive-projector-evidence
+          path: reports/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify specialized Dickson Jacobian norm-pullback pair and identity
+        id: actual_jacobian_maps
+        if: ${{ !cancelled() && steps.actual_jacobian_model.outcome == 'success' }}
         timeout-minutes: 30
         run: |
           set -euo pipefail
-          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 25m lake env lean -o .lake/build/lib/lean/ActualPrimitiveJacobianImage.olean integration/ActualPrimitiveJacobianImage.lean 2>&1 | tee reports/actual-primitive-image-axioms.log
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 25m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianMaps.olean integration/ActualDicksonJacobianMaps.lean 2>&1 | tee reports/actual_jacobian_maps-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualDicksonJacobianMaps.lean)
+          test "${#names[@]}" -eq 5
+          python3 integration/audit_external.py reports/actual_jacobian_maps-axioms.log "${names[@]}" | tee reports/actual_jacobian_maps-audit.txt
+      - name: Preserve actual-jacobian-specialization-evidence strict evidence
+        if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: actual-jacobian-specialization-evidence
+          path: reports/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify actual cleared primitive Jacobian image
+        id: actual_primitive_image
+        if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome == 'success' && steps.primitive_projector.outcome == 'success' }}
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 20m lake env lean -o .lake/build/lib/lean/ActualPrimitiveJacobianImage.olean integration/ActualPrimitiveJacobianImage.lean 2>&1 | tee reports/actual_primitive_image-axioms.log
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualPrimitiveJacobianImage.lean)
-          test "${#names[@]}" -eq 10
-          python3 integration/audit_external.py reports/actual-primitive-image-axioms.log "${names[@]}" | tee reports/actual-primitive-image-audit.txt
+          test "${#names[@]}" -eq 1
+          python3 integration/audit_external.py reports/actual_primitive_image-axioms.log "${names[@]}" | tee reports/actual_primitive_image-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
