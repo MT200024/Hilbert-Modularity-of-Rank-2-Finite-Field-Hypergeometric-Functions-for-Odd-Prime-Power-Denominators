@@ -25,7 +25,7 @@ theorem radicand_ne_zero : radicand K xi ≠ 0 := by
 
 theorem base_denominator_ne_zero : (1 : RatFunc K) - RatFunc.X ≠ 0 := by
   intro h
-  apply radicand_ne_zero K xi
+  apply radicand_ne_zero K (0 : K)
   simp [radicand, h]
 
 theorem base_numerator_factor_ne_zero : (1 : RatFunc K) - RatFunc.C xi * RatFunc.X ≠ 0 := by
@@ -70,7 +70,7 @@ theorem reciprocalBase_radicand (hxi : xi ≠ 0) :
     apply RatFunc.C_injective
     simpa using hz
   have hx : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
-  have h1 := base_denominator_ne_zero K xi
+  have h1 := base_denominator_ne_zero K
   have h2 := base_numerator_factor_ne_zero K xi
   have h3 : (1 : RatFunc K) - (RatFunc.C xi * RatFunc.X)⁻¹ ≠ 0 := by
     intro hz
@@ -78,12 +78,11 @@ theorem reciprocalBase_radicand (hxi : xi ≠ 0) :
     have h' : RatFunc.C xi * RatFunc.X = (1 : RatFunc K) := by
       simpa only [inv_inv, inv_one] using congrArg (fun t : RatFunc K => t⁻¹) h
     exact h2 (sub_eq_zero.mpr h'.symm)
-  unfold radicand
-  rw [map_div₀, map_mul, map_sub, map_one, map_mul, reciprocalBase_X]
   have hconst : reciprocalBase K xi hxi (RatFunc.C xi) = RatFunc.C xi :=
     (reciprocalBase K xi hxi).commutes xi
-  rw [hconst]
-  field_simp [hc,hx,h1,h2,h3] <;> ring
+  unfold radicand
+  simp only [map_div₀, map_mul, map_sub, map_one, reciprocalBase_X, hconst]
+  field_simp [hc, hx, h1, h2, h3] <;> ring
 
 /-- Algebra maps out of the rational function field agree once they
 agree on the genuine transcendental generator. -/
@@ -118,7 +117,8 @@ def reciprocalCoefficientMap (hxi : xi ≠ 0) : RatFunc K →ₐ[K] E :=
   (AdjoinRoot.ofAlgHom K P).comp (reciprocalBase K xi hxi)
 
 theorem reciprocal_root_relation (hxi : xi ≠ 0) :
-    P.eval₂ (reciprocalCoefficientMap K xi N hxi).toRingHom U⁻¹ = 0 := by
+    Polynomial.eval₂ (reciprocalCoefficientMap K xi N hxi).toRingHom U⁻¹
+      (kummerPolynomial K xi N) = 0 := by
   change ((X : Polynomial (RatFunc K))^N - C (radicand K xi)).eval₂
     (reciprocalCoefficientMap K xi N hxi).toRingHom U⁻¹ = 0
   rw [eval₂_sub, eval₂_pow, eval₂_X, eval₂_C, inv_pow, uCoordinate_pow]
@@ -171,7 +171,11 @@ theorem eulerInvolution_u (hxi : xi ≠ 0) :
 theorem uCoordinate_inv_ne_self (hN : N ≠ 0) : U⁻¹ ≠ U := by
   intro hm
   have hu := uCoordinate_ne_zero K xi N hN
-  have h2 : U^2 = 1 := by rw [pow_two, ← hm, inv_mul_cancel₀ hu]
+  have h2 : U^2 = 1 := by
+    rw [pow_two]
+    calc
+      U * U = U⁻¹ * U := congrArg (fun t : E => t * U) hm.symm
+      _ = 1 := inv_mul_cancel₀ hu
   have hp : (U^N)^2 = 1 := by
     rw [← pow_mul, Nat.mul_comm N 2, pow_mul, h2, one_pow]
   rw [uCoordinate_pow, ← map_pow] at hp
@@ -189,7 +193,7 @@ theorem actual_euler_quadratic :
     algebraMap K E xi*x^2-(1+U^N)*x+U^N=0 := by
   have hx1 : 1 - x ≠ 0 := by
     intro hz
-    apply base_denominator_ne_zero K xi
+    apply base_denominator_ne_zero K
     apply (algebraMap (RatFunc K) E).injective
     simpa only [map_sub, map_one, xCoordinate, map_zero] using hz
   have h := uCoordinate_pow K xi N
