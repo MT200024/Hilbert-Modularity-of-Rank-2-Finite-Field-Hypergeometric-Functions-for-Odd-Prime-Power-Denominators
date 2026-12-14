@@ -236,54 +236,13 @@ jobs:
             echo "::warning::Compressed volume unavailable; retain ordinary storage and disk guard."
             rm -f -- "$image"
           fi
-      - name: Retrieve pinned Run 5 A-duality artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: parallel-core-A-duality-delta
-          path: incoming
-          run-id: 47701014938
-          github-token: ${{ github.token }}
-      - name: Recover checksummed A-duality delta
+      # The four earlier Run 5 / initial recovery artifacts are no longer
+      # listed by the Actions API. Start from the surviving pinned deltas;
+      # all missing external dependencies are rebuilt by Lake --rehash below.
+      - name: Record missing legacy recovery artifacts
         run: |
-          set -euo pipefail
-          python3 integration/parallel_checkpoint.py recover incoming
-          rm -rf -- incoming
-      - name: Retrieve pinned Run 5 B-curves artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: parallel-core-B-curves-delta
-          path: incoming
-          run-id: 47701014938
-          github-token: ${{ github.token }}
-      - name: Recover checksummed B-curves delta
-        run: |
-          set -euo pipefail
-          python3 integration/parallel_checkpoint.py recover incoming
-          rm -rf -- incoming
-      - name: Retrieve pinned Run 5 C-jacobian artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: partial-C-jacobian-delta
-          path: incoming
-          run-id: 47701014938
-          github-token: ${{ github.token }}
-      - name: Recover checksummed C-jacobian delta
-        run: |
-          set -euo pipefail
-          python3 integration/parallel_checkpoint.py recover incoming
-          rm -rf -- incoming
-      - name: Retrieve latest recovered Jacobian delta
-        uses: actions/download-artifact@v4
-        with:
-          name: recovered-jacobian-delta
-          path: incoming
-          run-id: 47710041879
-          github-token: ${{ github.token }}
-      - name: Recover latest checksummed Jacobian delta (nested manifest supported)
-        run: |
-          set -euo pipefail
-          python3 integration/parallel_checkpoint.py recover incoming
-          rm -rf -- incoming
+          echo "Legacy Run 5 A/B/C and initial recovered Jacobian deltas unavailable."
+          echo "Recover surviving checkpoints with unchanged checksum and pin validation."
       - name: Retrieve Run 3 Jacobian recovery delta
         uses: actions/download-artifact@v4
         with:
