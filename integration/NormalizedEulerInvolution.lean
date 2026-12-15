@@ -82,7 +82,11 @@ theorem reciprocalBase_radicand (hxi : xi ≠ 0) :
     (reciprocalBase K xi hxi).commutes xi
   unfold radicand
   simp only [map_div₀, map_mul, map_sub, map_one, reciprocalBase_X, hconst]
-  field_simp [hc, hx, h1, h2, h3] <;> ring
+  have hd : (-1 : RatFunc K) + RatFunc.X * RatFunc.C xi ≠ 0 := by
+    intro hz
+    apply h2
+    linear_combination -hz
+  field_simp [hc, hx, h1, h2, h3, hd] <;> ring
 
 /-- Algebra maps out of the rational function field agree once they
 agree on the genuine transcendental generator. -/
@@ -134,7 +138,8 @@ theorem inversionHom_x (hxi : xi ≠ 0) :
     inversionHom K xi N hxi x = (algebraMap K E xi * x)⁻¹ := by
   change (AdjoinRoot.liftAlgHom P (reciprocalCoefficientMap K xi N hxi) U⁻¹
     (reciprocal_root_relation K xi N hxi)) (AdjoinRoot.of P RatFunc.X) = _
-  rw [AdjoinRoot.liftAlgHom_of]
+  set_option backward.isDefEq.respectTransparency false in
+    rw [AdjoinRoot.liftAlgHom_of]
   change algebraMap (RatFunc K) E (reciprocalBase K xi hxi RatFunc.X) = _
   rw [reciprocalBase_X, map_inv₀, map_mul]
   rfl
