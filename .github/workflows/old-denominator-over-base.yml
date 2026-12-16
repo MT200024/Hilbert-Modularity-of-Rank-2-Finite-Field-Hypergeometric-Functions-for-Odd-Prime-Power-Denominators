@@ -669,8 +669,10 @@ jobs:
         run: |
           set -euo pipefail
           candidates=$(gh api "repos/${{ github.repository }}/actions/workflows/old-denominator-over-base.yml/runs?branch=integration-lean436-dickson-jacobian&status=completed&per_page=20" --jq '.workflow_runs[].id')
-          # Run 55 saved a substantially enlarged delta before its build timeout.
-          candidates="$candidates 49209622131"
+          # Run 61 saved a 4.31 GB cumulative delta (179985 files) after
+          # successfully recovering the earlier chain and reaching the time limit.
+          # Prefer newer completed runs, with explicit known-good recovery fallbacks.
+          candidates="$candidates 49695354004 49323118011 49209622131"
           for run in $candidates; do
             artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name == "old-map-external-delta" and .expired == false) | .id' | head -n 1)
             if [[ -n "$artifact" ]]; then
@@ -731,7 +733,12 @@ jobs:
           rc=$?
           kill "$guard" 2>/dev/null || true
           wait "$guard" 2>/dev/null || true
-          if [[ -f reports/disk-guard-stop ]]; then rc=124; fi
+          if [[ -f reports/disk-guard-stop ]]; then
+            rc=124
+            echo "::warning::Disk guard stopped dependency compilation; save the cumulative checkpoint before requiring successful replay."
+          elif [[ "$rc" -eq 124 ]]; then
+            echo "::warning::Dependency compilation exhausted its time budget; save the cumulative checkpoint for the next run."
+          fi
           echo "Dependency build exit code: $rc"
           exit "$rc"
       - name: Save cumulative Stage 4 dependency delta even on failure
