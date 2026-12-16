@@ -672,7 +672,7 @@ jobs:
           # Run 61 saved a 4.31 GB cumulative delta (179985 files) after
           # successfully recovering the earlier chain and reaching the time limit.
           # Prefer newer completed runs, with explicit known-good recovery fallbacks.
-          candidates="$candidates 49695354004 49323118011 49209622131"
+          candidates="$candidates 49748297090 49695354004 49323118011 49209622131"
           for run in $candidates; do
             artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name == "old-map-external-delta" and .expired == false) | .id' | head -n 1)
             if [[ -n "$artifact" ]]; then
