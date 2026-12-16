@@ -13,6 +13,10 @@ namespace PaperIIExternal.PrimitiveJacobian
 noncomputable section
 universe u
 
+-- Use the same pointwise group structure as JacobianNormYoneda and
+-- PrimitiveJacobianIsogeny; the Hom group instance is deliberately local.
+attribute [local instance] CategoryTheory.Hom.group
+
 section Projector
 variable {L : Type u} [Field L]
 

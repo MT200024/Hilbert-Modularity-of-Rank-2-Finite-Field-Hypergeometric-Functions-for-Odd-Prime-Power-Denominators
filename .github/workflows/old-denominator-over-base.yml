@@ -672,7 +672,7 @@ jobs:
           # Run 61 saved a 4.31 GB cumulative delta (179985 files) after
           # successfully recovering the earlier chain and reaching the time limit.
           # Prefer newer completed runs, with explicit known-good recovery fallbacks.
-          candidates="$candidates 49748297090 49695354004 49323118011 49209622131"
+          candidates="$candidates 49834059483 49748297090 49695354004 49323118011 49209622131"
           for run in $candidates; do
             artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name == "old-map-external-delta" and .expired == false) | .id' | head -n 1)
             if [[ -n "$artifact" ]]; then
@@ -977,7 +977,7 @@ jobs:
           test "${#names[@]}" -eq 9
           python3 integration/audit_external.py reports/primitive_projector-axioms.log "${names[@]}" | tee reports/primitive_projector-audit.txt
       - name: Preserve primitive-projector-evidence strict evidence
-        if: ${{ !cancelled() && steps.primitive_projector.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.primitive_projector.outcome != 'skipped' }}
         uses: actions/upload-artifact@v4
         with:
           name: primitive-projector-evidence
@@ -995,7 +995,7 @@ jobs:
           test "${#names[@]}" -eq 5
           python3 integration/audit_external.py reports/actual_jacobian_maps-axioms.log "${names[@]}" | tee reports/actual_jacobian_maps-audit.txt
       - name: Preserve actual-jacobian-specialization-evidence strict evidence
-        if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome != 'skipped' }}
         uses: actions/upload-artifact@v4
         with:
           name: actual-jacobian-specialization-evidence
