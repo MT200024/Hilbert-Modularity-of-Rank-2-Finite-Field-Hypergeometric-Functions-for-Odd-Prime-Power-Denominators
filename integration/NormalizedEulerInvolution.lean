@@ -87,6 +87,12 @@ theorem reciprocalBase_radicand (hxi : xi ≠ 0) :
     apply h2
     linear_combination -hz
   field_simp [hc, hx, h1, h2, h3, hd] <;> ring
+  all_goals
+    calc
+      _ = (1 - RatFunc.X) *
+          ((-1 : RatFunc K) + RatFunc.X * RatFunc.C xi) *
+          ((-1 : RatFunc K) + RatFunc.X * RatFunc.C xi)⁻¹ := by ring
+      _ = 1 - RatFunc.X := by rw [mul_assoc, mul_inv_cancel₀ hd, mul_one]
 
 /-- Algebra maps out of the rational function field agree once they
 agree on the genuine transcendental generator. -/
