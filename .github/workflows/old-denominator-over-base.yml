@@ -31,6 +31,7 @@ on:
       - 'integration/PrimitiveJacobianProjector.lean'
       - 'integration/NormalizedEulerKummerField.lean'
       - 'integration/NormalizedEulerInvolution.lean'
+      - 'integration/parallel_checkpoint.py'
       - 'integration/PrimitiveJacobianIsogeny.lean'
   workflow_dispatch:
 permissions:
@@ -436,8 +437,6 @@ jobs:
         run: |
           set -euo pipefail
           find .lake/packages/Mordell/.lake/build -type f \( -path '*/Mordell/Jacobian/Existence.olean' -o -path '*/Mordell/Jacobian/Dimension.olean' \) | tee reports/restored-mordell-targets.log
-      - name: Capture new recovery baseline
-        run: python3 integration/parallel_checkpoint.py capture reports/recovery-base.json
       - name: Discover available geometry-stage-6-checkpoint (stage6)
         id: stage6
         env:
@@ -660,7 +659,9 @@ jobs:
           rm -rf -- incoming
           df -h . .lake/packages/Stacks/.lake/build
       - name: Capture Stage 4 recovery baseline before previous delta
-        run: python3 integration/parallel_checkpoint.py capture reports/old-map-base.json
+        # Historical caches may all have expired. The prior Stage 4 delta is
+        # discovered next, and any remaining imports must be rebuilt.
+        run: python3 integration/parallel_checkpoint.py capture reports/old-map-base.json --allow-empty
       - name: Find most recent compatible Stage 4 dependency checkpoint
         id: previous
         env:

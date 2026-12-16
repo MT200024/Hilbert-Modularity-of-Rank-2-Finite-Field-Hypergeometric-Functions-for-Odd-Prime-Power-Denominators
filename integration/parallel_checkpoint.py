@@ -53,10 +53,14 @@ def base_manifest(p):
     return data
 
 
-def capture(p):
+def capture(p, mode=None):
+    if mode not in (None, "--allow-empty"):
+        raise SystemExit("Unknown capture option: " + str(mode))
     files = inventory()
     if not files:
-        raise SystemExit("No external files restored: refusing a cold build")
+        if mode != "--allow-empty":
+            raise SystemExit("No external files restored: refusing a cold build")
+        print("Empty pinned baseline explicitly permitted for Stage 4 recovery; mandatory Lake rehash and audits still required.")
     write_json(p, {"seed": SEED, "pins": pins(), "files": files})
     print("Baseline files:", len(files))
 
