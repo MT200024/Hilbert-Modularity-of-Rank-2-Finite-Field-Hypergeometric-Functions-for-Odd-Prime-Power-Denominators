@@ -26,6 +26,10 @@ on:
       - 'integration/RelativeRigidifiedPicardNorm.lean'
       - 'integration/RelativePicardZeroMaps.lean'
       - 'integration/JacobianNormYoneda.lean'
+      - 'integration/ActualDicksonJacobianConstruction.lean'
+      - 'integration/ActualDicksonJacobianPair.lean'
+      - 'integration/ActualDicksonJacobianNorm.lean'
+      - 'integration/ActualDicksonJacobianPullback.lean'
       - 'integration/ActualDicksonJacobianMaps.lean'
       - 'integration/ActualDicksonJacobianModel.lean'
       - 'integration/PrimitiveJacobianProjector.lean'
@@ -672,7 +676,7 @@ jobs:
           # Run 61 saved a 4.31 GB cumulative delta (179985 files) after
           # successfully recovering the earlier chain and reaching the time limit.
           # Prefer newer completed runs, with explicit known-good recovery fallbacks.
-          candidates="$candidates 49956683587 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
+          candidates="$candidates 49984668685 49956683587 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
           for run in $candidates; do
             artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name == "old-map-external-delta" and .expired == false) | .id' | head -n 1)
             if [[ -n "$artifact" ]]; then
@@ -1121,24 +1125,310 @@ jobs:
           test "${#targets[@]}" -gt 0
           rm -rf -- incoming-prefix
           /usr/bin/time -v timeout --signal=TERM --kill-after=60s 100m lake --rehash --fail-fast build "${targets[@]}" 2>&1 | tee reports/specialization-dependencies.log
-      - name: Verify specialized Dickson Jacobian norm-pullback pair and identity
-        id: actual_jacobian_maps
+      - name: Compile and strictly audit ActualDicksonJacobianConstruction
+        id: actual_jacobian_construction
         if: ${{ !cancelled() && steps.restore_prefix.outcome == 'success' }}
-        timeout-minutes: 50
+        timeout-minutes: 11
         run: |
           set -euo pipefail
-          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 40m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianMaps.olean integration/ActualDicksonJacobianMaps.lean 2>&1 | tee reports/actual_jacobian_maps-axioms.log
-          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualDicksonJacobianMaps.lean)
-          test "${#names[@]}" -eq 5
-          python3 integration/audit_external.py reports/actual_jacobian_maps-axioms.log "${names[@]}" | tee reports/actual_jacobian_maps-audit.txt
-      - name: Preserve actual-jacobian-specialization-evidence strict evidence
+          mkdir -p .lake/build/lib/lean reports
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianConstruction.olean integration/ActualDicksonJacobianConstruction.lean 2>&1 | tee reports/actual_jacobian_construction-axioms.log
+          python3 integration/audit_external.py reports/actual_jacobian_construction-axioms.log PaperIIExternal.ActualRank.actualDicksonJacobian | tee reports/actual_jacobian_construction-audit.txt
+      - name: Preserve ActualDicksonJacobianConstruction diagnostics
+        if: ${{ !cancelled() && steps.actual_jacobian_construction.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonJacobianConstruction-diagnostics
+          path: reports/actual_jacobian_construction-*.log
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Preserve ActualDicksonJacobianConstruction checked declaration and audit
+        if: ${{ !cancelled() && steps.actual_jacobian_construction.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonJacobianConstruction-checked
+          path: |
+            .lake/build/lib/lean/ActualDicksonJacobianConstruction.olean
+            reports/actual_jacobian_construction-audit.txt
+            reports/actual_jacobian_construction-axioms.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Compile and strictly audit ActualDicksonJacobianPair
+        id: actual_jacobian_pair
+        if: ${{ !cancelled() && steps.actual_jacobian_construction.outcome == 'success' }}
+        timeout-minutes: 11
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean reports
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianPair.olean integration/ActualDicksonJacobianPair.lean 2>&1 | tee reports/actual_jacobian_pair-axioms.log
+          python3 integration/audit_external.py reports/actual_jacobian_pair-axioms.log PaperIIExternal.ActualRank.actualDicksonJacobianMapPair | tee reports/actual_jacobian_pair-audit.txt
+      - name: Preserve ActualDicksonJacobianPair diagnostics
+        if: ${{ !cancelled() && steps.actual_jacobian_pair.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonJacobianPair-diagnostics
+          path: reports/actual_jacobian_pair-*.log
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Preserve ActualDicksonJacobianPair checked declaration and audit
+        if: ${{ !cancelled() && steps.actual_jacobian_pair.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonJacobianPair-checked
+          path: |
+            .lake/build/lib/lean/ActualDicksonJacobianPair.olean
+            reports/actual_jacobian_pair-audit.txt
+            reports/actual_jacobian_pair-axioms.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Compile and strictly audit ActualDicksonJacobianNorm
+        id: actual_jacobian_norm
+        if: ${{ !cancelled() && steps.actual_jacobian_pair.outcome == 'success' }}
+        timeout-minutes: 11
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean reports
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianNorm.olean integration/ActualDicksonJacobianNorm.lean 2>&1 | tee reports/actual_jacobian_norm-axioms.log
+          python3 integration/audit_external.py reports/actual_jacobian_norm-axioms.log PaperIIExternal.ActualRank.actualDicksonJacobianNorm | tee reports/actual_jacobian_norm-audit.txt
+      - name: Preserve ActualDicksonJacobianNorm diagnostics
+        if: ${{ !cancelled() && steps.actual_jacobian_norm.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonJacobianNorm-diagnostics
+          path: reports/actual_jacobian_norm-*.log
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Preserve ActualDicksonJacobianNorm checked declaration and audit
+        if: ${{ !cancelled() && steps.actual_jacobian_norm.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonJacobianNorm-checked
+          path: |
+            .lake/build/lib/lean/ActualDicksonJacobianNorm.olean
+            reports/actual_jacobian_norm-audit.txt
+            reports/actual_jacobian_norm-axioms.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Compile and strictly audit ActualDicksonJacobianPullback
+        id: actual_jacobian_pullback
+        if: ${{ !cancelled() && steps.actual_jacobian_norm.outcome == 'success' }}
+        timeout-minutes: 11
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean reports
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianPullback.olean integration/ActualDicksonJacobianPullback.lean 2>&1 | tee reports/actual_jacobian_pullback-axioms.log
+          python3 integration/audit_external.py reports/actual_jacobian_pullback-axioms.log PaperIIExternal.ActualRank.actualDicksonJacobianPullback | tee reports/actual_jacobian_pullback-audit.txt
+      - name: Preserve ActualDicksonJacobianPullback diagnostics
+        if: ${{ !cancelled() && steps.actual_jacobian_pullback.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonJacobianPullback-diagnostics
+          path: reports/actual_jacobian_pullback-*.log
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Preserve ActualDicksonJacobianPullback checked declaration and audit
+        if: ${{ !cancelled() && steps.actual_jacobian_pullback.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonJacobianPullback-checked
+          path: |
+            .lake/build/lib/lean/ActualDicksonJacobianPullback.olean
+            reports/actual_jacobian_pullback-audit.txt
+            reports/actual_jacobian_pullback-axioms.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Compile and strictly audit ActualDicksonJacobianMaps
+        id: actual_jacobian_maps
+        if: ${{ !cancelled() && steps.actual_jacobian_pullback.outcome == 'success' }}
+        timeout-minutes: 11
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean reports
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianMaps.olean integration/ActualDicksonJacobianMaps.lean 2>&1 | tee reports/actual_jacobian_maps-axioms.log
+          python3 integration/audit_external.py reports/actual_jacobian_maps-axioms.log PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback | tee reports/actual_jacobian_maps-audit.txt
+      - name: Preserve ActualDicksonJacobianMaps diagnostics
         if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome != 'skipped' }}
         uses: actions/upload-artifact@v4
         with:
-          name: actual-jacobian-specialization-evidence
+          name: ActualDicksonJacobianMaps-diagnostics
+          path: reports/actual_jacobian_maps-*.log
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Preserve ActualDicksonJacobianMaps checked declaration and audit
+        if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonJacobianMaps-checked
+          path: |
+            .lake/build/lib/lean/ActualDicksonJacobianMaps.olean
+            reports/actual_jacobian_maps-audit.txt
+            reports/actual_jacobian_maps-axioms.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify generic cleared primitive Jacobian projector
+        id: primitive_projector
+        if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome == 'success' }}
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 10m lake env lean -o .lake/build/lib/lean/PrimitiveJacobianProjector.olean integration/PrimitiveJacobianProjector.lean 2>&1 | tee reports/primitive_projector-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/PrimitiveJacobianProjector.lean)
+          test "${#names[@]}" -eq 9
+          python3 integration/audit_external.py reports/primitive_projector-axioms.log "${names[@]}" | tee reports/primitive_projector-audit.txt
+      - name: Preserve primitive-projector-evidence strict evidence
+        if: ${{ !cancelled() && steps.primitive_projector.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: specialization-local-projector-evidence
           path: reports/
           if-no-files-found: error
           retention-days: 14
+      - name: Verify actual cleared primitive Jacobian image
+        id: actual_primitive_image
+        if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome == 'success' && steps.primitive_projector.outcome == 'success' }}
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 20m lake env lean -o .lake/build/lib/lean/ActualPrimitiveJacobianImage.olean integration/ActualPrimitiveJacobianImage.lean 2>&1 | tee reports/actual_primitive_image-axioms.log
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualPrimitiveJacobianImage.lean)
+          test "${#names[@]}" -eq 1
+          python3 integration/audit_external.py reports/actual_primitive_image-axioms.log "${names[@]}" | tee reports/actual_primitive_image-audit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-jacobian-specialization-final-evidence
+          path: reports/
+  primitive-projector-independent:
+    needs: correspondence
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reclaim unused hosted-runner SDK space
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h /
+          # Only remove unrelated preinstalled SDKs on the ephemeral hosted runner.
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/local/share/chromium /opt/microsoft/msedge /opt/google/chrome /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/go /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/PyPy /usr/local/swift /usr/local/julia; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          # Hosted-runner Docker images and package downloads are not Lean inputs.
+          sudo apt-get clean
+          if command -v docker >/dev/null && sudo docker info >/dev/null 2>&1; then
+            sudo docker image prune --all --force || true
+            sudo docker builder prune --all --force || true
+          fi
+          for dir in /usr/share/miniconda /usr/local/share/powershell /usr/lib/jvm /usr/share/swift /opt/hostedtoolcache/Java_Microsoft_jdk /opt/hostedtoolcache/Java_Zulu_jdk /opt/hostedtoolcache/PyPy; do
+            if [[ -d "$dir" ]]; then sudo rm -rf -- "$dir"; fi
+          done
+          df -h /
+      - name: Set up pinned Lean and Mathlib
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Release downloaded Mathlib cache archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The cache action has already unpacked its Lean artifacts.
+          # Keep every compiled artifact, source and Lake trace; remove only
+          # redundant compressed download archives from the cache directory.
+          cache_dir="${MATHLIB_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mathlib}"
+          if [[ -d "$cache_dir" ]]; then
+            du -sh "$cache_dir" || true
+            find "$cache_dir" -type f -name '*.ltar' -delete
+          fi
+          df -h /
+      - name: Record toolchain and initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          { lean --version; lake --version; nproc; free -h; df -h .; df -i .; } 2>&1 | tee reports/environment.log
+      - name: Verify pinned source revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          test "$(git -C .lake/packages/Stacks rev-parse HEAD)" = ea58435651f8d008abd1b5ec5e534e75a56957bb
+          test "$(git -C .lake/packages/Mordell rev-parse HEAD)" = 5678849972bbad0fb58362c61b553f413a33c86a
+      - name: Use compressed external build storage when supported
+        shell: bash
+        run: |
+          set -euo pipefail
+          # All checkpoint paths remain unchanged; bind mounts preserve Lake's layout.
+          # Only on an ephemeral GitHub-hosted runner. Never touch source or pin files.
+          image="$RUNNER_TEMP/paperii-external.btrfs"
+          volume="$RUNNER_TEMP/paperii-external-volume"
+          mkdir -p "$volume"
+          if ! command -v mkfs.btrfs >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq btrfs-progs || true
+          fi
+          if command -v mkfs.btrfs >/dev/null &&
+             truncate -s 180G "$image" &&
+             sudo mkfs.btrfs -q -f "$image" &&
+             sudo mount -o loop,compress-force=zstd:3 "$image" "$volume"; then
+            sudo chown "$(id -u):$(id -g)" "$volume"
+            for package in Stacks Mordell; do
+              src=".lake/packages/$package/.lake/build"
+              dest="$volume/$package"
+              mkdir -p "$src" "$dest"
+              # Preserve pre-existing cache contents, and check the copy before deletion.
+              rsync -a "$src/" "$dest/"
+              test -z "$(rsync -acni --delete "$src/" "$dest/")"
+              find "$src" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+              sudo mount --bind "$dest" "$src"
+            done
+            echo "Compressed external build storage enabled."
+            df -h . "$volume"
+          else
+            echo "::warning::Compressed volume unavailable; retain ordinary storage and disk guard."
+            rm -f -- "$image"
+          fi
+      - name: Download same-run external dependency checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: old-map-external-delta
+          path: incoming
+      - name: Restore checksummed pinned external dependencies
+        run: |
+          set -euo pipefail
+          python3 integration/parallel_checkpoint.py recover incoming
+          rm -rf -- incoming
+      - name: Download audited same-run project prerequisites
+        uses: actions/download-artifact@v4
+        with:
+          name: jacobian-audited-prefix-build
+          path: incoming-prefix
+      - name: Restore exact audited prefix and rehash dependencies
+        id: restore_prefix
+        timeout-minutes: 120
+        run: |
+          set -euo pipefail
+          (cd incoming-prefix && sha256sum -c content.sha256)
+          sha256sum -c incoming-prefix/pins.sha256
+          test "$(cat incoming-prefix/source-commit.txt)" = "$(git rev-parse HEAD)"
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          python3 - <<'PY'
+          import pathlib, tarfile
+          with tarfile.open("incoming-prefix/project-build.tar.gz","r:gz") as t:
+              members = t.getmembers()
+              for m in members:
+                  p = pathlib.PurePosixPath(m.name)
+                  if p.is_absolute() or ".." in p.parts or p.parts[:2] != (".lake", "build") or not (m.isfile() or m.isdir()):
+                      raise SystemExit("Unsafe project checkpoint member: " + m.name)
+              t.extractall(".", members=members, filter="data")
+          PY
+          mapfile -t targets < incoming-prefix/dependency-targets.txt
+          test "${#targets[@]}" -gt 0
+          rm -rf -- incoming-prefix
+          /usr/bin/time -v timeout --signal=TERM --kill-after=60s 100m lake --rehash --fail-fast build "${targets[@]}" 2>&1 | tee reports/specialization-dependencies.log
       - name: Verify generic cleared primitive Jacobian projector
         id: primitive_projector
         if: ${{ !cancelled() && steps.restore_prefix.outcome == 'success' }}
@@ -1157,16 +1447,6 @@ jobs:
           path: reports/
           if-no-files-found: error
           retention-days: 14
-      - name: Verify actual cleared primitive Jacobian image
-        id: actual_primitive_image
-        if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome == 'success' && steps.primitive_projector.outcome == 'success' }}
-        timeout-minutes: 25
-        run: |
-          set -euo pipefail
-          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 20m lake env lean -o .lake/build/lib/lean/ActualPrimitiveJacobianImage.olean integration/ActualPrimitiveJacobianImage.lean 2>&1 | tee reports/actual_primitive_image-axioms.log
-          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualPrimitiveJacobianImage.lean)
-          test "${#names[@]}" -eq 1
-          python3 integration/audit_external.py reports/actual_primitive_image-axioms.log "${names[@]}" | tee reports/actual_primitive_image-audit.txt
       - name: Verify primitive complement and characteristic-zero multiplication isogeny
         id: primitive_isogeny
         if: ${{ !cancelled() && steps.primitive_projector.outcome == 'success' }}
@@ -1181,5 +1461,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: actual-jacobian-specialization-final-evidence
+          name: primitive-projector-independent-final-evidence
           path: reports/

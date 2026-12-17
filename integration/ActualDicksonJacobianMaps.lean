@@ -1,8 +1,6 @@
-import ActualDicksonJacobianModel
+import ActualDicksonJacobianNorm
+import ActualDicksonJacobianPullback
 
-/-! Exact specialization to the existing Dickson curve and chosen
-Jacobian. The generic finite locally free rank hypothesis is discharged
-by actual_old_denominator_rank, not postulated. -/
 namespace PaperIIExternal.ActualRank
 open PaperIIExternal.RelativeNorm
 open AlgebraicGeometry CategoryTheory Polynomial
@@ -10,17 +8,6 @@ open PaperIIClean.Manuscript.ToricGeometry
 noncomputable section
 universe u
 attribute [local instance] CategoryTheory.Hom.group
-
-def actualDicksonJacobian
-    (L : Type u) [Field L] [CharZero L] (N g : ℕ) (xi : ℚ)
-    (hd : (PaperIIClean.Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
-    (hs : (PaperIIClean.Module42.manuscriptBranch L N xi).Separable) :
-    letI := dickson_smooth_projective_curve L N g xi hd hs
-    Faltings.Jacobian L (gluedCurveStructure L N g xi hd) := by
-  letI := dickson_smooth_projective_curve L N g xi hd hs
-  exact dicksonJacobian L N g xi hd
-
-#print axioms PaperIIExternal.ActualRank.actualDicksonJacobian
 
 section Old
 variable (L : Type u) [Field L] [CharZero L]
@@ -39,36 +26,6 @@ local notation "σX" => curveBranchBasePoint L (n*(2*k+1)) g xi hd
 local notation "σY" => curveBranchBasePoint L n h xi he
 local notation "hσX" => curve_branch_base_point_section L (n*(2*k+1)) g xi hd
 local notation "hσY" => curve_branch_base_point_section L n h xi he
-
-/-- Specialize the checked package once, with the same curve, rank,
-and Jacobian instances. The return type is inferred from the term,
-not re-elaborated as a separate dependent scheme expression. -/
-set_option maxHeartbeats 12000000 in
-set_option synthInstance.maxHeartbeats 1000000 in
-def actualDicksonJacobianMapPair :=
-  letI := dickson_smooth_projective_curve L (n*(2*k+1)) g xi hd hs
-  letI := dickson_smooth_projective_curve L n h xi he ht
-  letI := actual_old_denominator_rank L n k g h xi hd he hs ht
-  jacobianNormPullbackPair sX sY JX JY σX hσX q hq
-    (2*k+1) (by omega) σY hσY
-
-#print axioms PaperIIExternal.ActualRank.actualDicksonJacobianMapPair
-
--- Both maps now project from the same specialization. Their underlying
--- definitions are still precisely the represented norm and pullback.
-set_option maxHeartbeats 12000000 in
-set_option synthInstance.maxHeartbeats 1000000 in
-def actualDicksonJacobianNorm :=
-  (actualDicksonJacobianMapPair L n k g h xi hd he hs ht).val.2
-
-#print axioms PaperIIExternal.ActualRank.actualDicksonJacobianNorm
-
-set_option maxHeartbeats 12000000 in
-set_option synthInstance.maxHeartbeats 1000000 in
-def actualDicksonJacobianPullback :=
-  (actualDicksonJacobianMapPair L n k g h xi hd he hs ht).val.1
-
-#print axioms PaperIIExternal.ActualRank.actualDicksonJacobianPullback
 
 set_option maxHeartbeats 12000000 in
 set_option synthInstance.maxHeartbeats 1000000 in
