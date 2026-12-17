@@ -26,9 +26,9 @@ theorem isMonHom_of_point_mul {A B : Over (Spec (.of L))} [GrpObj A] [GrpObj B]
       (a*b) ≫ f = (a ≫ f)*(b ≫ f)) : IsMonHom f := by
   constructor
   · have h := hf (𝟙_ (Over (Spec (.of L)))) 1 1
-    rw [one_mul] at h
+    rw [_root_.one_mul] at h
     have h1 : (1 : (𝟙_ (Over (Spec (.of L)))) ⟶ A) ≫ f = 1 :=
-      mul_left_cancel (h.symm.trans (mul_one _).symm)
+      _root_.mul_left_cancel (h.symm.trans (_root_.mul_one _).symm)
     calc
       η[A] ≫ f = (1 : (𝟙_ (Over (Spec (.of L)))) ⟶ A) ≫ f :=
         congrArg (fun t => t ≫ f) (MonObj.one_eq_one A)
@@ -37,7 +37,6 @@ theorem isMonHom_of_point_mul {A B : Over (Spec (.of L))} [GrpObj A] [GrpObj B]
   · rw [MonObj.mul_eq_mul A, hf]
     change lift (fst A A ≫ f) (snd A A ≫ f) ≫ μ[B] = (f ⊗ₘ f) ≫ μ[B]
     congr 1
-    ext <;> simp only [lift_fst, tensorHom_fst, lift_snd, tensorHom_snd]
 
 variable (G H : Grp (Over (Spec (.of L)))) (pNorm : G.X ⟶ H.X) (pBack : H.X ⟶ G.X)
 variable (d : ℤ)
@@ -61,7 +60,8 @@ theorem clearedProjector_isMonHom [IsCommMonObj G.X] :
 theorem clearedProjector_norm_zero (h : pBack ≫ pNorm = (𝟙 H.X)^d) :
     clearedProjector G H pNorm pBack d ≫ pNorm = 1 := by
   rw [clearedProjector, GrpObj.div_comp, GrpObj.zpow_comp, Category.id_comp,
-    Category.assoc, h, GrpObj.comp_zpow, Category.comp_id, div_self]
+    Category.assoc, h, GrpObj.comp_zpow, Category.comp_id]
+  <;> exact _root_.div_self _
 
 theorem clearedProjector_on_kernel {T : Over (Spec (.of L))} (a : T ⟶ G.X)
     (ha : a ≫ pNorm = 1) :

@@ -672,7 +672,7 @@ jobs:
           # Run 61 saved a 4.31 GB cumulative delta (179985 files) after
           # successfully recovering the earlier chain and reaching the time limit.
           # Prefer newer completed runs, with explicit known-good recovery fallbacks.
-          candidates="$candidates 49834059483 49748297090 49695354004 49323118011 49209622131"
+          candidates="$candidates 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
           for run in $candidates; do
             artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name == "old-map-external-delta" and .expired == false) | .id' | head -n 1)
             if [[ -n "$artifact" ]]; then
@@ -705,14 +705,15 @@ jobs:
           mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/AffineFunctionFieldDegree.lean integration/ActualOldAffineDegree.lean integration/ActualOldDenominatorRank.lean integration/ActualOldPicardNorm.lean integration/RelativePicardNormBaseChange.lean integration/ActualRelativeOldPicardNorm.lean integration/RelativePicardNormDescent.lean integration/PicardNormDegreeZero.lean integration/ActualRelativePicardDescent.lean integration/ActualGeometricPicardDegreeZero.lean integration/RelativeRigidifiedPicardNorm.lean integration/RelativePicardZeroMaps.lean integration/JacobianNormYoneda.lean integration/ActualDicksonJacobianMaps.lean integration/ActualDicksonJacobianModel.lean integration/PrimitiveJacobianProjector.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
           test "${#targets[@]}" -gt 0
           printf '%s\n' "${targets[@]}" | tee reports/dependency-targets.txt
-          # The hosted job is limited to 360 minutes. Reserve 35 minutes
-          # for checkpoint packaging, upload, and proof verification.
-          remaining=$((19500 - $(date +%s) + $(cat "$RUNNER_TEMP/old-map-start")))
+          # The hosted job is limited to 360 minutes. Now that the full
+          # dependency build has passed, reserve 120 minutes for checkpoint
+          # packaging, actual Jacobian replay, proof verification and diagnostics.
+          remaining=$((14400 - $(date +%s) + $(cat "$RUNNER_TEMP/old-map-start")))
           if (( remaining <= 60 )); then
             echo "::warning::No dependency budget remains; preserve current checkpoint."
             exit 124
           fi
-          echo "Dependency budget: $remaining seconds (up to 325 minutes after job start)"
+          echo "Dependency budget: $remaining seconds (up to 240 minutes after job start)"
           set +e
           /usr/bin/time -v timeout --signal=TERM --kill-after=60s "${remaining}s" lake --rehash --fail-fast build "${targets[@]}" > >(tee reports/dependency-build.log) 2>&1 &
           pid=$!

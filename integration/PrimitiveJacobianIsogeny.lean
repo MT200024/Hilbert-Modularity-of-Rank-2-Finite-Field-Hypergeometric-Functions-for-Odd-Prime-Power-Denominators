@@ -40,7 +40,8 @@ theorem clearedProjector_kills_old [IsMonHom pBack]
     (h : pBack ≫ pNorm = (𝟙 H.X)^d) :
     pBack ≫ clearedProjector G H pNorm pBack d = 1 := by
   rw [clearedProjector, GrpObj.comp_div, GrpObj.comp_zpow, Category.comp_id,
-    ← Category.assoc, h, GrpObj.zpow_comp, Category.id_comp, div_self]
+    ← Category.assoc, h, GrpObj.zpow_comp, Category.id_comp]
+  <;> exact _root_.div_self _
 
 variable (B : ClosedSubgroupScheme G)
 
