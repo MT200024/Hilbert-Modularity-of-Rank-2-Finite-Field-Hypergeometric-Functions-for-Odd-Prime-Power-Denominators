@@ -61,7 +61,7 @@ theorem clearedProjector_norm_zero (h : pBack ≫ pNorm = (𝟙 H.X)^d) :
     clearedProjector G H pNorm pBack d ≫ pNorm = 1 := by
   rw [clearedProjector, GrpObj.div_comp, GrpObj.zpow_comp, Category.id_comp,
     Category.assoc, h, GrpObj.comp_zpow, Category.comp_id]
-  <;> exact _root_.div_self _
+  <;> rw [_root_.div_eq_mul_inv, _root_.mul_inv_cancel]
 
 theorem clearedProjector_on_kernel {T : Over (Spec (.of L))} (a : T ⟶ G.X)
     (ha : a ≫ pNorm = 1) :
