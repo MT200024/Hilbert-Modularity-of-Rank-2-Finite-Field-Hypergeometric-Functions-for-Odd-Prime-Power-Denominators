@@ -26,17 +26,28 @@ local notation "σY" => curveBranchBasePoint L n h xi he
 local notation "hσX" => curve_branch_base_point_section L (n*(2*k+1)) g xi hd
 local notation "hσY" => curve_branch_base_point_section L n h xi he
 
-/-- Specialize the checked package once, with the same curve, rank,
-and Jacobian instances. The return type is inferred from the term,
-not re-elaborated as a separate dependent scheme expression. -/
-set_option maxHeartbeats 12000000 in
-set_option synthInstance.maxHeartbeats 1000000 in
+#check @jacobianNormPullbackPair
+
+/-- Specialize the checked package once. Supply both schemes, curve
+instances, rank instance and the positive degree proof explicitly; this
+avoids instance search and general arithmetic tactics on the large
+dependent expressions describing the actual glued curves. -/
+set_option diagnostics true in
+set_option maxHeartbeats 2000000 in
+set_option synthInstance.maxHeartbeats 200000 in
 def actualDicksonJacobianMapPair :=
-  letI := dickson_smooth_projective_curve L (n*(2*k+1)) g xi hd hs
-  letI := dickson_smooth_projective_curve L n h xi he ht
-  letI := actual_old_denominator_rank L n k g h xi hd he hs ht
-  jacobianNormPullbackPair sX sY JX JY σX hσX q hq
-    (2*k+1) (by omega) σY hσY
+  @jacobianNormPullbackPair L
+    (inferInstance : Field L)
+    (gluedQuotientCurve L (n*(2*k+1)) g xi hd)
+    (gluedQuotientCurve L n h xi he)
+    sX sY
+    (dickson_smooth_projective_curve L (n*(2*k+1)) g xi hd hs)
+    (dickson_smooth_projective_curve L n h xi he ht)
+    JX JY σX hσX
+    (inferInstance : CharZero L)
+    q hq (2*k+1)
+    (actual_old_denominator_rank L n k g h xi hd he hs ht)
+    (Nat.zero_lt_succ (2*k)) σY hσY
 
 #print axioms PaperIIExternal.ActualRank.actualDicksonJacobianMapPair
 

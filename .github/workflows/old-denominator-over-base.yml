@@ -676,7 +676,7 @@ jobs:
           # Run 61 saved a 4.31 GB cumulative delta (179985 files) after
           # successfully recovering the earlier chain and reaching the time limit.
           # Prefer newer completed runs, with explicit known-good recovery fallbacks.
-          candidates="$candidates 49984668685 49956683587 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
+          candidates="$candidates 50009597160 49984668685 49956683587 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
           for run in $candidates; do
             artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name == "old-map-external-delta" and .expired == false) | .id' | head -n 1)
             if [[ -n "$artifact" ]]; then
@@ -1160,6 +1160,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .lake/build/lib/lean reports
+          # The timeout parent's resource usage does not reliably include Lean's
+          # descendants. Sample actual processes to distinguish CPU elaboration
+          # from import I/O or memory pressure, even if Lean emits no diagnostics.
+          (
+            while true; do
+              date -u
+              ps -eo pid,ppid,stat,etime,time,pcpu,rss,comm | awk '$NF ~ /^(lean|lake|timeout)$/'
+              free -m
+              sleep 30
+            done
+          ) > reports/actual_jacobian_pair-resources.log 2>&1 &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true' EXIT
           /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianPair.olean integration/ActualDicksonJacobianPair.lean 2>&1 | tee reports/actual_jacobian_pair-axioms.log
           python3 integration/audit_external.py reports/actual_jacobian_pair-axioms.log PaperIIExternal.ActualRank.actualDicksonJacobianMapPair | tee reports/actual_jacobian_pair-audit.txt
       - name: Preserve ActualDicksonJacobianPair diagnostics
