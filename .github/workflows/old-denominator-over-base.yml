@@ -30,6 +30,10 @@ on:
       - 'integration/ActualDicksonJacobianImportProbe.lean'
       - 'integration/ActualDicksonJacobianPairAtCurves.lean'
       - 'integration/run_monitored_lean.sh'
+      - 'integration/JacobianNormInput.lean'
+      - 'integration/ActualDicksonPointedJacobianInput.lean'
+      - 'integration/ActualDicksonNormInput.lean'
+      - 'integration/PrimitiveJacobianInputImage.lean'
       - 'integration/ActualDicksonJacobianPair.lean'
       - 'integration/ActualDicksonJacobianNorm.lean'
       - 'integration/ActualDicksonJacobianPullback.lean'
@@ -679,7 +683,7 @@ jobs:
           # Run 61 saved a 4.31 GB cumulative delta (179985 files) after
           # successfully recovering the earlier chain and reaching the time limit.
           # Prefer newer completed runs, with explicit known-good recovery fallbacks.
-          candidates="$candidates 50193453441 50009597160 49984668685 49956683587 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
+          candidates="$candidates 50305843220 50257774999 50193453441 50009597160 49984668685 49956683587 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
           for run in $candidates; do
             artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name == "old-map-external-delta" and .expired == false) | .id' | head -n 1)
             if [[ -n "$artifact" ]]; then
@@ -1200,9 +1204,99 @@ jobs:
             reports/actual_jacobian_pair_curves-axioms.log
           if-no-files-found: error
           retention-days: 14
+      - name: Verify the generic typed Jacobian norm input
+        id: jacobian_norm_input
+        if: ${{ !cancelled() && steps.actual_jacobian_pair_curves.outcome == 'success' }}
+        timeout-minutes: 18
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean reports
+          bash integration/run_monitored_lean.sh 15m reports/jacobian_norm_input lean -o .lake/build/lib/lean/JacobianNormInput.olean integration/JacobianNormInput.lean
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/JacobianNormInput.lean)
+          test "${#names[@]}" -eq 3
+          python3 integration/audit_external.py reports/jacobian_norm_input-axioms.log "${names[@]}" | tee reports/jacobian_norm_input-audit.txt
+      - name: Preserve JacobianNormInput diagnostics
+        if: ${{ !cancelled() && steps.jacobian_norm_input.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: JacobianNormInput-diagnostics
+          path: reports/jacobian_norm_input-*
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Preserve JacobianNormInput checked declarations and audit
+        if: ${{ !cancelled() && steps.jacobian_norm_input.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: JacobianNormInput-checked
+          path: |
+            .lake/build/lib/lean/JacobianNormInput.olean
+            reports/jacobian_norm_input-audit.txt
+            reports/jacobian_norm_input-axioms.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Construct one actual pointed Dickson Jacobian input
+        id: actual_pointed_input
+        if: ${{ !cancelled() && steps.jacobian_norm_input.outcome == 'success' }}
+        timeout-minutes: 23
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean reports
+          bash integration/run_monitored_lean.sh 20m reports/actual_pointed_input lean -o .lake/build/lib/lean/ActualDicksonPointedJacobianInput.olean integration/ActualDicksonPointedJacobianInput.lean
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualDicksonPointedJacobianInput.lean)
+          test "${#names[@]}" -eq 1
+          python3 integration/audit_external.py reports/actual_pointed_input-axioms.log "${names[@]}" | tee reports/actual_pointed_input-audit.txt
+      - name: Preserve ActualDicksonPointedJacobianInput diagnostics
+        if: ${{ !cancelled() && steps.actual_pointed_input.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonPointedJacobianInput-diagnostics
+          path: reports/actual_pointed_input-*
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Preserve ActualDicksonPointedJacobianInput checked declarations and audit
+        if: ${{ !cancelled() && steps.actual_pointed_input.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonPointedJacobianInput-checked
+          path: |
+            .lake/build/lib/lean/ActualDicksonPointedJacobianInput.olean
+            reports/actual_pointed_input-audit.txt
+            reports/actual_pointed_input-axioms.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Construct the actual finite-rank Jacobian input and exact degree
+        id: actual_norm_input
+        if: ${{ !cancelled() && steps.actual_pointed_input.outcome == 'success' }}
+        timeout-minutes: 23
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean reports
+          bash integration/run_monitored_lean.sh 20m reports/actual_norm_input lean -o .lake/build/lib/lean/ActualDicksonNormInput.olean integration/ActualDicksonNormInput.lean
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualDicksonNormInput.lean)
+          test "${#names[@]}" -eq 2
+          python3 integration/audit_external.py reports/actual_norm_input-axioms.log "${names[@]}" | tee reports/actual_norm_input-audit.txt
+      - name: Preserve ActualDicksonNormInput diagnostics
+        if: ${{ !cancelled() && steps.actual_norm_input.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonNormInput-diagnostics
+          path: reports/actual_norm_input-*
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Preserve ActualDicksonNormInput checked declarations and audit
+        if: ${{ !cancelled() && steps.actual_norm_input.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonNormInput-checked
+          path: |
+            .lake/build/lib/lean/ActualDicksonNormInput.olean
+            reports/actual_norm_input-audit.txt
+            reports/actual_norm_input-axioms.log
+          if-no-files-found: error
+          retention-days: 14
       - name: Compile and strictly audit ActualDicksonJacobianPair
         id: actual_jacobian_pair
-        if: ${{ !cancelled() && steps.actual_jacobian_pair_curves.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.actual_norm_input.outcome == 'success' }}
         timeout-minutes: 33
         run: |
           set -euo pipefail
@@ -1330,9 +1424,39 @@ jobs:
           path: reports/
           if-no-files-found: error
           retention-days: 14
+      - name: Verify primitive image theorem for a generic typed Jacobian input
+        id: primitive_input_image
+        if: ${{ !cancelled() && steps.primitive_projector.outcome == 'success' }}
+        timeout-minutes: 23
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean reports
+          bash integration/run_monitored_lean.sh 20m reports/primitive_input_image lean -o .lake/build/lib/lean/PrimitiveJacobianInputImage.olean integration/PrimitiveJacobianInputImage.lean
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/PrimitiveJacobianInputImage.lean)
+          test "${#names[@]}" -eq 1
+          python3 integration/audit_external.py reports/primitive_input_image-axioms.log "${names[@]}" | tee reports/primitive_input_image-audit.txt
+      - name: Preserve PrimitiveJacobianInputImage diagnostics
+        if: ${{ !cancelled() && steps.primitive_input_image.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: PrimitiveJacobianInputImage-diagnostics
+          path: reports/primitive_input_image-*
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Preserve PrimitiveJacobianInputImage checked declarations and audit
+        if: ${{ !cancelled() && steps.primitive_input_image.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: PrimitiveJacobianInputImage-checked
+          path: |
+            .lake/build/lib/lean/PrimitiveJacobianInputImage.olean
+            reports/primitive_input_image-audit.txt
+            reports/primitive_input_image-axioms.log
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify actual cleared primitive Jacobian image
         id: actual_primitive_image
-        if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome == 'success' && steps.primitive_projector.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome == 'success' && steps.primitive_input_image.outcome == 'success' }}
         timeout-minutes: 33
         run: |
           set -euo pipefail
