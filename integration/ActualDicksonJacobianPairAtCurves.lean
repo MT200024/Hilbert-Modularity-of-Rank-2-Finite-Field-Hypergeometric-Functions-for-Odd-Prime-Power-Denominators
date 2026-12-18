@@ -35,7 +35,7 @@ local notation "hσY" => curve_branch_base_point_section L n h xi he
 
 #check @jacobianNormPullbackPair
 
-/-- The generic pair at the two actual Dickson curves, before the
+/- The generic pair at the two actual Dickson curves, before the
 Jacobians, sections and old-denominator map are supplied. Keeping this
 partial application in its own checked module isolates the dependent
 scheme and curve-instance specialization. -/
