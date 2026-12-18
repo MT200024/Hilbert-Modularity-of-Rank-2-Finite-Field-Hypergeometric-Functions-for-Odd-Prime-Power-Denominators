@@ -8,6 +8,13 @@ noncomputable section
 universe u
 attribute [local instance] CategoryTheory.Hom.group
 
+-- Elaborate against the declared types of the actual geometric objects.
+-- The kernel still checks every definitional equality; only elaborator
+-- transparency is restricted here.
+attribute [local irreducible] gluedQuotientCurve gluedCurveStructure
+  actualOldDenominatorMorphism actualDicksonJacobian curveBranchBasePoint
+
+
 section Old
 variable (L : Type u) [Field L] [CharZero L]
 variable (n k g h : ℕ) (xi : ℚ)
@@ -26,6 +33,9 @@ local notation "σY" => curveBranchBasePoint L n h xi he
 local notation "hσX" => curve_branch_base_point_section L (n*(2*k+1)) g xi hd
 local notation "hσY" => curve_branch_base_point_section L n h xi he
 
+set_option diagnostics true in
+set_option profiler true in
+set_option backward.isDefEq.respectTransparency true in
 set_option maxHeartbeats 12000000 in
 set_option synthInstance.maxHeartbeats 1000000 in
 def actualDicksonJacobianPullback :=

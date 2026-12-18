@@ -27,6 +27,9 @@ on:
       - 'integration/RelativePicardZeroMaps.lean'
       - 'integration/JacobianNormYoneda.lean'
       - 'integration/ActualDicksonJacobianConstruction.lean'
+      - 'integration/ActualDicksonJacobianImportProbe.lean'
+      - 'integration/ActualDicksonJacobianPairAtCurves.lean'
+      - 'integration/run_monitored_lean.sh'
       - 'integration/ActualDicksonJacobianPair.lean'
       - 'integration/ActualDicksonJacobianNorm.lean'
       - 'integration/ActualDicksonJacobianPullback.lean'
@@ -676,7 +679,7 @@ jobs:
           # Run 61 saved a 4.31 GB cumulative delta (179985 files) after
           # successfully recovering the earlier chain and reaching the time limit.
           # Prefer newer completed runs, with explicit known-good recovery fallbacks.
-          candidates="$candidates 50009597160 49984668685 49956683587 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
+          candidates="$candidates 50193453441 50009597160 49984668685 49956683587 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
           for run in $candidates; do
             artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name == "old-map-external-delta" and .expired == false) | .id' | head -n 1)
             if [[ -n "$artifact" ]]; then
@@ -1153,27 +1156,58 @@ jobs:
             reports/actual_jacobian_construction-axioms.log
           if-no-files-found: error
           retention-days: 14
-      - name: Compile and strictly audit ActualDicksonJacobianPair
-        id: actual_jacobian_pair
+      - name: Independently test the actual Jacobian import
+        id: actual_jacobian_import
         if: ${{ !cancelled() && steps.actual_jacobian_construction.outcome == 'success' }}
-        timeout-minutes: 11
+        timeout-minutes: 18
+        run: |
+          set -euo pipefail
+          bash integration/run_monitored_lean.sh 15m reports/actual_jacobian_import lean integration/ActualDicksonJacobianImportProbe.lean
+          echo "PASS import-only ActualDicksonJacobianConstruction" | tee reports/actual_jacobian_import-audit.txt
+      - name: Preserve actual Jacobian import diagnostics
+        if: ${{ !cancelled() && steps.actual_jacobian_import.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonJacobianImportProbe-diagnostics
+          path: reports/actual_jacobian_import-*
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Specialize the generic pair at the actual curve schemes
+        id: actual_jacobian_pair_curves
+        if: ${{ !cancelled() && steps.actual_jacobian_import.outcome == 'success' }}
+        timeout-minutes: 28
         run: |
           set -euo pipefail
           mkdir -p .lake/build/lib/lean reports
-          # The timeout parent's resource usage does not reliably include Lean's
-          # descendants. Sample actual processes to distinguish CPU elaboration
-          # from import I/O or memory pressure, even if Lean emits no diagnostics.
-          (
-            while true; do
-              date -u
-              ps -eo pid,ppid,stat,etime,time,pcpu,rss,comm | awk '$NF ~ /^(lean|lake|timeout)$/'
-              free -m
-              sleep 30
-            done
-          ) > reports/actual_jacobian_pair-resources.log 2>&1 &
-          monitor=$!
-          trap 'kill "$monitor" 2>/dev/null || true' EXIT
-          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianPair.olean integration/ActualDicksonJacobianPair.lean 2>&1 | tee reports/actual_jacobian_pair-axioms.log
+          bash integration/run_monitored_lean.sh 25m reports/actual_jacobian_pair_curves lean -o .lake/build/lib/lean/ActualDicksonJacobianPairAtCurves.olean integration/ActualDicksonJacobianPairAtCurves.lean
+          python3 integration/audit_external.py reports/actual_jacobian_pair_curves-axioms.log PaperIIExternal.ActualRank.actualDicksonJacobianPairAtCurves | tee reports/actual_jacobian_pair_curves-audit.txt
+      - name: Preserve curve specialization diagnostics
+        if: ${{ !cancelled() && steps.actual_jacobian_pair_curves.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonJacobianPairAtCurves-diagnostics
+          path: reports/actual_jacobian_pair_curves-*
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Preserve verified curve specialization and audit
+        if: ${{ !cancelled() && steps.actual_jacobian_pair_curves.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActualDicksonJacobianPairAtCurves-checked
+          path: |
+            .lake/build/lib/lean/ActualDicksonJacobianPairAtCurves.olean
+            reports/actual_jacobian_pair_curves-audit.txt
+            reports/actual_jacobian_pair_curves-axioms.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Compile and strictly audit ActualDicksonJacobianPair
+        id: actual_jacobian_pair
+        if: ${{ !cancelled() && steps.actual_jacobian_pair_curves.outcome == 'success' }}
+        timeout-minutes: 33
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean reports
+          bash integration/run_monitored_lean.sh 30m reports/actual_jacobian_pair lean -o .lake/build/lib/lean/ActualDicksonJacobianPair.olean integration/ActualDicksonJacobianPair.lean
           python3 integration/audit_external.py reports/actual_jacobian_pair-axioms.log PaperIIExternal.ActualRank.actualDicksonJacobianMapPair | tee reports/actual_jacobian_pair-audit.txt
       - name: Preserve ActualDicksonJacobianPair diagnostics
         if: ${{ !cancelled() && steps.actual_jacobian_pair.outcome != 'skipped' }}
@@ -1197,11 +1231,11 @@ jobs:
       - name: Compile and strictly audit ActualDicksonJacobianNorm
         id: actual_jacobian_norm
         if: ${{ !cancelled() && steps.actual_jacobian_pair.outcome == 'success' }}
-        timeout-minutes: 11
+        timeout-minutes: 23
         run: |
           set -euo pipefail
           mkdir -p .lake/build/lib/lean reports
-          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianNorm.olean integration/ActualDicksonJacobianNorm.lean 2>&1 | tee reports/actual_jacobian_norm-axioms.log
+          bash integration/run_monitored_lean.sh 20m reports/actual_jacobian_norm lean -o .lake/build/lib/lean/ActualDicksonJacobianNorm.olean integration/ActualDicksonJacobianNorm.lean
           python3 integration/audit_external.py reports/actual_jacobian_norm-axioms.log PaperIIExternal.ActualRank.actualDicksonJacobianNorm | tee reports/actual_jacobian_norm-audit.txt
       - name: Preserve ActualDicksonJacobianNorm diagnostics
         if: ${{ !cancelled() && steps.actual_jacobian_norm.outcome != 'skipped' }}
@@ -1225,11 +1259,11 @@ jobs:
       - name: Compile and strictly audit ActualDicksonJacobianPullback
         id: actual_jacobian_pullback
         if: ${{ !cancelled() && steps.actual_jacobian_norm.outcome == 'success' }}
-        timeout-minutes: 11
+        timeout-minutes: 23
         run: |
           set -euo pipefail
           mkdir -p .lake/build/lib/lean reports
-          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianPullback.olean integration/ActualDicksonJacobianPullback.lean 2>&1 | tee reports/actual_jacobian_pullback-axioms.log
+          bash integration/run_monitored_lean.sh 20m reports/actual_jacobian_pullback lean -o .lake/build/lib/lean/ActualDicksonJacobianPullback.olean integration/ActualDicksonJacobianPullback.lean
           python3 integration/audit_external.py reports/actual_jacobian_pullback-axioms.log PaperIIExternal.ActualRank.actualDicksonJacobianPullback | tee reports/actual_jacobian_pullback-audit.txt
       - name: Preserve ActualDicksonJacobianPullback diagnostics
         if: ${{ !cancelled() && steps.actual_jacobian_pullback.outcome != 'skipped' }}
@@ -1253,11 +1287,11 @@ jobs:
       - name: Compile and strictly audit ActualDicksonJacobianMaps
         id: actual_jacobian_maps
         if: ${{ !cancelled() && steps.actual_jacobian_pullback.outcome == 'success' }}
-        timeout-minutes: 11
+        timeout-minutes: 28
         run: |
           set -euo pipefail
           mkdir -p .lake/build/lib/lean reports
-          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 8m lake env lean -o .lake/build/lib/lean/ActualDicksonJacobianMaps.olean integration/ActualDicksonJacobianMaps.lean 2>&1 | tee reports/actual_jacobian_maps-axioms.log
+          bash integration/run_monitored_lean.sh 25m reports/actual_jacobian_maps lean -o .lake/build/lib/lean/ActualDicksonJacobianMaps.olean integration/ActualDicksonJacobianMaps.lean
           python3 integration/audit_external.py reports/actual_jacobian_maps-axioms.log PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback | tee reports/actual_jacobian_maps-audit.txt
       - name: Preserve ActualDicksonJacobianMaps diagnostics
         if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome != 'skipped' }}
@@ -1299,10 +1333,10 @@ jobs:
       - name: Verify actual cleared primitive Jacobian image
         id: actual_primitive_image
         if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome == 'success' && steps.primitive_projector.outcome == 'success' }}
-        timeout-minutes: 25
+        timeout-minutes: 33
         run: |
           set -euo pipefail
-          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 20m lake env lean -o .lake/build/lib/lean/ActualPrimitiveJacobianImage.olean integration/ActualPrimitiveJacobianImage.lean 2>&1 | tee reports/actual_primitive_image-axioms.log
+          bash integration/run_monitored_lean.sh 30m reports/actual_primitive_image lean -o .lake/build/lib/lean/ActualPrimitiveJacobianImage.olean integration/ActualPrimitiveJacobianImage.lean
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualPrimitiveJacobianImage.lean)
           test "${#names[@]}" -eq 1
           python3 integration/audit_external.py reports/actual_primitive_image-axioms.log "${names[@]}" | tee reports/actual_primitive_image-audit.txt

@@ -12,6 +12,9 @@ universe u
 section Dickson
 open PaperIIExternal PaperIIExternal.ActualRank PaperIIClean.Manuscript.ToricGeometry
 open Polynomial
+attribute [local irreducible] gluedQuotientCurve gluedCurveStructure
+  actualOldDenominatorMorphism actualDicksonJacobian curveBranchBasePoint
+
 variable (L : Type u) [Field L] [CharZero L]
 variable (n k g h : ℕ) (xi : ℚ)
 variable (hd : (PaperIIClean.Module42.manuscriptBranch L (n*(2*k+1)) xi).natDegree = 2*g+2)
@@ -25,6 +28,9 @@ local notation "JY" => actualDicksonJacobian L n h xi he ht
 local notation "q" => actualOldDenominatorMorphism L n k g h xi hd he hs
 local notation "hq" => actual_old_denominator_over_base L n k g h xi hd he hs
 
+set_option diagnostics true in
+set_option profiler true in
+set_option backward.isDefEq.respectTransparency true in
 set_option maxHeartbeats 12000000 in
 set_option synthInstance.maxHeartbeats 1000000 in
 theorem actual_dickson_cleared_primitive_image :
@@ -44,13 +50,14 @@ theorem actual_dickson_cleared_primitive_image :
   letI := dickson_smooth_projective_curve L n h xi he ht
   letI := actual_old_denominator_rank L n k g h xi hd he hs ht
   have himage := jacobian_cleared_primitive_abelian_image sX sY q hq
-    (2*k+1) (by omega) JX JY
+    (2*k+1) (Nat.zero_lt_succ (2*k)) JX JY
     (curveBranchBasePoint L (n*(2*k+1)) g xi hd)
     (curve_branch_base_point_section L (n*(2*k+1)) g xi hd)
     (curveBranchBasePoint L n h xi he)
     (curve_branch_base_point_section L n h xi he)
   dsimp only [actualDicksonJacobianNorm, actualDicksonJacobianPullback,
-    actualDicksonJacobianMapPair, jacobianNormPullbackPair]
+    actualDicksonJacobianMapPair, actualDicksonJacobianPairAtCurves,
+    jacobianNormPullbackPair]
   exact himage
 
 end Dickson
