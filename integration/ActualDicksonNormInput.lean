@@ -18,7 +18,6 @@ variable (ht : (PaperIIClean.Module42.manuscriptBranch L n xi).Separable)
 
 attribute [local irreducible] gluedQuotientCurve gluedCurveStructure
   actualOldDenominatorMorphism actualDicksonJacobian curveBranchBasePoint
-attribute [local reducible] actualDicksonPointedJacobianInput
 
 set_option diagnostics true in
 set_option profiler true in
