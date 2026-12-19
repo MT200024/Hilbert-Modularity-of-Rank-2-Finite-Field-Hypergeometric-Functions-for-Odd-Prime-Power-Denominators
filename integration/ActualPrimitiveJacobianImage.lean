@@ -37,8 +37,7 @@ theorem actual_dickson_cleared_primitive_image :
       ∃ e : imageObject G f ≅ B.carrier.X,
         imageInclusion G f = e.hom ≫ B.ι.hom.hom ∧
         IsAbelianVariety L B.carrier.X := by
-  dsimp only [actualDicksonJacobianNorm, actualDicksonJacobianPullback,
-    actualDicksonJacobianMapPair]
+  dsimp only [actualDicksonJacobianNorm, actualDicksonJacobianPullback]
   exact jacobian_input_cleared_primitive_abelian_image
     (actualDicksonNormInput L n k g h xi hd he hs ht)
 

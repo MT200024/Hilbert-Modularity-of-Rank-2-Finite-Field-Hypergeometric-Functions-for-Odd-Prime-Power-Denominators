@@ -1,4 +1,4 @@
-import JacobianNormInput
+import JacobianNormInputMaps
 import PrimitiveJacobianProjector
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
@@ -19,12 +19,13 @@ theorem jacobian_input_cleared_primitive_abelian_image
     letI := a.target.jacobian.grpObj
     let G : Grp (Over (Spec (.of L))) := Grp.mk a.source.jacobian.J
     let H : Grp (Over (Spec (.of L))) := Grp.mk a.target.jacobian.J
-    let f := clearedProjector G H a.mapPair.val.2 a.mapPair.val.1 (a.degree : ℤ)
+    let f := clearedProjector G H a.normMap a.pullbackMap (a.degree : ℤ)
     ∃ B : ClosedSubgroupScheme G,
       ∃ e : imageObject G f ≅ B.carrier.X,
         imageInclusion G f = e.hom ≫ B.ι.hom.hom ∧
         IsAbelianVariety L B.carrier.X := by
-  dsimp only [FiniteRankJacobianInput.mapPair, jacobianNormPullbackPair]
+  dsimp only [FiniteRankJacobianInput.normMap, FiniteRankJacobianInput.pullbackMap,
+    FiniteRankJacobianInput.mapPair, jacobianNormPullbackPair]
   exact @jacobian_cleared_primitive_abelian_image L
     (inferInstance : Field L) (inferInstance : CharZero L)
     a.source.curve a.target.curve

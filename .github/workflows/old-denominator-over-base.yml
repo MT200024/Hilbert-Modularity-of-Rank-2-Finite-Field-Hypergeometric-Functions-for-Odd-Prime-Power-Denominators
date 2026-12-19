@@ -31,6 +31,7 @@ on:
       - 'integration/ActualDicksonJacobianPairAtCurves.lean'
       - 'integration/run_monitored_lean.sh'
       - 'integration/JacobianNormInput.lean'
+      - 'integration/JacobianNormInputMaps.lean'
       - 'integration/ActualDicksonPointedJacobianInput.lean'
       - 'integration/ActualDicksonNormInput.lean'
       - 'integration/PrimitiveJacobianInputImage.lean'
@@ -683,7 +684,7 @@ jobs:
           # Run 61 saved a 4.31 GB cumulative delta (179985 files) after
           # successfully recovering the earlier chain and reaching the time limit.
           # Prefer newer completed runs, with explicit known-good recovery fallbacks.
-          candidates="$candidates 50305843220 50257774999 50193453441 50009597160 49984668685 49956683587 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
+          candidates="$candidates 50418857793 50305843220 50257774999 50193453441 50009597160 49984668685 49956683587 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
           for run in $candidates; do
             artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name == "old-map-external-delta" and .expired == false) | .id' | head -n 1)
             if [[ -n "$artifact" ]]; then
@@ -1234,9 +1235,39 @@ jobs:
             reports/jacobian_norm_input-axioms.log
           if-no-files-found: error
           retention-days: 14
+      - name: Verify abstract norm and pullback projections and their identity
+        id: jacobian_norm_input_maps
+        if: ${{ !cancelled() && steps.jacobian_norm_input.outcome == 'success' }}
+        timeout-minutes: 18
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean reports
+          bash integration/run_monitored_lean.sh 15m reports/jacobian_norm_input_maps lean -o .lake/build/lib/lean/JacobianNormInputMaps.olean integration/JacobianNormInputMaps.lean
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/JacobianNormInputMaps.lean)
+          test "${#names[@]}" -eq 3
+          python3 integration/audit_external.py reports/jacobian_norm_input_maps-axioms.log "${names[@]}" | tee reports/jacobian_norm_input_maps-audit.txt
+      - name: Preserve abstract Jacobian projection diagnostics
+        if: ${{ !cancelled() && steps.jacobian_norm_input_maps.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: JacobianNormInputMaps-diagnostics
+          path: reports/jacobian_norm_input_maps-*
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Preserve checked abstract Jacobian maps
+        if: ${{ !cancelled() && steps.jacobian_norm_input_maps.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: JacobianNormInputMaps-checked
+          path: |
+            .lake/build/lib/lean/JacobianNormInputMaps.olean
+            reports/jacobian_norm_input_maps-audit.txt
+            reports/jacobian_norm_input_maps-axioms.log
+          if-no-files-found: error
+          retention-days: 14
       - name: Construct one actual pointed Dickson Jacobian input
         id: actual_pointed_input
-        if: ${{ !cancelled() && steps.jacobian_norm_input.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.jacobian_norm_input_maps.outcome == 'success' }}
         timeout-minutes: 23
         run: |
           set -euo pipefail

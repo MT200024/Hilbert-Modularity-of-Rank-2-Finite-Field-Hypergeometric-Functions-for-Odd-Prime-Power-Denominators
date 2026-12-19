@@ -1,4 +1,5 @@
 import ActualDicksonJacobianPair
+import JacobianNormInputMaps
 
 namespace PaperIIExternal.ActualRank
 open PaperIIExternal.RelativeNorm
@@ -20,8 +21,12 @@ attribute [local irreducible] actualDicksonNormInput
 
 set_option diagnostics true in
 set_option maxHeartbeats 2000000 in
-def actualDicksonJacobianNorm :=
-  (actualDicksonJacobianMapPair L n k g h xi hd he hs ht).val.2
+-- Apply the already checked abstract projection; do not project a
+-- specialized subtype, which caused the kernel timeout in Run #73.
+def actualDicksonJacobianNorm :
+    let a := actualDicksonNormInput L n k g h xi hd he hs ht
+    a.source.jacobian.J ⟶ a.target.jacobian.J :=
+  (actualDicksonNormInput L n k g h xi hd he hs ht).normMap
 
 #print axioms PaperIIExternal.ActualRank.actualDicksonJacobianNorm
 
