@@ -15,6 +15,8 @@ set_option diagnostics true in
 set_option maxHeartbeats 3000000 in
 theorem jacobian_input_cleared_primitive_abelian_image
     {L : Type u} [Field L] [CharZero L] (a : FiniteRankJacobianInput L) :
+    letI := a.source.smoothCurve
+    letI := a.target.smoothCurve
     letI := a.source.jacobian.grpObj
     letI := a.target.jacobian.grpObj
     let G : Grp (Over (Spec (.of L))) := Grp.mk a.source.jacobian.J

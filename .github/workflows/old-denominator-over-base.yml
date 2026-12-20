@@ -45,6 +45,8 @@ on:
       - 'integration/NormalizedEulerInvolution.lean'
       - 'integration/parallel_checkpoint.py'
       - 'integration/PrimitiveJacobianIsogeny.lean'
+      - 'integration/PrimitiveJacobianInputIsogeny.lean'
+      - 'integration/ActualPrimitiveJacobianIsogeny.lean'
   workflow_dispatch:
 permissions:
   contents: read
@@ -684,7 +686,7 @@ jobs:
           # Run 61 saved a 4.31 GB cumulative delta (179985 files) after
           # successfully recovering the earlier chain and reaching the time limit.
           # Prefer newer completed runs, with explicit known-good recovery fallbacks.
-          candidates="$candidates 50418857793 50305843220 50257774999 50193453441 50009597160 49984668685 49956683587 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
+          candidates="$candidates 50548385446 50418857793 50305843220 50257774999 50193453441 50009597160 49984668685 49956683587 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
           for run in $candidates; do
             artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name == "old-map-external-delta" and .expired == false) | .id' | head -n 1)
             if [[ -n "$artifact" ]]; then
@@ -1495,6 +1497,37 @@ jobs:
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualPrimitiveJacobianImage.lean)
           test "${#names[@]}" -eq 1
           python3 integration/audit_external.py reports/actual_primitive_image-axioms.log "${names[@]}" | tee reports/actual_primitive_image-audit.txt
+      - name: Replay verified primitive isogeny prerequisites locally
+        id: local_primitive_isogeny
+        if: ${{ !cancelled() && steps.actual_primitive_image.outcome == 'success' }}
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout --signal=TERM --kill-after=30s 12m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.GroupScheme.AbelianVariety.ZPowEtaleOfIsUnit:olean +StacksFrontier.AlgebraicGeometry.Morphisms.Proper.FiniteFibres:olean 2>&1 | tee reports/local-primitive-isogeny-build.log
+          bash integration/run_monitored_lean.sh 10m reports/local_primitive_isogeny lean -o .lake/build/lib/lean/PrimitiveJacobianIsogeny.olean integration/PrimitiveJacobianIsogeny.lean
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/PrimitiveJacobianIsogeny.lean)
+          test "${#names[@]}" -eq 6
+          python3 integration/audit_external.py reports/local_primitive_isogeny-axioms.log "${names[@]}" | tee reports/local_primitive_isogeny-audit.txt
+      - name: Audit complement for the typed Jacobian input
+        id: primitive_input_isogeny
+        if: ${{ !cancelled() && steps.local_primitive_isogeny.outcome == 'success' }}
+        timeout-minutes: 23
+        run: |
+          set -euo pipefail
+          bash integration/run_monitored_lean.sh 20m reports/primitive_input_isogeny lean -o .lake/build/lib/lean/PrimitiveJacobianInputIsogeny.olean integration/PrimitiveJacobianInputIsogeny.lean
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/PrimitiveJacobianInputIsogeny.lean)
+          test "${#names[@]}" -eq 1
+          python3 integration/audit_external.py reports/primitive_input_isogeny-axioms.log "${names[@]}" | tee reports/primitive_input_isogeny-audit.txt
+      - name: Audit complement surjectivity and multiplication isogeny on the actual Dickson Jacobian
+        id: actual_primitive_isogeny
+        if: ${{ !cancelled() && steps.primitive_input_isogeny.outcome == 'success' }}
+        timeout-minutes: 33
+        run: |
+          set -euo pipefail
+          bash integration/run_monitored_lean.sh 30m reports/actual_primitive_isogeny lean -o .lake/build/lib/lean/ActualPrimitiveJacobianIsogeny.olean integration/ActualPrimitiveJacobianIsogeny.lean
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualPrimitiveJacobianIsogeny.lean)
+          test "${#names[@]}" -eq 1
+          python3 integration/audit_external.py reports/actual_primitive_isogeny-axioms.log "${names[@]}" | tee reports/actual_primitive_isogeny-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

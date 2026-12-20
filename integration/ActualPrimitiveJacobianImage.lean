@@ -25,6 +25,8 @@ set_option diagnostics true in
 set_option maxHeartbeats 3000000 in
 theorem actual_dickson_cleared_primitive_image :
     let a := actualDicksonNormInput L n k g h xi hd he hs ht
+    letI := a.source.smoothCurve
+    letI := a.target.smoothCurve
     letI := a.source.jacobian.grpObj
     letI := a.target.jacobian.grpObj
     let G : Grp (Over (Spec (.of L))) := Grp.mk a.source.jacobian.J

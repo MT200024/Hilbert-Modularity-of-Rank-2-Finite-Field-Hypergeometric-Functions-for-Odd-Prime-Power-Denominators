@@ -23,6 +23,8 @@ set_option diagnostics true in
 set_option maxHeartbeats 2000000 in
 theorem actual_dickson_jacobian_norm_pullback :
     let a := actualDicksonNormInput L n k g h xi hd he hs ht
+    letI := a.source.smoothCurve
+    letI := a.target.smoothCurve
     letI := a.target.jacobian.grpObj
     actualDicksonJacobianPullback L n k g h xi hd he hs ht ≫
       actualDicksonJacobianNorm L n k g h xi hd he hs ht =

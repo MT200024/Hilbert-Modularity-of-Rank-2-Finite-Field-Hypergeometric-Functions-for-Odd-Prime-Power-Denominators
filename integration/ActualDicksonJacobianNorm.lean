@@ -25,6 +25,8 @@ set_option maxHeartbeats 2000000 in
 -- specialized subtype, which caused the kernel timeout in Run #73.
 def actualDicksonJacobianNorm :
     let a := actualDicksonNormInput L n k g h xi hd he hs ht
+    letI := a.source.smoothCurve
+    letI := a.target.smoothCurve
     a.source.jacobian.J ⟶ a.target.jacobian.J :=
   (actualDicksonNormInput L n k g h xi hd he hs ht).normMap
 
