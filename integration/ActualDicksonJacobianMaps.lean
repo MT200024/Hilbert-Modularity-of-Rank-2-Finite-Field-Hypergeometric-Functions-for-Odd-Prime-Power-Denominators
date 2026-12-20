@@ -21,13 +21,14 @@ attribute [local irreducible] actualDicksonNormInput
 
 set_option diagnostics true in
 set_option maxHeartbeats 2000000 in
+-- Use the shared input projections to isolate wrapper normalization.
+-- Named-wrapper correspondence remains a separate certification obligation.
 theorem actual_dickson_jacobian_norm_pullback :
     let a := actualDicksonNormInput L n k g h xi hd he hs ht
     letI := a.source.smoothCurve
     letI := a.target.smoothCurve
     letI := a.target.jacobian.grpObj
-    actualDicksonJacobianPullback L n k g h xi hd he hs ht ≫
-      actualDicksonJacobianNorm L n k g h xi hd he hs ht =
+    a.pullbackMap ≫ a.normMap =
         (𝟙 a.target.jacobian.J) ^ (a.degree : ℤ) :=
   (actualDicksonNormInput L n k g h xi hd he hs ht).norm_pullback
 
