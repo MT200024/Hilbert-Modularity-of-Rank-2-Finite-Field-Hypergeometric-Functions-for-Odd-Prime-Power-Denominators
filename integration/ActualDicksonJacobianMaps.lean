@@ -28,9 +28,8 @@ theorem actual_dickson_jacobian_norm_pullback :
     letI := a.target.jacobian.grpObj
     actualDicksonJacobianPullback L n k g h xi hd he hs ht ≫
       actualDicksonJacobianNorm L n k g h xi hd he hs ht =
-        (𝟙 a.target.jacobian.J) ^ (a.degree : ℤ) := by
-  dsimp only [actualDicksonJacobianPullback, actualDicksonJacobianNorm]
-  exact (actualDicksonNormInput L n k g h xi hd he hs ht).norm_pullback
+        (𝟙 a.target.jacobian.J) ^ (a.degree : ℤ) :=
+  (actualDicksonNormInput L n k g h xi hd he hs ht).norm_pullback
 
 #print axioms PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback
 
