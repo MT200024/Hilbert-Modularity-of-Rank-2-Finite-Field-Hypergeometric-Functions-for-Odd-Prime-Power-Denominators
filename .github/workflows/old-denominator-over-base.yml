@@ -686,7 +686,7 @@ jobs:
           # Run 61 saved a 4.31 GB cumulative delta (179985 files) after
           # successfully recovering the earlier chain and reaching the time limit.
           # Prefer newer completed runs, with explicit known-good recovery fallbacks.
-          candidates="$candidates 50548385446 50418857793 50305843220 50257774999 50193453441 50009597160 49984668685 49956683587 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
+          candidates="$candidates 50715022433 50548385446 50418857793 50305843220 50257774999 50193453441 50009597160 49984668685 49956683587 49907147503 49834059483 49748297090 49695354004 49323118011 49209622131"
           for run in $candidates; do
             artifact=$(gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name == "old-map-external-delta" and .expired == false) | .id' | head -n 1)
             if [[ -n "$artifact" ]]; then
@@ -1419,7 +1419,7 @@ jobs:
           set -euo pipefail
           mkdir -p .lake/build/lib/lean reports
           bash integration/run_monitored_lean.sh 25m reports/actual_jacobian_maps lean -o .lake/build/lib/lean/ActualDicksonJacobianMaps.olean integration/ActualDicksonJacobianMaps.lean
-          python3 integration/audit_external.py reports/actual_jacobian_maps-axioms.log PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback | tee reports/actual_jacobian_maps-audit.txt
+          python3 integration/audit_external.py reports/actual_jacobian_maps-axioms.log PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback_explicit_degree | tee reports/actual_jacobian_maps-audit.txt
       - name: Preserve ActualDicksonJacobianMaps diagnostics
         if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome != 'skipped' }}
         uses: actions/upload-artifact@v4
