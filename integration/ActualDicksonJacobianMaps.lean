@@ -50,6 +50,21 @@ theorem actual_dickson_jacobian_norm_pullback_explicit_degree :
 
 #print axioms PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback_explicit_degree
 
+-- Named wrappers of the same geometric input; no additional geometry assumed.
+set_option maxHeartbeats 2000000 in
+theorem actual_dickson_named_norm_pullback :
+    let a := actualDicksonNormInput L n k g h xi hd he hs ht
+    letI := a.source.smoothCurve
+    letI := a.target.smoothCurve
+    letI := a.target.jacobian.grpObj
+    actualDicksonJacobianPullback L n k g h xi hd he hs ht ≫
+      actualDicksonJacobianNorm L n k g h xi hd he hs ht =
+        (𝟙 a.target.jacobian.J) ^ ((2*k+1 : ℕ) : ℤ) := by
+  simpa only [actualDicksonJacobianPullback, actualDicksonJacobianNorm] using
+    actual_dickson_jacobian_norm_pullback_explicit_degree L n k g h xi hd he hs ht
+
+#print axioms PaperIIExternal.ActualRank.actual_dickson_named_norm_pullback
+
 end Old
 end
 end PaperIIExternal.ActualRank
