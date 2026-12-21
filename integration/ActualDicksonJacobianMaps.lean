@@ -34,6 +34,22 @@ theorem actual_dickson_jacobian_norm_pullback :
 
 #print axioms PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback
 
+-- Keep the successful shared-input formulation; rewrite only the scalar
+-- degree using the independently audited rank identification.
+set_option maxHeartbeats 2000000 in
+theorem actual_dickson_jacobian_norm_pullback_explicit_degree :
+    let a := actualDicksonNormInput L n k g h xi hd he hs ht
+    letI := a.source.smoothCurve
+    letI := a.target.smoothCurve
+    letI := a.target.jacobian.grpObj
+    a.pullbackMap ≫ a.normMap =
+        (𝟙 a.target.jacobian.J) ^ ((2*k+1 : ℕ) : ℤ) := by
+  dsimp only
+  rw [← actual_dickson_norm_input_degree L n k g h xi hd he hs ht]
+  exact actual_dickson_jacobian_norm_pullback L n k g h xi hd he hs ht
+
+#print axioms PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback_explicit_degree
+
 end Old
 end
 end PaperIIExternal.ActualRank
