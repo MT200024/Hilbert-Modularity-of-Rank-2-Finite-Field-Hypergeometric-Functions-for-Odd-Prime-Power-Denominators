@@ -1419,7 +1419,7 @@ jobs:
           set -euo pipefail
           mkdir -p .lake/build/lib/lean reports
           bash integration/run_monitored_lean.sh 25m reports/actual_jacobian_maps lean -o .lake/build/lib/lean/ActualDicksonJacobianMaps.olean integration/ActualDicksonJacobianMaps.lean
-          python3 integration/audit_external.py reports/actual_jacobian_maps-axioms.log PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback_explicit_degree | tee reports/actual_jacobian_maps-audit.txt
+          python3 integration/audit_external.py reports/actual_jacobian_maps-axioms.log PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback_explicit_degree PaperIIExternal.ActualRank.actual_dickson_named_pullback_eq PaperIIExternal.ActualRank.actual_dickson_named_norm_eq PaperIIExternal.ActualRank.actual_dickson_named_norm_pullback | tee reports/actual_jacobian_maps-audit.txt
       - name: Preserve ActualDicksonJacobianMaps diagnostics
         if: ${{ !cancelled() && steps.actual_jacobian_maps.outcome != 'skipped' }}
         uses: actions/upload-artifact@v4

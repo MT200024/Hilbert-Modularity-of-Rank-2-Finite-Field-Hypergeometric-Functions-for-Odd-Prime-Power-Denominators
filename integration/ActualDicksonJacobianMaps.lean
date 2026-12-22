@@ -50,6 +50,43 @@ theorem actual_dickson_jacobian_norm_pullback_explicit_degree :
 
 #print axioms PaperIIExternal.ActualRank.actual_dickson_jacobian_norm_pullback_explicit_degree
 
+-- Check each definitional correspondence separately, avoiding simplifier
+-- congruence over the specialized dependent Jacobian construction.
+set_option maxHeartbeats 2000000 in
+theorem actual_dickson_named_pullback_eq :
+    let a := actualDicksonNormInput L n k g h xi hd he hs ht
+    letI := a.source.smoothCurve
+    letI := a.target.smoothCurve
+    actualDicksonJacobianPullback L n k g h xi hd he hs ht = a.pullbackMap :=
+  rfl
+
+#print axioms PaperIIExternal.ActualRank.actual_dickson_named_pullback_eq
+
+set_option maxHeartbeats 2000000 in
+theorem actual_dickson_named_norm_eq :
+    let a := actualDicksonNormInput L n k g h xi hd he hs ht
+    letI := a.source.smoothCurve
+    letI := a.target.smoothCurve
+    actualDicksonJacobianNorm L n k g h xi hd he hs ht = a.normMap :=
+  rfl
+
+#print axioms PaperIIExternal.ActualRank.actual_dickson_named_norm_eq
+
+-- Perform congruence with the geometric input abstract, not unfolded.
+private theorem transport_named_maps (a : FiniteRankJacobianInput L) (d : ℤ) :
+    letI := a.source.smoothCurve
+    letI := a.target.smoothCurve
+    letI := a.target.jacobian.grpObj
+    ∀ (P : a.target.jacobian.J ⟶ a.source.jacobian.J)
+      (Q : a.source.jacobian.J ⟶ a.target.jacobian.J),
+      P = a.pullbackMap → Q = a.normMap →
+      a.pullbackMap ≫ a.normMap = (𝟙 a.target.jacobian.J) ^ d →
+      P ≫ Q = (𝟙 a.target.jacobian.J) ^ d := by
+  dsimp only
+  intro P Q hp hq hc
+  rw [hp, hq]
+  exact hc
+
 -- Named wrappers of the same geometric input; no additional geometry assumed.
 set_option maxHeartbeats 2000000 in
 theorem actual_dickson_named_norm_pullback :
@@ -59,9 +96,14 @@ theorem actual_dickson_named_norm_pullback :
     letI := a.target.jacobian.grpObj
     actualDicksonJacobianPullback L n k g h xi hd he hs ht ≫
       actualDicksonJacobianNorm L n k g h xi hd he hs ht =
-        (𝟙 a.target.jacobian.J) ^ ((2*k+1 : ℕ) : ℤ) := by
-  simpa only [actualDicksonJacobianPullback, actualDicksonJacobianNorm] using
-    actual_dickson_jacobian_norm_pullback_explicit_degree L n k g h xi hd he hs ht
+        (𝟙 a.target.jacobian.J) ^ ((2*k+1 : ℕ) : ℤ) :=
+  transport_named_maps L (actualDicksonNormInput L n k g h xi hd he hs ht)
+    ((2*k+1 : ℕ) : ℤ)
+    (actualDicksonJacobianPullback L n k g h xi hd he hs ht)
+    (actualDicksonJacobianNorm L n k g h xi hd he hs ht)
+    (actual_dickson_named_pullback_eq L n k g h xi hd he hs ht)
+    (actual_dickson_named_norm_eq L n k g h xi hd he hs ht)
+    (actual_dickson_jacobian_norm_pullback_explicit_degree L n k g h xi hd he hs ht)
 
 #print axioms PaperIIExternal.ActualRank.actual_dickson_named_norm_pullback
 
