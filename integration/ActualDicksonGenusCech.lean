@@ -65,7 +65,24 @@ theorem dickson_genus_eq_alternating_cech_cokernel :
         (dickson_genus_cover_top L N g xi hd)
         (dickson_genus_cover_affine L N g xi hd)).toLinearEquiv.finrank_eq
 
+set_option maxHeartbeats 4000000 in
+theorem dickson_jacobian_dimension_eq_alternating_cech_cokernel
+    (hs : (PaperIIClean.Module42.manuscriptBranch L N xi).Separable) :
+    letI := dickson_smooth_projective_curve L N g xi hd hs
+    topologicalKrullDim (dicksonJacobian L N g xi hd).J.left =
+      (↑(Module.finrank L
+        ((Stacks.Cech.alternatingCechModuleComplex sc U
+          (SheafOfModules.unit Xc.ringCatSheaf)).X 1 ⧸
+          LinearMap.range (Stacks.TwoAffineCech.cechD sc U
+            (SheafOfModules.unit Xc.ringCatSheaf)))) : WithBot ℕ∞) := by
+  letI := dickson_smooth_projective_curve L N g xi hd hs
+  exact (dickson_jacobian_dimension L N g xi hd hs).trans
+    (congrArg (fun n : ℕ => (n : WithBot ℕ∞))
+      (dickson_genus_eq_alternating_cech_cokernel L N g xi hd))
+
 end
 end PaperIIExternal
 
 #print axioms PaperIIExternal.dickson_genus_eq_alternating_cech_cokernel
+
+#print axioms PaperIIExternal.dickson_jacobian_dimension_eq_alternating_cech_cokernel

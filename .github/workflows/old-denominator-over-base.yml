@@ -697,20 +697,12 @@ jobs:
             fi
           done
           echo "No prior Stage 4 delta found; use the validated shared library chain."
-      - name: Download prior Stage 4 dependency checkpoint
+      - name: Download and verify prior Stage 4 dependency checkpoint
         if: steps.previous.outputs.run != ''
-        uses: actions/download-artifact@v4
-        with:
-          name: old-map-external-delta
-          path: incoming
-          run-id: ${{ steps.previous.outputs.run }}
-          github-token: ${{ github.token }}
-      - name: Restore prior Stage 4 dependency checkpoint
-        if: steps.previous.outputs.run != ''
-        run: |
-          set -euo pipefail
-          python3 integration/parallel_checkpoint.py recover incoming
-          rm -rf -- incoming
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKPOINT_RUN: ${{ steps.previous.outputs.run }}
+        run: python3 integration/parallel_checkpoint.py recover-run "$CHECKPOINT_RUN"
       - name: Compile selected imports with time reserved for recovery
         id: deps
         continue-on-error: true
@@ -1098,16 +1090,10 @@ jobs:
             echo "::warning::Compressed volume unavailable; retain ordinary storage and disk guard."
             rm -f -- "$image"
           fi
-      - name: Download same-run external dependency checkpoint
-        uses: actions/download-artifact@v4
-        with:
-          name: old-map-external-delta
-          path: incoming
-      - name: Restore checksummed pinned external dependencies
-        run: |
-          set -euo pipefail
-          python3 integration/parallel_checkpoint.py recover incoming
-          rm -rf -- incoming
+      - name: Download and verify same-run external dependency checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 integration/parallel_checkpoint.py recover-run "$GITHUB_RUN_ID"
       - name: Download audited same-run project prerequisites
         uses: actions/download-artifact@v4
         with:
@@ -1531,14 +1517,12 @@ jobs:
           python3 integration/audit_external.py reports/actual_primitive_isogeny-axioms.log "${names[@]}" | tee reports/actual_primitive_isogeny-audit.txt
       - name: Audit actual Dickson genus reduction to the two-chart Cech cokernel
         id: actual_genus_cech
-        if: ${{ !cancelled() && steps.actual_primitive_isogeny.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.restore_prefix.outcome == 'success' }}
         timeout-minutes: 23
         run: |
           set -euo pipefail
           bash integration/run_monitored_lean.sh 20m reports/actual_genus_cech lean -o .lake/build/lib/lean/ActualDicksonGenusCech.olean integration/ActualDicksonGenusCech.lean
-          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualDicksonGenusCech.lean)
-          test "${#names[@]}" -eq 1
-          python3 integration/audit_external.py reports/actual_genus_cech-axioms.log "${names[@]}" | tee reports/actual_genus_cech-audit.txt
+          python3 integration/audit_external.py reports/actual_genus_cech-axioms.log PaperIIExternal.dickson_genus_eq_alternating_cech_cokernel PaperIIExternal.dickson_jacobian_dimension_eq_alternating_cech_cokernel | tee reports/actual_genus_cech-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -1637,27 +1621,10 @@ jobs:
             echo "::warning::Compressed volume unavailable; retain ordinary storage and disk guard."
             rm -f -- "$image"
           fi
-      - name: Download same-run external dependency checkpoint
-        uses: actions/download-artifact@v4
-        with:
-          name: old-map-external-delta
-          path: incoming
-      - name: Restore checksummed pinned external dependencies
+      - name: Download and verify same-run external dependency checkpoint
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          checkpoint=incoming
-          # Run 84's download action completed without a manifest/archive pair.
-          # Retry only a missing pair, in a separate directory. Never bypass
-          # provenance or hash failures and never erase before verified extraction.
-          if ! python3 -c 'from pathlib import Path; import sys; sys.exit(0 if any((p.parent / "delta.tar.gz").is_file() for p in Path("incoming").rglob("manifest.json")) else 1)'; then
-            echo "::warning::Missing same-run checkpoint pair; retrying exact artifact via gh."
-            checkpoint=incoming-retry
-            gh run download "$GITHUB_RUN_ID" --name old-map-external-delta --dir "$checkpoint"
-          fi
-          python3 integration/parallel_checkpoint.py recover "$checkpoint"
-          rm -rf -- incoming incoming-retry
+        run: python3 integration/parallel_checkpoint.py recover-run "$GITHUB_RUN_ID"
       - name: Download audited same-run project prerequisites
         uses: actions/download-artifact@v4
         with:
@@ -1715,6 +1682,14 @@ jobs:
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/PrimitiveJacobianIsogeny.lean)
           test "${#names[@]}" -eq 9
           python3 integration/audit_external.py reports/primitive-isogeny-axioms.log "${names[@]}" | tee reports/primitive-isogeny-audit.txt
+      - name: Independently replay actual Dickson genus reduction to the two-chart Cech cokernel
+        id: actual_genus_cech
+        if: ${{ !cancelled() && steps.restore_prefix.outcome == 'success' }}
+        timeout-minutes: 23
+        run: |
+          set -euo pipefail
+          bash integration/run_monitored_lean.sh 20m reports/actual_genus_cech lean -o .lake/build/lib/lean/ActualDicksonGenusCech.olean integration/ActualDicksonGenusCech.lean
+          python3 integration/audit_external.py reports/actual_genus_cech-axioms.log PaperIIExternal.dickson_genus_eq_alternating_cech_cokernel PaperIIExternal.dickson_jacobian_dimension_eq_alternating_cech_cokernel | tee reports/actual_genus_cech-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
