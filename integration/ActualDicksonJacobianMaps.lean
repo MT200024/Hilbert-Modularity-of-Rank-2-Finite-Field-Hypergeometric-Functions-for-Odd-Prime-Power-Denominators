@@ -82,7 +82,6 @@ private theorem transport_named_maps (a : FiniteRankJacobianInput L) (d : ℤ) :
       P = a.pullbackMap → Q = a.normMap →
       a.pullbackMap ≫ a.normMap = (𝟙 a.target.jacobian.J) ^ d →
       P ≫ Q = (𝟙 a.target.jacobian.J) ^ d := by
-  dsimp only
   intro P Q hp hq hc
   rw [hp, hq]
   exact hc
