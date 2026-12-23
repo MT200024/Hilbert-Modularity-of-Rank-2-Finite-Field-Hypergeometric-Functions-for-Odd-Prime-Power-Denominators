@@ -139,7 +139,29 @@ theorem actual_dickson_primitive_complement_isogeny :
 set_option diagnostics true in
 set_option maxHeartbeats 3000000 in
 theorem actual_dickson_primitive_complement_group_isogeny :
-    exact input_primitive_group_isogeny
+    let a := actualDicksonNormInput L n k g h xi hd he hs ht
+    letI := a.source.smoothCurve
+    letI := a.target.smoothCurve
+    letI := a.source.jacobian.grpObj
+    letI := a.target.jacobian.grpObj
+    let G : Grp (Over (Spec (.of L))) := Grp.mk a.source.jacobian.J
+    let H : Grp (Over (Spec (.of L))) := Grp.mk a.target.jacobian.J
+    let f := clearedProjector G H
+      (actualDicksonJacobianNorm L n k g h xi hd he hs ht)
+      (actualDicksonJacobianPullback L n k g h xi hd he hs ht)
+      (a.degree : ℤ)
+    ∃ B : ClosedSubgroupScheme G,
+      ∃ e : imageObject G f ≅ B.carrier.X,
+        imageInclusion G f = e.hom ≫ B.ι.hom.hom ∧
+        IsAbelianVariety L B.carrier.X ∧
+        IsMonHom (primitiveComplementSum G H
+          (actualDicksonJacobianPullback L n k g h xi hd he hs ht) B) ∧
+        IsFinite (primitiveComplementSum G H
+          (actualDicksonJacobianPullback L n k g h xi hd he hs ht) B).left ∧
+        Surjective (primitiveComplementSum G H
+          (actualDicksonJacobianPullback L n k g h xi hd he hs ht) B).left := by
+  dsimp only [actualDicksonJacobianNorm, actualDicksonJacobianPullback]
+  exact input_primitive_group_isogeny
     (actualDicksonNormInput L n k g h xi hd he hs ht)
 
 
