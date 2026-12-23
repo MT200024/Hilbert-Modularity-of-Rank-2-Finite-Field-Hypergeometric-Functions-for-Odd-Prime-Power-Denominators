@@ -18,13 +18,14 @@ variable (hd : (PaperIIClean.Module42.manuscriptBranch L N xi).natDegree = 2*g+2
 local notation "Xc" => gluedQuotientCurve L N g xi hd
 local notation "sc" => gluedCurveStructure L N g xi hd
 
-def dicksonGenusCover (i : Stacks.TwoAffineCech.Cover.{u}) : Xc.Opens :=
+def dicksonGenusCover (i : Stacks.TwoAffineCech.Cover.{u}) :
+    (gluedQuotientCurve L N g xi hd).Opens :=
   if i.down = 0 then (curveAffineChartInclusion L N g xi hd).opensRange
   else (curveInfinityChartInclusion L N g xi hd).opensRange
 
 local notation "U" => dicksonGenusCover L N g xi hd
 
-private theorem dickson_genus_cover_top : (⊤ : Xc.Opens) = ⨆ i, U i := by
+private theorem dickson_genus_cover_top : (⊤ : (Xc).Opens) = ⨆ i, U i := by
   apply le_antisymm
   · rw [← curve_affine_open_cover L N g xi hd]
     apply sup_le
@@ -47,12 +48,12 @@ theorem dickson_genus_eq_alternating_cech_cokernel :
     genus sc =
       Module.finrank L
         ((Stacks.Cech.alternatingCechModuleComplex sc U
-          (SheafOfModules.unit Xc.ringCatSheaf)).X 1 ⧸
+          (SheafOfModules.unit (Xc).ringCatSheaf)).X 1 ⧸
           LinearMap.range (Stacks.TwoAffineCech.cechD sc U
-            (SheafOfModules.unit Xc.ringCatSheaf))) := by
+            (SheafOfModules.unit (Xc).ringCatSheaf))) := by
   letI : IsProper sc := glued_curve_absolute_proper L N g xi hd
   letI : IsSeparated sc := inferInstance
-  let F := SheafOfModules.unit Xc.ringCatSheaf
+  let F := SheafOfModules.unit (Xc).ringCatSheaf
   letI : F.IsQuasicoherent := by dsimp only [F]; infer_instance
   rw [genus_eq_finrank_structureSheafCohomology]
   calc
@@ -72,9 +73,9 @@ theorem dickson_jacobian_dimension_eq_alternating_cech_cokernel
     topologicalKrullDim (dicksonJacobian L N g xi hd).J.left =
       (↑(Module.finrank L
         ((Stacks.Cech.alternatingCechModuleComplex sc U
-          (SheafOfModules.unit Xc.ringCatSheaf)).X 1 ⧸
+          (SheafOfModules.unit (Xc).ringCatSheaf)).X 1 ⧸
           LinearMap.range (Stacks.TwoAffineCech.cechD sc U
-            (SheafOfModules.unit Xc.ringCatSheaf)))) : WithBot ℕ∞) := by
+            (SheafOfModules.unit (Xc).ringCatSheaf)))) : WithBot ℕ∞) := by
   letI := dickson_smooth_projective_curve L N g xi hd hs
   exact (dickson_jacobian_dimension L N g xi hd hs).trans
     (congrArg (fun n : ℕ => (n : WithBot ℕ∞))

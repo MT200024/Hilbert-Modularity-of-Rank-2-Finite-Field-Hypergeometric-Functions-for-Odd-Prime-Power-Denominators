@@ -19,7 +19,7 @@ local notation "A" => i0 ''ᵁ ⊤
 local notation "B" => i1 ''ᵁ ⊤
 local notation "O" => (affineOverlapInclusion L N xi ≫ i0) ''ᵁ ⊤
 local notation "T" => CechCochains.inter U edge.val
-local notation "F" => SheafOfModules.unit Xc.ringCatSheaf
+local notation "F" => SheafOfModules.unit (Xc).ringCatSheaf
 local notation "C" => Stacks.Cech.alternatingCechModuleComplex sc U (F)
 local notation "D" => Stacks.TwoAffineCech.cechD sc U (F)
 
