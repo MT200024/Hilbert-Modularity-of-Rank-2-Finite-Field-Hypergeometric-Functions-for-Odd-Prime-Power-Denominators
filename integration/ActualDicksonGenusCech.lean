@@ -53,18 +53,18 @@ theorem dickson_genus_eq_alternating_cech_cokernel :
             (SheafOfModules.unit (Xc).ringCatSheaf))) := by
   letI : IsProper sc := glued_curve_absolute_proper L N g xi hd
   letI : IsSeparated sc := inferInstance
-  let F := SheafOfModules.unit (Xc).ringCatSheaf
+  let F : (Xc).Modules := SheafOfModules.unit (Xc).ringCatSheaf
   letI : F.IsQuasicoherent := by dsimp only [F]; infer_instance
   rw [genus_eq_finrank_structureSheafCohomology]
   calc
     Module.finrank L (structureSheafCohomology sc 1) =
         Module.finrank L (cohomologyOverField L sc F 1) :=
       (structureSheafCohomologyIsoCohomologyOverField L sc 1).toLinearEquiv.finrank_eq
-    _ = _ := by
-      rw [Stacks.TwoAffineCech.cohomologyOverField_eq]
-      exact (Stacks.TwoAffineCech.cohomologyOneIso sc U F
-        (dickson_genus_cover_top L N g xi hd)
-        (dickson_genus_cover_affine L N g xi hd)).toLinearEquiv.finrank_eq
+    _ = _ :=
+      ((eqToIso (Stacks.TwoAffineCech.cohomologyOverField_eq sc F 1)) ≪≫
+        Stacks.TwoAffineCech.cohomologyOneIso sc U F
+          (dickson_genus_cover_top L N g xi hd)
+          (dickson_genus_cover_affine L N g xi hd)).toLinearEquiv.finrank_eq
 
 set_option maxHeartbeats 4000000 in
 theorem dickson_jacobian_dimension_eq_alternating_cech_cokernel
