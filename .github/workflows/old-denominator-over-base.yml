@@ -48,6 +48,9 @@ on:
       - 'integration/PrimitiveJacobianInputIsogeny.lean'
       - 'integration/ActualPrimitiveJacobianIsogeny.lean'
       - 'integration/ActualDicksonGenusCech.lean'
+      - 'integration/DicksonTwoChartBoundary.lean'
+      - 'integration/ActualDicksonLaurentComparison.lean'
+      - 'integration/DicksonOddGenusDimension.lean'
   workflow_dispatch:
 permissions:
   contents: read
@@ -1523,6 +1526,18 @@ jobs:
           set -euo pipefail
           bash integration/run_monitored_lean.sh 20m reports/actual_genus_cech lean -o .lake/build/lib/lean/ActualDicksonGenusCech.olean integration/ActualDicksonGenusCech.lean
           python3 integration/audit_external.py reports/actual_genus_cech-axioms.log PaperIIExternal.dickson_genus_eq_alternating_cech_cokernel PaperIIExternal.dickson_jacobian_dimension_eq_alternating_cech_cokernel | tee reports/actual_genus_cech-audit.txt
+      - name: Compare chart boundaries with Laurent sections and audit odd genus and dimension
+        id: dickson_laurent
+        if: ${{ !cancelled() && steps.actual_genus_cech.outcome == 'success' }}
+        timeout-minutes: 55
+        run: |
+          set -euo pipefail
+          bash integration/run_monitored_lean.sh 16m reports/DicksonTwoChartBoundary lean -o .lake/build/lib/lean/DicksonTwoChartBoundary.olean integration/DicksonTwoChartBoundary.lean
+          python3 integration/audit_external.py reports/DicksonTwoChartBoundary-axioms.log PaperIIExternal.TwoChart.edge PaperIIExternal.TwoChart.unique_edge PaperIIExternal.TwoChart.readEdge PaperIIExternal.TwoChart.readEdge_bijective PaperIIExternal.TwoChart.restrictSection PaperIIExternal.TwoChart.restrict_eq_bijective PaperIIExternal.TwoChart.face PaperIIExternal.TwoChart.read_boundary PaperIIExternal.TwoChart.prescribe_faces PaperIIExternal.TwoChart.boundary_iff | tee reports/DicksonTwoChartBoundary-audit.txt
+          bash integration/run_monitored_lean.sh 16m reports/ActualDicksonLaurentComparison lean -o .lake/build/lib/lean/ActualDicksonLaurentComparison.olean integration/ActualDicksonLaurentComparison.lean
+          python3 integration/audit_external.py reports/ActualDicksonLaurentComparison-axioms.log PaperIIExternal.dicksonEdgeMap PaperIIExternal.dicksonEdgeMap_bijective PaperIIExternal.dickson_boundary_image PaperIIExternal.dicksonAlternatingLaurentEquiv PaperIIExternal.dickson_genus_exact PaperIIExternal.dickson_jacobian_dimension_exact | tee reports/ActualDicksonLaurentComparison-audit.txt
+          bash integration/run_monitored_lean.sh 16m reports/DicksonOddGenusDimension lean -o .lake/build/lib/lean/DicksonOddGenusDimension.olean integration/DicksonOddGenusDimension.lean
+          python3 integration/audit_external.py reports/DicksonOddGenusDimension-axioms.log PaperIIExternal.dickson_odd_branch_degree PaperIIExternal.dickson_odd_genus_and_dimension | tee reports/DicksonOddGenusDimension-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -1690,6 +1705,18 @@ jobs:
           set -euo pipefail
           bash integration/run_monitored_lean.sh 20m reports/actual_genus_cech lean -o .lake/build/lib/lean/ActualDicksonGenusCech.olean integration/ActualDicksonGenusCech.lean
           python3 integration/audit_external.py reports/actual_genus_cech-axioms.log PaperIIExternal.dickson_genus_eq_alternating_cech_cokernel PaperIIExternal.dickson_jacobian_dimension_eq_alternating_cech_cokernel | tee reports/actual_genus_cech-audit.txt
+      - name: Compare chart boundaries with Laurent sections and audit odd genus and dimension
+        id: dickson_laurent
+        if: ${{ !cancelled() && steps.actual_genus_cech.outcome == 'success' }}
+        timeout-minutes: 55
+        run: |
+          set -euo pipefail
+          bash integration/run_monitored_lean.sh 16m reports/DicksonTwoChartBoundary lean -o .lake/build/lib/lean/DicksonTwoChartBoundary.olean integration/DicksonTwoChartBoundary.lean
+          python3 integration/audit_external.py reports/DicksonTwoChartBoundary-axioms.log PaperIIExternal.TwoChart.edge PaperIIExternal.TwoChart.unique_edge PaperIIExternal.TwoChart.readEdge PaperIIExternal.TwoChart.readEdge_bijective PaperIIExternal.TwoChart.restrictSection PaperIIExternal.TwoChart.restrict_eq_bijective PaperIIExternal.TwoChart.face PaperIIExternal.TwoChart.read_boundary PaperIIExternal.TwoChart.prescribe_faces PaperIIExternal.TwoChart.boundary_iff | tee reports/DicksonTwoChartBoundary-audit.txt
+          bash integration/run_monitored_lean.sh 16m reports/ActualDicksonLaurentComparison lean -o .lake/build/lib/lean/ActualDicksonLaurentComparison.olean integration/ActualDicksonLaurentComparison.lean
+          python3 integration/audit_external.py reports/ActualDicksonLaurentComparison-axioms.log PaperIIExternal.dicksonEdgeMap PaperIIExternal.dicksonEdgeMap_bijective PaperIIExternal.dickson_boundary_image PaperIIExternal.dicksonAlternatingLaurentEquiv PaperIIExternal.dickson_genus_exact PaperIIExternal.dickson_jacobian_dimension_exact | tee reports/ActualDicksonLaurentComparison-audit.txt
+          bash integration/run_monitored_lean.sh 16m reports/DicksonOddGenusDimension lean -o .lake/build/lib/lean/DicksonOddGenusDimension.olean integration/DicksonOddGenusDimension.lean
+          python3 integration/audit_external.py reports/DicksonOddGenusDimension-axioms.log PaperIIExternal.dickson_odd_branch_degree PaperIIExternal.dickson_odd_genus_and_dimension | tee reports/DicksonOddGenusDimension-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
