@@ -1506,7 +1506,7 @@ jobs:
           /usr/bin/time -v timeout --signal=TERM --kill-after=30s 12m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.GroupScheme.AbelianVariety.ZPowEtaleOfIsUnit:olean +StacksFrontier.AlgebraicGeometry.Morphisms.Proper.FiniteFibres:olean 2>&1 | tee reports/local-primitive-isogeny-build.log
           bash integration/run_monitored_lean.sh 10m reports/local_primitive_isogeny lean -o .lake/build/lib/lean/PrimitiveJacobianIsogeny.olean integration/PrimitiveJacobianIsogeny.lean
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/PrimitiveJacobianIsogeny.lean)
-          test "${#names[@]}" -eq 6
+          test "${#names[@]}" -eq 9
           python3 integration/audit_external.py reports/local_primitive_isogeny-axioms.log "${names[@]}" | tee reports/local_primitive_isogeny-audit.txt
       - name: Audit complement for the typed Jacobian input
         id: primitive_input_isogeny
@@ -1516,7 +1516,7 @@ jobs:
           set -euo pipefail
           bash integration/run_monitored_lean.sh 20m reports/primitive_input_isogeny lean -o .lake/build/lib/lean/PrimitiveJacobianInputIsogeny.olean integration/PrimitiveJacobianInputIsogeny.lean
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/PrimitiveJacobianInputIsogeny.lean)
-          test "${#names[@]}" -eq 1
+          test "${#names[@]}" -eq 2
           python3 integration/audit_external.py reports/primitive_input_isogeny-axioms.log "${names[@]}" | tee reports/primitive_input_isogeny-audit.txt
       - name: Audit complement surjectivity and multiplication isogeny on the actual Dickson Jacobian
         id: actual_primitive_isogeny
@@ -1526,7 +1526,7 @@ jobs:
           set -euo pipefail
           bash integration/run_monitored_lean.sh 30m reports/actual_primitive_isogeny lean -o .lake/build/lib/lean/ActualPrimitiveJacobianIsogeny.olean integration/ActualPrimitiveJacobianIsogeny.lean
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualPrimitiveJacobianIsogeny.lean)
-          test "${#names[@]}" -eq 1
+          test "${#names[@]}" -eq 2
           python3 integration/audit_external.py reports/actual_primitive_isogeny-axioms.log "${names[@]}" | tee reports/actual_primitive_isogeny-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -1691,7 +1691,7 @@ jobs:
           /usr/bin/time -v timeout --signal=TERM --kill-after=30s 12m lake --rehash --fail-fast build +StacksFrontier.AlgebraicGeometry.GroupScheme.AbelianVariety.ZPowEtaleOfIsUnit:olean +StacksFrontier.AlgebraicGeometry.Morphisms.Proper.FiniteFibres:olean 2>&1 | tee reports/primitive-isogeny-build.log
           /usr/bin/time -v timeout --signal=TERM --kill-after=30s 5m lake env lean -o .lake/build/lib/lean/PrimitiveJacobianIsogeny.olean integration/PrimitiveJacobianIsogeny.lean 2>&1 | tee reports/primitive-isogeny-axioms.log
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/PrimitiveJacobianIsogeny.lean)
-          test "${#names[@]}" -eq 6
+          test "${#names[@]}" -eq 9
           python3 integration/audit_external.py reports/primitive-isogeny-axioms.log "${names[@]}" | tee reports/primitive-isogeny-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
