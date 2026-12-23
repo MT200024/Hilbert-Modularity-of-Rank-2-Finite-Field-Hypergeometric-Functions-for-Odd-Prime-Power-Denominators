@@ -47,6 +47,7 @@ on:
       - 'integration/PrimitiveJacobianIsogeny.lean'
       - 'integration/PrimitiveJacobianInputIsogeny.lean'
       - 'integration/ActualPrimitiveJacobianIsogeny.lean'
+      - 'integration/ActualDicksonGenusCech.lean'
   workflow_dispatch:
 permissions:
   contents: read
@@ -716,7 +717,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/AffineFunctionFieldDegree.lean integration/ActualOldAffineDegree.lean integration/ActualOldDenominatorRank.lean integration/ActualOldPicardNorm.lean integration/RelativePicardNormBaseChange.lean integration/ActualRelativeOldPicardNorm.lean integration/RelativePicardNormDescent.lean integration/PicardNormDegreeZero.lean integration/ActualRelativePicardDescent.lean integration/ActualGeometricPicardDegreeZero.lean integration/RelativeRigidifiedPicardNorm.lean integration/RelativePicardZeroMaps.lean integration/JacobianNormYoneda.lean integration/ActualDicksonJacobianMaps.lean integration/ActualDicksonJacobianModel.lean integration/PrimitiveJacobianProjector.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
+          mapfile -t targets < <(awk '$1 == "import" && $2 ~ /^(Mathlib|StacksFrontier|PaperIIClean|Mordell)\./ {print "+" $2 ":olean"}' PaperIIClean/ActualOldDenominatorOverBase.lean integration/OldDenominatorDegreeBasis.lean integration/DicksonQuotientFixedField.lean integration/AffineFunctionFieldDegree.lean integration/ActualOldAffineDegree.lean integration/ActualOldDenominatorRank.lean integration/ActualOldPicardNorm.lean integration/RelativePicardNormBaseChange.lean integration/ActualRelativeOldPicardNorm.lean integration/RelativePicardNormDescent.lean integration/PicardNormDegreeZero.lean integration/ActualRelativePicardDescent.lean integration/ActualGeometricPicardDegreeZero.lean integration/RelativeRigidifiedPicardNorm.lean integration/RelativePicardZeroMaps.lean integration/JacobianNormYoneda.lean integration/ActualDicksonJacobianMaps.lean integration/ActualDicksonJacobianModel.lean integration/ActualDicksonGenusCech.lean integration/PrimitiveJacobianProjector.lean integration/PrimitiveImageAbelian.lean integration/PrimitiveImageSubgroup.lean integration/PrimitiveImageFieldProduct.lean | sort -u)
           test "${#targets[@]}" -gt 0
           printf '%s\n' "${targets[@]}" | tee reports/dependency-targets.txt
           # The hosted job is limited to 360 minutes. Now that the full
@@ -1528,6 +1529,16 @@ jobs:
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualPrimitiveJacobianIsogeny.lean)
           test "${#names[@]}" -eq 3
           python3 integration/audit_external.py reports/actual_primitive_isogeny-axioms.log "${names[@]}" | tee reports/actual_primitive_isogeny-audit.txt
+      - name: Audit actual Dickson genus reduction to the two-chart Cech cokernel
+        id: actual_genus_cech
+        if: ${{ !cancelled() && steps.actual_primitive_isogeny.outcome == 'success' }}
+        timeout-minutes: 23
+        run: |
+          set -euo pipefail
+          bash integration/run_monitored_lean.sh 20m reports/actual_genus_cech lean -o .lake/build/lib/lean/ActualDicksonGenusCech.olean integration/ActualDicksonGenusCech.lean
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualDicksonGenusCech.lean)
+          test "${#names[@]}" -eq 1
+          python3 integration/audit_external.py reports/actual_genus_cech-axioms.log "${names[@]}" | tee reports/actual_genus_cech-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
