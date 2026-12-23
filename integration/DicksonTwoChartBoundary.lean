@@ -14,15 +14,22 @@ def edge : CechCochains.OrdIndex (I := Cover.{u}) 1 :=
 theorem unique_edge (i : CechCochains.OrdIndex (I := Cover.{u}) 1) :
     i = edge := by
   have h : (i.val 0).down < (i.val 1).down := i.property (by decide : (0 : Fin 2) < 1)
+  have h0 : (i.val 0).down = (0 : Fin 2) := by omega
+  have h1 : (i.val 1).down = (1 : Fin 2) := by omega
   apply Subtype.ext
   funext j
   apply ULift.ext
   change (i.val j).down = j
-  fin_cases j <;> omega
+  fin_cases j
+  · exact h0
+  · exact h1
 
 variable {L : Type u} [Field L] {X : Scheme.{u}} (f : X ⟶ Spec (.of L))
 variable (U : Cover.{u} → X.Opens)
-local notation "F" => SheafOfModules.unit X.ringCatSheaf
+private abbrev structureModule (X : Scheme.{u}) : X.Modules :=
+  SheafOfModules.unit X.ringCatSheaf
+
+local notation "F" => structureModule X
 local notation "C" => Stacks.Cech.alternatingCechModuleComplex f U (F)
 local notation "T" => CechCochains.inter U edge.val
 local notation "D" => cechD f U (F)
@@ -34,7 +41,8 @@ theorem readEdge_bijective : Function.Bijective (readEdge f U) := by
   · intro b c h
     apply (Stacks.Cech.piLinear_bijective f U (F) 1).1
     funext i
-    rw [unique_edge i]
+    have hi := unique_edge i
+    subst i
     exact h
   · intro x
     let t : CechCochains.OrdCochain U (F).presheaf 1 := fun i => by
@@ -47,14 +55,20 @@ theorem readEdge_bijective : Function.Bijective (readEdge f U) := by
 def restrictSection {V W : X.Opens} (h : W ≤ V) (x : Γ(X,V)) : Γ(X,W) :=
   X.presheaf.map (homOfLE h).op x
 
+private theorem restrict_refl (W : X.Opens) (x : Γ(X,W)) :
+    restrictSection (X := X) (le_refl W) x = x := by
+  unfold restrictSection
+  have h : (homOfLE (le_refl W)).op = 𝟙 (op W) := Subsingleton.elim _ _
+  rw [h]
+  exact congrArg (fun m : X.presheaf.obj (op W) ⟶ X.presheaf.obj (op W) => m x)
+    (X.presheaf.map_id (op W))
+
 theorem restrict_eq_bijective {V W : X.Opens} (h : W = V) :
     Function.Bijective (restrictSection (X := X) h.le) := by
   subst V
   have e : restrictSection (X := X) (le_refl W) = id := by
     funext x
-    unfold restrictSection
-    rw [show (homOfLE (le_refl W)).op = 𝟙 (op W) from Subsingleton.elim _ _, Functor.map_id]
-    all_goals rfl
+    exact restrict_refl W x
   rw [e]
   exact Function.bijective_id
 
@@ -80,9 +94,9 @@ theorem prescribe_faces (x : Γ(X,V)) (y : Γ(X,W)) :
   have ht : CechCochains.IsAlternating U (F).presheaf t := by
     constructor
     · intro i h
-      exact (h (fun _ _ _ => Subsingleton.elim _ _)).elim
+      exact (h (fun a b _ => Subsingleton.elim (α := Fin 1) a b)).elim
     · intro i a b h
-      exact (h (Subsingleton.elim _ _)).elim
+      exact (h (Subsingleton.elim (α := Fin 1) a b)).elim
   have ne : (face 1 : Fin 1 → Cover.{u}) ≠ face 0 := by
     intro h
     have he := congrArg (fun k : Fin 1 → Cover.{u} => (k 0).down) h
@@ -103,22 +117,25 @@ theorem boundary_iff (b : (C).X 1) {A B O : X.Opens}
   subst B
   subst O
   have hid (v : Γ(X,T)) : restrictSection (X := X) (le_refl (T)) v = v := by
-    unfold restrictSection
-    rw [show (homOfLE (le_refl (T))).op = 𝟙 (op (T)) from Subsingleton.elim _ _, Functor.map_id]
-    all_goals rfl
+    exact restrict_refl (T) v
   rw [hid]
   constructor
   · rintro ⟨a,rfl⟩
     refine ⟨-a.val (face 1),a.val (face 0),?_⟩
-    rw [read_boundary]
-    unfold restrictSection
-    rw [map_neg, sub_eq_add_neg, add_comm]
+    calc
+      _ = restrictSection (X := X) hb (a.val (face 0)) -
+          restrictSection (X := X) ha (a.val (face 1)) := by
+            simp only [restrictSection, map_neg, sub_eq_add_neg, add_comm]
+      _ = _ := (read_boundary f U a).symm
   · rintro ⟨x,y,h⟩
     obtain ⟨a,hx,hy⟩ := prescribe_faces f U (-x) y
     refine ⟨a,(readEdge_bijective f U).1 ?_⟩
-    rw [read_boundary, hx, hy, ← h]
-    unfold restrictSection
-    rw [map_neg, sub_neg_eq_add, add_comm]
+    calc
+      _ = restrictSection (X := X) hb (a.val (face 0)) -
+          restrictSection (X := X) ha (a.val (face 1)) := read_boundary f U a
+      _ = restrictSection (X := X) ha x + restrictSection (X := X) hb y := by
+        simp only [hx, hy, restrictSection, map_neg, sub_neg_eq_add, add_comm]
+      _ = _ := h
 
 end
 end PaperIIExternal.TwoChart
