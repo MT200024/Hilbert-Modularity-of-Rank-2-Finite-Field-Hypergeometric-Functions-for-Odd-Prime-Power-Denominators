@@ -1632,10 +1632,21 @@ jobs:
           name: old-map-external-delta
           path: incoming
       - name: Restore checksummed pinned external dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 integration/parallel_checkpoint.py recover incoming
-          rm -rf -- incoming
+          checkpoint=incoming
+          # Run 84's download action completed without a manifest/archive pair.
+          # Retry only a missing pair, in a separate directory. Never bypass
+          # provenance or hash failures and never erase before verified extraction.
+          if ! python3 -c 'from pathlib import Path; import sys; sys.exit(0 if any((p.parent / "delta.tar.gz").is_file() for p in Path("incoming").rglob("manifest.json")) else 1)'; then
+            echo "::warning::Missing same-run checkpoint pair; retrying exact artifact via gh."
+            checkpoint=incoming-retry
+            gh run download "$GITHUB_RUN_ID" --name old-map-external-delta --dir "$checkpoint"
+          fi
+          python3 integration/parallel_checkpoint.py recover "$checkpoint"
+          rm -rf -- incoming incoming-retry
       - name: Download audited same-run project prerequisites
         uses: actions/download-artifact@v4
         with:

@@ -87,10 +87,10 @@ theorem primitive_complement_sum_surjective [IsAbelianVariety L G.X]
   exact hz
 
 
+set_option maxHeartbeats 6000000 in
 /-- The norm vanishes on the actual closed image.  Descend the zero-section
 factorization along the schematically dominant image projection, using its
 kernel ideal, rather than assuming an epimorphism in the category of schemes. -/
-set_option maxHeartbeats 6000000 in
 theorem primitive_image_norm_zero [IsAbelianVariety L H.X]
     [IsMonHom pNorm] [IsMonHom pBack]
     (h : pBack ≫ pNorm = (𝟙 H.X)^d)
@@ -134,9 +134,9 @@ theorem primitive_image_norm_zero [IsAbelianVariety L H.X]
   rw [← hfac, hl', CategoryTheory.Hom.one_def]
   <;> rfl
 
+set_option maxHeartbeats 6000000 in
 /-- Product of finite endomorphisms over the same base is finite.
 Each whisker is a base change of the corresponding endomorphism. -/
-set_option maxHeartbeats 6000000 in
 theorem finite_tensor_endomorphisms
     {X Y : Over (Spec (.of L))} (f : X ⟶ X) (g : Y ⟶ Y)
     [IsFinite f.left] [IsFinite g.left] : IsFinite (f ⊗ₘ g).left := by
@@ -158,14 +158,14 @@ theorem finite_tensor_endomorphisms
     MorphismProperty.of_isPullback (P := @IsFinite) hR.flip inferInstance
   letI : IsFinite (X ◁ g).left :=
     MorphismProperty.of_isPullback (P := @IsFinite) hL.flip inferInstance
-  rw [tensorHom_def]
+  rw [MonoidalCategory.tensorHom_def]
   change IsFinite ((f ▷ Y).left ≫ (X ◁ g).left)
   infer_instance
 
+set_option maxHeartbeats 8000000 in
 /-- Both complementary factors are actual abelian varieties. The reverse
 composition with the image projection is the product of the two multiplication
 maps. The separated postcomposition criterion proves finiteness of the sum. -/
-set_option maxHeartbeats 8000000 in
 theorem primitive_complement_sum_finite
     [IsAbelianVariety L G.X] [IsAbelianVariety L H.X]
     [IsAbelianVariety L B.carrier.X] [IsCommMonObj G.X]
