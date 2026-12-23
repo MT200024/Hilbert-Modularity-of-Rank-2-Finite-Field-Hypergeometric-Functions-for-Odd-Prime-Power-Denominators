@@ -75,9 +75,59 @@ theorem actual_dickson_primitive_complement_isogeny :
   exact jacobian_input_primitive_complement_isogeny
     (actualDicksonNormInput L n k g h xi hd he hs ht)
 
+
+/- The complementary sum itself preserves the group law; this packages the
+   same finite surjective morphism with the missing group-object witness. -/
+set_option diagnostics true in
+set_option maxHeartbeats 3000000 in
+theorem actual_dickson_primitive_complement_group_isogeny :
+    let a := actualDicksonNormInput L n k g h xi hd he hs ht
+    letI := a.source.smoothCurve
+    letI := a.target.smoothCurve
+    letI := a.source.jacobian.grpObj
+    letI := a.target.jacobian.grpObj
+    let G : Grp (Over (Spec (.of L))) := Grp.mk a.source.jacobian.J
+    let H : Grp (Over (Spec (.of L))) := Grp.mk a.target.jacobian.J
+    let f := clearedProjector G H
+      (actualDicksonJacobianNorm L n k g h xi hd he hs ht)
+      (actualDicksonJacobianPullback L n k g h xi hd he hs ht)
+      (a.degree : ℤ)
+    ∃ B : ClosedSubgroupScheme G,
+      ∃ e : imageObject G f ≅ B.carrier.X,
+        imageInclusion G f = e.hom ≫ B.ι.hom.hom ∧
+        IsAbelianVariety L B.carrier.X ∧
+        IsMonHom (primitiveComplementSum G H
+          (actualDicksonJacobianPullback L n k g h xi hd he hs ht) B) ∧
+        IsFinite (primitiveComplementSum G H
+          (actualDicksonJacobianPullback L n k g h xi hd he hs ht) B).left ∧
+        Surjective (primitiveComplementSum G H
+          (actualDicksonJacobianPullback L n k g h xi hd he hs ht) B).left := by
+  dsimp only [actualDicksonJacobianNorm, actualDicksonJacobianPullback]
+  let a := actualDicksonNormInput L n k g h xi hd he hs ht
+  letI := a.source.smoothCurve
+  letI := a.target.smoothCurve
+  letI := a.source.jacobian.grpObj
+  letI := a.target.jacobian.grpObj
+  let G : Grp (Over (Spec (.of L))) := Grp.mk a.source.jacobian.J
+  let H : Grp (Over (Spec (.of L))) := Grp.mk a.target.jacobian.J
+  letI : IsAbelianVariety L G.X := a.source.jacobian.isAbelianVariety
+  letI : IsCommMonObj G.X := isCommMonObj_of_isProper_of_geometricallyIntegral G.X
+  letI : IsMonHom a.pullbackMap := by
+    apply isMonHom_of_point_mul
+    exact representedPicZeroMap_mul a.target.structuralMap a.source.structuralMap
+      a.target.jacobian a.source.jacobian a.target.point a.target.point_eq
+      (picZeroPullback a.source.structuralMap a.target.structuralMap
+        a.morphism a.over_base)
+  obtain ⟨B, e, he, hB, hf, hs⟩ := jacobian_input_primitive_complement_isogeny a
+  have hm : IsMonHom (primitiveComplementSum G H a.pullbackMap B) := by
+    rw [primitiveComplementSum, MonObj.mul_eq_mul G.X]
+    infer_instance
+  exact ⟨B, e, he, hB, hm, hf, hs⟩
+
 end Dickson
 end
 end PaperIIExternal.PrimitiveJacobian
 
 #print axioms PaperIIExternal.PrimitiveJacobian.actual_dickson_primitive_complement_surjective
 #print axioms PaperIIExternal.PrimitiveJacobian.actual_dickson_primitive_complement_isogeny
+#print axioms PaperIIExternal.PrimitiveJacobian.actual_dickson_primitive_complement_group_isogeny
