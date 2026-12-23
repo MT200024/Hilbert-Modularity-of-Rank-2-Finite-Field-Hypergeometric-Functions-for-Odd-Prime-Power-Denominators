@@ -1526,7 +1526,7 @@ jobs:
           set -euo pipefail
           bash integration/run_monitored_lean.sh 30m reports/actual_primitive_isogeny lean -o .lake/build/lib/lean/ActualPrimitiveJacobianIsogeny.olean integration/ActualPrimitiveJacobianIsogeny.lean
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/ActualPrimitiveJacobianIsogeny.lean)
-          test "${#names[@]}" -eq 2
+          test "${#names[@]}" -eq 3
           python3 integration/audit_external.py reports/actual_primitive_isogeny-axioms.log "${names[@]}" | tee reports/actual_primitive_isogeny-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()

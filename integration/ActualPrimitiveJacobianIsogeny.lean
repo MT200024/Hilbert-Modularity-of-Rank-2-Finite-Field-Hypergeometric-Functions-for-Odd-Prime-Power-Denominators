@@ -120,8 +120,19 @@ theorem actual_dickson_primitive_complement_group_isogeny :
         a.morphism a.over_base)
   obtain ⟨B, e, he, hB, hf, hs⟩ := jacobian_input_primitive_complement_isogeny a
   have hm : IsMonHom (primitiveComplementSum G H a.pullbackMap B) := by
-    rw [primitiveComplementSum, MonObj.mul_eq_mul G.X]
-    infer_instance
+    let l : B.carrier.X ⊗ H.X ⟶ G.X := fst B.carrier.X H.X ≫ B.ι.hom.hom
+    let r : B.carrier.X ⊗ H.X ⟶ G.X := snd B.carrier.X H.X ≫ a.pullbackMap
+    letI : IsMonHom l := by
+      dsimp only [l]
+      infer_instance
+    letI : IsMonHom r := by
+      dsimp only [r]
+      infer_instance
+    change IsMonHom (l * r)
+    apply isMonHom_of_point_mul
+    intro T x y
+    simp only [MonObj.comp_mul, MonObj.mul_comp]
+    exact mul_mul_mul_comm _ _ _ _
   exact ⟨B, e, he, hB, hm, hf, hs⟩
 
 end Dickson
