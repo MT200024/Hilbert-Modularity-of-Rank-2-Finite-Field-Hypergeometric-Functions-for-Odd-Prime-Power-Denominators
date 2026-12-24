@@ -1537,7 +1537,7 @@ jobs:
           bash integration/run_monitored_lean.sh 16m reports/ActualDicksonLaurentComparison lean -o .lake/build/lib/lean/ActualDicksonLaurentComparison.olean integration/ActualDicksonLaurentComparison.lean
           python3 integration/audit_external.py reports/ActualDicksonLaurentComparison-axioms.log PaperIIExternal.dicksonEdgeMap PaperIIExternal.dicksonEdgeMap_bijective PaperIIExternal.dickson_boundary_image PaperIIExternal.dicksonAlternatingLaurentEquiv PaperIIExternal.dickson_genus_exact PaperIIExternal.dickson_jacobian_dimension_exact | tee reports/ActualDicksonLaurentComparison-audit.txt
           bash integration/run_monitored_lean.sh 16m reports/DicksonOddGenusDimension lean -o .lake/build/lib/lean/DicksonOddGenusDimension.olean integration/DicksonOddGenusDimension.lean
-          python3 integration/audit_external.py reports/DicksonOddGenusDimension-axioms.log PaperIIExternal.dickson_odd_branch_degree PaperIIExternal.dickson_odd_genus_and_dimension | tee reports/DicksonOddGenusDimension-audit.txt
+          python3 integration/audit_external.py reports/DicksonOddGenusDimension-axioms.log PaperIIExternal.dickson_odd_branch_degree PaperIIExternal.dickson_odd_genus_and_dimension PaperIIExternal.dickson_shift_separable_closed PaperIIExternal.dickson_branch_separable_nonsingular PaperIIExternal.dickson_odd_genus_and_dimension_nonsingular | tee reports/DicksonOddGenusDimension-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -1716,7 +1716,7 @@ jobs:
           bash integration/run_monitored_lean.sh 16m reports/ActualDicksonLaurentComparison lean -o .lake/build/lib/lean/ActualDicksonLaurentComparison.olean integration/ActualDicksonLaurentComparison.lean
           python3 integration/audit_external.py reports/ActualDicksonLaurentComparison-axioms.log PaperIIExternal.dicksonEdgeMap PaperIIExternal.dicksonEdgeMap_bijective PaperIIExternal.dickson_boundary_image PaperIIExternal.dicksonAlternatingLaurentEquiv PaperIIExternal.dickson_genus_exact PaperIIExternal.dickson_jacobian_dimension_exact | tee reports/ActualDicksonLaurentComparison-audit.txt
           bash integration/run_monitored_lean.sh 16m reports/DicksonOddGenusDimension lean -o .lake/build/lib/lean/DicksonOddGenusDimension.olean integration/DicksonOddGenusDimension.lean
-          python3 integration/audit_external.py reports/DicksonOddGenusDimension-axioms.log PaperIIExternal.dickson_odd_branch_degree PaperIIExternal.dickson_odd_genus_and_dimension | tee reports/DicksonOddGenusDimension-audit.txt
+          python3 integration/audit_external.py reports/DicksonOddGenusDimension-axioms.log PaperIIExternal.dickson_odd_branch_degree PaperIIExternal.dickson_odd_genus_and_dimension PaperIIExternal.dickson_shift_separable_closed PaperIIExternal.dickson_branch_separable_nonsingular PaperIIExternal.dickson_odd_genus_and_dimension_nonsingular | tee reports/DicksonOddGenusDimension-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
