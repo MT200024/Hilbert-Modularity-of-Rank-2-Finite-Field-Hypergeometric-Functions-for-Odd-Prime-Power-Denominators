@@ -274,10 +274,10 @@ theorem deckHom_inverse_comp (z w : K) (hz : z ^ N = 1)
 
 def eulerDeck (z : K) (hz : z ^ N = 1) (hz0 : z ≠ 0) : E ≃ₐ[K] E :=
   AlgEquiv.ofAlgHom (deckHom K xi N z hz)
-    (deckHom K xi N z⁻¹ (deckRoot_inv K xi N z hz))
+    (deckHom K xi N z⁻¹ (deckRoot_inv K N z hz))
     (deckHom_inverse_comp K xi N z z⁻¹ hz
-      (deckRoot_inv K xi N z hz) (inv_mul_cancel₀ hz0))
-    (deckHom_inverse_comp K xi N z⁻¹ z (deckRoot_inv K xi N z hz)
+      (deckRoot_inv K N z hz) (inv_mul_cancel₀ hz0))
+    (deckHom_inverse_comp K xi N z⁻¹ z (deckRoot_inv K N z hz)
       hz (mul_inv_cancel₀ hz0))
 
 /-- The actual involution intertwines the deck maps with inversion of
@@ -286,16 +286,16 @@ coordinate expressions in an unrelated field. -/
 theorem deckHom_involution_intertwines (z : K) (hz : z ^ N = 1)
     (hz0 : z ≠ 0) (hN : N ≠ 0) (hxi : xi ≠ 0) :
     (inversionHom K xi N hxi).comp (deckHom K xi N z hz) =
-      (deckHom K xi N z⁻¹ (deckRoot_inv K xi N z hz)).comp
+      (deckHom K xi N z⁻¹ (deckRoot_inv K N z hz)).comp
         (inversionHom K xi N hxi) := by
   apply AdjoinRoot.algHom_ext'
   · apply ratFunc_algHom_ext K
     change inversionHom K xi N hxi (deckHom K xi N z hz x) =
-      deckHom K xi N z⁻¹ (deckRoot_inv K xi N z hz)
+      deckHom K xi N z⁻¹ (deckRoot_inv K N z hz)
         (inversionHom K xi N hxi x)
     simp only [deckHom_x, inversionHom_x, map_inv₀, map_mul, AlgHom.commutes]
   · change inversionHom K xi N hxi (deckHom K xi N z hz U) =
-      deckHom K xi N z⁻¹ (deckRoot_inv K xi N z hz)
+      deckHom K xi N z⁻¹ (deckRoot_inv K N z hz)
         (inversionHom K xi N hxi U)
     simp only [deckHom_u, inversionHom_u, map_mul, AlgHom.commutes, map_inv₀]
     have hzE : algebraMap K E z ≠ 0 := by
