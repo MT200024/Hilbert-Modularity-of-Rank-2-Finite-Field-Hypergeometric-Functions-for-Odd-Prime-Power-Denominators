@@ -14,7 +14,8 @@ theorem dickson_shift_separable_closed (K : Type u) [Field K] [CharZero K]
     [IsAlgClosed K] (n : ℕ) (hn : 0 < n) (s : K)
     (hp : s ≠ 2) (hm : s ≠ -2) :
     (PaperIIClean.Module26.D K n - C s).Separable := by
-  rw [separable_def, isCoprime_iff_aeval_ne_zero_of_isAlgClosed K]
+  rw [separable_def]
+  apply (Polynomial.isCoprime_iff_aeval_ne_zero_of_isAlgClosed (k := K) K _ _).2
   intro x
   change (PaperIIClean.Module26.D K n - C s).eval x ≠ 0 ∨
     (derivative (PaperIIClean.Module26.D K n - C s)).eval x ≠ 0
@@ -82,7 +83,7 @@ theorem dickson_branch_separable_nonsingular (L : Type u) [Field L] [CharZero L]
     dsimp [s] at h
     linear_combination (1/4 : L)*h
   have hbranch : PaperIIClean.Module42.manuscriptBranch L n xi =
-      (X-C 2)*(PaperIIClean.Module26.D L n-C s) := by
+      ((Polynomial.X : L[X]) - C (2 : L)) * (PaperIIClean.Module26.D L n - C s) := by
     unfold PaperIIClean.Module42.manuscriptBranch
     have h : PaperIIClean.Module26.D L n + C 2 - C (4*(xi : L)) =
         PaperIIClean.Module26.D L n - C s := by
@@ -100,21 +101,21 @@ theorem dickson_branch_separable_nonsingular (L : Type u) [Field L] [CharZero L]
     intro h
     apply hp
     apply f.injective
-    simpa using h
+    simpa only [map_ofNat] using h
   have hmK : f s ≠ (-2 : K) := by
     intro h
     apply hm
     apply f.injective
-    simpa using h
+    simpa only [map_neg, map_ofNat] using h
   apply (Polynomial.separable_map f).mp
   rw [hbranch]
   simp only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_X,
     Polynomial.map_C, hmap, map_ofNat]
   apply (separable_X_sub_C (x := (2 : K))).mul
     (dickson_shift_separable_closed K n hn (f s) hpK hmK)
-  rw [isCoprime_iff_aeval_ne_zero_of_isAlgClosed K]
+  apply (Polynomial.isCoprime_iff_aeval_ne_zero_of_isAlgClosed (k := K) K _ _).2
   intro x
-  change ((X-C (2 : K)) : K[X]).eval x ≠ 0 ∨
+  change ((Polynomial.X : K[X]) - C (2 : K)).eval x ≠ 0 ∨
     (PaperIIClean.Module26.D K n-C (f s)).eval x ≠ 0
   by_cases hx : x = 2
   · right
@@ -154,9 +155,9 @@ theorem dickson_odd_genus_and_dimension
   letI := dickson_smooth_projective_curve L N m xi d hs
   exact ⟨dickson_genus_exact L N m xi d, dickson_jacobian_dimension_exact L N m xi d hs⟩
 
+set_option maxHeartbeats 12000000 in
 /-- The genus and Jacobian dimension of Proposition 15, with separability
 proved from the manuscript's nonsingular specialization hypotheses. -/
-set_option maxHeartbeats 12000000 in
 theorem dickson_odd_genus_and_dimension_nonsingular (h0 : xi ≠ 0) (h1 : xi ≠ 1) :
     let hs := dickson_branch_separable_nonsingular L N
       (show 0 < N by obtain ⟨k,hk⟩ := ho; omega) xi h0 h1
