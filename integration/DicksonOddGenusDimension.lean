@@ -111,7 +111,7 @@ theorem dickson_branch_separable_nonsingular (L : Type u) [Field L] [CharZero L]
   apply (Polynomial.separable_map f).mp
   rw [hbranch]
   simp only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_X,
-    Polynomial.map_C, hmap, map_ofNat]
+    Polynomial.map_C, hmap, map_ofNat, Polynomial.map_ofNat]
   apply (separable_X_sub_C (x := (2 : K))).mul
     (dickson_shift_separable_closed K n hn (f s) hpK hmK)
   apply (Polynomial.isCoprime_iff_aeval_ne_zero_of_isAlgClosed (k := K) K _ _).2
@@ -121,10 +121,10 @@ theorem dickson_branch_separable_nonsingular (L : Type u) [Field L] [CharZero L]
   by_cases hx : x = 2
   · right
     subst x
-    simpa only [eval_sub, eval_C, PaperIIClean.Module27.endpoint_plus_value]
+    simpa only [eval_sub, eval_C, eval_ofNat, PaperIIClean.Module27.endpoint_plus_value]
       using sub_ne_zero.mpr (Ne.symm hpK)
   · left
-    simpa only [eval_sub, eval_X, eval_C] using sub_ne_zero.mpr hx
+    simpa only [eval_sub, eval_X, eval_C, eval_ofNat] using sub_ne_zero.mpr hx
 
 variable (L : Type u) [Field L] [CharZero L] (N : ℕ) (xi : ℚ) (ho : Odd N)
 include ho
