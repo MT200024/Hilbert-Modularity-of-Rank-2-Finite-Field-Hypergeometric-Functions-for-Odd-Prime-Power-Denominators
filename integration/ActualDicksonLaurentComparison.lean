@@ -17,9 +17,15 @@ local notation "i0" => curveAffineChartInclusion L N g xi hd
 local notation "i1" => curveInfinityChartInclusion L N g xi hd
 local notation "A" => i0 ''ᵁ ⊤
 local notation "B" => i1 ''ᵁ ⊤
-local notation "O" => (affineOverlapInclusion L N xi ≫ i0) ''ᵁ ⊤
+-- Elaborate the composite open image as an ordinary typed term, not a quotation.
+private abbrev dicksonOverlapOpen : (Xc).Opens :=
+  (affineOverlapInclusion L N xi ≫ i0) ''ᵁ ⊤
+local notation "O" => dicksonOverlapOpen L N g xi hd
 local notation "T" => CechCochains.inter U edge.val
-local notation "F" => SheafOfModules.unit (Xc).ringCatSheaf
+private abbrev dicksonStructureModule (X : Scheme.{u}) : X.Modules :=
+  SheafOfModules.unit X.ringCatSheaf
+private abbrev dicksonStructurePresheaf (X : Scheme.{u}) := X.presheaf
+local notation "F" => dicksonStructureModule (Xc)
 local notation "C" => Stacks.Cech.alternatingCechModuleComplex sc U (F)
 local notation "D" => Stacks.TwoAffineCech.cechD sc U (F)
 
@@ -62,13 +68,13 @@ local instance dicksonOverlapAlgebra : Algebra L Γ(Xc,O) :=
 def dicksonEdgeMap : (C).X 1 →ₗ[L] Γ(Xc,O) where
   toFun b := restrictSection (X := Xc) (edge_open L N g xi hd).le (readEdge sc U b)
   map_add' b c := by
-    exact map_add ((Xc).presheaf.map (homOfLE (edge_open L N g xi hd).le).op)
+    exact map_add ((dicksonStructurePresheaf (Xc)).map (homOfLE (edge_open L N g xi hd).le).op)
       (readEdge sc U b) (readEdge sc U c)
   map_smul' c b := by
     let h := (edge_open L N g xi hd).le
-    change (Xc).presheaf.map (homOfLE h).op
+    change (dicksonStructurePresheaf (Xc)).map (homOfLE h).op
       (scalarSectionAt (Xc) (structuralCoefficient sc c) (T) * readEdge sc U b) =
-        c • ((Xc).presheaf.map (homOfLE h).op (readEdge sc U b))
+        c • ((dicksonStructurePresheaf (Xc)).map (homOfLE h).op (readEdge sc U b))
     rw [map_mul, scalar_section_restriction, curve_structural_coefficient_compatibility,
       curve_overlap_coefficient_smul]
 
