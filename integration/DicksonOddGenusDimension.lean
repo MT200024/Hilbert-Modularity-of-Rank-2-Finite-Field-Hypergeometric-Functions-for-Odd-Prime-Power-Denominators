@@ -64,6 +64,7 @@ theorem dickson_shift_separable_closed (K : Type u) [Field K] [CharZero K]
       linear_combination h
   · exact Or.inl hr
 
+set_option maxHeartbeats 12000000 in
 /-- The actual branch polynomial is separable without an extra geometric
 hypothesis; the proof descends from the algebraic closure. -/
 theorem dickson_branch_separable_nonsingular (L : Type u) [Field L] [CharZero L]
