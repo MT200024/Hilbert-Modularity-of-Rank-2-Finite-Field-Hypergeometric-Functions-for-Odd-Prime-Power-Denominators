@@ -50,3 +50,14 @@ Kummer field and their intertwining with inversion. These are needed
 to transport the cyclic subgroup action to the quotient geometry and
 prove the transfer identity; they are not a replacement for that
 identity. New declarations are subject to strict verification.
+
+## Run 106 — verified deck action (2026-12-24)
+
+Revision 9b2445308ceefb9120f14cf08d55dbbada6b0c9d; run 51670770848 completed all six jobs successfully.
+The euler-field job 159722302928 strictly audited the eight deck-action declarations,
+including eulerDeck and deckHom_involution_intertwines. Both geometry jobs
+159747550914 and 159747550997 replayed the five genus declarations successfully.
+This is v4.36.0 integration evidence only, not a Proposition 15 certificate.
+Next candidate: actual affine and infinity coordinate subalgebras and their deck
+algebra equivalences in the concrete Euler field. Smooth proper scheme identification,
+overlap gluing, cyclic transfer, primitive factor and final v4.34.0 replay remain open.

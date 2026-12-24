@@ -304,6 +304,127 @@ theorem deckHom_involution_intertwines (z : K) (hz : z ^ N = 1)
     have hu := uCoordinate_ne_zero K xi N hN
     field_simp [hzE, hu] <;> ring
 
+/-! Actual affine and infinity coordinate subalgebras inside the
+normalized Euler field. The deck maps restrict to these subalgebras;
+identification of their spectra with the smooth proper model and
+gluing on the localized overlap remain explicit next obligations. -/
+def eulerHyperellipticV : E :=
+  2 * algebraMap K E xi * x - (1 + U^N)
+
+theorem eulerHyperellipticV_sq :
+    (eulerHyperellipticV K xi N)^2 =
+      (U^N)^2 + 2*(1-2*algebraMap K E xi)*U^N+1 := by
+  unfold eulerHyperellipticV
+  linear_combination 4 * algebraMap K E xi * actual_euler_quadratic K xi N
+
+theorem deckHom_u_pow (z : K) (hz : z^N = 1) :
+    deckHom K xi N z hz (U^N) = U^N := by
+  rw [map_pow, deckHom_u, mul_pow, ← map_pow, hz, map_one, one_mul]
+
+theorem deckHom_hyperellipticV (z : K) (hz : z^N = 1) :
+    deckHom K xi N z hz (eulerHyperellipticV K xi N) =
+      eulerHyperellipticV K xi N := by
+  unfold eulerHyperellipticV
+  simp only [map_sub, map_mul, map_add, map_one, map_ofNat,
+    AlgHom.commutes, deckHom_x, deckHom_u_pow]
+
+def eulerChartU (infinity : Bool) : E :=
+  if infinity then U⁻¹ else U
+
+def eulerChartV (infinity : Bool) : E :=
+  if infinity then eulerHyperellipticV K xi N / U^N
+  else eulerHyperellipticV K xi N
+
+def eulerChart (infinity : Bool) : Subalgebra K E :=
+  Algebra.adjoin K ({eulerChartU K xi N infinity,
+    eulerChartV K xi N infinity} : Set E)
+
+theorem deckHom_chartU (z : K) (hz : z^N = 1) (hz0 : z ≠ 0)
+    (hN : N ≠ 0) (infinity : Bool) :
+    deckHom K xi N z hz (eulerChartU K xi N infinity) =
+      algebraMap K E (if infinity then z⁻¹ else z) *
+        eulerChartU K xi N infinity := by
+  cases infinity
+  · simpa only [eulerChartU, Bool.false_eq_true, if_false] using
+      deckHom_u K xi N z hz
+  · simp only [eulerChartU, if_true, map_inv₀, deckHom_u]
+    have hzE : algebraMap K E z ≠ 0 := by
+      intro he
+      exact hz0 ((algebraMap K E).injective (he.trans (map_zero _).symm))
+    have hu := uCoordinate_ne_zero K xi N hN
+    field_simp [hzE, hu] <;> ring
+
+theorem deckHom_chartV (z : K) (hz : z^N = 1) (infinity : Bool) :
+    deckHom K xi N z hz (eulerChartV K xi N infinity) =
+      eulerChartV K xi N infinity := by
+  cases infinity <;>
+    simp only [eulerChartV, Bool.false_eq_true, if_false, if_true,
+      map_div₀, deckHom_hyperellipticV, deckHom_u_pow]
+
+theorem deckHom_chart_mem (z : K) (hz : z^N = 1) (hz0 : z ≠ 0)
+    (hN : N ≠ 0) (infinity : Bool) (y : E)
+    (hy : y ∈ eulerChart K xi N infinity) :
+    deckHom K xi N z hz y ∈ eulerChart K xi N infinity := by
+  let A := eulerChart K xi N infinity
+  have hu : eulerChartU K xi N infinity ∈ A :=
+    Algebra.subset_adjoin (by simp)
+  have hv : eulerChartV K xi N infinity ∈ A :=
+    Algebra.subset_adjoin (by simp)
+  have hle : A ≤ A.comap (deckHom K xi N z hz) := by
+    change Algebra.adjoin K _ ≤ _
+    apply Algebra.adjoin_le_iff.mpr
+    intro t ht
+    change t ∈ ({eulerChartU K xi N infinity,
+      eulerChartV K xi N infinity} : Set E) at ht
+    change deckHom K xi N z hz t ∈ A
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ht
+    rcases ht with rfl | rfl
+    · rw [deckHom_chartU K xi N z hz hz0 hN]
+      exact A.mul_mem (A.algebraMap_mem _) hu
+    · rw [deckHom_chartV K xi N z hz]
+      exact hv
+  exact hle hy
+
+/-- Restrict the actual field map to each affine coordinate ring. -/
+def eulerChartDeckHom (z : K) (hz : z^N = 1) (hz0 : z ≠ 0)
+    (hN : N ≠ 0) (infinity : Bool) :
+    eulerChart K xi N infinity →ₐ[K] eulerChart K xi N infinity where
+  toFun y := ⟨deckHom K xi N z hz y,
+    deckHom_chart_mem K xi N z hz hz0 hN infinity y y.property⟩
+  map_one' := Subtype.ext (map_one (deckHom K xi N z hz))
+  map_mul' a b := Subtype.ext (map_mul (deckHom K xi N z hz) (a : E) (b : E))
+  map_zero' := Subtype.ext (map_zero (deckHom K xi N z hz))
+  map_add' a b := Subtype.ext (map_add (deckHom K xi N z hz) (a : E) (b : E))
+  commutes' c := Subtype.ext ((deckHom K xi N z hz).commutes c)
+
+theorem eulerChartDeckHom_inverse_comp (z w : K) (hz : z^N = 1)
+    (hw : w^N = 1) (hz0 : z ≠ 0) (hw0 : w ≠ 0) (hN : N ≠ 0)
+    (h : w*z = 1) (infinity : Bool) :
+    (eulerChartDeckHom K xi N z hz hz0 hN infinity).comp
+      (eulerChartDeckHom K xi N w hw hw0 hN infinity) =
+        AlgHom.id K (eulerChart K xi N infinity) := by
+  apply AlgHom.ext
+  intro a
+  apply Subtype.ext
+  change deckHom K xi N z hz (deckHom K xi N w hw (a : E)) = (a : E)
+  have hh := deckHom_inverse_comp K xi N z w hz hw h
+  exact DFunLike.congr_fun hh (a : E)
+
+/-- Actual algebra equivalence on each chart subalgebra. -/
+def eulerChartDeck (z : K) (hz : z^N = 1) (hz0 : z ≠ 0)
+    (hN : N ≠ 0) (infinity : Bool) :
+    eulerChart K xi N infinity ≃ₐ[K] eulerChart K xi N infinity :=
+  AlgEquiv.ofAlgHom
+    (eulerChartDeckHom K xi N z hz hz0 hN infinity)
+    (eulerChartDeckHom K xi N z⁻¹ (deckRoot_inv K N z hz)
+      (inv_ne_zero hz0) hN infinity)
+    (eulerChartDeckHom_inverse_comp K xi N z z⁻¹ hz
+      (deckRoot_inv K N z hz) hz0 (inv_ne_zero hz0) hN
+      (inv_mul_cancel₀ hz0) infinity)
+    (eulerChartDeckHom_inverse_comp K xi N z⁻¹ z
+      (deckRoot_inv K N z hz) hz (inv_ne_zero hz0) hz0 hN
+      (mul_inv_cancel₀ hz0) infinity)
+
 end Deck
 
 section Odd
@@ -369,3 +490,17 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.deckHom_inverse_comp
 #print axioms PaperIIExternal.NormalizedEuler.eulerDeck
 #print axioms PaperIIExternal.NormalizedEuler.deckHom_involution_intertwines
+
+#print axioms PaperIIExternal.NormalizedEuler.eulerHyperellipticV
+#print axioms PaperIIExternal.NormalizedEuler.eulerHyperellipticV_sq
+#print axioms PaperIIExternal.NormalizedEuler.deckHom_u_pow
+#print axioms PaperIIExternal.NormalizedEuler.deckHom_hyperellipticV
+#print axioms PaperIIExternal.NormalizedEuler.eulerChartU
+#print axioms PaperIIExternal.NormalizedEuler.eulerChartV
+#print axioms PaperIIExternal.NormalizedEuler.eulerChart
+#print axioms PaperIIExternal.NormalizedEuler.deckHom_chartU
+#print axioms PaperIIExternal.NormalizedEuler.deckHom_chartV
+#print axioms PaperIIExternal.NormalizedEuler.deckHom_chart_mem
+#print axioms PaperIIExternal.NormalizedEuler.eulerChartDeckHom
+#print axioms PaperIIExternal.NormalizedEuler.eulerChartDeckHom_inverse_comp
+#print axioms PaperIIExternal.NormalizedEuler.eulerChartDeck
