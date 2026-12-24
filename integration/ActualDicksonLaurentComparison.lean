@@ -7,6 +7,7 @@ namespace PaperIIExternal
 noncomputable section
 universe u
 set_option maxHeartbeats 12000000
+set_option synthInstance.maxHeartbeats 200000
 set_option backward.isDefEq.respectTransparency false
 variable (L : Type u) [Field L] [CharZero L] (N g : ℕ) (xi : ℚ)
 variable (hd : (PaperIIClean.Module42.manuscriptBranch L N xi).natDegree = 2*g+2)
@@ -50,7 +51,8 @@ private theorem right_face_open : (B) = CechCochains.inter U (face 0) := by
   · exact iInf_le (fun j : Fin 1 => (U) (face 0 j)) 0
 
 private theorem edge_open : (O) = (T) := by
-  rw [curve_actual_open_intersection, Scheme.Hom.image_top_eq_opensRange,
+  unfold dicksonOverlapOpen
+  rw [curve_actual_open_intersection L N g xi hd, Scheme.Hom.image_top_eq_opensRange,
     Scheme.Hom.image_top_eq_opensRange]
   change (U) (ULift.up (0 : Fin 2)) ⊓ (U) (ULift.up (1 : Fin 2)) =
     ⨅ j : Fin 2, (U) (ULift.up j)
@@ -72,11 +74,18 @@ def dicksonEdgeMap : (C).X 1 →ₗ[L] Γ(Xc,O) where
       (readEdge sc U b) (readEdge sc U c)
   map_smul' c b := by
     let h := (edge_open L N g xi hd).le
-    change (dicksonStructurePresheaf (Xc)).map (homOfLE h).op
-      (scalarSectionAt (Xc) (structuralCoefficient sc c) (T) * readEdge sc U b) =
-        c • ((dicksonStructurePresheaf (Xc)).map (homOfLE h).op (readEdge sc U b))
-    rw [map_mul, scalar_section_restriction, curve_structural_coefficient_compatibility,
-      curve_overlap_coefficient_smul]
+    -- Use the underlying typed ring hom, not a coercion through an opaque presheaf.
+    let r : Γ(Xc,T) →+* Γ(Xc,O) :=
+      ((Xc).presheaf.map (homOfLE h).op).hom
+    change r (scalarSectionAt (Xc) (structuralCoefficient sc c) (T) *
+      readEdge sc U b) = c • r (readEdge sc U b)
+    have hr : r (scalarSectionAt (Xc) (structuralCoefficient sc c) (T)) =
+        scalarSectionAt (Xc) (structuralCoefficient sc c) (O) :=
+      scalar_section_restriction (Xc) (structuralCoefficient sc c) (homOfLE h)
+    rw [map_mul, hr, curve_structural_coefficient_compatibility L N g xi hd]
+    -- The scalar action is multiplication by the transported coefficient by definition;
+    -- do not invoke the older integral-curve section theorem here.
+    rfl
 
 theorem dicksonEdgeMap_bijective :
     Function.Bijective (dicksonEdgeMap L N g xi hd) :=
@@ -103,14 +112,21 @@ theorem dickson_boundary_image (b : (C).X 1) :
 def dicksonAlternatingLaurentEquiv :
     ((C).X 1 ⧸ LinearMap.range (D)) ≃ₗ[L]
       (affineOverlapRing L N xi ⧸ actualCechImage L N xi g hd) := by
-  let p := (sheafCechGapProjection L N g xi hd).comp (dicksonEdgeMap L N g xi hd)
+  let p : (C).X 1 →ₗ[L] ↥(Finsupp.supported L L (cechLaurentGap g)) :=
+    (sheafCechGapProjection L N g xi hd).comp (dicksonEdgeMap L N g xi hd)
   have hp : Function.Surjective p :=
     (sheaf_cech_gap_surjective L N g xi hd).comp (dicksonEdgeMap_bijective L N g xi hd).2
   have hk : LinearMap.ker p = LinearMap.range (D) := by
     ext b
     rw [dickson_boundary_image, ← sheaf_cech_gap_kernel]
     rfl
-  let e := Classical.choice (cech_quotient_equiv_nonempty (LinearMap.range (D)) p hp hk)
+  -- Follow the explicit instantiation in sheafCechCokernelEquiv.
+  have he := @cech_quotient_equiv_nonempty L ((C).X 1)
+    (↥(Finsupp.supported L L (cechLaurentGap g)))
+    inferInstance inferInstance inferInstance inferInstance inferInstance
+    (LinearMap.range (D)) p hp hk
+  let e : ((C).X 1 ⧸ LinearMap.range (D)) ≃ₗ[L]
+      ↥(Finsupp.supported L L (cechLaurentGap g)) := Classical.choice he
   exact (e.trans ((cechGapSupportedEquiv L g).trans (cechGapIndexEquiv L g))).trans
     (actualCechCokernelEquiv L N xi g hd).symm
 
