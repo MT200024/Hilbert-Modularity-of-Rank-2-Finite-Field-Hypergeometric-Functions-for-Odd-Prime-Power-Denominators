@@ -70,8 +70,12 @@ local instance dicksonOverlapAlgebra : Algebra L Γ(Xc,O) :=
 def dicksonEdgeMap : (C).X 1 →ₗ[L] Γ(Xc,O) where
   toFun b := restrictSection (X := Xc) (edge_open L N g xi hd).le (readEdge sc U b)
   map_add' b c := by
-    exact map_add ((dicksonStructurePresheaf (Xc)).map (homOfLE (edge_open L N g xi hd).le).op)
-      (readEdge sc U b) (readEdge sc U c)
+    let h := (edge_open L N g xi hd).le
+    let r : Γ(Xc,T) →+* Γ(Xc,O) :=
+      ((Xc).presheaf.map (homOfLE h).op).hom
+    change r (readEdge sc U b + readEdge sc U c) =
+      r (readEdge sc U b) + r (readEdge sc U c)
+    exact map_add r _ _
   map_smul' c b := by
     let h := (edge_open L N g xi hd).le
     -- Use the underlying typed ring hom, not a coercion through an opaque presheaf.
