@@ -2,6 +2,7 @@ import ActualDicksonGenusCech
 
 open AlgebraicGeometry CategoryTheory Opposite
 open Stacks.TwoAffineCech
+open scoped BigOperators
 namespace PaperIIExternal.TwoChart
 noncomputable section
 universe u
@@ -83,8 +84,14 @@ theorem read_boundary (a : (C).X 0) :
   unfold cechD
   rw [Stacks.Cech.alternatingCechModuleComplex_d f U (F) 0]
   change (CechCochains.cechD U (F).presheaf 0 a.val) edge.val = _
-  simp only [CechCochains.cechD, AddMonoidHom.coe_mk, ZeroHom.coe_mk, Fin.sum_univ_two,
-    Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_smul, neg_smul, sub_eq_add_neg] <;> rfl
+  -- Expose the degree-zero differential at its actual two-element index type.
+  -- This follows Stacks.TwoAffineCech.cechD_sectionAlt at the pinned revision.
+  change (∑ j : Fin 2, ((-1 : ℤ) ^ (j : ℕ)) •
+    CechCochains.restr (F).presheaf (CechCochains.inter_le_omit U edge.val j)
+      (a.val (face j))) = _
+  rw [Fin.sum_univ_two]
+  simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_one, pow_one,
+    neg_smul, sub_eq_add_neg] <;> rfl
 
 theorem prescribe_faces (x : Γ(X,V)) (y : Γ(X,W)) :
     ∃ a : (C).X 0, a.val (face 1) = x ∧ a.val (face 0) = y := by
