@@ -28,3 +28,25 @@ Euler quotient with this model, and the comparison of the constructed projector
 image with the new factor in def:B. In particular the single old-denominator
 complement theorem alone does not identify the primitive characters for arbitrary
 odd N. No manuscript register entry is promoted here.
+
+## Run 104 — verified genus component (2026-12-24)
+
+Frozen revision 87559b3ce778289e7f9e7c21c792c27d1ea619b5; run 51635423414, jobs
+159627346226 and 159627346327 both successful. All five named genus
+declarations, including dickson_branch_separable_nonsingular and
+dickson_odd_genus_and_dimension_nonsingular, passed the strict audit in
+both source replays against the pinned v4.36.0 dependencies. All six
+workflow jobs succeeded. This establishes the nonsingular genus and
+Jacobian dimension component, without an extra separability premise.
+The full Proposition 15 certificate remains open: actual cyclic
+quotient transfer, exact primitive factor correspondence, final
+model/field fidelity and the v4.34.0 replay are not discharged.
+Run 104 artifacts 17789788273 (dependency delta) and 17790457448
+(audited prefix) have recorded SHA-256 digests; full independent
+archive validation has not been performed. No certificate promotion.
+
+Next candidate: actual Euler deck automorphisms on the normalized
+Kummer field and their intertwining with inversion. These are needed
+to transport the cyclic subgroup action to the quotient geometry and
+prove the transfer identity; they are not a replacement for that
+identity. New declarations are subject to strict verification.

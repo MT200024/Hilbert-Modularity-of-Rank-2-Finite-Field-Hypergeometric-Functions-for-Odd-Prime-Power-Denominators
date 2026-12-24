@@ -217,6 +217,95 @@ theorem actual_euler_quadratic :
 
 end Actual
 
+
+/- The actual deck action on the normalized Kummer function field.
+This is the field-level prerequisite for cyclic quotient transfer, not
+an assumed Jacobian action or a certificate of Proposition 15. -/
+section Deck
+variable (N : ℕ)
+variable [Fact (Irreducible (kummerPolynomial K xi N))]
+local notation "E" => EulerField K xi N
+local notation "P" => kummerPolynomial K xi N
+local notation "x" => xCoordinate K xi N
+local notation "U" => uCoordinate K xi N
+
+theorem deck_root_relation (z : K) (hz : z ^ N = 1) :
+    Polynomial.eval₂ (AdjoinRoot.ofAlgHom K P).toRingHom
+      (algebraMap K E z * U) P = 0 := by
+  change ((X : Polynomial (RatFunc K))^N - C (radicand K xi)).eval₂
+    (AdjoinRoot.ofAlgHom K P).toRingHom (algebraMap K E z * U) = 0
+  rw [eval₂_sub, eval₂_pow, eval₂_X, eval₂_C]
+  change (algebraMap K E z * U)^N -
+    algebraMap (RatFunc K) E (radicand K xi) = 0
+  rw [mul_pow, ← map_pow, hz, map_one, one_mul, uCoordinate_pow, sub_self]
+
+def deckHom (z : K) (hz : z ^ N = 1) : E →ₐ[K] E :=
+  AdjoinRoot.liftAlgHom P (AdjoinRoot.ofAlgHom K P)
+    (algebraMap K E z * U) (deck_root_relation K xi N z hz)
+
+theorem deckHom_x (z : K) (hz : z ^ N = 1) :
+    deckHom K xi N z hz x = x := by
+  change (AdjoinRoot.liftAlgHom P (AdjoinRoot.ofAlgHom K P)
+    (algebraMap K E z * U) (deck_root_relation K xi N z hz))
+      (AdjoinRoot.of P RatFunc.X) = _
+  set_option backward.isDefEq.respectTransparency false in
+    rw [AdjoinRoot.liftAlgHom_of]
+  rfl
+
+theorem deckHom_u (z : K) (hz : z ^ N = 1) :
+    deckHom K xi N z hz U = algebraMap K E z * U :=
+  AdjoinRoot.liftAlgHom_root P _ _ _
+
+theorem deckRoot_inv (z : K) (hz : z ^ N = 1) :
+    z⁻¹ ^ N = 1 := by
+  rw [inv_pow, hz, inv_one]
+
+theorem deckHom_inverse_comp (z w : K) (hz : z ^ N = 1)
+    (hw : w ^ N = 1) (h : w*z = 1) :
+    (deckHom K xi N z hz).comp (deckHom K xi N w hw) =
+      AlgHom.id K E := by
+  apply AdjoinRoot.algHom_ext'
+  · apply ratFunc_algHom_ext K
+    change deckHom K xi N z hz (deckHom K xi N w hw x) = x
+    simp only [deckHom_x]
+  · change deckHom K xi N z hz (deckHom K xi N w hw U) = U
+    simp only [deckHom_u, map_mul, AlgHom.commutes]
+    rw [← mul_assoc, ← map_mul, h, map_one, one_mul]
+
+def eulerDeck (z : K) (hz : z ^ N = 1) (hz0 : z ≠ 0) : E ≃ₐ[K] E :=
+  AlgEquiv.ofAlgHom (deckHom K xi N z hz)
+    (deckHom K xi N z⁻¹ (deckRoot_inv K xi N z hz))
+    (deckHom_inverse_comp K xi N z z⁻¹ hz
+      (deckRoot_inv K xi N z hz) (inv_mul_cancel₀ hz0))
+    (deckHom_inverse_comp K xi N z⁻¹ z (deckRoot_inv K xi N z hz)
+      hz (mul_inv_cancel₀ hz0))
+
+/-- The actual involution intertwines the deck maps with inversion of
+the root of unity. This is equality of K-algebra maps, not merely of
+coordinate expressions in an unrelated field. -/
+theorem deckHom_involution_intertwines (z : K) (hz : z ^ N = 1)
+    (hz0 : z ≠ 0) (hN : N ≠ 0) (hxi : xi ≠ 0) :
+    (inversionHom K xi N hxi).comp (deckHom K xi N z hz) =
+      (deckHom K xi N z⁻¹ (deckRoot_inv K xi N z hz)).comp
+        (inversionHom K xi N hxi) := by
+  apply AdjoinRoot.algHom_ext'
+  · apply ratFunc_algHom_ext K
+    change inversionHom K xi N hxi (deckHom K xi N z hz x) =
+      deckHom K xi N z⁻¹ (deckRoot_inv K xi N z hz)
+        (inversionHom K xi N hxi x)
+    simp only [deckHom_x, inversionHom_x, map_inv₀, map_mul, AlgHom.commutes]
+  · change inversionHom K xi N hxi (deckHom K xi N z hz U) =
+      deckHom K xi N z⁻¹ (deckRoot_inv K xi N z hz)
+        (inversionHom K xi N hxi U)
+    simp only [deckHom_u, inversionHom_u, map_mul, AlgHom.commutes, map_inv₀]
+    have hzE : algebraMap K E z ≠ 0 := by
+      intro he
+      exact hz0 ((algebraMap K E).injective (he.trans (map_zero _).symm))
+    have hu := uCoordinate_ne_zero K xi N hN
+    field_simp [hzE, hu] <;> ring
+
+end Deck
+
 section Odd
 variable [CharZero K] (k : ℕ)
 variable [Fact (Irreducible (kummerPolynomial K xi (2*k+1)))]
@@ -271,3 +360,12 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.uCoordinate_inv_ne_self
 #print axioms PaperIIExternal.NormalizedEuler.actual_euler_quadratic
 #print axioms PaperIIExternal.NormalizedEuler.actual_euler_fixed_field
+
+#print axioms PaperIIExternal.NormalizedEuler.deck_root_relation
+#print axioms PaperIIExternal.NormalizedEuler.deckHom
+#print axioms PaperIIExternal.NormalizedEuler.deckHom_x
+#print axioms PaperIIExternal.NormalizedEuler.deckHom_u
+#print axioms PaperIIExternal.NormalizedEuler.deckRoot_inv
+#print axioms PaperIIExternal.NormalizedEuler.deckHom_inverse_comp
+#print axioms PaperIIExternal.NormalizedEuler.eulerDeck
+#print axioms PaperIIExternal.NormalizedEuler.deckHom_involution_intertwines
