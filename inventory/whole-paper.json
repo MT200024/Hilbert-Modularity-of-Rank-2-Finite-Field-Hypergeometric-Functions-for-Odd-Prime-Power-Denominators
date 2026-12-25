@@ -1,0 +1,301 @@
+{
+  "prior": "fe2088dc73fbc50bd4748d956c5b3f35d0a43206",
+  "geometry_commit": "086c4bd5a989380ae9d8af60371843e620d08874",
+  "geometry_run": 51746603039,
+  "tracks": {
+    "A": [
+      14,
+      15,
+      16,
+      17
+    ],
+    "B": [
+      5,
+      8,
+      18,
+      20,
+      22
+    ],
+    "C": [
+      19,
+      23,
+      24
+    ],
+    "D": [
+      30,
+      33,
+      35
+    ],
+    "E": [
+      6,
+      36,
+      37,
+      38,
+      39,
+      40
+    ],
+    "F": [
+      45,
+      46,
+      48,
+      1,
+      2
+    ],
+    "G": [
+      7,
+      10,
+      11,
+      12,
+      13,
+      41,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55
+    ],
+    "H": [
+      3,
+      4,
+      9,
+      21,
+      25,
+      26,
+      27,
+      28,
+      29,
+      31,
+      32,
+      34,
+      42,
+      43,
+      44,
+      47,
+      56
+    ]
+  },
+  "modules": {
+    "1": [
+      "Certification.Review1",
+      "FrobeniusPower"
+    ],
+    "2": [
+      "Certification.Review2",
+      "CertificationResidual24_2"
+    ],
+    "3": [
+      "CyclotomicPrimeRamification",
+      "CyclotomicRamification"
+    ],
+    "4": [
+      "GPRVApplicability",
+      "GPRVGeometricIrreducibility"
+    ],
+    "5": [
+      "FinalNormalization5Integrated",
+      "AssemblyGoodNormalization5",
+      "Certification.Review5"
+    ],
+    "6": [
+      "FinalOrdinary6Integrated",
+      "Certification.Review6"
+    ],
+    "7": [
+      "GPRVApplicability",
+      "ActualGPRVTraceComparison"
+    ],
+    "8": [
+      "ActualFrobeniusConvention",
+      "TraceComparison8",
+      "FixedLocus8"
+    ],
+    "9": [
+      "CuspBranchClusters",
+      "ClosedDiscParity"
+    ],
+    "10": [
+      "ActualDDMMCorrespondence",
+      "ExternalInputComponents"
+    ],
+    "11": [
+      "CanonicalRaynaudIntegration",
+      "ActualRaynaudRank37"
+    ],
+    "12": [
+      "ActualAutomorphicSystemComparison",
+      "SevenAutomorphic48"
+    ],
+    "13": [
+      "GlobalRankOneClassification",
+      "SevenDirichlet19"
+    ],
+    "14": [
+      "EulerAffinePowerBridge",
+      "GPRVEulerGeometry",
+      "ActualEulerScheme"
+    ],
+    "15": [
+      "EulerQuotientGeometry",
+      "PointedJacobianIntegration"
+    ],
+    "16": [
+      "ActualPrimitiveFactor",
+      "PrimitiveCRTIntegration"
+    ],
+    "17": [
+      "ActualPrimitiveJacobianRM",
+      "PrimitiveRMAssembly",
+      "ActualRMIdentification"
+    ],
+    "18": [
+      "LabelledGraphTransfer"
+    ],
+    "19": [
+      "GlobalRankOneClassification",
+      "FinalIrreducibility19",
+      "Certification.Review19"
+    ],
+    "20": [
+      "EulerResidualTrace",
+      "ActualGPRVTraceComparison"
+    ],
+    "21": [
+      "ResidualInvolution",
+      "EulerReciprocity"
+    ],
+    "22": [
+      "ActualGPRVTraceComparison",
+      "IntegratedPurity19",
+      "ResidualFrobeniusDensity"
+    ],
+    "23": [
+      "ActualPolarizationComparison",
+      "PrimitiveNormPairing23",
+      "Certification.Review23"
+    ],
+    "24": [
+      "IntegralResidualChebotarev",
+      "CertificationResidual24_2",
+      "Certification.Review24"
+    ],
+    "25": [
+      "CyclotomicQuadraticCharacter"
+    ],
+    "26": [
+      "CyclotomicCentreBounds"
+    ],
+    "27": [
+      "DicksonQuadraticCoefficient"
+    ],
+    "28": [
+      "CompletedCuspParity"
+    ],
+    "29": [
+      "TwinClusterParity"
+    ],
+    "30": [
+      "ActualDDMMCorrespondence",
+      "AssemblyToric30_33_35"
+    ],
+    "31": [
+      "CyclotomicCentreBounds"
+    ],
+    "32": [
+      "CompletedCuspParity"
+    ],
+    "33": [
+      "AssemblyToricThresholds",
+      "AssemblyToric30_33_35"
+    ],
+    "34": [
+      "Focused34ToricFactor"
+    ],
+    "35": [
+      "AssemblyToric30_33_35",
+      "RaynaudTorsionAlgebra"
+    ],
+    "36": [
+      "CanonicalRaynaudIntegration",
+      "ActualRaynaudEquivariance"
+    ],
+    "37": [
+      "ActualRaynaudRank37",
+      "Certification.Review37"
+    ],
+    "38": [
+      "ActualFontaineComparison",
+      "FontaineGradedComparison38",
+      "Certification.Review38"
+    ],
+    "39": [
+      "TrackCOrdinary39",
+      "Certification.Review39"
+    ],
+    "40": [
+      "Certification.Review40",
+      "LocalOrdinaryAlgebra"
+    ],
+    "41": [
+      "ActualSkinnerWilesApplication",
+      "CertificationLifting45_46"
+    ],
+    "42": [
+      "LocalOrdinaryAlgebra"
+    ],
+    "43": [
+      "PrincipalUnitTopology"
+    ],
+    "44": [
+      "LocalOrdinaryAlgebra"
+    ],
+    "45": [
+      "ActualSkinnerWilesApplication",
+      "Certification.Review45"
+    ],
+    "46": [
+      "CertificationLifting45_46",
+      "Certification.Review46"
+    ],
+    "47": [
+      "ResidualFrobeniusDensity",
+      "FrobeniusPower"
+    ],
+    "48": [
+      "ActualAutomorphicSystemComparison",
+      "Certification.Review48"
+    ],
+    "49": [
+      "ExternalInputComponents",
+      "CuspHenselLifting"
+    ],
+    "50": [
+      "ExternalInputComponents",
+      "CyclotomicRootValuations"
+    ],
+    "51": [
+      "IntegralResidualChebotarev",
+      "ResidualFrobeniusDensity"
+    ],
+    "52": [
+      "ExternalInputComponents",
+      "ResidualDescentAndPairing"
+    ],
+    "53": [
+      "Focused34ToricFactor"
+    ],
+    "54": [
+      "ActualFontaineComparison",
+      "FontaineGradedComparison38"
+    ],
+    "55": [
+      "GlobalRankOneClassification",
+      "SevenDirichlet19"
+    ],
+    "56": [
+      "CompletedCuspParity",
+      "CuspDepth"
+    ]
+  }
+}

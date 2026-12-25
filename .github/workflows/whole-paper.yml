@@ -1,0 +1,110 @@
+name: Paper II eight-track certification evidence
+on:
+  push:
+    branches: [integration-lean436-dickson-jacobian]
+    paths:
+      - '.github/workflows/whole-paper.yml'
+      - 'inventory/whole-paper.json'
+      - 'scripts/whole_paper.py'
+      - 'PaperIIClean/**'
+      - 'PaperIIClean.lean'
+      - 'StrictAxiomAudit.lean'
+      - 'scripts/verification_report.py'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: paper-ii-eight-tracks-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  LEAN_NUM_THREADS: '2'
+  SUPPLEMENT: fe2088dc73fbc50bd4748d956c5b3f35d0a43206
+
+jobs:
+  audit:
+    name: ${{ matrix.track }} · ${{ matrix.area }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - {track: A, area: Euler quotient and primitive factor}
+          - {track: B, area: Normalization and Frobenius}
+          - {track: C, area: Irreducibility and residual comparison}
+          - {track: D, area: DDMM and toricity}
+          - {track: E, area: Raynaud and ordinarity}
+          - {track: F, area: Modularity and final assembly}
+          - {track: G, area: Literature inputs and applications}
+          - {track: H, area: Independent replay and regression tests}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SUPPLEMENT }}
+          path: .prior
+          persist-credentials: false
+      - name: Check statement coverage and source availability
+        run: python3 scripts/whole_paper.py plan
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Compile and audit on the pinned Lean toolchain
+        run: python3 scripts/whole_paper.py "${{ matrix.track }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-ii-${{ matrix.track }}
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  review:
+    name: Reconcile all 56 labels and independent evidence
+    needs: audit
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SUPPLEMENT }}
+          path: .prior
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paper-ii-?
+          path: evidence
+      - name: Record the separate geometry run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p reports
+          run=$(python3 -c 'import json; print(json.load(open("inventory/whole-paper.json"))["geometry_run"])')
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '{head_sha, status, conclusion, html_url}' > reports/geometry.json || echo '{}' > reports/geometry.json
+      - name: Compare audit rows and publish review queue
+        if: always()
+        run: python3 scripts/whole_paper.py collect
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: whole-paper-ledger
+          path: reports/
+          if-no-files-found: error
+          retention-days: 30
