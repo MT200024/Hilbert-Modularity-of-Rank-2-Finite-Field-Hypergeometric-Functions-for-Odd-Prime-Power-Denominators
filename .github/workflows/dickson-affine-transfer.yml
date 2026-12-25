@@ -1,0 +1,104 @@
+name: Dickson quotient affine coordinates
+on:
+  push:
+    branches: [integration-lean436-dickson-jacobian]
+    paths:
+      - '.github/workflows/dickson-affine-transfer.yml'
+      - 'integration/DicksonEulerCoordinates.lean'
+      - 'integration/NormalizedEulerInvolution.lean'
+      - 'integration/NormalizedEulerKummerField.lean'
+      - 'integration/DicksonQuotientFixedField.lean'
+      - 'PaperIIClean/CompletedCuspParity.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Affine coordinates on Lean ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['4.34.0', '4.36.0']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.version == '4.34.0' && 'fe2088dc73fbc50bd4748d956c5b3f35d0a43206' || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.version == '4.34.0'
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Build the actual curve and Euler field prerequisites
+        env:
+          VERSION: ${{ matrix.version }}
+          LEAN_NUM_THREADS: '2'
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v$VERSION"
+          expected=6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9
+          src=.
+          if [[ "$VERSION" == 4.34.0 ]]; then
+            expected=5ed2965256430c3649e86755f9576b54eca72435
+            src=candidate
+          fi
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = "$expected"
+          test "$(git -C "$src" rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "$src" > reports/source.txt
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD)" "$expected" > reports/revisions.txt
+          timeout 55m lake build +PaperIIClean.CompletedCuspParity:olean \
+            +PaperIIClean.GPRVGeometricIrreducibility:olean +PaperIIClean.DicksonQuadraticCoefficient:olean \
+            +Mathlib.RingTheory.Algebraic.Integral:olean +Mathlib.RingTheory.AdjoinRoot:olean \
+            +Mathlib.FieldTheory.RatFunc.AsPolynomial:olean +Mathlib.FieldTheory.IntermediateField.Adjoin.Basic:olean \
+            2>&1 | tee reports/dependencies.log
+      - name: Check both affine coordinates and the invariant field
+        run: |
+          set -euo pipefail
+          src=$(cat reports/source.txt)
+          audit_module () {
+            local mod=$1 count=$2
+            local -a names
+            mapfile -t names < <(sed -n 's/^#print axioms //p' "$src/integration/$mod.lean")
+            test "${#names[@]}" -eq "$count"
+            bash "$src/integration/run_monitored_lean.sh" 12m "reports/$mod" lean \
+              -o ".lake/build/lib/lean/$mod.olean" "$src/integration/$mod.lean"
+            python3 "$src/integration/audit_external.py" "reports/$mod-axioms.log" "${names[@]}" | tee "reports/$mod-audit.txt"
+          }
+          audit_module NormalizedEulerKummerField 11
+          audit_module DicksonQuotientFixedField 11
+          audit_module NormalizedEulerInvolution 47
+          audit_module DicksonEulerCoordinates 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: affine-coordinates-${{ matrix.version }}
+          path: reports/
+          if-no-files-found: error
+  compare:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'affine-coordinates-*'
+      - name: Compare Lean declaration names and allowed axioms
+        run: |
+          set -euo pipefail
+          for version in 4.34.0 4.36.0; do
+            dir="affine-coordinates-$version"
+            test "$(head -n1 "$dir/revisions.txt")" = "$GITHUB_SHA"
+            test "$(grep -c '^PASS ' "$dir/DicksonEulerCoordinates-audit.txt")" = 5
+          done
+          diff -u affine-coordinates-{4.34.0,4.36.0}/DicksonEulerCoordinates-audit.txt
