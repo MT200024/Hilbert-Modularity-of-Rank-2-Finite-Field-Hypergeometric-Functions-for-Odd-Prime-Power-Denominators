@@ -1,6 +1,7 @@
 import NormalizedEulerKummerField
 import DicksonQuotientFixedField
 import Mathlib.RingTheory.Algebraic.Integral
+import Mathlib.RingTheory.Localization.Away.Basic
 
 /-! Construct the manuscript involution on the concrete Kummer quotient.
 All homomorphisms below act on the actual field defined in the verified
@@ -516,6 +517,93 @@ theorem deckHom_overlap_mem (z : K) (hz : z^N = 1) (hz0 : z ≠ 0)
   simpa only [A, V, eulerChartOverlap, eulerChartU, eulerChartV,
     Bool.false_eq_true, if_false] using hout
 
+
+/-- The actual first coordinate as an element of its chart ring. -/
+def eulerChartCoordinate (infinity : Bool) : eulerChart K xi N infinity :=
+  ⟨eulerChartU K xi N infinity, Algebra.subset_adjoin (by simp)⟩
+
+/-- The actual overlap is a localization of each chart, with the inclusion
+as its structure map. -/
+theorem eulerChartOverlap_isLocalization (hN : N ≠ 0) (infinity : Bool) :
+    letI : Algebra (eulerChart K xi N infinity) (eulerChartOverlap K xi N infinity) :=
+      (Subalgebra.inclusion (eulerChart_le_overlap K xi N infinity)).toRingHom.toAlgebra
+    IsLocalization.Away (eulerChartCoordinate K xi N infinity)
+      (eulerChartOverlap K xi N infinity) := by
+  let A := eulerChart K xi N infinity
+  let L := eulerChartOverlap K xi N infinity
+  let u := eulerChartU K xi N infinity
+  let a : A := eulerChartCoordinate K xi N infinity
+  letI : Algebra A L :=
+    (Subalgebra.inclusion (eulerChart_le_overlap K xi N infinity)).toRingHom.toAlgebra
+  change IsLocalization (Submonoid.powers a) L
+  have hu : u ∈ A := a.property
+  have hv : eulerChartV K xi N infinity ∈ A := Algebra.subset_adjoin (by simp)
+  have hu0 : u ≠ 0 := by
+    cases infinity <;> simp [u, eulerChartU, uCoordinate_ne_zero K xi N hN]
+  have hi : u⁻¹ ∈ L := Algebra.subset_adjoin (by simp [u])
+  have hunit : IsUnit (algebraMap A L a) := by
+    apply isUnit_iff_exists_inv.mpr
+    refine ⟨⟨u⁻¹, hi⟩, ?_⟩
+    apply Subtype.ext
+    change u * u⁻¹ = 1
+    exact mul_inv_cancel₀ hu0
+  let D : Subalgebra K E :=
+    { carrier := {y | ∃ r : ℕ, y * u^r ∈ A}
+      algebraMap_mem' := by
+        intro c
+        exact ⟨0, by simpa using A.algebraMap_mem c⟩
+      zero_mem' := ⟨0, by simp⟩
+      one_mem' := ⟨0, by simp⟩
+      add_mem' := by
+        intro x y hx hy
+        obtain ⟨r, hr⟩ := hx
+        obtain ⟨s, hs⟩ := hy
+        refine ⟨r+s, ?_⟩
+        change (x+y)*u^(r+s) ∈ A
+        rw [show (x+y)*u^(r+s) = (x*u^r)*u^s + (y*u^s)*u^r by
+          rw [pow_add]; ring]
+        exact A.add_mem (A.mul_mem hr (A.pow_mem hu s))
+          (A.mul_mem hs (A.pow_mem hu r))
+      mul_mem' := by
+        intro x y hx hy
+        obtain ⟨r, hr⟩ := hx
+        obtain ⟨s, hs⟩ := hy
+        refine ⟨r+s, ?_⟩
+        change (x*y)*u^(r+s) ∈ A
+        rw [show (x*y)*u^(r+s) = (x*u^r)*(y*u^s) by rw [pow_add]; ring]
+        exact A.mul_mem hr hs }
+  have hle : L ≤ D := by
+    change Algebra.adjoin K (insert u (insert u⁻¹
+      ({eulerChartV K xi N infinity} : Set E))) ≤ D
+    apply Algebra.adjoin_le_iff.mpr
+    intro y hy
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
+    change ∃ r : ℕ, y * u^r ∈ A
+    rcases hy with rfl | rfl | rfl
+    · exact ⟨0, by simpa using hu⟩
+    · exact ⟨1, by simpa [inv_mul_cancel₀ hu0] using A.one_mem⟩
+    · exact ⟨0, by simpa using hv⟩
+  apply (isLocalization_iff (Submonoid.powers a) L).mpr
+  refine ⟨?_, ?_, ?_⟩
+  · intro y
+    obtain ⟨r, hr⟩ := y.property
+    change IsUnit (algebraMap A L (y : A))
+    rw [← hr, map_pow]
+    exact hunit.pow r
+  · intro z
+    have hz : (z : E) ∈ D := hle z.property
+    change ∃ r : ℕ, (z : E) * u^r ∈ A at hz
+    obtain ⟨r, hr⟩ := hz
+    refine ⟨(⟨(z : E)*u^r, hr⟩, ⟨a^r, ⟨r, rfl⟩⟩), ?_⟩
+    apply Subtype.ext
+    change (z : E) * ((a^r : A) : E) = (z : E)*u^r
+    rw [show ((a^r : A) : E) = u^r from map_pow A.val a r]
+  · intro x y h
+    refine ⟨1, ?_⟩
+    have he : x = y := Subtype.ext (congrArg (fun t : L => (t : E)) h)
+    rw [he]
+
+
 end Deck
 
 section Odd
@@ -600,3 +688,6 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.eulerChart_le_overlap
 #print axioms PaperIIExternal.NormalizedEuler.eulerChartOverlap_eq
 #print axioms PaperIIExternal.NormalizedEuler.deckHom_overlap_mem
+
+#print axioms PaperIIExternal.NormalizedEuler.eulerChartCoordinate
+#print axioms PaperIIExternal.NormalizedEuler.eulerChartOverlap_isLocalization

@@ -176,7 +176,7 @@ jobs:
           set -euo pipefail
           /usr/bin/time -v timeout --signal=TERM --kill-after=30s 10m lake env lean integration/NormalizedEulerInvolution.lean 2>&1 | tee reports/normalized-euler-involution-axioms.log
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/NormalizedEulerInvolution.lean)
-          test "${#names[@]}" -eq 45
+          test "${#names[@]}" -eq 47
           python3 integration/audit_external.py reports/normalized-euler-involution-axioms.log "${names[@]}" | tee reports/normalized-euler-involution-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
