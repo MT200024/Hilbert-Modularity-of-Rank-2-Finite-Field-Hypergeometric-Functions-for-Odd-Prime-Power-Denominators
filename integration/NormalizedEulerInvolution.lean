@@ -555,22 +555,22 @@ theorem eulerChartOverlap_isLocalization (hN : N ≠ 0) (infinity : Bool) :
       zero_mem' := ⟨0, by simp⟩
       one_mem' := ⟨0, by simp⟩
       add_mem' := by
-        intro x y hx hy
+        intro lhsElem y hx hy
         obtain ⟨r, hr⟩ := hx
         obtain ⟨s, hs⟩ := hy
         refine ⟨r+s, ?_⟩
-        change (x+y)*u^(r+s) ∈ A
-        rw [show (x+y)*u^(r+s) = (x*u^r)*u^s + (y*u^s)*u^r by
+        change (lhsElem+y)*u^(r+s) ∈ A
+        rw [show (lhsElem+y)*u^(r+s) = (lhsElem*u^r)*u^s + (y*u^s)*u^r by
           rw [pow_add]; ring]
         exact A.add_mem (A.mul_mem hr (A.pow_mem hu s))
           (A.mul_mem hs (A.pow_mem hu r))
       mul_mem' := by
-        intro x y hx hy
+        intro lhsElem y hx hy
         obtain ⟨r, hr⟩ := hx
         obtain ⟨s, hs⟩ := hy
         refine ⟨r+s, ?_⟩
-        change (x*y)*u^(r+s) ∈ A
-        rw [show (x*y)*u^(r+s) = (x*u^r)*(y*u^s) by rw [pow_add]; ring]
+        change (lhsElem*y)*u^(r+s) ∈ A
+        rw [show (lhsElem*y)*u^(r+s) = (lhsElem*u^r)*(y*u^s) by rw [pow_add]; ring]
         exact A.mul_mem hr hs }
   have hle : L ≤ D := by
     change Algebra.adjoin K (insert u (insert u⁻¹
@@ -598,9 +598,9 @@ theorem eulerChartOverlap_isLocalization (hN : N ≠ 0) (infinity : Bool) :
     apply Subtype.ext
     change (z : E) * ((a^r : A) : E) = (z : E)*u^r
     rw [show ((a^r : A) : E) = u^r from map_pow A.val a r]
-  · intro x y h
+  · intro lhsElem y h
     refine ⟨1, ?_⟩
-    have he : x = y := Subtype.ext (congrArg (fun t : L => (t : E)) h)
+    have he : lhsElem = y := Subtype.ext (congrArg (fun t : L => (t : E)) h)
     rw [he]
 
 
