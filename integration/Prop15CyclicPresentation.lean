@@ -109,11 +109,15 @@ theorem cyclicField_degree (hn : n ≠ 0) (hp : p ≠ 0) :
   have hF : Module.finrank (RatFunc K) F = n := by
     rw [Module.finrank_eq_card_basis (AdjoinRoot.powerBasis' hm).basis,
       Fintype.card_fin]
-    exact Polynomial.natDegree_X_pow_sub_C
+    change (kummerPolynomial K xi n).natDegree = n
+    unfold kummerPolynomial
+    exact Polynomial.natDegree_X_pow_sub_C (radicand K xi)
   have hE : Module.finrank (RatFunc K) E = n*p := by
     rw [Module.finrank_eq_card_basis (AdjoinRoot.powerBasis' hM).basis,
       Fintype.card_fin]
-    exact Polynomial.natDegree_X_pow_sub_C
+    change (kummerPolynomial K xi (n*p)).natDegree = n*p
+    unfold kummerPolynomial
+    exact Polynomial.natDegree_X_pow_sub_C (radicand K xi)
   have h := Module.finrank_mul_finrank (RatFunc K) F E
   rw [hF,hE] at h
   exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hn) h
@@ -155,7 +159,7 @@ theorem cyclicField_chart_minpoly_degree (hn : n ≠ 0) (hp : p ≠ 0) :
   letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
   have hi : IsIntegral F (eulerChartU K xi (n*p) b) := by
     refine ⟨X^p - C (eulerChartU K xi n b), Polynomial.monic_X_pow_sub_C _ hp, ?_⟩
-    rw [map_sub, map_pow, aeval_X, aeval_C]
+    rw [eval₂_sub, eval₂_pow, eval₂_X, eval₂_C]
     change eulerChartU K xi (n*p) b ^ p -
       oldPull K xi n p (eulerChartU K xi n b) = 0
     rw [oldPull_chartU, sub_self]
