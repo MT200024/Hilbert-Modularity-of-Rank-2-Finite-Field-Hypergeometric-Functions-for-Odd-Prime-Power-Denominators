@@ -25,6 +25,7 @@ on:
       - 'integration/DicksonEulerCoordinates.lean'
       - 'integration/DicksonAffineFaithful.lean'
       - 'integration/DicksonPrimitiveLabels.lean'
+      - 'integration/DicksonQuotientDescent.lean'
       - 'integration/prop15_*'
       - 'integration/ActualGeometricPicardDegreeZero.lean'
       - 'integration/RelativeRigidifiedPicardNorm.lean'

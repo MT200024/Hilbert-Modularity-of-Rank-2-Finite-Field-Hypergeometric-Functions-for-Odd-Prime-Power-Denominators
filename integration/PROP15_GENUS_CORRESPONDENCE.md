@@ -120,3 +120,15 @@ then descends to a itself. This would characterize the constructed image
 among abelian subvarieties killed by norm, including the same image in the
 complementary isogeny. Applying the character comparison still needs the
 pullback-of-norm formula on the geometric realization.
+
+## Descent from the Euler space
+
+The individual deck transformations do not in general preserve the
+inversion-invariant subspace. DicksonQuotientDescent therefore acts on
+Euler vectors before pushing them down. The two quadratic trace identities,
+the pullback and norm squares, equivariance, and the Euler cyclic trace
+give the quotient pullback after norm on these pushed vectors. Filtering
+a spanning family one prime at a time then identifies the simultaneous
+kernel with the span of the coprime labels. This argument is conditional
+on the stated geometric inputs. It does not construct a geometric
+realization, and cannot itself certify the identification in Definition 16.

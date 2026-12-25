@@ -27,7 +27,8 @@ def audit(folder, stem, count):
 for worker, mod, size in [('charts','Prop15QuotientCharts',5),
                           ('transfer','Prop15CyclicTransfer',14),
                           ('characters','Prop15CharacterProjector',5),
-                          ('characters','DicksonPrimitiveLabels',4)]:
+                          ('characters','DicksonPrimitiveLabels',4),
+                          ('characters','DicksonQuotientDescent',3)]:
     a = audit('prop15-' + worker, mod, size)
     b = audit('prop15-replay', mod, size)
     if a != b:
@@ -35,6 +36,7 @@ for worker, mod, size in [('charts','Prop15QuotientCharts',5),
 audit('prop15-legacy', 'Prop15Algebra', 6)
 audit('prop15-legacy', 'Prop15CharacterProjector', 5)
 audit('prop15-legacy', 'DicksonPrimitiveLabels', 4)
+audit('prop15-legacy', 'DicksonQuotientDescent', 3)
 geo = 'actual-jacobian-specialization-final-evidence'
 independent = 'primitive-projector-independent-final-evidence'
 for m,c in [('DicksonOddGenusDimension',5),('ActualDicksonLaurentComparison',6),
@@ -51,7 +53,7 @@ for name, job in jobs.items():
         failures.append(name + ' ' + job['result'])
 remaining = [
     'Review the invariant field, the affine chart and the smooth projective model as one quotient claim.',
-    'Identify the geometric pullback after norm on the realization with the cyclic deck sum.',
+    'Realize Euler cyclic transfer, quadratic transfer, the commuting squares and the spanning characters for the actual maps.',
     'Match the projector image to Definition 16 over K_N and check the full odd-N scope.',
     'Replay the complete geometric argument on the manuscript toolchain and check the final theorem.'
 ]

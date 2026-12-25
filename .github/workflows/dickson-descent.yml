@@ -1,0 +1,56 @@
+name: Dickson character descent
+on:
+  push:
+    branches: [integration-lean436-dickson-jacobian]
+    paths:
+      - '.github/workflows/dickson-descent.yml'
+      - 'integration/DicksonQuotientDescent.lean'
+      - 'integration/prop15_run.sh'
+      - 'integration/DicksonPrimitiveLabels.lean'
+      - 'integration/Prop15CharacterProjector.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  descend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['4.34.0', '4.36.0']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.version == '4.34.0' && 'fe2088dc73fbc50bd4748d956c5b3f35d0a43206' || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.version == '4.34.0'
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Check Euler transfer descent and primitive span
+        env:
+          VERSION: ${{ matrix.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$VERSION" == 4.34.0 ]]; then
+            bash candidate/integration/prop15_run.sh legacy candidate
+          else
+            bash integration/prop15_run.sh characters
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: descent-${{ matrix.version }}
+          path: reports/
+          if-no-files-found: error

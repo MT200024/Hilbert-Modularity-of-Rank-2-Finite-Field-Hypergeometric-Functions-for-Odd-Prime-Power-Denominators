@@ -25,6 +25,7 @@ if [[ "$task" == legacy ]]; then
   check_module Prop15Algebra 6
   check_module Prop15CharacterProjector 5
   check_module DicksonPrimitiveLabels 4
+  check_module DicksonQuotientDescent 3
   exit 0
 fi
 grep -qx 'leanprover/lean4:v4.36.0' reports/toolchain.txt
@@ -32,6 +33,7 @@ grep -qx '6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9' reports/mathlib.txt
 if [[ "$task" == characters ]]; then
   check_module Prop15CharacterProjector 5
   check_module DicksonPrimitiveLabels 4
+  check_module DicksonQuotientDescent 3
   exit 0
 fi
 if [[ "$task" == kernel ]]; then
@@ -60,6 +62,7 @@ case "$task" in
   replay)
     check_module Prop15CharacterProjector 5
     check_module DicksonPrimitiveLabels 4
+    check_module DicksonQuotientDescent 3
     check_module Prop15CyclicTransfer 14
     check_module Prop15QuotientCharts 5 ;;
   *) exit 2 ;;
