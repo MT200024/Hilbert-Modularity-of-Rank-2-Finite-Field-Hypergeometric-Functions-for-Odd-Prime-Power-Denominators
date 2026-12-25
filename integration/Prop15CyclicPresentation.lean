@@ -80,6 +80,89 @@ theorem cyclicChartPresentation_surjective :
   obtain ⟨a, ha⟩ := hy
   exact ⟨a, Subtype.ext ha⟩
 
+
+/-! The scalar tower is the actual oldPull embedding, not a chosen
+extension of the old function field. No root of unity or splitting-field
+hypothesis is needed for this degree computation. -/
+local notation "F" => EulerField K xi n
+
+theorem cyclicField_scalarTower :
+    letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+    IsScalarTower (RatFunc K) F E := by
+  letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+  apply IsScalarTower.of_algebraMap_eq
+  intro c
+  change AdjoinRoot.of (kummerPolynomial K xi (n*p)) c =
+    oldPull K xi n p (AdjoinRoot.of (kummerPolynomial K xi n) c)
+  exact (oldPull_coeff K xi n p c).symm
+
+set_option maxHeartbeats 5000000 in
+theorem cyclicField_degree (hn : n ≠ 0) (hp : p ≠ 0) :
+    letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+    Module.finrank F E = p := by
+  letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+  letI : IsScalarTower (RatFunc K) F E := cyclicField_scalarTower K xi n p
+  have hm : (kummerPolynomial K xi n).Monic :=
+    Polynomial.monic_X_pow_sub_C _ hn
+  have hM : (kummerPolynomial K xi (n*p)).Monic :=
+    Polynomial.monic_X_pow_sub_C _ (mul_ne_zero hn hp)
+  have hF : Module.finrank (RatFunc K) F = n := by
+    rw [Module.finrank_eq_card_basis (AdjoinRoot.powerBasis' hm).basis,
+      Fintype.card_fin]
+    exact Polynomial.natDegree_X_pow_sub_C
+  have hE : Module.finrank (RatFunc K) E = n*p := by
+    rw [Module.finrank_eq_card_basis (AdjoinRoot.powerBasis' hM).basis,
+      Fintype.card_fin]
+    exact Polynomial.natDegree_X_pow_sub_C
+  have h := Module.finrank_mul_finrank (RatFunc K) F E
+  rw [hF,hE] at h
+  exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hn) h
+
+/-- Both the finite and the infinity chart coordinates generate the
+actual higher field over the embedded old field. -/
+theorem cyclicField_chart_generates :
+    letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+    IntermediateField.adjoin F ({eulerChartU K xi (n*p) b} : Set E) = ⊤ := by
+  letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+  letI : IsScalarTower (RatFunc K) F E := cyclicField_scalarTower K xi n p
+  have hu : IntermediateField.adjoin F ({uCoordinate K xi (n*p)} : Set E) = ⊤ :=
+    IntermediateField.adjoin_eq_top_of_adjoin_eq_top (RatFunc K)
+      (uCoordinate_generates K xi (n*p))
+  cases b
+  · exact hu
+  · let S := IntermediateField.adjoin F
+        ({eulerChartU K xi (n*p) true} : Set E)
+    have hmem : eulerChartU K xi (n*p) true ∈ S :=
+      IntermediateField.subset_adjoin F _ (by simp)
+    have hinv : uCoordinate K xi (n*p) ∈ S := by
+      have h := S.inv_mem hmem
+      simpa [eulerChartU] using h
+    change S = ⊤
+    apply top_unique
+    rw [← hu]
+    apply IntermediateField.adjoin_le_iff.mpr
+    intro y hy
+    have he : y = uCoordinate K xi (n*p) := Set.mem_singleton_iff.mp hy
+    simpa [he] using hinv
+
+set_option maxHeartbeats 5000000 in
+/-- The actual chart root has minimal polynomial degree p over the old
+function field. This is the degree input for chart-presentation injectivity,
+not an assumed linear independence or a chosen abstract field embedding. -/
+theorem cyclicField_chart_minpoly_degree (hn : n ≠ 0) (hp : p ≠ 0) :
+    letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+    (minpoly F (eulerChartU K xi (n*p) b)).natDegree = p := by
+  letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+  have hi : IsIntegral F (eulerChartU K xi (n*p) b) := by
+    refine ⟨X^p - C (eulerChartU K xi n b), Polynomial.monic_X_pow_sub_C _ hp, ?_⟩
+    rw [map_sub, map_pow, aeval_X, aeval_C]
+    change eulerChartU K xi (n*p) b ^ p -
+      oldPull K xi n p (eulerChartU K xi n b) = 0
+    rw [oldPull_chartU, sub_self]
+  have h := IntermediateField.adjoin.finrank hi
+  rw [cyclicField_chart_generates K xi n p b, IntermediateField.finrank_top'] at h
+  exact h.symm.trans (cyclicField_degree K xi n p hn hp)
+
 end
 end PaperIIExternal.NormalizedEuler
 
@@ -88,3 +171,8 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChartPolynomial_eval
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChartPresentation
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChartPresentation_surjective
+
+#print axioms PaperIIExternal.NormalizedEuler.cyclicField_scalarTower
+#print axioms PaperIIExternal.NormalizedEuler.cyclicField_degree
+#print axioms PaperIIExternal.NormalizedEuler.cyclicField_chart_generates
+#print axioms PaperIIExternal.NormalizedEuler.cyclicField_chart_minpoly_degree

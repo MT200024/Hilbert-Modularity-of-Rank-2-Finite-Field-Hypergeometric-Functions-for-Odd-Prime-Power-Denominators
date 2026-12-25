@@ -28,7 +28,7 @@ for worker, mod, size in [('charts','Prop15QuotientCharts',5),
                           ('transfer','Prop15CyclicTransfer',14),
                           ('fixedtrace','Prop15FixedTrace',3),
                           ('transfer','Prop15CyclicCharts',8),
-                          ('transfer','Prop15CyclicPresentation',5),
+                          ('transfer','Prop15CyclicPresentation',9),
                           ('characters','Prop15CharacterProjector',5),
                           ('characters','DicksonPrimitiveLabels',4),
                           ('characters','DicksonQuotientDescent',3)]:
