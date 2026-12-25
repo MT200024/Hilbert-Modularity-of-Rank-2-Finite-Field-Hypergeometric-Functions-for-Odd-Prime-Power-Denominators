@@ -61,7 +61,12 @@ theorem oldPull_fixed_iff (hxi : xi ≠ 0) (y : F) :
   have e : inversionHom K xi (n*p) hxi (oldPull K xi n p y) =
       oldPull K xi n p (inversionHom K xi n hxi y) :=
     DFunLike.congr_fun (oldPull_inversion K xi n p hxi) y
-  rw [e, (oldPull K xi n p).injective.eq_iff]
+  rw [e]
+  constructor
+  · intro h
+    exact (oldPull K xi n p).injective h
+  · intro h
+    exact congrArg (oldPull K xi n p) h
 
 variable (z : K) (hz : IsPrimitiveRoot z p)
 
@@ -164,7 +169,7 @@ theorem cyclic_invariants_eq_old [CharZero K] (hp : 0 < p) (y : E) :
       intro he
       exact hK ((algebraMap K E).injective (by rw [map_natCast, he, map_zero]))
     refine ⟨b / (p : F), ?_⟩
-    rw [map_div₀, map_natCast, hb, e, mul_comm, mul_div_cancel_right₀ _ hE]
+    rw [map_div₀, map_natCast, hb, e, mul_comm (p : E) y, mul_div_cancel_right₀ _ hE]
   · rintro ⟨b, rfl⟩ j
     exact deck_oldPull K xi n p z hz j b
 end

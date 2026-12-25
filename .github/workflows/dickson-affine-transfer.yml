@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/dickson-affine-transfer.yml'
       - 'integration/DicksonEulerCoordinates.lean'
+      - 'integration/Prop15CyclicTransfer.lean'
+      - 'integration/Prop15QuotientCharts.lean'
       - 'integration/NormalizedEulerInvolution.lean'
       - 'integration/NormalizedEulerKummerField.lean'
       - 'integration/DicksonQuotientFixedField.lean'
@@ -13,6 +15,33 @@ on:
 permissions:
   contents: read
 jobs:
+  field:
+    name: Recheck ${{ matrix.task }} on the current source
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [charts, transfer]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - run: bash integration/prop15_run.sh "${{ matrix.task }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: current-${{ matrix.task }}
+          path: reports/
+          if-no-files-found: error
   verify:
     name: Affine coordinates on Lean ${{ matrix.version }}
     runs-on: ubuntu-latest

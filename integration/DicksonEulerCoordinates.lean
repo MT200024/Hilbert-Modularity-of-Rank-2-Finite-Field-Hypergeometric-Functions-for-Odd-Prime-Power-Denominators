@@ -76,61 +76,58 @@ theorem old_affine_coordinates (i : K →+* E) (xi : ℚ) (m k : ℕ)
 
 section Actual
 variable (L : Type u) [Field L] [CharZero L] (xi : ℚ) (m k : ℕ)
-local notation "n₀" => (2*m+1)
-local notation "N₀" => (n₀*(2*k+1))
-variable [Fact (Irreducible (kummerPolynomial L (xi : L) N₀))]
-local notation "F₀" => EulerField L (xi : L) N₀
-local notation "U₀" => uCoordinate L (xi : L) N₀
-local notation "V₀" => eulerHyperellipticV L (xi : L) N₀
+variable [Fact (Irreducible (kummerPolynomial L (xi : L) ((2*m+1)*(2*k+1))))]
+local notation "F₀" => EulerField L (xi : L) ((2*m+1)*(2*k+1))
+local notation "U₀" => uCoordinate L (xi : L) ((2*m+1)*(2*k+1))
+local notation "V₀" => eulerHyperellipticV L (xi : L) ((2*m+1)*(2*k+1))
 
 theorem concrete_old_affine_coordinates :
-    ∃ f : affineCoordinateRing L N₀ xi →+* F₀,
-      f (affineBaseCoordinate L N₀ xi) = quotientZ U₀ ∧
-      f (AdjoinRoot.root (branchEquation L N₀ xi)) = quotientW U₀ V₀ (n₀*k+m) ∧
-      f (oldAffineRingMap L n₀ k xi (affineBaseCoordinate L n₀ xi)) =
+    ∃ f : affineCoordinateRing L ((2*m+1)*(2*k+1)) xi →+* F₀,
+      f (affineBaseCoordinate L ((2*m+1)*(2*k+1)) xi) = quotientZ U₀ ∧
+      f (AdjoinRoot.root (branchEquation L ((2*m+1)*(2*k+1)) xi)) = quotientW U₀ V₀ ((2*m+1)*k+m) ∧
+      f (oldAffineRingMap L (2*m+1) k xi (affineBaseCoordinate L (2*m+1) xi)) =
         quotientZ (U₀^(2*k+1)) ∧
-      f (oldAffineRingMap L n₀ k xi (AdjoinRoot.root (branchEquation L n₀ xi))) =
+      f (oldAffineRingMap L (2*m+1) k xi (AdjoinRoot.root (branchEquation L (2*m+1) xi))) =
         quotientW (U₀^(2*k+1)) V₀ m := by
   letI : CharZero F₀ := ⟨fun a b h => Nat.cast_injective (R := L)
     ((algebraMap L F₀).injective (by simpa only [map_natCast] using h))⟩
-  have hv := eulerHyperellipticV_sq L (xi : L) N₀
+  have hv := eulerHyperellipticV_sq L (xi : L) ((2*m+1)*(2*k+1))
   rw [map_ratCast] at hv
   exact old_affine_coordinates (algebraMap L F₀) xi m k U₀ V₀
-    (uCoordinate_ne_zero L (xi : L) N₀ (by positivity)) hv
+    (uCoordinate_ne_zero L (xi : L) ((2*m+1)*(2*k+1)) (by positivity)) hv
 
 end Actual
 
 section Fixed
 variable (L : Type u) [Field L] [CharZero L] (xi : ℚ) (k : ℕ)
-local notation "M" => (2*k+1)
-variable [Fact (Irreducible (kummerPolynomial L (xi : L) M))]
-local notation "A" => EulerField L (xi : L) M
-local notation "u₁" => uCoordinate L (xi : L) M
-local notation "v₁" => eulerHyperellipticV L (xi : L) M
+variable [Fact (Irreducible (kummerPolynomial L (xi : L) (2*k+1)))]
+local notation "A" => EulerField L (xi : L) (2*k+1)
+local notation "u₁" => uCoordinate L (xi : L) (2*k+1)
+local notation "v₁" => eulerHyperellipticV L (xi : L) (2*k+1)
 
 /-- The images of the two generators of the actual affine model
 generate precisely the fixed field. No abstract action is assumed. -/
 theorem affine_generators_fixed_field (hxi : (xi : L) ≠ 0) :
-    ∃ f : affineCoordinateRing L M xi →+* A,
-      f (affineBaseCoordinate L M xi) = quotientZ u₁ ∧
-      f (AdjoinRoot.root (branchEquation L M xi)) = quotientW u₁ v₁ k ∧
+    ∃ f : affineCoordinateRing L (2*k+1) xi →+* A,
+      f (affineBaseCoordinate L (2*k+1) xi) = quotientZ u₁ ∧
+      f (AdjoinRoot.root (branchEquation L (2*k+1) xi)) = quotientW u₁ v₁ k ∧
       (let S := IntermediateField.adjoin L
-          ({f (affineBaseCoordinate L M xi),
-            f (AdjoinRoot.root (branchEquation L M xi))} : Set A)
+          ({f (affineBaseCoordinate L (2*k+1) xi),
+            f (AdjoinRoot.root (branchEquation L (2*k+1) xi))} : Set A)
        Module.finrank S A = 2 ∧
-        ∀ y : A, eulerInvolution L (xi : L) M hxi y = y ↔ y ∈ S) := by
+        ∀ y : A, eulerInvolution L (xi : L) (2*k+1) hxi y = y ↔ y ∈ S) := by
   letI : CharZero A := ⟨fun a b h => Nat.cast_injective (R := L)
     ((algebraMap L A).injective (by simpa only [map_natCast] using h))⟩
   have fixed := actual_euler_fixed_field L (xi : L) k hxi
   have hw : (quotientW u₁ v₁ k)^2 =
-      (Module42.manuscriptBranch A M xi).eval (quotientZ u₁) := by
+      (Module42.manuscriptBranch A (2*k+1) xi).eval (quotientZ u₁) := by
     unfold Module42.manuscriptBranch
     simp only [eval_mul, eval_sub, eval_X, eval_C, eval_add]
     have eq := fixed.2.2
     rw [map_ratCast] at eq
     exact eq
-  obtain ⟨f,hf,hr⟩ := evaluate_branch (algebraMap L A) xi M _ _ hw
-  have hz : f (affineBaseCoordinate L M xi) = quotientZ u₁ := by
+  obtain ⟨f,hf,hr⟩ := evaluate_branch (algebraMap L A) xi (2*k+1) _ _ hw
+  have hz : f (affineBaseCoordinate L (2*k+1) xi) = quotientZ u₁ := by
     unfold affineBaseCoordinate
     rw [hf, Polynomial.map_X, eval_X]
   refine ⟨f,hz,hr,?_⟩
