@@ -6,6 +6,8 @@ on:
       - '.github/workflows/dickson-affine-transfer.yml'
       - 'integration/DicksonEulerCoordinates.lean'
       - 'integration/DicksonAffineFaithful.lean'
+      - 'integration/DicksonPrimitiveLabels.lean'
+      - 'integration/Prop15CharacterProjector.lean'
       - 'integration/Prop15CyclicTransfer.lean'
       - 'integration/Prop15QuotientCharts.lean'
       - 'integration/NormalizedEulerInvolution.lean'
@@ -23,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [charts, transfer]
+        task: [charts, transfer, labels]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +38,18 @@ jobs:
           lint: false
           use-mathlib-cache: true
           use-github-cache: false
-      - run: bash integration/prop15_run.sh "${{ matrix.task }}"
+      - if: matrix.task != 'labels'
+        run: bash integration/prop15_run.sh "${{ matrix.task }}"
+      - name: Audit the character criterion for all prime divisors
+        if: matrix.task == 'labels'
+        run: |
+          set -euo pipefail
+          bash integration/prop15_run.sh characters
+          mod=DicksonPrimitiveLabels
+          bash integration/run_monitored_lean.sh 12m "reports/$mod" lean "integration/$mod.lean"
+          mapfile -t names < <(sed -n 's/^#print axioms //p' "integration/$mod.lean")
+          test "${#names[@]}" -eq 4
+          python3 integration/audit_external.py "reports/$mod-axioms.log" "${names[@]}" | tee "reports/$mod-audit.txt"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -102,7 +115,12 @@ jobs:
             local -a names
             mapfile -t names < <(sed -n 's/^#print axioms //p' "$src/integration/$mod.lean")
             test "${#names[@]}" -eq "$count"
-            bash "$src/integration/run_monitored_lean.sh" 12m "reports/$mod" lean \
+            local -a opts=()
+            if [[ "$mod" == NormalizedEulerInvolution && "$src" == candidate ]]; then
+              # The 4.34 kernel exceeded the default heartbeat limit at the overlap localization.
+              opts+=(-DmaxHeartbeats=4000000)
+            fi
+            bash "$src/integration/run_monitored_lean.sh" 12m "reports/$mod" lean "${opts[@]}" \
               -o ".lake/build/lib/lean/$mod.olean" "$src/integration/$mod.lean"
             python3 "$src/integration/audit_external.py" "reports/$mod-axioms.log" "${names[@]}" | tee "reports/$mod-audit.txt"
           }
