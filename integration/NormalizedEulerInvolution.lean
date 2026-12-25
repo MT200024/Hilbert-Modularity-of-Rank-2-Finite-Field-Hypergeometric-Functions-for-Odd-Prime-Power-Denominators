@@ -425,6 +425,96 @@ def eulerChartDeck (z : K) (hz : z^N = 1) (hz0 : z ≠ 0)
       (deckRoot_inv K N z hz) hz (inv_ne_zero hz0) hz0 hN
       (mul_inv_cancel₀ hz0) infinity)
 
+
+/-- Actual subring obtained by adjoining the inverse chart coordinate.
+The localization universal property and gluing remain to be proved. -/
+def eulerChartOverlap (infinity : Bool) : Subalgebra K E :=
+  Algebra.adjoin K (insert (eulerChartU K xi N infinity)
+    (insert (eulerChartU K xi N infinity)⁻¹
+      ({eulerChartV K xi N infinity} : Set E)))
+
+theorem eulerChart_le_overlap (infinity : Bool) :
+    eulerChart K xi N infinity ≤ eulerChartOverlap K xi N infinity := by
+  unfold eulerChart eulerChartOverlap
+  apply Algebra.adjoin_le_iff.mpr
+  intro a ha
+  apply Algebra.subset_adjoin
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha ⊢
+  rcases ha with h | h
+  · exact Or.inl h
+  · exact Or.inr (Or.inr h)
+
+/-- Both inverse-coordinate subrings are equal inside the concrete field. -/
+theorem eulerChartOverlap_eq (hN : N ≠ 0) :
+    eulerChartOverlap K xi N false = eulerChartOverlap K xi N true := by
+  let V := eulerHyperellipticV K xi N
+  let A := Algebra.adjoin K (insert U (insert U⁻¹ ({V} : Set E)))
+  let B := Algebra.adjoin K (insert U⁻¹ (insert U ({V / U^N} : Set E)))
+  have haU : U ∈ A := Algebra.subset_adjoin (by simp)
+  have haI : U⁻¹ ∈ A := Algebra.subset_adjoin (by simp)
+  have haV : V ∈ A := Algebra.subset_adjoin (by simp)
+  have hbU : U ∈ B := Algebra.subset_adjoin (by simp)
+  have hbI : U⁻¹ ∈ B := Algebra.subset_adjoin (by simp)
+  have hbV : V / U^N ∈ B := Algebra.subset_adjoin (by simp)
+  have hu : U ≠ 0 := uCoordinate_ne_zero K xi N hN
+  have hab : A ≤ B := by
+    change Algebra.adjoin K (insert U (insert U⁻¹ ({V} : Set E))) ≤ B
+    apply Algebra.adjoin_le_iff.mpr
+    intro t ht
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ht
+    rcases ht with rfl | rfl | rfl
+    · exact hbU
+    · exact hbI
+    · have hh := B.mul_mem hbV (B.pow_mem hbU N)
+      rwa [div_mul_cancel₀ _ (pow_ne_zero N hu)] at hh
+  have hba : B ≤ A := by
+    change Algebra.adjoin K (insert U⁻¹ (insert U ({V / U^N} : Set E))) ≤ A
+    apply Algebra.adjoin_le_iff.mpr
+    intro t ht
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ht
+    rcases ht with rfl | rfl | rfl
+    · exact haI
+    · exact haU
+    · have hh := A.mul_mem haV (A.pow_mem haI N)
+      simpa only [inv_pow, div_eq_mul_inv] using hh
+  have heq : A = B := le_antisymm hab hba
+  simpa only [A, B, V, eulerChartOverlap, eulerChartU, eulerChartV,
+    Bool.false_eq_true, if_false, if_true, inv_inv] using heq
+
+/-- The field deck action preserves the concrete common-open candidate. -/
+theorem deckHom_overlap_mem (z : K) (hz : z^N = 1) (hz0 : z ≠ 0)
+    (hN : N ≠ 0) (y : E)
+    (hy : y ∈ eulerChartOverlap K xi N false) :
+    deckHom K xi N z hz y ∈ eulerChartOverlap K xi N false := by
+  let V := eulerHyperellipticV K xi N
+  let A := Algebra.adjoin K (insert U (insert U⁻¹ ({V} : Set E)))
+  have hu : U ∈ A := Algebra.subset_adjoin (by simp)
+  have hi : U⁻¹ ∈ A := Algebra.subset_adjoin (by simp)
+  have hv : V ∈ A := Algebra.subset_adjoin (by simp)
+  have hle : A ≤ A.comap (deckHom K xi N z hz) := by
+    change Algebra.adjoin K (insert U (insert U⁻¹ ({V} : Set E))) ≤ _
+    apply Algebra.adjoin_le_iff.mpr
+    intro t ht
+    change deckHom K xi N z hz t ∈ A
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ht
+    rcases ht with rfl | rfl | rfl
+    · rw [deckHom_u]
+      exact A.mul_mem (A.algebraMap_mem _) hu
+    · have he : deckHom K xi N z hz U⁻¹ = algebraMap K E z⁻¹ * U⁻¹ := by
+        simpa only [eulerChartU, if_true] using
+          deckHom_chartU K xi N z hz hz0 hN true
+      rw [he]
+      exact A.mul_mem (A.algebraMap_mem _) hi
+    · change deckHom K xi N z hz (eulerHyperellipticV K xi N) ∈ A
+      rw [deckHom_hyperellipticV]
+      exact hv
+  have hy' : y ∈ A := by
+    simpa only [A, V, eulerChartOverlap, eulerChartU, eulerChartV,
+      Bool.false_eq_true, if_false] using hy
+  have hout : deckHom K xi N z hz y ∈ A := hle hy'
+  simpa only [A, V, eulerChartOverlap, eulerChartU, eulerChartV,
+    Bool.false_eq_true, if_false] using hout
+
 end Deck
 
 section Odd
@@ -504,3 +594,8 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.eulerChartDeckHom
 #print axioms PaperIIExternal.NormalizedEuler.eulerChartDeckHom_inverse_comp
 #print axioms PaperIIExternal.NormalizedEuler.eulerChartDeck
+
+#print axioms PaperIIExternal.NormalizedEuler.eulerChartOverlap
+#print axioms PaperIIExternal.NormalizedEuler.eulerChart_le_overlap
+#print axioms PaperIIExternal.NormalizedEuler.eulerChartOverlap_eq
+#print axioms PaperIIExternal.NormalizedEuler.deckHom_overlap_mem

@@ -61,3 +61,14 @@ This is v4.36.0 integration evidence only, not a Proposition 15 certificate.
 Next candidate: actual affine and infinity coordinate subalgebras and their deck
 algebra equivalences in the concrete Euler field. Smooth proper scheme identification,
 overlap gluing, cyclic transfer, primitive factor and final v4.34.0 replay remain open.
+
+## Run 107 — verified chart deck actions (2026-12-24)
+
+Revision 01aecebea99a4a6590bbbe02f0d40e838ee838cb; run 51687217763 completed all six jobs successfully.
+Euler-field job 159776600125 audited the 13 new chart-ring declarations;
+geometry jobs 159794377672 and 159794377737 replayed the five genus declarations.
+This is v4.36.0 evidence only. The next candidate proves equality of the
+actual inverse-coordinate chart subrings and deck stability. Localization
+universal property, chart presentations, proper gluing, cyclic transfer,
+primitive factor correspondence and v4.34.0 replay remain open.
+No manuscript certificate promotion.
