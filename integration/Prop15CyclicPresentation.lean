@@ -47,7 +47,8 @@ theorem cyclicChartPresentation_surjective :
     Function.Surjective (cyclicChartPresentation K xi n p b) := by
   let f := cyclicChartPolynomial K xi n p b
   let g := cyclicChartPresentation K xi n p b
-  let S : Subalgebra K E := (B.val.comp g).range
+  let B₀ : Subalgebra K E := B
+  let S : Subalgebra K E := (B₀.val.comp g).range
   have hU : eulerChartU K xi (n*p) b ∈ S := by
     change ∃ a : AdjoinRoot f, ((g a : B) : E) = _
     refine ⟨AdjoinRoot.root f, ?_⟩
