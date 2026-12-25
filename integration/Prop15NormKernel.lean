@@ -71,7 +71,7 @@ theorem projector_universal_norm_kernel
   letI : IsSchemeTheoreticallyDominant m.left :=
     IsSchemeTheoreticallyDominant.of_isDominant _
   have eq : m ≫ a = a ≫ f := by
-    change (𝟙 T.X)^d ≫ a = a ≫ clearedProjector G H pNorm pBack d
+    change ((𝟙 T.X)^d) ≫ a = a ≫ clearedProjector G H pNorm pBack d
     rw [GrpObj.zpow_comp, Category.id_comp,
       clearedProjector_on_kernel G H pNorm pBack d a hzero]
   obtain ⟨t,ht⟩ := image_factor_of_dominant G f m a a eq
