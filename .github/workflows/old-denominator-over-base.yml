@@ -24,6 +24,7 @@ on:
       - 'integration/Prop15*.lean'
       - 'integration/DicksonEulerCoordinates.lean'
       - 'integration/DicksonAffineFaithful.lean'
+      - 'integration/DicksonPrimitiveLabels.lean'
       - 'integration/prop15_*'
       - 'integration/ActualGeometricPicardDegreeZero.lean'
       - 'integration/RelativeRigidifiedPicardNorm.lean'
@@ -1584,6 +1585,9 @@ jobs:
           python3 integration/audit_external.py reports/ActualDicksonLaurentComparison-axioms.log PaperIIExternal.dicksonEdgeMap PaperIIExternal.dicksonEdgeMap_bijective PaperIIExternal.dickson_boundary_image PaperIIExternal.dicksonAlternatingLaurentEquiv PaperIIExternal.dickson_genus_exact PaperIIExternal.dickson_jacobian_dimension_exact | tee reports/ActualDicksonLaurentComparison-audit.txt
           bash integration/run_monitored_lean.sh 16m reports/DicksonOddGenusDimension lean -o .lake/build/lib/lean/DicksonOddGenusDimension.olean integration/DicksonOddGenusDimension.lean
           python3 integration/audit_external.py reports/DicksonOddGenusDimension-axioms.log PaperIIExternal.dickson_odd_branch_degree PaperIIExternal.dickson_odd_genus_and_dimension PaperIIExternal.dickson_shift_separable_closed PaperIIExternal.dickson_branch_separable_nonsingular PaperIIExternal.dickson_odd_genus_and_dimension_nonsingular | tee reports/DicksonOddGenusDimension-audit.txt
+      - name: Test the universal property of the primitive image on abelian varieties
+        if: ${{ !cancelled() && steps.actual_primitive_isogeny.outcome == 'success' && steps.dickson_laurent.outcome == 'success' }}
+        run: bash integration/prop15_run.sh kernel
       - name: Prove adjacent odd-power isogeny with degree and separability discharged
         if: ${{ !cancelled() && steps.actual_primitive_isogeny.outcome == 'success' && steps.dickson_laurent.outcome == 'success' }}
         run: bash integration/prop15_run.sh geometric

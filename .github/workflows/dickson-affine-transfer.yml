@@ -4,6 +4,7 @@ on:
     branches: [integration-lean436-dickson-jacobian]
     paths:
       - '.github/workflows/dickson-affine-transfer.yml'
+      - 'integration/prop15_run.sh'
       - 'integration/DicksonEulerCoordinates.lean'
       - 'integration/DicksonAffineFaithful.lean'
       - 'integration/DicksonPrimitiveLabels.lean'
@@ -42,14 +43,7 @@ jobs:
         run: bash integration/prop15_run.sh "${{ matrix.task }}"
       - name: Audit the character criterion for all prime divisors
         if: matrix.task == 'labels'
-        run: |
-          set -euo pipefail
-          bash integration/prop15_run.sh characters
-          mod=DicksonPrimitiveLabels
-          bash integration/run_monitored_lean.sh 12m "reports/$mod" lean "integration/$mod.lean"
-          mapfile -t names < <(sed -n 's/^#print axioms //p' "integration/$mod.lean")
-          test "${#names[@]}" -eq 4
-          python3 integration/audit_external.py "reports/$mod-axioms.log" "${names[@]}" | tee "reports/$mod-audit.txt"
+        run: bash integration/prop15_run.sh characters
       - uses: actions/upload-artifact@v4
         if: always()
         with:

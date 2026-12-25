@@ -99,6 +99,7 @@ theorem concrete_old_affine_coordinates :
 end Actual
 
 section Fixed
+set_option maxHeartbeats 6000000
 variable (L : Type u) [Field L] [CharZero L] (xi : ℚ) (k : ℕ)
 variable [Fact (Irreducible (kummerPolynomial L (xi : L) (2*k+1)))]
 local notation "A" => EulerField L (xi : L) (2*k+1)
@@ -124,6 +125,10 @@ theorem affine_generators_fixed_field (hxi : (xi : L) ≠ 0) :
     unfold Module42.manuscriptBranch
     simp only [eval_mul, eval_sub, eval_X, eval_C, eval_add]
     have eq := fixed.2.2
+    -- Match the two definitions of V before rewriting the scalar in the RHS.
+    change (quotientW u₁ v₁ k)^2 =
+      (quotientZ u₁-2)*((Module26.D A (2*k+1)).eval (quotientZ u₁)+
+        2-4*algebraMap L A (xi : L)) at eq
     rw [map_ratCast] at eq
     exact eq
   obtain ⟨f,hf,hr⟩ := evaluate_branch (algebraMap L A) xi (2*k+1) _ _ hw

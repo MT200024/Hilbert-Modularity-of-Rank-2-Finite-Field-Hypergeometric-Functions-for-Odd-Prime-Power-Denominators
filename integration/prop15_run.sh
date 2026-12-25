@@ -24,12 +24,18 @@ if [[ "$task" == legacy ]]; then
   grep -qx '5ed2965256430c3649e86755f9576b54eca72435' reports/mathlib.txt
   check_module Prop15Algebra 6
   check_module Prop15CharacterProjector 5
+  check_module DicksonPrimitiveLabels 4
   exit 0
 fi
 grep -qx 'leanprover/lean4:v4.36.0' reports/toolchain.txt
 grep -qx '6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9' reports/mathlib.txt
 if [[ "$task" == characters ]]; then
   check_module Prop15CharacterProjector 5
+  check_module DicksonPrimitiveLabels 4
+  exit 0
+fi
+if [[ "$task" == kernel ]]; then
+  check_module Prop15NormKernel 5
   exit 0
 fi
 if [[ "$task" == geometric ]]; then
@@ -53,6 +59,7 @@ case "$task" in
   transfer) check_module Prop15CyclicTransfer 14 ;;
   replay)
     check_module Prop15CharacterProjector 5
+    check_module DicksonPrimitiveLabels 4
     check_module Prop15CyclicTransfer 14
     check_module Prop15QuotientCharts 5 ;;
   *) exit 2 ;;

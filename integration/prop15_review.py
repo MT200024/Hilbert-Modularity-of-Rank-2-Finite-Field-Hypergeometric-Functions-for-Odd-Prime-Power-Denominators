@@ -26,13 +26,15 @@ def audit(folder, stem, count):
 
 for worker, mod, size in [('charts','Prop15QuotientCharts',5),
                           ('transfer','Prop15CyclicTransfer',14),
-                          ('characters','Prop15CharacterProjector',5)]:
+                          ('characters','Prop15CharacterProjector',5),
+                          ('characters','DicksonPrimitiveLabels',4)]:
     a = audit('prop15-' + worker, mod, size)
     b = audit('prop15-replay', mod, size)
     if a != b:
         failures.append('Replay disagreement in ' + mod)
 audit('prop15-legacy', 'Prop15Algebra', 6)
 audit('prop15-legacy', 'Prop15CharacterProjector', 5)
+audit('prop15-legacy', 'DicksonPrimitiveLabels', 4)
 geo = 'actual-jacobian-specialization-final-evidence'
 independent = 'primitive-projector-independent-final-evidence'
 for m,c in [('DicksonOddGenusDimension',5),('ActualDicksonLaurentComparison',6),
@@ -41,6 +43,7 @@ for m,c in [('DicksonOddGenusDimension',5),('ActualDicksonLaurentComparison',6),
     if audit(geo,m,c) != audit(independent,m,c):
         failures.append('Geometry replay disagreement in ' + m)
 audit(geo, 'Prop15OddPowerIsogeny', 1)
+audit(geo, 'Prop15NormKernel', 5)
 audit(geo, 'actual_primitive_isogeny', 3)
 audit(geo, 'actual_jacobian_maps', 5)
 for name, job in jobs.items():
