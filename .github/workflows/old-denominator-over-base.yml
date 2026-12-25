@@ -21,7 +21,8 @@ on:
       - 'integration/PrimitiveImageAbelian.lean'
       - 'integration/ActualPrimitiveJacobianImage.lean'
       - 'integration/PicardNormFieldExtension.lean'
-      - 'integration/Prop15Algebra.lean'
+      - 'integration/Prop15*.lean'
+      - 'integration/prop15_*'
       - 'integration/ActualGeometricPicardDegreeZero.lean'
       - 'integration/RelativeRigidifiedPicardNorm.lean'
       - 'integration/RelativePicardZeroMaps.lean'
@@ -61,6 +62,49 @@ concurrency:
 env:
   LEAN_NUM_THREADS: "1"
 jobs:
+  prop15:
+    name: Proposition 15 / ${{ matrix.task }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 140
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        task: [charts, transfer, characters, replay, legacy]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.task == 'legacy' && 'fe2088dc73fbc50bd4748d956c5b3f35d0a43206' || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.task == 'legacy'
+        with:
+          path: candidate
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Compile and audit the selected proof
+        env:
+          TASK: ${{ matrix.task }}
+        run: |
+          if [[ "$TASK" == legacy ]]; then
+            bash candidate/integration/prop15_run.sh legacy candidate
+          else
+            bash integration/prop15_run.sh "$TASK"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prop15-${{ matrix.task }}
+          path: reports/
+          if-no-files-found: error
   lightweight:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -1538,6 +1582,9 @@ jobs:
           python3 integration/audit_external.py reports/ActualDicksonLaurentComparison-axioms.log PaperIIExternal.dicksonEdgeMap PaperIIExternal.dicksonEdgeMap_bijective PaperIIExternal.dickson_boundary_image PaperIIExternal.dicksonAlternatingLaurentEquiv PaperIIExternal.dickson_genus_exact PaperIIExternal.dickson_jacobian_dimension_exact | tee reports/ActualDicksonLaurentComparison-audit.txt
           bash integration/run_monitored_lean.sh 16m reports/DicksonOddGenusDimension lean -o .lake/build/lib/lean/DicksonOddGenusDimension.olean integration/DicksonOddGenusDimension.lean
           python3 integration/audit_external.py reports/DicksonOddGenusDimension-axioms.log PaperIIExternal.dickson_odd_branch_degree PaperIIExternal.dickson_odd_genus_and_dimension PaperIIExternal.dickson_shift_separable_closed PaperIIExternal.dickson_branch_separable_nonsingular PaperIIExternal.dickson_odd_genus_and_dimension_nonsingular | tee reports/DicksonOddGenusDimension-audit.txt
+      - name: Prove adjacent odd-power isogeny with degree and separability discharged
+        if: ${{ !cancelled() && steps.actual_primitive_isogeny.outcome == 'success' && steps.dickson_laurent.outcome == 'success' }}
+        run: bash integration/prop15_run.sh geometric
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -1717,8 +1764,41 @@ jobs:
           python3 integration/audit_external.py reports/ActualDicksonLaurentComparison-axioms.log PaperIIExternal.dicksonEdgeMap PaperIIExternal.dicksonEdgeMap_bijective PaperIIExternal.dickson_boundary_image PaperIIExternal.dicksonAlternatingLaurentEquiv PaperIIExternal.dickson_genus_exact PaperIIExternal.dickson_jacobian_dimension_exact | tee reports/ActualDicksonLaurentComparison-audit.txt
           bash integration/run_monitored_lean.sh 16m reports/DicksonOddGenusDimension lean -o .lake/build/lib/lean/DicksonOddGenusDimension.olean integration/DicksonOddGenusDimension.lean
           python3 integration/audit_external.py reports/DicksonOddGenusDimension-axioms.log PaperIIExternal.dickson_odd_branch_degree PaperIIExternal.dickson_odd_genus_and_dimension PaperIIExternal.dickson_shift_separable_closed PaperIIExternal.dickson_branch_separable_nonsingular PaperIIExternal.dickson_odd_genus_and_dimension_nonsingular | tee reports/DicksonOddGenusDimension-audit.txt
+      - name: Bind the independent geometry evidence to this revision
+        if: always()
+        run: mkdir -p reports && echo "$GITHUB_SHA" > reports/revision.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: primitive-projector-independent-final-evidence
           path: reports/
+  prop15-review:
+    name: Proposition 15 / compare proof evidence and report remaining obligations
+    needs: [prop15, lightweight, image, euler-field, correspondence, jacobian-specialization, primitive-projector-independent]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'prop15-*'
+          path: evidence
+      - uses: actions/download-artifact@v4
+        if: always()
+        with:
+          pattern: '*-final-evidence'
+          path: evidence
+      - name: Compare strict audits for this commit
+        if: always()
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: python3 integration/prop15_review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prop15-review
+          path: prop15-review.json
+          if-no-files-found: error

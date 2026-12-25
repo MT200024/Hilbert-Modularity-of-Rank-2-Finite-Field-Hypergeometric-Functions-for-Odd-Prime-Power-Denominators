@@ -72,3 +72,25 @@ actual inverse-coordinate chart subrings and deck stability. Localization
 universal property, chart presentations, proper gluing, cyclic transfer,
 primitive factor correspondence and v4.34.0 replay remain open.
 No manuscript certificate promotion.
+
+## Parallel replay for Proposition 15
+
+The manuscript proof at lines 1148–1236 uses the invariant coordinates
+Z = U + U⁻¹ and W = V(U−1)/U^((N+1)/2). Definition 16 at line 1312
+selects the new factor up to isogeny over K_N. The sentence following
+the definition describes the adjacent-level map at N = p^a.
+
+| Claim | Evidence being tested | Scope |
+|---|---|---|
+| Quotient model | actual_euler_fixed_field and Prop15QuotientCharts | Field generators, chart exchange and stability of the overlap. The identification of the resulting quotient scheme with the smooth projective Dickson model remains open. |
+| Genus | DicksonOddGenusDimension, twice | Odd N, characteristic zero and rational parameter different from 0 and 1. |
+| Cyclic transfer | Prop15CyclicTransfer | Pullback sends U to U^p, commutes with inversion and identifies the cyclic invariants on functions after adjoining a primitive root. This does not yet prove transfer on Jacobians. |
+| New factor | Prop15OddPowerIsogeny and Prop15CharacterProjector | The geometric complement at adjacent levels includes the step from p to 1. The character criterion requires a geometric transfer identity on the same realization. |
+| Replay | Separate 4.36 workers and the frozen 4.34 algebra worker | The legacy worker checks only the elementary projector and character calculations. The external geometry still needs full replay. |
+
+The five matrix workers can start independently. The geometric isogeny
+uses the checked Jacobian and genus builds. The final job compares the
+evidence from this run and records outstanding obligations. Passing that
+comparison alone cannot justify a register change. Before registration,
+check a single assembled theorem over K_N, including the identification
+of the new factor and the scope of the odd-denominator claim.

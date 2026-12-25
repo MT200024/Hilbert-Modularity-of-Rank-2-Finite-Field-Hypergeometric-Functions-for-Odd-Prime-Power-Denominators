@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Each matrix worker starts in its own checkout.
+set -euo pipefail
+task=$1
+src=${2:-.}
+mkdir -p reports .lake/build/lib/lean
+echo "$GITHUB_SHA" > reports/revision.txt
+cat lean-toolchain > reports/toolchain.txt
+git -C .lake/packages/mathlib rev-parse HEAD > reports/mathlib.txt
+
+check_module () {
+  local mod=$1 count=$2 file="$src/integration/$1.lean"
+  local -a names
+  mapfile -t names < <(sed -n 's/^#print axioms //p' "$file")
+  test "${#names[@]}" -eq "$count"
+  bash "$src/integration/run_monitored_lean.sh" 20m "reports/$mod" lean \
+    -o ".lake/build/lib/lean/$mod.olean" "$file"
+  python3 "$src/integration/audit_external.py" "reports/$mod-axioms.log" "${names[@]}" \
+    | tee "reports/$mod-audit.txt"
+}
+
+if [[ "$task" == legacy ]]; then
+  grep -qx 'leanprover/lean4:v4.34.0' reports/toolchain.txt
+  grep -qx '5ed2965256430c3649e86755f9576b54eca72435' reports/mathlib.txt
+  check_module Prop15Algebra 6
+  check_module Prop15CharacterProjector 5
+  exit 0
+fi
+grep -qx 'leanprover/lean4:v4.36.0' reports/toolchain.txt
+grep -qx '6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9' reports/mathlib.txt
+if [[ "$task" == characters ]]; then
+  check_module Prop15CharacterProjector 5
+  exit 0
+fi
+if [[ "$task" == geometric ]]; then
+  check_module Prop15OddPowerIsogeny 1
+  exit 0
+fi
+timeout 30m lake --rehash --fail-fast build +PaperIIClean.GPRVGeometricIrreducibility:olean \
+  +PaperIIClean.DicksonQuadraticCoefficient:olean +Mathlib.RingTheory.Algebraic.Integral:olean \
+  +Mathlib.RingTheory.AdjoinRoot:olean +Mathlib.FieldTheory.RatFunc.AsPolynomial:olean \
+  +Mathlib.FieldTheory.IntermediateField.Adjoin.Basic:olean +Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots:olean \
+  2>&1 | tee reports/dependencies.log
+check_module NormalizedEulerKummerField 11
+check_module DicksonQuotientFixedField 11
+check_module NormalizedEulerInvolution 47
+case "$task" in
+  charts) check_module Prop15QuotientCharts 5 ;;
+  transfer) check_module Prop15CyclicTransfer 14 ;;
+  replay)
+    check_module Prop15CharacterProjector 5
+    check_module Prop15CyclicTransfer 14
+    check_module Prop15QuotientCharts 5 ;;
+  *) exit 2 ;;
+esac

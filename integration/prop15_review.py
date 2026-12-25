@@ -1,0 +1,64 @@
+"""Compare the two proof replays. No component can issue a certificate."""
+import hashlib
+import json
+import os
+from pathlib import Path
+
+evidence = Path('evidence')
+sha = os.environ['GITHUB_SHA']
+jobs = json.loads(os.environ['JOB_RESULTS'])
+checks = {}
+failures = []
+
+def audit(folder, stem, count):
+    root = evidence / folder
+    log = root / (stem + '-audit.txt')
+    key = folder + '/' + stem
+    if not log.is_file() or not (root / 'revision.txt').is_file() or (root / 'revision.txt').read_text().strip() != sha:
+        failures.append(key + ' missing or stale')
+        return None
+    rows = log.read_text().splitlines()
+    if len(rows) != count or not all(r.startswith('PASS ') for r in rows):
+        failures.append(key + ' audit incomplete')
+        return None
+    checks[key] = dict(rows=count, sha256=hashlib.sha256(log.read_bytes()).hexdigest())
+    return rows
+
+for worker, mod, size in [('charts','Prop15QuotientCharts',5),
+                          ('transfer','Prop15CyclicTransfer',14),
+                          ('characters','Prop15CharacterProjector',5)]:
+    a = audit('prop15-' + worker, mod, size)
+    b = audit('prop15-replay', mod, size)
+    if a != b:
+        failures.append('Replay disagreement in ' + mod)
+audit('prop15-legacy', 'Prop15Algebra', 6)
+audit('prop15-legacy', 'Prop15CharacterProjector', 5)
+geo = 'actual-jacobian-specialization-final-evidence'
+independent = 'primitive-projector-independent-final-evidence'
+for m,c in [('DicksonOddGenusDimension',5),('ActualDicksonLaurentComparison',6),
+            ('actual_genus_cech',2)]:
+    if audit(geo,m,c) != audit(independent,m,c):
+        failures.append('Geometry replay disagreement in ' + m)
+audit(geo, 'Prop15OddPowerIsogeny', 1)
+audit(geo, 'actual_primitive_isogeny', 3)
+audit(geo, 'actual_jacobian_maps', 5)
+for name, job in jobs.items():
+    if job['result'] != 'success':
+        failures.append(name + ' ' + job['result'])
+remaining = [
+    'Identify the smooth projective quotient and its function field with the glued Dickson model.',
+    'Identify the geometric pullback after norm on the realization with the cyclic deck sum.',
+    'Match the projector image to Definition 16 over K_N and check the full odd-N scope.',
+    'Replay the complete geometric argument on the manuscript toolchain and check the final theorem.'
+]
+out = dict(revision=sha, label='prop:Dickson-quotient', status='OPEN',
+           evidence=checks, failures=failures, remaining=remaining)
+Path('prop15-review.json').write_text(json.dumps(out, indent=2) + '\n')
+lines = ['## Proposition 15 remains open', '',
+         f'{len(checks)} component audit files checked at {sha}.',
+         '', '### Verification failures', ''] + ['- ' + r for r in failures or ['None']] + [
+         '', '### Outstanding correspondence', ''] + ['- ' + r for r in remaining]
+with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+    print('\n'.join(lines), file=f)
+if failures:
+    raise SystemExit('\n'.join(failures))
