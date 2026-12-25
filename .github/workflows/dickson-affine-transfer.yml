@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/dickson-affine-transfer.yml'
       - 'integration/DicksonEulerCoordinates.lean'
+      - 'integration/DicksonAffineFaithful.lean'
       - 'integration/Prop15CyclicTransfer.lean'
       - 'integration/Prop15QuotientCharts.lean'
       - 'integration/NormalizedEulerInvolution.lean'
@@ -109,6 +110,7 @@ jobs:
           audit_module DicksonQuotientFixedField 11
           audit_module NormalizedEulerInvolution 47
           audit_module DicksonEulerCoordinates 5
+          audit_module DicksonAffineFaithful 5
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -131,3 +133,4 @@ jobs:
             test "$(grep -c '^PASS ' "$dir/DicksonEulerCoordinates-audit.txt")" = 5
           done
           diff -u affine-coordinates-{4.34.0,4.36.0}/DicksonEulerCoordinates-audit.txt
+          diff -u affine-coordinates-{4.34.0,4.36.0}/DicksonAffineFaithful-audit.txt
