@@ -72,9 +72,9 @@ jobs:
     timeout-minutes: 140
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 6
       matrix:
-        task: [charts, transfer, characters, replay, legacy]
+        task: [charts, transfer, characters, replay, legacy, fixedtrace]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -1609,6 +1609,9 @@ jobs:
       - name: Assemble the invariant affine model with the smooth curve and genus
         if: ${{ !cancelled() && steps.dickson_laurent.outcome == 'success' }}
         run: bash integration/prop15_run.sh model
+      - name: Assemble all odd models and their individual old-level isogenies
+        if: ${{ !cancelled() && steps.dickson_laurent.outcome == 'success' && steps.actual_primitive_isogeny.outcome == 'success' }}
+        run: bash integration/prop15_run.sh assembly
       - uses: actions/upload-artifact@v4
         if: always()
         with:

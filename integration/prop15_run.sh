@@ -36,8 +36,13 @@ if [[ "$task" == characters ]]; then
   check_module DicksonQuotientDescent 3
   exit 0
 fi
+if [[ "$task" == assembly ]]; then
+  check_module Prop15LevelComparison 1
+  exit 0
+fi
 if [[ "$task" == kernel ]]; then
   check_module Prop15NormKernel 5
+  check_module Prop15KernelUnique 1
   exit 0
 fi
 if [[ "$task" == geometric ]]; then
@@ -53,10 +58,14 @@ check_module NormalizedEulerKummerField 11
 check_module DicksonQuotientFixedField 11
 check_module NormalizedEulerInvolution 47
 case "$task" in
+  fixedtrace)
+    check_module Prop15CyclicTransfer 14
+    check_module Prop15FixedTrace 3 ;;
   model)
     check_module DicksonEulerCoordinates 5
     check_module DicksonAffineFaithful 5
-    check_module Prop15OddModel 2 ;;
+    check_module Prop15OddModel 2
+    check_module Prop15AllOdd 2 ;;
   charts) check_module Prop15QuotientCharts 5 ;;
   transfer) check_module Prop15CyclicTransfer 14 ;;
   replay)
@@ -64,6 +73,7 @@ case "$task" in
     check_module DicksonPrimitiveLabels 4
     check_module DicksonQuotientDescent 3
     check_module Prop15CyclicTransfer 14
-    check_module Prop15QuotientCharts 5 ;;
+    check_module Prop15QuotientCharts 5
+    check_module Prop15FixedTrace 3 ;;
   *) exit 2 ;;
 esac
