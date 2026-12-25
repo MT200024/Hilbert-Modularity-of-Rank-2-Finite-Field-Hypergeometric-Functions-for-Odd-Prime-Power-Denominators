@@ -26,6 +26,7 @@ def audit(folder, stem, count):
 
 for worker, mod, size in [('charts','Prop15QuotientCharts',5),
                           ('transfer','Prop15CyclicTransfer',14),
+                          ('transfer','Prop15CyclicCharts',8),
                           ('characters','Prop15CharacterProjector',5),
                           ('characters','DicksonPrimitiveLabels',4),
                           ('characters','DicksonQuotientDescent',3)]:

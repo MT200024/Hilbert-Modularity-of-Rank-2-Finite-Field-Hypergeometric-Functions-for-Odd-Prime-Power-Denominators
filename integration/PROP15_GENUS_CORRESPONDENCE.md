@@ -132,3 +132,18 @@ a spanning family one prime at a time then identifies the simultaneous
 kernel with the span of the coprime labels. This argument is conditional
 on the stated geometric inputs. It does not construct a geometric
 realization, and cannot itself certify the identification in Definition 16.
+
+## Run 118 — verified norm-kernel component (2026-12-25)
+
+Revision 18596081fabec3441e087d71b079c2bcf79a96f9, run 51785764698:
+all 12 jobs completed successfully. Jacobian specialization job 160116531183
+strictly audited all five Prop15NormKernel declarations, including
+projector_universal_norm_kernel, and odd_power_complement_isogeny.
+Independent projector job 160116531149 passed. Review job 160127951874
+passed; the review script still records the label OPEN. The full geometric
+transfer and cyclotomic projector comparison remain unproved.
+
+Next candidate Prop15CyclicCharts restricts the verified field embedding to
+the two actual chart rings and overlaps. The chart and overlap compatibility
+is checked by both the transfer and independent replay jobs. This is not
+finite-flatness or a Picard transfer certificate. No register promotion.

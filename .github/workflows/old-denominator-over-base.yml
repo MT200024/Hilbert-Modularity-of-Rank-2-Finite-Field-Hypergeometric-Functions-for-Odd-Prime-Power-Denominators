@@ -103,6 +103,15 @@ jobs:
           else
             bash integration/prop15_run.sh "$TASK"
           fi
+      - name: Audit actual cyclic pullback on both charts and their overlaps
+        if: matrix.task == 'transfer' || matrix.task == 'replay'
+        run: |
+          set -euo pipefail
+          bash integration/run_monitored_lean.sh 20m reports/Prop15CyclicCharts lean \
+            -o .lake/build/lib/lean/Prop15CyclicCharts.olean integration/Prop15CyclicCharts.lean
+          mapfile -t names < <(sed -n 's/^#print axioms //p' integration/Prop15CyclicCharts.lean)
+          test "${#names[@]}" -eq 8
+          python3 integration/audit_external.py reports/Prop15CyclicCharts-axioms.log "${names[@]}" | tee reports/Prop15CyclicCharts-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
