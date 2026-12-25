@@ -147,3 +147,15 @@ Next candidate Prop15CyclicCharts restricts the verified field embedding to
 the two actual chart rings and overlaps. The chart and overlap compatibility
 is checked by both the transfer and independent replay jobs. This is not
 finite-flatness or a Picard transfer certificate. No register promotion.
+
+## Run 119 — cyclic chart maps verified (2026-12-25)
+
+Revision f12e5aa0d129b35b00c093b53f556776db6e2caa, run 51800717731: all 12 jobs passed.
+The eight cyclic chart declarations were audited in transfer and replay.
+Independent projector job 160163501900 (122 PASS rows), Jacobian specialization
+160163501922 (156 PASS rows), and review 160178466977 succeeded. Review remains OPEN.
+
+Next candidate constructs the monic chart quotient X^p-U_n and its actual
+surjection to the Euler chart via the existing pullback. Injectivity, the exact
+finite-free rank, scheme gluing and geometric Picard transfer remain outstanding.
+No certificate promotion.
