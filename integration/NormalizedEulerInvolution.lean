@@ -475,8 +475,9 @@ theorem eulerChartOverlap_eq (hN : N ≠ 0) :
     rcases ht with rfl | rfl | rfl
     · exact haI
     · exact haU
-    · have hh := A.mul_mem haV (A.pow_mem haI N)
-      simpa only [inv_pow, div_eq_mul_inv] using hh
+    · change V / U^N ∈ A
+      rw [div_eq_mul_inv, ← inv_pow]
+      exact A.mul_mem haV (A.pow_mem haI N)
   have heq : A = B := le_antisymm hab hba
   simpa only [A, B, V, eulerChartOverlap, eulerChartU, eulerChartV,
     Bool.false_eq_true, if_false, if_true, inv_inv] using heq
