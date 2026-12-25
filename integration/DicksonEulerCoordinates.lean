@@ -136,8 +136,19 @@ theorem affine_generators_fixed_field (hxi : (xi : L) ≠ 0) :
     unfold affineBaseCoordinate
     rw [hf, Polynomial.map_X, eval_X]
   refine ⟨f,hz,hr,?_⟩
-  simp only [hz,hr]
-  exact ⟨fixed.1, fixed.2.1⟩
+  have e : IntermediateField.adjoin L
+      ({f (affineBaseCoordinate L (2*k+1) xi),
+        f (AdjoinRoot.root (branchEquation L (2*k+1) xi))} : Set A) =
+      IntermediateField.adjoin L ({quotientZ u₁, quotientW u₁ v₁ k} : Set A) := by
+    rw [hz,hr]
+  -- Transport one predicate on intermediate fields. Rewriting underneath
+  -- finrank would also have to transport its dependent module instances.
+  let R : IntermediateField L A → Prop := fun S =>
+    Module.finrank S A = 2 ∧
+      ∀ y : A, eulerInvolution L (xi : L) (2*k+1) hxi y = y ↔ y ∈ S
+  have hfixed : R (IntermediateField.adjoin L
+      ({quotientZ u₁, quotientW u₁ v₁ k} : Set A)) := ⟨fixed.1, fixed.2.1⟩
+  exact (congrArg R e).mpr hfixed
 
 end Fixed
 end
