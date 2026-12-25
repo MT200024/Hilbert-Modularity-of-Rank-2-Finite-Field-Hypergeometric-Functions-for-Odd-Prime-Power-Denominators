@@ -1,5 +1,6 @@
 import Mathlib.Tactic
 import Mathlib.RepresentationTheory.Basic
+import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 Paper II, authoritative manuscript uploaded 2026-11-24.
@@ -131,7 +132,7 @@ end Descent
 
 section Quotient
 
-variable {G Q M : Type*} [Group G] [Group Q] [Group M]
+variable {G Q M : Type*} [Group G] [Group Q] [Monoid M]
 
 /-- Killing the kernel of a quotient makes the action constant on fibers. -/
 theorem same_quotient_same_action (pi : G →* Q) (sigma : G →* M)
@@ -140,9 +141,9 @@ theorem same_quotient_same_action (pi : G →* Q) (sigma : G →* M)
   have hp : pi (g*h⁻¹) = 1 := by
     simp [he]
   have hs := hk (g*h⁻¹) hp
-  rw [map_mul, map_inv] at hs
   calc
-    sigma g = (sigma g * (sigma h)⁻¹) * sigma h := by group
+    sigma g = sigma ((g*h⁻¹)*h) := by simp [mul_assoc]
+    _ = sigma (g*h⁻¹) * sigma h := map_mul sigma _ _
     _ = sigma h := by rw [hs, one_mul]
 
 /-- Construct the descended group homomorphism, rather than assume it. -/
@@ -473,3 +474,188 @@ theorem actual_period_quotient_equivalence
 end
 end PaperIIClean.Manuscript.RaynaudPeriod
 #print axioms PaperIIClean.Manuscript.RaynaudPeriod.actual_period_quotient_equivalence
+
+
+/-! Priority group C, manuscript #36: upgrade the existing quotient
+linear equivalence to an equivariant identification with the supplied
+Raynaud period map. Geometric uniformization supplies the map and
+its listed hypotheses; the equivariance of the identification is
+proved here rather than postulated. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod
+noncomputable section
+variable {K G V W : Type*} [Field K] [Group G]
+  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+
+theorem period_quotient_equivariant
+    (rho : G → V →ₗ[K] V) (H : Subgroup G) (chi : G →* K)
+    (hmul : ∀ g h v, rho (g*h) v = rho g (rho h v))
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H)
+    (q : V →ₗ[K] W) (hq : Function.Surjective q)
+    (hker : ∀ v, q v = 0 → ∀ h ∈ H, rho h v = chi h • v)
+    (hquot : ∀ h ∈ H, ∀ v, q (rho h v) = q v)
+    (hnt : ∃ h ∈ H, chi h ≠ 1)
+    (sigma : Representation K G W)
+    (hqeq : ∀ g v, q (rho g v) = sigma g (q v)) :
+    ∃ e : (V ⧸ Module13.characterSubspace rho (H : Set G) chi) ≃ₗ[K] W,
+      (∀ v : V, e (Submodule.Quotient.mk v) = q v) ∧
+      (∀ g x, e (Module57.descendedOperator rho H chi hmul hnormal g x) =
+        sigma g (e x)) := by
+  have he := Module13.kernel_eq_characterSubspace rho (H : Set G) chi q hker hquot hnt
+  have hE : ∃ e : (V ⧸ q.ker) ≃ₗ[K] W,
+      ∀ v : V, e (Submodule.Quotient.mk v) = q v :=
+    ⟨q.quotKerEquivOfSurjective hq, fun v => rfl⟩
+  rw [he] at hE
+  obtain ⟨e,hmk⟩ := hE
+  refine ⟨e,hmk,?_⟩
+  intro g x
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [Module57.descendedOperator_mk,hmk,hmk]
+  exact hqeq g v
+
+end
+end PaperIIClean.Manuscript.RaynaudPeriod
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.period_quotient_equivariant
+
+/-! Lemmas #36 and #37: independence of the toric subspace under
+change of splitting extension, and rank of the labelled scalar
+extension of a period line. The actual Galois subgroups, equal
+geometric dimensions, and period module must still be identified. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod
+open scoped TensorProduct
+variable {K G V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+theorem character_subspace_independent_of_common_extension
+    (rho : G → V →ₗ[K] V) (chi : G → K)
+    (H J M : Set G) (hMH : M ⊆ H) (hMJ : M ⊆ J)
+    [FiniteDimensional K V]
+    (hH : Module.finrank K (Module13.characterSubspace rho H chi) =
+      Module.finrank K (Module13.characterSubspace rho M chi))
+    (hJ : Module.finrank K (Module13.characterSubspace rho J chi) =
+      Module.finrank K (Module13.characterSubspace rho M chi)) :
+    Module13.characterSubspace rho H chi = Module13.characterSubspace rho J chi := by
+  have eH : Module13.characterSubspace rho H chi = Module13.characterSubspace rho M chi :=
+    Submodule.eq_of_le_of_finrank_le
+      (Module13.characterSubspace_mono_subgroup rho chi H M hMH) hH.ge
+  have eJ : Module13.characterSubspace rho J chi = Module13.characterSubspace rho M chi :=
+    Submodule.eq_of_le_of_finrank_le
+      (Module13.characterSubspace_mono_subgroup rho chi J M hMJ) hJ.ge
+  exact eH.trans eJ.symm
+
+theorem period_line_after_coefficient_extension
+    {E L Y : Type*} [Field E] [Field L] [Algebra E L]
+    [AddCommGroup Y] [Module E Y] (h : Module.finrank E Y = 1) :
+    Module.finrank L (L ⊗[E] Y) = 1 := by
+  rw [Module.finrank_baseChange,h]
+
+end PaperIIClean.Manuscript.RaynaudPeriod
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.character_subspace_independent_of_common_extension
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.period_line_after_coefficient_extension
+
+
+/-! #36: assemble the quotient operators into a genuine Mathlib
+representation. In particular the quotient action is constructed
+rather than an independently supplied representation. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod
+noncomputable section
+variable {K G V : Type*} [Field K] [Group G]
+  [AddCommGroup V] [Module K V]
+
+def descendedPeriodRepresentation
+    (rho : Representation K G V) (H : Subgroup G) (chi : G →* K)
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H) :
+    Representation K G (V ⧸ Module13.characterSubspace (fun g => rho g) (H : Set G) chi) := by
+  have hm : ∀ g h v, rho (g*h) v = rho g (rho h v) := by
+    intro g h v
+    rw [map_mul]
+    rfl
+  have ho : ∀ v, rho 1 v = v := by intro v; rw [map_one]; rfl
+  exact
+    { toFun := Module57.descendedOperator (fun g => rho g) H chi hm hnormal
+      map_one' := by
+        apply LinearMap.ext
+        intro x
+        exact Module57.descendedOperator_one (fun g => rho g) H chi hm hnormal ho x
+      map_mul' := by
+        intro g h
+        apply LinearMap.ext
+        intro x
+        exact Module57.descendedOperator_mul (fun g => rho g) H chi hm hnormal g h x }
+
+theorem descended_period_trivial_on_splitting_subgroup
+    (rho : Representation K G V) (H : Subgroup G) (chi : G →* K)
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H)
+    (hdiff : ∀ h ∈ H, ∀ v, rho h v - v ∈
+      Module13.characterSubspace (fun g => rho g) (H : Set G) chi)
+    (g : G) (hg : g ∈ H) :
+    descendedPeriodRepresentation rho H chi hnormal g = 1 := by
+  apply LinearMap.ext
+  intro x
+  exact Module57.descended_trivial_on_H (fun g => rho g) H chi
+    (fun g h v => by rw [map_mul]; rfl) hnormal hdiff g hg x
+
+/-- #37: derive the labelled rank from the dimension comparison
+in the scalar tower, without assuming the period rank one first. -/
+theorem period_rank_one_all_coefficients
+    {F E L Y : Type*} [Field F] [Field E] [Field L]
+    [Algebra F E] [Algebra E L] [AddCommGroup Y]
+    [Module F Y] [Module E Y] [IsScalarTower F E Y]
+    (hd : 0 < Module.finrank F E)
+    (hy : Module.finrank F Y = Module.finrank F E) :
+    Module.finrank E Y = 1 ∧ Module.finrank L (TensorProduct E L Y) = 1 := by
+  have h := Module.finrank_mul_finrank F E Y
+  rw [hy] at h
+  have h' : Module.finrank F E * Module.finrank E Y =
+      Module.finrank F E * 1 := by simpa only [mul_one] using h
+  have hr : Module.finrank E Y = 1 := Nat.eq_of_mul_eq_mul_left hd h'
+  exact ⟨hr,period_line_after_coefficient_extension hr⟩
+
+end
+end PaperIIClean.Manuscript.RaynaudPeriod
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.descendedPeriodRepresentation
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.descended_period_trivial_on_splitting_subgroup
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.period_rank_one_all_coefficients
+
+
+/-! #36: construct the induced commuting endomorphism on the actual
+quotient by the cyclotomic eigenspace, as used for real multiplication.
+The geometric action on the Tate module remains to be identified. -/
+namespace PaperIIClean.Manuscript.RaynaudPeriod
+noncomputable section
+variable {K G V : Type*} [Field K] [Group G]
+  [AddCommGroup V] [Module K V]
+
+def periodQuotientEndomorphism
+    (rho : Representation K G V) (H : Subgroup G) (chi : G →* K)
+    (f : V →ₗ[K] V) (hf : ∀ g v, rho g (f v) = f (rho g v)) :
+    (V ⧸ Module13.characterSubspace (fun g => rho g) (H : Set G) chi) →ₗ[K]
+      (V ⧸ Module13.characterSubspace (fun g => rho g) (H : Set G) chi) :=
+  Submodule.mapQ _ _ f (by
+    intro v hv
+    exact Module13.commuting_preserves_characterSubspace
+      (fun g => rho g) (H : Set G) chi f (fun h _ v => hf h v) v hv)
+
+theorem periodQuotientEndomorphism_mk
+    (rho : Representation K G V) (H : Subgroup G) (chi : G →* K)
+    (f : V →ₗ[K] V) (hf : ∀ g v, rho g (f v) = f (rho g v)) (v : V) :
+    periodQuotientEndomorphism rho H chi f hf (Submodule.Quotient.mk v) =
+      Submodule.Quotient.mk (f v) := rfl
+
+theorem periodQuotientEndomorphism_commutes
+    (rho : Representation K G V) (H : Subgroup G) (chi : G →* K)
+    (hnormal : ∀ g h : G, h ∈ H → g⁻¹*h*g ∈ H)
+    (f : V →ₗ[K] V) (hf : ∀ g v, rho g (f v) = f (rho g v))
+    (g : G) (x : V ⧸ Module13.characterSubspace (fun g => rho g) (H : Set G) chi) :
+    descendedPeriodRepresentation rho H chi hnormal g
+      (periodQuotientEndomorphism rho H chi f hf x) =
+    periodQuotientEndomorphism rho H chi f hf
+      (descendedPeriodRepresentation rho H chi hnormal g x) := by
+  obtain ⟨v,rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  change Submodule.Quotient.mk (rho g (f v)) =
+    Submodule.Quotient.mk (f (rho g v))
+  rw [hf]
+
+end
+end PaperIIClean.Manuscript.RaynaudPeriod
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.periodQuotientEndomorphism
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.periodQuotientEndomorphism_mk
+#print axioms PaperIIClean.Manuscript.RaynaudPeriod.periodQuotientEndomorphism_commutes

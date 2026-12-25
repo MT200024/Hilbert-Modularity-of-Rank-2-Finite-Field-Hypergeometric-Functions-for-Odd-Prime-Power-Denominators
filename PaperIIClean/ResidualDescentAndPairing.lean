@@ -683,3 +683,105 @@ theorem determinant_dual_and_odd
 end PaperIIClean.Manuscript.BDet
 #print axioms PaperIIClean.Manuscript.BDet.alternating_coordinate_formula
 #print axioms PaperIIClean.Manuscript.BDet.determinant_dual_and_odd
+
+/-! Lemma #23: derive self-adjointness of the symmetric deck
+correspondence from invariance of a bilinear pairing. The pairing
+on the actual Tate module and rational polarization remain geometric
+obligations, rather than assumptions concealed in a definition. -/
+namespace PaperIIClean.Manuscript.BDet
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+theorem deck_symmetric_selfadjoint
+    (B : V →ₗ[K] V →ₗ[K] K) (s : V ≃ₗ[K] V)
+    (hs : ∀ x y, B (s x) (s y) = B x y) (x y : V) :
+    B (s x+s.symm x) y = B x (s y+s.symm y) := by
+  have h1 := hs x (s.symm y)
+  rw [s.apply_symm_apply] at h1
+  have h2 := hs (s.symm x) y
+  rw [s.apply_symm_apply] at h2
+  simp only [map_add,LinearMap.add_apply]
+  rw [h1,← h2,add_comm]
+
+theorem primitive_projector_pairing_nondegenerate
+    (B : V →ₗ[K] V →ₗ[K] K)
+    (hnd : ∀ x, (∀ y, B x y = 0) → x = 0)
+    (e : Module.End K V) (he : e*e = e)
+    (hself : ∀ x y, B (e x) y = B x (e y))
+    (x : V) (hx : x ∈ e.range)
+    (hz : ∀ y ∈ e.range, B x y = 0) : x = 0 := by
+  have hfix : e x = x := by
+    obtain ⟨v,rfl⟩ := hx
+    exact congrArg (fun f : Module.End K V => f v) he
+  apply hnd x
+  intro y
+  calc
+    B x y = B (e x) y := by rw [hfix]
+    _ = B x (e y) := hself x y
+    _ = 0 := hz (e y) ⟨y,rfl⟩
+
+end PaperIIClean.Manuscript.BDet
+#print axioms PaperIIClean.Manuscript.BDet.deck_symmetric_selfadjoint
+#print axioms PaperIIClean.Manuscript.BDet.primitive_projector_pairing_nondegenerate
+
+
+/-! #23: transfer self-adjointness from the symmetric deck action to
+the quotient pairing, using the degree-two scaling of pullback.
+The geometric polarization and degree-two pairing identity still
+have to be instantiated on the actual Jacobians. -/
+namespace PaperIIClean.Manuscript.BDet
+variable {K V Z : Type*} [Field K] [CharZero K]
+  [AddCommGroup V] [Module K V] [AddCommGroup Z] [Module K Z]
+
+theorem quotient_symmetric_selfadjoint
+    (B : V →ₗ[K] V →ₗ[K] K) (BZ : Z →ₗ[K] Z →ₗ[K] K)
+    (s : V ≃ₗ[K] V) (hs : ∀ x y, B (s x) (s y) = B x y)
+    (pull : Z →ₗ[K] V) (T : Z →ₗ[K] Z)
+    (hT : ∀ x, pull (T x) = s (pull x)+s.symm (pull x))
+    (hscale : ∀ x y, B (pull x) (pull y) = 2 * BZ x y) (x y : Z) :
+    BZ (T x) y = BZ x (T y) := by
+  apply mul_left_cancel₀ (show (2 : K) ≠ 0 by norm_num)
+  calc
+    2 * BZ (T x) y = B (pull (T x)) (pull y) := (hscale (T x) y).symm
+    _ = B (s (pull x)+s.symm (pull x)) (pull y) := by rw [hT]
+    _ = B (pull x) (s (pull y)+s.symm (pull y)) :=
+      deck_symmetric_selfadjoint B s hs (pull x) (pull y)
+    _ = B (pull x) (pull (T y)) := by rw [hT]
+    _ = 2 * BZ x (T y) := hscale x (T y)
+
+end PaperIIClean.Manuscript.BDet
+#print axioms PaperIIClean.Manuscript.BDet.quotient_symmetric_selfadjoint
+
+
+/-! #23: polynomial combinations of a self-adjoint endomorphism
+remain self-adjoint; this is the finite linear-combination step
+needed for the primitive rational idempotent. -/
+namespace PaperIIClean.Manuscript.BDet
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+theorem selfadjoint_endomorphism_pow
+    (B : V →ₗ[K] V →ₗ[K] K) (T : Module.End K V)
+    (hT : ∀ x y, B (T x) y = B x (T y)) (n : ℕ) (x y : V) :
+    B ((T^n) x) y = B x ((T^n) y) := by
+  induction n generalizing x y with
+  | zero => simp
+  | succ n ih =>
+    simp only [pow_succ', Module.End.mul_apply]
+    rw [hT,ih]
+    exact congrArg (fun f : Module.End K V => B x (f y))
+      ((pow_succ T n).symm.trans (pow_succ' T n))
+
+theorem selfadjoint_power_combination
+    (B : V →ₗ[K] V →ₗ[K] K) (T : Module.End K V)
+    (hT : ∀ x y, B (T x) y = B x (T y))
+    (s : Finset ℕ) (c : ℕ → K) (x y : V) :
+    B ((∑ n ∈ s, c n • T^n) x) y =
+      B x ((∑ n ∈ s, c n • T^n) y) := by
+  classical
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul, smul_eq_mul]
+  apply Finset.sum_congr rfl
+  intro n hn
+  rw [selfadjoint_endomorphism_pow B T hT n x y]
+
+end PaperIIClean.Manuscript.BDet
+#print axioms PaperIIClean.Manuscript.BDet.selfadjoint_endomorphism_pow
+#print axioms PaperIIClean.Manuscript.BDet.selfadjoint_power_combination

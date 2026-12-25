@@ -79,6 +79,18 @@ def execute(cmd,log):
         status=subprocess.run(cmd,stdout=f,stderr=subprocess.STDOUT).returncode
     if status:
         print("Failed",cmd[:3],flush=True)
+        # Lake may print thousands of successful declarations after the first error.
+        seen=set()
+        context=0
+        with (REPORT/log).open(errors="replace") as stream:
+            for line in stream:
+                match=re.match(r"error: (PaperIIClean/[^:]+\.lean):",line)
+                if match and match[1] not in seen and len(seen)<20:
+                    seen.add(match[1])
+                    context=9
+                if context:
+                    print(line.rstrip()[:500],flush=True)
+                    context-=1
         subprocess.run(["tail","-n","60",str(REPORT/log)])
     return status
 

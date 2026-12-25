@@ -351,7 +351,7 @@ theorem chartEquation_monic (P : K[X]) : (chartEquation P).Monic :=
 
 theorem chartEquation_degree (P : K[X]) : (chartEquation P).natDegree = 2 := by
   unfold chartEquation
-  exact natDegree_X_pow_sub_C
+  exact natDegree_X_pow_sub_C P
 
 /-- The actual affine coordinate ring K[Z,W]/(W^2-f(Z)).
 For the chart above infinity take P.reverse. -/
@@ -2681,7 +2681,7 @@ theorem localizedEquation_degree : (localizedEquation P).natDegree = 2 := by
   letI : Nontrivial (Module51.BaseOverlap K) :=
     (baseLaurentEquiv (K := K)).symm.injective.nontrivial
   unfold localizedEquation
-  exact natDegree_X_pow_sub_C
+  exact natDegree_X_pow_sub_C (algebraMap K[X] (Module51.BaseOverlap K) P)
 
 def localizedW : LocalizedQuadratic P := AdjoinRoot.root (localizedEquation P)
 
@@ -3124,9 +3124,8 @@ theorem polynomial_of_nonnegative (f : LaurentPolynomial K)
     exact ⟨n.toNat,Int.toNat_of_nonneg hnn⟩
   let c := Finsupp.comapDomain (fun n : ℕ => (n : ℤ)) f.coeff
     (Nat.cast_injective (R := ℤ)).injOn
-  let a : K[X] := (Polynomial.toFinsuppIso K).symm (AddMonoidAlgebra.ofCoeff c)
-  have ha : a.toFinsupp = AddMonoidAlgebra.ofCoeff c :=
-    (Polynomial.toFinsuppIso K).apply_symm_apply _
+  let a : K[X] := AddMonoidAlgebra.ofCoeff c
+  have ha : a.coeff = c := rfl
   refine ⟨a,?_⟩
   apply LaurentPolynomial.ext
   intro n

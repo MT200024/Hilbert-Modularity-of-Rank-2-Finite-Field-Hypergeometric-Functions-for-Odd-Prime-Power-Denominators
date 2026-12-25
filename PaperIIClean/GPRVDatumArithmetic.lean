@@ -1,4 +1,8 @@
 import PaperIIClean.GPRVGenericity
+import Mathlib.Data.ZMod.Units
+import Mathlib.NumberTheory.GaussSum
+import Mathlib.NumberTheory.MulChar.Duality
+import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import PaperIIClean.CyclotomicDescent
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 
@@ -381,3 +385,240 @@ theorem odd_correction_all_places
 end
 end PaperIIClean.Manuscript.OddCorrection
 #print axioms PaperIIClean.Manuscript.OddCorrection.odd_correction_all_places
+
+/-! Normalization of the exact paired top exponents in Proposition #5.
+The unit-lifting argument is supplied by Mathlib, and inversion of the
+chosen order-N character is implemented by an explicit unit of the
+full exponent ring. These are arithmetic prerequisites, not a claim
+that the geometric GPRV trace comparison has been certified. -/
+namespace PaperIIClean.Manuscript.Normalization
+open scoped BigOperators
+noncomputable section
+variable {E : Type*} [Field E]
+
+theorem generator_unit_lift (Q N : ℕ) [NeZero Q] (hN : N ∣ Q)
+    (a : (ZMod N)ˣ) : ∃ u : (ZMod Q)ˣ, ZMod.unitsMap hN u = a :=
+  ZMod.unitsMap_surjective hN a
+
+theorem paired_top_exponents (N d m : ℕ) [NeZero (N*d)]
+    (hm : m ≤ N) :
+    ((m*d : ℕ) : ZMod (N*d)) +
+      (((N-m)*d : ℕ) : ZMod (N*d)) = 0 := by
+  rw [← Nat.cast_add, ← Nat.add_mul, Nat.add_sub_of_le hm]
+  simp
+
+theorem inverse_generator_gauss_sum (Q : ℕ) [NeZero Q]
+    (g v : ZMod Q → E) (h : ZMod Q) :
+    gaussSum Q (fun j => g (-j)) (fun j => v (-j)) h (-h) =
+      gaussSum Q g v h (-h) := by
+  let u : (ZMod Q)ˣ := ⟨-1, -1, by simp, by simp⟩
+  have hu : ((u : ZMod Q)+1)*h = 0 := by
+    change (-1+1)*h = 0
+    simp
+  have H := change_generator_opposite Q u g v h hu
+  change gaussSum Q (fun j => g ((-1 : ZMod Q)*j))
+    (fun j => v ((-1 : ZMod Q)*j)) h (-h) = gaussSum Q g v h (-h) at H
+  simpa only [neg_one_mul] using H
+
+theorem inverse_generator_gauss_sum_for_parameters (N d m : ℕ)
+    [NeZero (N*d)] (hm : m ≤ N) (g v : ZMod (N*d) → E) :
+    gaussSum (N*d) (fun j => g (-j)) (fun j => v (-j))
+      ((m*d : ℕ) : ZMod (N*d)) (((N-m)*d : ℕ) : ZMod (N*d)) =
+    gaussSum (N*d) g v
+      ((m*d : ℕ) : ZMod (N*d)) (((N-m)*d : ℕ) : ZMod (N*d)) := by
+  have hk : (((N-m)*d : ℕ) : ZMod (N*d)) =
+      -((m*d : ℕ) : ZMod (N*d)) :=
+    eq_neg_of_add_eq_zero_left (by rw [add_comm]; exact paired_top_exponents N d m hm)
+  rw [hk]
+  exact inverse_generator_gauss_sum (N*d) g v _
+
+end
+end PaperIIClean.Manuscript.Normalization
+#print axioms PaperIIClean.Manuscript.Normalization.generator_unit_lift
+#print axioms PaperIIClean.Manuscript.Normalization.paired_top_exponents
+#print axioms PaperIIClean.Manuscript.Normalization.inverse_generator_gauss_sum
+#print axioms PaperIIClean.Manuscript.Normalization.inverse_generator_gauss_sum_for_parameters
+
+/-! Proposition #5: arbitrary admissible changes of generator, and
+the actual lower Gauss factors of GPRV's normalized sum. The remaining
+finite-field character identification and geometric trace comparison
+must be proved on the manuscript objects. -/
+namespace PaperIIClean.Manuscript.Normalization
+open scoped BigOperators
+variable {E : Type*} [Field E]
+
+theorem opposite_generator_congruence (N d m : ℕ) [NeZero (N*d)]
+    (u : (ZMod (N*d))ˣ)
+    (hu : N ∣ (u : ZMod (N*d)).val + 1) :
+    ((u : ZMod (N*d))+1)*((m*d : ℕ) : ZMod (N*d)) = 0 := by
+  obtain ⟨c,hc⟩ := hu
+  have hz : N*d ∣ ((u : ZMod (N*d)).val+1)*(m*d) := by
+    refine ⟨c*m,?_⟩
+    rw [hc]
+    ring
+  have hz' := (ZMod.natCast_eq_zero_iff _ (N*d)).mpr hz
+  simpa only [Nat.cast_mul,Nat.cast_add,Nat.cast_one,ZMod.natCast_zmod_val] using hz'
+
+theorem admissible_generator_normalization (N d m : ℕ) [NeZero (N*d)]
+    (hm : m ≤ N) (u : (ZMod (N*d))ˣ)
+    (hu : N ∣ (u : ZMod (N*d)).val + 1)
+    (g v : ZMod (N*d) → E) :
+    gaussSum (N*d) (fun j => g ((u : ZMod (N*d))*j))
+      (fun j => v ((u : ZMod (N*d))*j))
+      ((m*d : ℕ) : ZMod (N*d)) (((N-m)*d : ℕ) : ZMod (N*d)) =
+    gaussSum (N*d) g v ((m*d : ℕ) : ZMod (N*d))
+      (((N-m)*d : ℕ) : ZMod (N*d)) := by
+  have hk : (((N-m)*d : ℕ) : ZMod (N*d)) = -((m*d : ℕ) : ZMod (N*d)) :=
+    eq_neg_of_add_eq_zero_left (by rw [add_comm]; exact paired_top_exponents N d m hm)
+  rw [hk]
+  exact change_generator_opposite (N*d) u g v _
+    (opposite_generator_congruence N d m u hu)
+
+theorem actual_trivial_lower_gauss_square {F : Type*} [Field F] [Fintype F]
+    (psi : AddChar F E) (hpsi : psi ≠ 1) :
+    (_root_.gaussSum (1 : MulChar F E) psi)^2 = 1 := by
+  rw [_root_.gaussSum_one_left hpsi]
+  ring
+
+end PaperIIClean.Manuscript.Normalization
+#print axioms PaperIIClean.Manuscript.Normalization.opposite_generator_congruence
+#print axioms PaperIIClean.Manuscript.Normalization.admissible_generator_normalization
+#print axioms PaperIIClean.Manuscript.Normalization.actual_trivial_lower_gauss_square
+
+
+/-! #5: actual finite-field multiplicative characters, with enough
+roots of unity in the coefficient field. The comparison below is
+between the sum over MulChar and the exponent-indexed sum; the GPRV
+geometric trace and the prescribed residue character remain separate. -/
+namespace PaperIIClean.Manuscript.Normalization
+open scoped BigOperators
+noncomputable section
+variable {F E : Type*} [Field F] [Fintype F] [Field E]
+
+theorem actual_character_exponent_equiv
+    [HasEnoughRootsOfUnity E (Monoid.exponent Fˣ)] :
+    Nonempty (Multiplicative (ZMod (Fintype.card F-1)) ≃* MulChar F E) := by
+  classical
+  obtain ⟨d⟩ := MulChar.mulEquiv_units F E
+  have hc : Nat.card (MulChar F E) = Fintype.card F-1 := by
+    rw [Nat.card_congr d.toEquiv, Nat.card_eq_fintype_card, Fintype.card_units]
+  have cyc : IsCyclic (MulChar F E) := d.isCyclic.mpr inferInstance
+  have e : Multiplicative (ZMod (Nat.card (MulChar F E))) ≃* MulChar F E :=
+    zmodCyclicMulEquiv cyc
+  rw [hc] at e
+  exact ⟨e⟩
+
+/-- Reindex the actual McCarthy-type multiplicative-character sum
+using a multiplicative equivalence from the cyclic exponent ring.
+The four Gauss factors are the genuine Mathlib Gauss sums. -/
+theorem actual_character_sum_reindex (Q : ℕ) [NeZero Q]
+    [Fintype (MulChar F E)] (e : Multiplicative (ZMod Q) ≃* MulChar F E)
+    (psi : AddChar F E) (x : F) (h k : ZMod Q) :
+    gaussSum Q (fun j => _root_.gaussSum (e (Multiplicative.ofAdd j)) psi)
+        (fun j => (e (Multiplicative.ofAdd j)) x) h k =
+      -(1/(Q : E)) * ∑ chi : MulChar F E,
+        (_root_.gaussSum (chi * e (Multiplicative.ofAdd h)) psi *
+          _root_.gaussSum (chi * e (Multiplicative.ofAdd k)) psi *
+          (_root_.gaussSum chi⁻¹ psi)^2) /
+        (_root_.gaussSum (e (Multiplicative.ofAdd h)) psi *
+          _root_.gaussSum (e (Multiplicative.ofAdd k)) psi) * chi x := by
+  classical
+  unfold gaussSum
+  congr 1
+  let equiv : ZMod Q ≃ MulChar F E := e.toEquiv
+  apply Fintype.sum_equiv equiv
+  intro j
+  change (_root_.gaussSum (e (Multiplicative.ofAdd (j+h))) psi *
+    _root_.gaussSum (e (Multiplicative.ofAdd (j+k))) psi *
+    (_root_.gaussSum (e (Multiplicative.ofAdd (-j))) psi)^2) /
+    (_root_.gaussSum (e (Multiplicative.ofAdd h)) psi *
+      _root_.gaussSum (e (Multiplicative.ofAdd k)) psi) *
+    (e (Multiplicative.ofAdd j)) x =
+    (_root_.gaussSum (e (Multiplicative.ofAdd j) * e (Multiplicative.ofAdd h)) psi *
+      _root_.gaussSum (e (Multiplicative.ofAdd j) * e (Multiplicative.ofAdd k)) psi *
+      (_root_.gaussSum (e (Multiplicative.ofAdd j))⁻¹ psi)^2) /
+    (_root_.gaussSum (e (Multiplicative.ofAdd h)) psi *
+      _root_.gaussSum (e (Multiplicative.ofAdd k)) psi) *
+    (e (Multiplicative.ofAdd j)) x
+  have hh : e (Multiplicative.ofAdd (j+h)) =
+      e (Multiplicative.ofAdd j)*e (Multiplicative.ofAdd h) :=
+    e.map_mul (Multiplicative.ofAdd j) (Multiplicative.ofAdd h)
+  have hk : e (Multiplicative.ofAdd (j+k)) =
+      e (Multiplicative.ofAdd j)*e (Multiplicative.ofAdd k) :=
+    e.map_mul (Multiplicative.ofAdd j) (Multiplicative.ofAdd k)
+  have hi : e (Multiplicative.ofAdd (-j)) =
+      (e (Multiplicative.ofAdd j))⁻¹ := map_inv e (Multiplicative.ofAdd j)
+  rw [hh,hk,hi]
+
+end
+end PaperIIClean.Manuscript.Normalization
+#print axioms PaperIIClean.Manuscript.Normalization.actual_character_exponent_equiv
+#print axioms PaperIIClean.Manuscript.Normalization.actual_character_sum_reindex
+
+
+/-! #5: align the cyclic exponent parametrization with a prescribed
+actual order-N character. Use Mathlib's unit-times-divisor theorem
+instead of assuming that the desired generator can be chosen. -/
+namespace PaperIIClean.Manuscript.Normalization
+noncomputable section
+variable {F E : Type*} [Field F] [Fintype F] [Field E]
+
+def unitExponentEquiv (Q : ℕ) (u : (ZMod Q)ˣ) : ZMod Q ≃+ ZMod Q where
+  toFun x := (u : ZMod Q)*x
+  invFun x := ((u⁻¹ : (ZMod Q)ˣ) : ZMod Q)*x
+  left_inv x := by
+    change ((u⁻¹ : (ZMod Q)ˣ) : ZMod Q) * ((u : ZMod Q) * x) = x
+    rw [← mul_assoc,Units.inv_mul,one_mul]
+  right_inv x := by
+    change (u : ZMod Q) * (((u⁻¹ : (ZMod Q)ˣ) : ZMod Q) * x) = x
+    rw [← mul_assoc,Units.mul_inv,one_mul]
+  map_add' x y := mul_add _ _ _
+
+theorem prescribed_character_alignment (Q N : ℕ) [NeZero Q]
+    (e : Multiplicative (ZMod Q) ≃* MulChar F E)
+    (chi : MulChar F E) (hchi : orderOf chi = N) :
+    ∃ e' : Multiplicative (ZMod Q) ≃* MulChar F E,
+      N ∣ Q ∧ e' (Multiplicative.ofAdd ((Q/N : ℕ) : ZMod Q)) = chi := by
+  let a : ZMod Q := Multiplicative.toAdd (e.symm chi)
+  have ha : e (Multiplicative.ofAdd a) = chi := e.apply_symm_apply chi
+  obtain ⟨d,hd,u,hu,he⟩ := ZMod.eq_unit_mul_divisor a
+  let U : (ZMod Q)ˣ := hu.unit
+  let eu := unitExponentEquiv Q U
+  have ha' : a = eu (d : ZMod Q) := by
+    change a = (U : ZMod Q)*(d : ZMod Q)
+    rw [IsUnit.unit_spec]
+    exact he
+  have ho : addOrderOf a = N := by
+    change orderOf (Multiplicative.ofAdd a) = N
+    rw [← e.orderOf_eq,ha,hchi]
+  have hdOrder : addOrderOf (d : ZMod Q) = N := by
+    rw [← eu.addOrderOf_eq,← ha',ho]
+  have hdiv : Q/d = N := by
+    rw [ZMod.addOrderOf_coe d (NeZero.ne Q),Nat.gcd_eq_right hd] at hdOrder
+    exact hdOrder
+  have hN : N ∣ Q := by
+    rw [← hdiv]
+    exact Nat.div_dvd_of_dvd hd
+  have hd' : Q/N = d := by
+    rw [← hdiv,Nat.div_div_self hd (NeZero.ne Q)]
+  refine ⟨eu.toMultiplicative.trans e,hN,?_⟩
+  rw [hd']
+  change e (Multiplicative.ofAdd (eu (d : ZMod Q))) = chi
+  rw [← ha',ha]
+
+theorem finite_field_prescribed_character_alignment
+    [HasEnoughRootsOfUnity E (Monoid.exponent Fˣ)]
+    [NeZero (Fintype.card F-1)]
+    (chi : MulChar F E) (N : ℕ) (hchi : orderOf chi = N) :
+    ∃ e : Multiplicative (ZMod (Fintype.card F-1)) ≃* MulChar F E,
+      N ∣ Fintype.card F-1 ∧
+      e (Multiplicative.ofAdd (((Fintype.card F-1)/N : ℕ) :
+        ZMod (Fintype.card F-1))) = chi := by
+  obtain ⟨e⟩ := actual_character_exponent_equiv (F := F) (E := E)
+  exact prescribed_character_alignment _ N e chi hchi
+
+end
+end PaperIIClean.Manuscript.Normalization
+#print axioms PaperIIClean.Manuscript.Normalization.unitExponentEquiv
+#print axioms PaperIIClean.Manuscript.Normalization.prescribed_character_alignment
+#print axioms PaperIIClean.Manuscript.Normalization.finite_field_prescribed_character_alignment
