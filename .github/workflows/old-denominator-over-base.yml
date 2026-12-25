@@ -22,6 +22,8 @@ on:
       - 'integration/ActualPrimitiveJacobianImage.lean'
       - 'integration/PicardNormFieldExtension.lean'
       - 'integration/Prop15*.lean'
+      - 'integration/DicksonEulerCoordinates.lean'
+      - 'integration/DicksonAffineFaithful.lean'
       - 'integration/prop15_*'
       - 'integration/ActualGeometricPicardDegreeZero.lean'
       - 'integration/RelativeRigidifiedPicardNorm.lean'
@@ -1585,6 +1587,9 @@ jobs:
       - name: Prove adjacent odd-power isogeny with degree and separability discharged
         if: ${{ !cancelled() && steps.actual_primitive_isogeny.outcome == 'success' && steps.dickson_laurent.outcome == 'success' }}
         run: bash integration/prop15_run.sh geometric
+      - name: Assemble the invariant affine model with the smooth curve and genus
+        if: ${{ !cancelled() && steps.dickson_laurent.outcome == 'success' }}
+        run: bash integration/prop15_run.sh model
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -1764,6 +1769,9 @@ jobs:
           python3 integration/audit_external.py reports/ActualDicksonLaurentComparison-axioms.log PaperIIExternal.dicksonEdgeMap PaperIIExternal.dicksonEdgeMap_bijective PaperIIExternal.dickson_boundary_image PaperIIExternal.dicksonAlternatingLaurentEquiv PaperIIExternal.dickson_genus_exact PaperIIExternal.dickson_jacobian_dimension_exact | tee reports/ActualDicksonLaurentComparison-audit.txt
           bash integration/run_monitored_lean.sh 16m reports/DicksonOddGenusDimension lean -o .lake/build/lib/lean/DicksonOddGenusDimension.olean integration/DicksonOddGenusDimension.lean
           python3 integration/audit_external.py reports/DicksonOddGenusDimension-axioms.log PaperIIExternal.dickson_odd_branch_degree PaperIIExternal.dickson_odd_genus_and_dimension PaperIIExternal.dickson_shift_separable_closed PaperIIExternal.dickson_branch_separable_nonsingular PaperIIExternal.dickson_odd_genus_and_dimension_nonsingular | tee reports/DicksonOddGenusDimension-audit.txt
+      - name: Assemble the invariant affine model with the smooth curve and genus
+        if: ${{ !cancelled() && steps.dickson_laurent.outcome == 'success' }}
+        run: bash integration/prop15_run.sh model
       - name: Bind the independent geometry evidence to this revision
         if: always()
         run: mkdir -p reports && echo "$GITHUB_SHA" > reports/revision.txt

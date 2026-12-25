@@ -36,7 +36,8 @@ audit('prop15-legacy', 'Prop15CharacterProjector', 5)
 geo = 'actual-jacobian-specialization-final-evidence'
 independent = 'primitive-projector-independent-final-evidence'
 for m,c in [('DicksonOddGenusDimension',5),('ActualDicksonLaurentComparison',6),
-            ('actual_genus_cech',2)]:
+            ('actual_genus_cech',2), ('DicksonEulerCoordinates',5),
+            ('DicksonAffineFaithful',5), ('Prop15OddModel',2)]:
     if audit(geo,m,c) != audit(independent,m,c):
         failures.append('Geometry replay disagreement in ' + m)
 audit(geo, 'Prop15OddPowerIsogeny', 1)
@@ -46,7 +47,7 @@ for name, job in jobs.items():
     if job['result'] != 'success':
         failures.append(name + ' ' + job['result'])
 remaining = [
-    'Identify the smooth projective quotient and its function field with the glued Dickson model.',
+    'Review the invariant field, the affine chart and the smooth projective model as one quotient claim.',
     'Identify the geometric pullback after norm on the realization with the cyclic deck sum.',
     'Match the projector image to Definition 16 over K_N and check the full odd-N scope.',
     'Replay the complete geometric argument on the manuscript toolchain and check the final theorem.'

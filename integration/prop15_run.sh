@@ -45,6 +45,10 @@ check_module NormalizedEulerKummerField 11
 check_module DicksonQuotientFixedField 11
 check_module NormalizedEulerInvolution 47
 case "$task" in
+  model)
+    check_module DicksonEulerCoordinates 5
+    check_module DicksonAffineFaithful 5
+    check_module Prop15OddModel 2 ;;
   charts) check_module Prop15QuotientCharts 5 ;;
   transfer) check_module Prop15CyclicTransfer 14 ;;
   replay)
