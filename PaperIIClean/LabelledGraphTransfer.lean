@@ -561,3 +561,16 @@ theorem quotient_correspondence_unique
 end PaperIIClean.Manuscript.RealMultiplication
 #print axioms PaperIIClean.Manuscript.RealMultiplication.symmetric_deck_commutes
 #print axioms PaperIIClean.Manuscript.RealMultiplication.quotient_correspondence_unique
+
+namespace PaperIIClean.Manuscript.LabelledGraph
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- Inverting the deck transformation inverts a nonzero eigenvalue. -/
+theorem inverse_deck_eigenvalue (s : V ≃ₗ[K] V)
+    (a : K) (ha : a ≠ 0) (v : V) (hv : s v = a • v) :
+    s.symm v = a⁻¹ • v := by
+  apply s.injective
+  rw [s.apply_symm_apply,map_smul,hv,smul_smul,inv_mul_cancel₀ ha,one_smul]
+
+end PaperIIClean.Manuscript.LabelledGraph
+#print axioms PaperIIClean.Manuscript.LabelledGraph.inverse_deck_eigenvalue
