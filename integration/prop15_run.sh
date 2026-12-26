@@ -14,7 +14,7 @@ check_module () {
   mapfile -t names < <(sed -n 's/^#print axioms //p' "$file")
   test "${#names[@]}" -eq "$count"
   local -a opts=()
-  if [[ "$src" == candidate && "$mod" == NormalizedEulerInvolution ]]; then
+  if [[ "$src" == candidate && ( "$mod" == NormalizedEulerInvolution || "$mod" == Prop15CyclicCharts ) ]]; then
     opts+=(-DmaxHeartbeats=4000000)
   fi
   bash "$src/integration/run_monitored_lean.sh" 20m "reports/$mod" lean "${opts[@]}" \
@@ -32,13 +32,19 @@ if [[ "$task" == probe-* ]]; then
     grep -qx '6c9a0a07bbbce9b0205b16c83a17b8458f4bcdf9' reports/mathlib.txt
   fi
   case "$task" in
+    probe-priority16)
+      check_module Prop15CharacterProjector 5
+      check_module DicksonPrimitiveLabels 4
+      check_module DicksonQuotientDescent 3
+      check_module Priority16 3 ;;
+    probe-priority17) check_module Priority17 2 ;;
     probe-fractions) check_module Prop15Fractions 1 ;;
     probe-primitive)
       check_module Prop15CharacterProjector 5
       check_module DicksonPrimitiveLabels 4
       check_module DicksonQuotientDescent 3
       check_module Prop15PrimitiveDescent 1 ;;
-    probe-chart|probe-quotient)
+    probe-chart|probe-quotient|probe-priority14|probe-priority15)
       timeout 35m lake build +PaperIIClean.GPRVGeometricIrreducibility:olean +PaperIIClean.DicksonQuadraticCoefficient:olean
       if [[ "$task" == probe-quotient ]]; then
         timeout 55m lake build +PaperIIClean.CompletedCuspParity:olean
@@ -46,9 +52,15 @@ if [[ "$task" == probe-* ]]; then
       check_module NormalizedEulerKummerField 11
       check_module DicksonQuotientFixedField 11
       check_module NormalizedEulerInvolution 47
-      if [[ "$task" == probe-chart ]]; then
+      if [[ "$task" == probe-priority14 ]]; then
+        check_module Priority14 3
+      elif [[ "$task" == probe-priority15 ]]; then
         check_module Prop15CyclicTransfer 14
-        check_module Prop15CyclicCharts 8
+        check_module Prop15FixedTrace 3
+        check_module Priority15 6
+      elif [[ "$task" == probe-chart ]]; then
+        check_module Prop15CyclicTransfer 14
+        check_module Prop15CyclicCharts 19
         check_module Prop15CyclicPresentation 12
         check_module Prop15ChartRank 1
       else
@@ -78,6 +90,8 @@ if [[ "$task" == characters ]]; then
   check_module DicksonPrimitiveLabels 4
   check_module DicksonQuotientDescent 3
   check_module Prop15PrimitiveDescent 1
+  check_module Priority16 3
+  check_module Priority17 2
   exit 0
 fi
 if [[ "$task" == assembly ]]; then
@@ -105,7 +119,9 @@ check_module NormalizedEulerInvolution 47
 case "$task" in
   fixedtrace)
     check_module Prop15CyclicTransfer 14
-    check_module Prop15FixedTrace 3 ;;
+    check_module Prop15FixedTrace 3
+    check_module Priority14 3
+    check_module Priority15 6 ;;
   model)
     check_module DicksonEulerCoordinates 5
     check_module DicksonAffineFaithful 5
@@ -120,8 +136,12 @@ case "$task" in
     check_module DicksonPrimitiveLabels 4
     check_module DicksonQuotientDescent 3
     check_module Prop15PrimitiveDescent 1
+    check_module Priority16 3
+    check_module Priority17 2
     check_module Prop15CyclicTransfer 14
     check_module Prop15QuotientCharts 5
-    check_module Prop15FixedTrace 3 ;;
+    check_module Prop15FixedTrace 3
+    check_module Priority14 3
+    check_module Priority15 6 ;;
   *) exit 2 ;;
 esac

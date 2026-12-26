@@ -1,0 +1,84 @@
+import Prop15FixedTrace
+/- Transfer on invariant rational functions, with the actual old-level
+embedding. No assertion on the Picard functor is made in this module. -/
+namespace PaperIIExternal.NormalizedEuler
+open Polynomial
+noncomputable section
+universe u
+variable (K : Type u) [Field K] (xi : K) (n p : ℕ)
+local notation "F" => EulerField K xi n
+local notation "E" => EulerField K xi (n*p)
+local notation "U" => uCoordinate K xi (n*p)
+variable [Fact (Irreducible (kummerPolynomial K xi n))]
+  [Fact (Irreducible (kummerPolynomial K xi (n*p)))]
+
+
+set_option maxHeartbeats 5000000
+variable (z : K) (hz : IsPrimitiveRoot z p)
+include hz
+
+
+def oldTrace (y : E) : F :=
+  Classical.choose (cyclicSum_in_old K xi n p z hz y)
+
+theorem oldPull_trace (y : E) :
+    oldPull K xi n p (oldTrace K xi n p z hz y) = cyclicSum K xi n p z hz y :=
+  Classical.choose_spec (cyclicSum_in_old K xi n p z hz y)
+
+theorem trace_pull (a : F) :
+    oldTrace K xi n p z hz (oldPull K xi n p a) = (p : F) * a := by
+  apply (oldPull K xi n p).injective
+  rw [oldPull_trace, cyclicSum_oldPull, map_mul, map_natCast]
+
+theorem trace_inversion (hn : n ≠ 0) (hp : p ≠ 0) (hx : xi ≠ 0) (y : E) :
+    oldTrace K xi n p z hz (inversionHom K xi (n*p) hx y) =
+    inversionHom K xi n hx (oldTrace K xi n p z hz y) := by
+  apply (oldPull K xi n p).injective
+  have e := DFunLike.congr_fun (oldPull_inversion K xi n p hx) (oldTrace K xi n p z hz y)
+  simp only [AlgHom.comp_apply] at e
+  rw [← e,oldPull_trace,oldPull_trace,cyclicSum_inversion K xi n p z hz hn hp hx]
+
+theorem trace_projection (a : F) (y : E) :
+    oldTrace K xi n p z hz (oldPull K xi n p a * y) =
+      a * oldTrace K xi n p z hz y := by
+  apply (oldPull K xi n p).injective
+  rw [oldPull_trace, map_mul, oldPull_trace]
+  simp only [cyclicSum, map_mul, deck_oldPull K xi n p z hz, Finset.mul_sum]
+
+theorem invariant_old_new [CharZero K] (hn : n ≠ 0) (hp : p ≠ 0)
+    (hx : xi ≠ 0) (y : E) (hy : inversionHom K xi (n*p) hx y = y) :
+    ∃! a : F, inversionHom K xi n hx a = a ∧
+      inversionHom K xi (n*p) hx (y - oldPull K xi n p a) = y - oldPull K xi n p a ∧
+      oldTrace K xi n p z hz (y - oldPull K xi n p a) = 0 := by
+  have hF : (p : F) ≠ 0 := by
+    intro h
+    apply (Nat.cast_ne_zero.mpr hp : (p : K) ≠ 0)
+    exact (algebraMap K F).injective (by rw [map_natCast,h,map_zero])
+  have sub (a : F) : oldTrace K xi n p z hz (y - oldPull K xi n p a) =
+      oldTrace K xi n p z hz y - (p : F) * a := by
+    apply (oldPull K xi n p).injective
+    rw [oldPull_trace, map_sub, oldPull_trace, map_mul, map_natCast]
+    have e := cyclicSum_oldPull K xi n p z hz a
+    simp only [cyclicSum, map_sub, Finset.sum_sub_distrib] at e ⊢
+    rw [e]
+  let a := oldTrace K xi n p z hz y / (p : F)
+  have ha : inversionHom K xi n hx a = a := by
+    unfold a
+    rw [map_div₀, map_natCast, ← trace_inversion K xi n p z hz hn hp hx,hy]
+  refine ⟨a,⟨ha,?_,?_⟩,?_⟩
+  · rw [map_sub,hy,(oldPull_fixed_iff K xi n p hx a).mpr ha]
+  · rw [sub]
+    unfold a
+    rw [mul_div_cancel₀ _ hF, sub_self]
+  · intro b hb
+    have e := hb.2.2
+    rw [sub, sub_eq_zero] at e
+    exact (eq_div_iff hF).mpr ((mul_comm b (p : F)).trans e.symm)
+end
+end PaperIIExternal.NormalizedEuler
+#print axioms PaperIIExternal.NormalizedEuler.oldTrace
+#print axioms PaperIIExternal.NormalizedEuler.oldPull_trace
+#print axioms PaperIIExternal.NormalizedEuler.trace_pull
+#print axioms PaperIIExternal.NormalizedEuler.trace_inversion
+#print axioms PaperIIExternal.NormalizedEuler.trace_projection
+#print axioms PaperIIExternal.NormalizedEuler.invariant_old_new

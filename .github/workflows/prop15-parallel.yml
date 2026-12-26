@@ -4,6 +4,7 @@ on:
     branches: [integration-lean436-dickson-jacobian]
     paths:
       - 'integration/Prop15*.lean'
+      - 'integration/Priority*.lean'
       - 'integration/prop15_run.sh'
       - '.github/workflows/prop15-parallel.yml'
   workflow_dispatch:
@@ -16,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        component: [chart, fractions, primitive, quotient]
+        component: [priority14, priority15, priority16, priority17, chart, fractions, primitive, quotient]
         version: ['4.34.0', '4.36.0']
     steps:
       - uses: actions/checkout@v4

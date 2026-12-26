@@ -22,6 +22,7 @@ on:
       - 'integration/ActualPrimitiveJacobianImage.lean'
       - 'integration/PicardNormFieldExtension.lean'
       - 'integration/Prop15*.lean'
+      - 'integration/Priority*.lean'
       - 'integration/DicksonEulerCoordinates.lean'
       - 'integration/DicksonAffineFaithful.lean'
       - 'integration/DicksonPrimitiveLabels.lean'
@@ -110,7 +111,7 @@ jobs:
           bash integration/run_monitored_lean.sh 20m reports/Prop15CyclicCharts lean \
             -o .lake/build/lib/lean/Prop15CyclicCharts.olean integration/Prop15CyclicCharts.lean
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/Prop15CyclicCharts.lean)
-          test "${#names[@]}" -eq 8
+          test "${#names[@]}" -eq 19
           python3 integration/audit_external.py reports/Prop15CyclicCharts-axioms.log "${names[@]}" | tee reports/Prop15CyclicCharts-audit.txt
           bash integration/run_monitored_lean.sh 20m reports/Prop15CyclicPresentation lean \
             -o .lake/build/lib/lean/Prop15CyclicPresentation.olean integration/Prop15CyclicPresentation.lean
