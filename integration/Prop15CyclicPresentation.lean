@@ -111,13 +111,13 @@ theorem cyclicField_degree (hn : n ≠ 0) (hp : p ≠ 0) :
       Fintype.card_fin]
     change (kummerPolynomial K xi n).natDegree = n
     unfold kummerPolynomial
-    exact Polynomial.natDegree_X_pow_sub_C (radicand K xi)
+    rw [Polynomial.natDegree_X_pow_sub_C]
   have hE : Module.finrank (RatFunc K) E = n*p := by
     rw [Module.finrank_eq_card_basis (AdjoinRoot.powerBasis' hM).basis,
       Fintype.card_fin]
     change (kummerPolynomial K xi (n*p)).natDegree = n*p
     unfold kummerPolynomial
-    exact Polynomial.natDegree_X_pow_sub_C (radicand K xi)
+    rw [Polynomial.natDegree_X_pow_sub_C]
   have h := Module.finrank_mul_finrank (RatFunc K) F E
   rw [hF,hE] at h
   exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hn) h
@@ -184,7 +184,7 @@ theorem cyclicChartPresentation_injective (hn : n ≠ 0) (hp : p ≠ 0) :
   have hm : f.Monic := cyclicChartPolynomial_monic K xi n p b hp
   have hd : f.natDegree = p := by
     change (X^p - C (eulerChartCoordinate K xi n b)).natDegree = p
-    exact Polynomial.natDegree_X_pow_sub_C _
+    rw [Polynomial.natDegree_X_pow_sub_C]
   have hf : f ≠ 1 := by
     intro h
     have hh := congrArg Polynomial.natDegree h
@@ -251,7 +251,7 @@ def cyclicChartBasis (hn : n ≠ 0) (hp : p ≠ 0) :
   have hm : f.Monic := cyclicChartPolynomial_monic K xi n p b hp
   have hd : f.natDegree = p := by
     change (X^p - C (eulerChartCoordinate K xi n b)).natDegree = p
-    exact Polynomial.natDegree_X_pow_sub_C _
+    rw [Polynomial.natDegree_X_pow_sub_C]
   let l : AdjoinRoot f ≃ₗ[A] B :=
     { toFun := e
       invFun := e.symm
