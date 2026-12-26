@@ -1,8 +1,8 @@
 import Prop15CyclicCharts
 
 /-! Concrete monic presentation of the cyclic Euler chart map.
-This file constructs the quotient map and proves surjectivity; injectivity
-and the resulting exact finite-free basis are a separate obligation. -/
+This file constructs the quotient map and develops its exact finite-free
+basis using the actual cyclic function-field degree. -/
 namespace PaperIIExternal.NormalizedEuler
 open Polynomial
 noncomputable section
@@ -167,6 +167,108 @@ theorem cyclicField_chart_minpoly_degree (hn : n ≠ 0) (hp : p ≠ 0) :
   rw [cyclicField_chart_generates K xi n p b, IntermediateField.finrank_top'] at h
   exact h.symm.trans (cyclicField_degree K xi n p hn hp)
 
+/-- The actual monic chart presentation is injective: the remainder of
+a kernel element would give a polynomial over the old function field
+of degree smaller than the already computed minimal polynomial. -/
+set_option maxHeartbeats 10000000 in
+theorem cyclicChartPresentation_injective (hn : n ≠ 0) (hp : p ≠ 0) :
+    Function.Injective (cyclicChartPresentation K xi n p b) := by
+  letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+  let A₀ : Subalgebra K F := A
+  let B₀ : Subalgebra K E := B
+  let f := cyclicChartPolynomial K xi n p b
+  let g := cyclicChartPresentation K xi n p b
+  let i : A →+* F := A₀.val.toRingHom
+  let j : B →+* E := B₀.val.toRingHom
+  have hi : Function.Injective i := Subtype.val_injective
+  have hm : f.Monic := cyclicChartPolynomial_monic K xi n p b hp
+  have hd : f.natDegree = p := by
+    change (X^p - C (eulerChartCoordinate K xi n b)).natDegree = p
+    exact Polynomial.natDegree_X_pow_sub_C _
+  have hf : f ≠ 1 := by
+    intro h
+    have hh := congrArg Polynomial.natDegree h
+    rw [hd, Polynomial.natDegree_one] at hh
+    exact hp hh
+  have hkernel : ∀ z : AdjoinRoot f, g z = 0 → z = 0 := by
+    intro z hz
+    obtain ⟨s, hs⟩ := AdjoinRoot.mk_surjective z
+    let r := s %ₘ f
+    have hr : AdjoinRoot.mk f r = z := by
+      have h := AdjoinRoot.mk_leftInverse hm (AdjoinRoot.mk f s)
+      rw [AdjoinRoot.modByMonicHom_mk] at h
+      exact h.trans hs
+    have hzero : Polynomial.eval₂ (oldPullChartHom K xi n p b).toRingHom
+        (eulerChartCoordinate K xi (n*p) b) r = 0 := by
+      have h : g (AdjoinRoot.mk f r) = 0 := by rw [hr, hz]
+      change (cyclicChartPresentation K xi n p b)
+        (AdjoinRoot.mk (cyclicChartPolynomial K xi n p b) r) = 0 at h
+      rw [cyclicChartPresentation, AdjoinRoot.liftAlgHom_mk] at h
+      exact h
+    have heval : Polynomial.eval₂ (algebraMap F E)
+        (eulerChartU K xi (n*p) b) (r.map i) = 0 := by
+      rw [Polynomial.eval₂_map]
+      have h := congrArg j hzero
+      rw [Polynomial.hom_eval₂, map_zero] at h
+      exact h
+    have hdiv : minpoly F (eulerChartU K xi (n*p) b) ∣ r.map i :=
+      minpoly.dvd F _ heval
+    have hsmall : r.natDegree < p := by
+      rw [← hd]
+      exact Polynomial.natDegree_modByMonic_lt s hm hf
+    have hmapzero : r.map i = 0 := by
+      by_contra hne
+      have hle := Polynomial.natDegree_le_of_dvd hdiv hne
+      rw [cyclicField_chart_minpoly_degree K xi n p b hn hp] at hle
+      have hle' : (r.map i).natDegree ≤ r.natDegree :=
+        Polynomial.natDegree_map_le
+      exact (not_lt_of_ge (hle.trans hle')) hsmall
+    have hrzero : r = 0 := (Polynomial.map_eq_zero_iff hi).mp hmapzero
+    rw [hrzero, map_zero] at hr
+    exact hr.symm
+  intro x y hxy
+  have h : g (x-y) = 0 := by
+    rw [map_sub, hxy, sub_self]
+  exact sub_eq_zero.mp (hkernel _ h)
+
+/-- The isomorphism is the verified concrete quotient homomorphism, not
+an abstract isomorphism chosen from an equality of ranks. -/
+def cyclicChartPresentationEquiv (hn : n ≠ 0) (hp : p ≠ 0) :
+    AdjoinRoot (cyclicChartPolynomial K xi n p b) ≃ₐ[K] B :=
+  AlgEquiv.ofBijective (cyclicChartPresentation K xi n p b)
+    ⟨cyclicChartPresentation_injective K xi n p b hn hp,
+      cyclicChartPresentation_surjective K xi n p b⟩
+
+/-- Transfer the monic quotient basis using the actual old-chart algebra
+structure, checking scalar compatibility on the coefficient inclusion. -/
+set_option maxHeartbeats 10000000 in
+def cyclicChartBasis (hn : n ≠ 0) (hp : p ≠ 0) :
+    letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+    Module.Basis (Fin p) A B := by
+  letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+  let f := cyclicChartPolynomial K xi n p b
+  let e := cyclicChartPresentationEquiv K xi n p b hn hp
+  have hm : f.Monic := cyclicChartPolynomial_monic K xi n p b hp
+  have hd : f.natDegree = p := by
+    change (X^p - C (eulerChartCoordinate K xi n b)).natDegree = p
+    exact Polynomial.natDegree_X_pow_sub_C _
+  let l : AdjoinRoot f ≃ₗ[A] B :=
+    { toFun := e
+      invFun := e.symm
+      left_inv := e.left_inv
+      right_inv := e.right_inv
+      map_add' := e.map_add
+      map_smul' := by
+        intro a x
+        rw [Algebra.smul_def, Algebra.smul_def, map_mul]
+        have hc : e (algebraMap A (AdjoinRoot f) a) =
+            algebraMap A B a := by
+          change (cyclicChartPresentation K xi n p b)
+            (AdjoinRoot.of f a) = oldPullChartHom K xi n p b a
+          exact AdjoinRoot.liftAlgHom_of _ _ _ _ _
+        rw [hc] }
+  exact ((AdjoinRoot.powerBasis' hm).basis.map l).reindex (finCongr hd)
+
 end
 end PaperIIExternal.NormalizedEuler
 
@@ -180,3 +282,7 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.cyclicField_degree
 #print axioms PaperIIExternal.NormalizedEuler.cyclicField_chart_generates
 #print axioms PaperIIExternal.NormalizedEuler.cyclicField_chart_minpoly_degree
+
+#print axioms PaperIIExternal.NormalizedEuler.cyclicChartPresentation_injective
+#print axioms PaperIIExternal.NormalizedEuler.cyclicChartPresentationEquiv
+#print axioms PaperIIExternal.NormalizedEuler.cyclicChartBasis

@@ -115,7 +115,7 @@ jobs:
           bash integration/run_monitored_lean.sh 20m reports/Prop15CyclicPresentation lean \
             -o .lake/build/lib/lean/Prop15CyclicPresentation.olean integration/Prop15CyclicPresentation.lean
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/Prop15CyclicPresentation.lean)
-          test "${#names[@]}" -eq 9
+          test "${#names[@]}" -eq 12
           python3 integration/audit_external.py reports/Prop15CyclicPresentation-axioms.log "${names[@]}" | tee reports/Prop15CyclicPresentation-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
