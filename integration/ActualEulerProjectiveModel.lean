@@ -236,6 +236,77 @@ theorem eulerOldCurveMap_rotation (n p : ℕ) (hn : n ≠ 0) (hp : p ≠ 0)
         oldPull_u,mul_pow,map_pow]
   simp only [eulerRotationIso,eulerOldCurveMap,eulerCurveHom_comp,sq]
 
+
+/-! The old-level morphism on both actual Euler coordinate subalgebras.
+These restrictions are needed to compare the global curve morphism with
+the chart-level ramification and quotient maps. -/
+section OldCharts
+variable (n p : ℕ)
+variable [Fact (Irreducible (kummerPolynomial K xi n))]
+  [Fact (Irreducible (kummerPolynomial K xi (n*p)))]
+
+theorem oldPull_hyperellipticV :
+    oldPull K xi n p (eulerHyperellipticV K xi n) =
+      eulerHyperellipticV K xi (n*p) := by
+  unfold eulerHyperellipticV
+  simp only [map_sub, map_mul, map_add, map_one, map_ofNat,
+    AlgHom.commutes, oldPull_x, map_pow, oldPull_u]
+  rw [← pow_mul, Nat.mul_comm p n]
+
+theorem oldPull_chartU (infinity : Bool) :
+    oldPull K xi n p (eulerChartU K xi n infinity) =
+      (eulerChartU K xi (n*p) infinity)^p := by
+  cases infinity
+  · simp only [eulerChartU, Bool.false_eq_true, if_false, oldPull_u]
+  · simp only [eulerChartU, if_true, map_inv₀, oldPull_u, inv_pow]
+
+theorem oldPull_chartV (infinity : Bool) :
+    oldPull K xi n p (eulerChartV K xi n infinity) =
+      eulerChartV K xi (n*p) infinity := by
+  cases infinity
+  · simp only [eulerChartV, Bool.false_eq_true, if_false, oldPull_hyperellipticV]
+  · simp only [eulerChartV, if_true, map_div₀, oldPull_hyperellipticV,
+      map_pow, oldPull_u]
+    rw [← pow_mul, Nat.mul_comm p n]
+
+theorem oldPull_chart_mem (infinity : Bool)
+    (y : EulerField K xi n) (hy : y ∈ eulerChart K xi n infinity) :
+    oldPull K xi n p y ∈ eulerChart K xi (n*p) infinity := by
+  let A := eulerChart K xi n infinity
+  let B := eulerChart K xi (n*p) infinity
+  have hu : eulerChartU K xi (n*p) infinity ∈ B :=
+    Algebra.subset_adjoin (by simp)
+  have hv : eulerChartV K xi (n*p) infinity ∈ B :=
+    Algebra.subset_adjoin (by simp)
+  have hle : A ≤ B.comap (oldPull K xi n p) := by
+    change Algebra.adjoin K _ ≤ _
+    apply Algebra.adjoin_le_iff.mpr
+    intro t ht
+    change t ∈ ({eulerChartU K xi n infinity,
+      eulerChartV K xi n infinity} : Set (EulerField K xi n)) at ht
+    change oldPull K xi n p t ∈ B
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ht
+    rcases ht with rfl | rfl
+    · rw [oldPull_chartU K xi n p infinity]
+      exact B.pow_mem hu p
+    · rw [oldPull_chartV K xi n p infinity]
+      exact hv
+  exact hle hy
+
+/-- Actual affine chart pullback of the old-level map, on either chart. -/
+def eulerOldChartHom (infinity : Bool) :
+    eulerChart K xi n infinity →ₐ[K] eulerChart K xi (n*p) infinity where
+  toFun y := ⟨oldPull K xi n p y,
+    oldPull_chart_mem K xi n p infinity y y.property⟩
+  map_one' := Subtype.ext (map_one (oldPull K xi n p))
+  map_mul' a b := Subtype.ext (map_mul (oldPull K xi n p)
+    (a : EulerField K xi n) (b : EulerField K xi n))
+  map_zero' := Subtype.ext (map_zero (oldPull K xi n p))
+  map_add' a b := Subtype.ext (map_add (oldPull K xi n p)
+    (a : EulerField K xi n) (b : EulerField K xi n))
+  commutes' c := Subtype.ext ((oldPull K xi n p).commutes c)
+end OldCharts
+
 end
 end PaperIIExternal.NormalizedEuler
 
@@ -259,3 +330,9 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.eulerCurve_dihedral
 #print axioms PaperIIExternal.NormalizedEuler.symmetric_rotation_commutes
 #print axioms PaperIIExternal.NormalizedEuler.eulerOldCurveMap_rotation
+
+#print axioms PaperIIExternal.NormalizedEuler.oldPull_hyperellipticV
+#print axioms PaperIIExternal.NormalizedEuler.oldPull_chartU
+#print axioms PaperIIExternal.NormalizedEuler.oldPull_chartV
+#print axioms PaperIIExternal.NormalizedEuler.oldPull_chart_mem
+#print axioms PaperIIExternal.NormalizedEuler.eulerOldChartHom
