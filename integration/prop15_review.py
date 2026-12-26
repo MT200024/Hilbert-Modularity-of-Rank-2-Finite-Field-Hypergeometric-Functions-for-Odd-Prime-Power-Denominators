@@ -29,6 +29,8 @@ for worker, mod, size in [('charts','Prop15QuotientCharts',5),
                           ('fixedtrace','Prop15FixedTrace',3),
                           ('transfer','Prop15CyclicCharts',8),
                           ('transfer','Prop15CyclicPresentation',12),
+                          ('transfer','Prop15ChartRank',1),
+                          ('characters','Prop15PrimitiveDescent',1),
                           ('characters','Prop15CharacterProjector',5),
                           ('characters','DicksonPrimitiveLabels',4),
                           ('characters','DicksonQuotientDescent',3)]:
@@ -40,17 +42,20 @@ audit('prop15-legacy', 'Prop15Algebra', 6)
 audit('prop15-legacy', 'Prop15CharacterProjector', 5)
 audit('prop15-legacy', 'DicksonPrimitiveLabels', 4)
 audit('prop15-legacy', 'DicksonQuotientDescent', 3)
+audit('prop15-legacy', 'Prop15PrimitiveDescent', 1)
 geo = 'actual-jacobian-specialization-final-evidence'
 independent = 'primitive-projector-independent-final-evidence'
 for m,c in [('DicksonOddGenusDimension',5),('ActualDicksonLaurentComparison',6),
             ('actual_genus_cech',2), ('DicksonEulerCoordinates',5),
-            ('DicksonAffineFaithful',5), ('Prop15OddModel',2), ('Prop15AllOdd',2)]:
+            ('DicksonAffineFaithful',5), ('Prop15OddModel',2), ('Prop15AllOdd',2),
+            ('Prop15Fractions',1), ('Prop15AffineFractions',1)]:
     if audit(geo,m,c) != audit(independent,m,c):
         failures.append('Geometry replay disagreement in ' + m)
 audit(geo, 'Prop15OddPowerIsogeny', 1)
 audit(geo, 'Prop15NormKernel', 5)
 audit(geo, 'Prop15KernelUnique', 1)
 audit(geo, 'Prop15LevelComparison', 1)
+audit(geo, 'Prop15JointModel', 1)
 audit(geo, 'actual_primitive_isogeny', 3)
 audit(geo, 'actual_jacobian_maps', 5)
 for name, job in jobs.items():

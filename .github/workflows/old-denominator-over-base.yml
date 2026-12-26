@@ -117,6 +117,8 @@ jobs:
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/Prop15CyclicPresentation.lean)
           test "${#names[@]}" -eq 12
           python3 integration/audit_external.py reports/Prop15CyclicPresentation-axioms.log "${names[@]}" | tee reports/Prop15CyclicPresentation-audit.txt
+          bash integration/run_monitored_lean.sh 20m reports/Prop15ChartRank lean integration/Prop15ChartRank.lean
+          python3 integration/audit_external.py reports/Prop15ChartRank-axioms.log PaperIIExternal.NormalizedEuler.cyclicChart_finite_free_rank | tee reports/Prop15ChartRank-audit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

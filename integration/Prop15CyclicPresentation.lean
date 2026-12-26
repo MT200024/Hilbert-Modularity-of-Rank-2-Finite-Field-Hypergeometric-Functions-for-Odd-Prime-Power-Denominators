@@ -167,10 +167,10 @@ theorem cyclicField_chart_minpoly_degree (hn : n ≠ 0) (hp : p ≠ 0) :
   rw [cyclicField_chart_generates K xi n p b, IntermediateField.finrank_top'] at h
   exact h.symm.trans (cyclicField_degree K xi n p hn hp)
 
+set_option maxHeartbeats 10000000 in
 /-- The actual monic chart presentation is injective: the remainder of
 a kernel element would give a polynomial over the old function field
 of degree smaller than the already computed minimal polynomial. -/
-set_option maxHeartbeats 10000000 in
 theorem cyclicChartPresentation_injective (hn : n ≠ 0) (hp : p ≠ 0) :
     Function.Injective (cyclicChartPresentation K xi n p b) := by
   letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
@@ -203,7 +203,7 @@ theorem cyclicChartPresentation_injective (hn : n ≠ 0) (hp : p ≠ 0) :
       have h : g (AdjoinRoot.mk f r) = 0 := by rw [hr, hz]
       change (cyclicChartPresentation K xi n p b)
         (AdjoinRoot.mk (cyclicChartPolynomial K xi n p b) r) = 0 at h
-      rw [cyclicChartPresentation, AdjoinRoot.liftAlgHom_mk] at h
+      -- Evaluation of liftAlgHom on mk is definitional.
       exact h
     have heval : Polynomial.eval₂ (algebraMap F E)
         (eulerChartU K xi (n*p) b) (r.map i) = 0 := by
@@ -239,9 +239,9 @@ def cyclicChartPresentationEquiv (hn : n ≠ 0) (hp : p ≠ 0) :
     ⟨cyclicChartPresentation_injective K xi n p b hn hp,
       cyclicChartPresentation_surjective K xi n p b⟩
 
+set_option maxHeartbeats 10000000 in
 /-- Transfer the monic quotient basis using the actual old-chart algebra
 structure, checking scalar compatibility on the coefficient inclusion. -/
-set_option maxHeartbeats 10000000 in
 def cyclicChartBasis (hn : n ≠ 0) (hp : p ≠ 0) :
     letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
     Module.Basis (Fin p) A B := by
@@ -266,7 +266,7 @@ def cyclicChartBasis (hn : n ≠ 0) (hp : p ≠ 0) :
           change (cyclicChartPresentation K xi n p b)
             (AdjoinRoot.of f a) = oldPullChartHom K xi n p b a
           exact AdjoinRoot.liftAlgHom_of _ _ _ _ _
-        rw [hc] }
+        rw [hc, RingHom.id_apply] }
   exact ((AdjoinRoot.powerBasis' hm).basis.map l).reindex (finCongr hd)
 
 end

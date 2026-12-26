@@ -1,0 +1,55 @@
+name: Proposition 15 parallel component checks
+on:
+  push:
+    branches: [integration-lean436-dickson-jacobian]
+    paths:
+      - 'integration/Prop15*.lean'
+      - 'integration/prop15_run.sh'
+      - '.github/workflows/prop15-parallel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [chart, fractions, primitive, quotient]
+        version: ['4.34.0', '4.36.0']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.version == '4.34.0' && 'fe2088dc73fbc50bd4748d956c5b3f35d0a43206' || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.version == '4.34.0'
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Compile and audit component
+        env:
+          VERSION: ${{ matrix.version }}
+          TARGET: probe-${{ matrix.component }}
+        run: |
+          if [[ "$VERSION" == 4.34.0 ]]; then
+            bash candidate/integration/prop15_run.sh "$TARGET" candidate
+          else
+            bash integration/prop15_run.sh "$TARGET"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.component }}-${{ matrix.version }}
+          path: reports/
+          if-no-files-found: error
