@@ -98,7 +98,7 @@ theorem eulerCurveHom_id (n : ℕ) (hn : n ≠ 0)
     apply ObjectProperty.hom_ext
     apply CommAlgCat.hom_ext
     rfl
-  unfold eulerCurveHom
+  unfold eulerCurveHom eulerProjectiveCurve
   simp [h]
 
 theorem eulerCurveHom_comp (n m l : ℕ)
@@ -110,14 +110,14 @@ theorem eulerCurveHom_comp (n m l : ℕ)
     (g : EulerField K xi m →ₐ[K] EulerField K xi l) :
     eulerCurveHom K xi m l hm hl g ≫ eulerCurveHom K xi n m hn hm f =
       eulerCurveHom K xi n l hn hl (g.comp f) := by
-  unfold eulerCurveHom
-  rw [← Functor.map_comp]
-  congr 1
-  apply Quiver.Hom.unop_inj
-  apply ObjectProperty.hom_ext
-  apply ObjectProperty.hom_ext
-  apply CommAlgCat.hom_ext
-  rfl
+  have h : eulerFieldHom K xi n m hn hm f ≫ eulerFieldHom K xi m l hm hl g =
+      eulerFieldHom K xi n l hn hl (g.comp f) := by
+    apply ObjectProperty.hom_ext
+    apply ObjectProperty.hom_ext
+    apply CommAlgCat.hom_ext
+    rfl
+  unfold eulerCurveHom eulerProjectiveCurve
+  rw [← Functor.map_comp, ← h] <;> rfl
 
 def eulerOldCurveMap (n p : ℕ) (hn : n ≠ 0) (hp : p ≠ 0)
     [Fact (Irreducible (kummerPolynomial K xi n))]
