@@ -329,7 +329,7 @@ theorem oldPull_overlap_mem (infinity : Bool)
     rcases ht with rfl | rfl | rfl
     · rw [oldPull_chartU K xi n p infinity]
       exact B.pow_mem hu p
-    · rw [map_inv₀, oldPull_chartU K xi n p infinity, inv_pow]
+    · rw [map_inv₀, oldPull_chartU K xi n p infinity, ← inv_pow]
       exact B.pow_mem hi p
     · rw [oldPull_chartV K xi n p infinity]
       exact hv
