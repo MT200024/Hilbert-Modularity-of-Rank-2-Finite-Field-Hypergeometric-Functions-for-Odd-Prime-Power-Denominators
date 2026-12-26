@@ -27,7 +27,7 @@ def audit(folder, stem, count):
 for worker, mod, size in [('charts','Prop15QuotientCharts',5),
                           ('transfer','Prop15CyclicTransfer',14),
                           ('fixedtrace','Prop15FixedTrace',3),
-                          ('fixedtrace','Priority14',3),
+                          ('fixedtrace','Priority14',5),
                           ('fixedtrace','Priority15',6),
                           ('characters','Priority16',3),
                           ('characters','Priority17',2),

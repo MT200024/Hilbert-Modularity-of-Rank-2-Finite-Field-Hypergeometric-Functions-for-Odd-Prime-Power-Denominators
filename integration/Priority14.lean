@@ -13,6 +13,68 @@ local notation "x₀" => xCoordinate K xi N
 local notation "P" => kummerPolynomial K xi N
 set_option maxHeartbeats 5000000
 
+/-- At the four branch loci the value of the radicand is the value of
+the local parameter or its inverse. At other finite points it is a unit.
+The first line covers both zero and infinity. -/
+theorem branch_values (h0 : xi ≠ 0) (h1 : xi ≠ 1)
+    (v : Valuation E (WithZero (Multiplicative ℤ)))
+    (triv : ∀ a : K, a ≠ 0 → v (algebraMap K E a) = 1) :
+    (v x₀ ≠ 1 → (v U)^N = v x₀) ∧
+    (v (1 - x₀) < 1 → (v U)^N = (v (1 - x₀))⁻¹) ∧
+    (v (1 - algebraMap K E xi * x₀) < 1 → (v U)^N = v (1 - algebraMap K E xi * x₀)) ∧
+    (v x₀ = 1 → v (1 - x₀) = 1 → v (1 - algebraMap K E xi * x₀) = 1 → (v U)^N = 1) := by
+  let a := algebraMap K E xi
+  have ha : v a = 1 := triv xi h0
+  have hb : v (a - 1) = 1 := by
+    simpa only [map_sub, map_one, a] using triv (xi - 1) (sub_ne_zero.mpr h1)
+  have hc : v (1 - a) = 1 := by rw [← neg_sub a 1, v.map_neg, hb]
+  have h := uCoordinate_pow K xi N
+  unfold radicand at h
+  rw [map_div₀,map_mul,map_sub,map_one,map_mul,map_sub,map_one] at h
+  change U^N = x₀ * (1 - a*x₀) / (1 - x₀) at h
+  have val : (v U)^N = v x₀ * v (1 - a*x₀) / v (1 - x₀) := by
+    rw [← v.map_pow,h,v.map_div,v.map_mul]
+  have near {b : E} (lt : v (1 - b) < 1) : v b = 1 := by
+    have l : v (1 - b) < v 1 := by rwa [map_one]
+    simpa only [sub_sub_cancel, map_one] using v.map_sub_eq_of_lt_left l
+  refine ⟨?_,?_,?_,?_⟩
+  · intro ne
+    rcases ne.lt_or_gt with lt | gt
+    · have s : v x₀ < v 1 := by rwa [map_one]
+      have t : v (a*x₀) < v 1 := by rwa [map_mul, ha, one_mul, map_one]
+      rw [val, v.map_sub_eq_of_lt_left s, v.map_sub_eq_of_lt_left t, map_one, mul_one, div_one]
+    · have s : v 1 < v x₀ := by rwa [map_one]
+      have t : v 1 < v (a*x₀) := by rwa [map_mul, ha, one_mul, map_one]
+      rw [val, v.map_sub_eq_of_lt_right s, v.map_sub_eq_of_lt_right t, map_mul, ha, one_mul,
+        mul_div_cancel_right₀ _ (zero_lt_one.trans gt).ne']
+  · intro lt
+    have t : v (a * (1 - x₀)) < v (1 - a) := by rwa [map_mul, ha, one_mul, hc]
+    have b : v (1 - a*x₀) = 1 := by
+      rw [show 1 - a*x₀ = (1 - a) + a*(1 - x₀) by ring, v.map_add_eq_of_lt_left t, hc]
+    rw [val,near lt,b,one_mul,one_div]
+  · intro lt
+    have x := near lt
+    rw [map_mul,ha,one_mul] at x
+    have t : v (1 - a*x₀) < v (a - 1) := by rwa [hb]
+    have b : v (1 - x₀) = 1 := by
+      have u := v.map_add_eq_of_lt_left t
+      rw [show a - 1 + (1 - a*x₀) = a*(1 - x₀) by ring, map_mul, ha, one_mul, hb] at u
+      exact u
+    rw [val,x,b,one_mul,div_one]
+  · intro x y z
+    rw [val,x,y,z,one_mul,div_one]
+
+/-- A nonzero absolute order bounded by the degree is forced to be N
+when it is the order of an Nth power. -/
+theorem full_index_of_power (v : Valuation E (WithZero (Multiplicative ℤ)))
+    (t u : E) (hv : v t = (v u)^N)
+    (pos : 0 < (WithZero.log (v t)).natAbs)
+    (bound : (WithZero.log (v t)).natAbs ≤ N) :
+    (WithZero.log (v t)).natAbs = N := by
+  refine le_antisymm bound (Nat.le_of_dvd pos ?_)
+  rw [hv, WithZero.log_pow, nsmul_eq_mul, Int.natAbs_mul, Int.natAbs_natCast]
+  exact dvd_mul_right _ _
+
 theorem deck_power_root (z : K) (hz : z^N = 1) (i : ℕ) : (z^i)^N = 1 := by
   rw [← pow_mul, Nat.mul_comm, pow_mul, hz, one_pow]
 
@@ -77,3 +139,6 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.deck_power_root
 #print axioms PaperIIExternal.NormalizedEuler.deck_over_x
 #print axioms PaperIIExternal.NormalizedEuler.deck_over_x_classification
+
+#print axioms PaperIIExternal.NormalizedEuler.branch_values
+#print axioms PaperIIExternal.NormalizedEuler.full_index_of_power

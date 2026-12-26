@@ -69,8 +69,8 @@ theorem symmetric_conjugate (z : L) (hz : IsPrimitiveRoot z N)
     aeval (z^i + (z^i)⁻¹) (minpoly ℚ (z + z⁻¹)) = 0 := by
   have irr := cyclotomic.irreducible_rat (NeZero.pos N)
   have he : IsConjRoot ℚ (z^i) z :=
-    ((hz.pow_of_coprime i hi.symm).minpoly_eq_cyclotomic_of_irreducible irr).trans
-      (hz.minpoly_eq_cyclotomic_of_irreducible irr).symm
+    ((hz.pow_of_coprime i hi.symm).minpoly_eq_cyclotomic_of_irreducible irr).symm.trans
+      (hz.minpoly_eq_cyclotomic_of_irreducible irr)
   obtain ⟨σ,hσ⟩ := isConjRoot_iff_exists_algEquiv.mp he
   have hc : IsConjRoot ℚ (z + z⁻¹) (σ (z + z⁻¹)) := isConjRoot_of_algEquiv _ _
   rw [map_add, map_inv₀, hσ] at hc
@@ -84,10 +84,12 @@ theorem rm_on_primitive_realization {V A : Type*} [AddCommGroup V] [Module L V]
     (span : Submodule.span L {v : V | ∃ i : ℕ, N.Coprime i ∧
       ρ T v = (z^i + (z^i)⁻¹) • v} = ⊤) :
     minpoly ℚ T = minpoly ℚ (z + z⁻¹) ∧
-      ∃ f : IntermediateField.adjoin ℚ ({z + z⁻¹} : Set L) →ₐ[ℚ] A, Function.Injective f := by
+      ∃ f : IntermediateField.adjoin ℚ ({z + z⁻¹} : Set L) →ₐ[ℚ] A,
+        Function.Injective f ∧ f (IntermediateField.AdjoinSimple.gen ℚ (z + z⁻¹)) = T ∧
+        f.range = Algebra.adjoin ℚ ({T} : Set A) := by
   let P := minpoly ℚ (z + z⁻¹)
   have hs : IsIntegral ℚ (z + z⁻¹) :=
-    (hz.isIntegral (NeZero.pos N)).add (hz.inv.isIntegral (NeZero.pos N))
+    ((hz.isIntegral (NeZero.pos N)).add (hz.inv.isIntegral (NeZero.pos N))).tower_top
   have vanish : aeval T P = 0 := by
     apply faithful
     rw [map_zero, ← aeval_algHom_apply,
@@ -101,7 +103,30 @@ theorem rm_on_primitive_realization {V A : Type*} [AddCommGroup V] [Module L V]
     rw [← eval₂_eq_eval_map]
     exact symmetric_conjugate z hz i hi
   let f := actionFromGenerator (z + z⁻¹) T hs vanish
-  exact ⟨((minpoly.eq_iff_aeval_minpoly_eq_zero hs).2 vanish).symm, f, f.injective⟩
+  let e := IntermediateField.adjoinRootEquivAdjoin ℚ hs
+  have act (p : ℚ[X]) : f (e (AdjoinRoot.mk P p)) = aeval T p := by
+    unfold f actionFromGenerator
+    rw [AlgHom.comp_apply]
+    rw [AlgEquiv.coe_toAlgHom]
+    unfold e
+    rw [AlgEquiv.symm_apply_apply]
+    rfl
+  refine ⟨((minpoly.eq_iff_aeval_minpoly_eq_zero hs).2 vanish).symm, f, f.injective, ?_, ?_⟩
+  · have he := act X
+    rw [AdjoinRoot.mk_X, aeval_X] at he
+    unfold e P at he
+    rw [IntermediateField.adjoinRootEquivAdjoin_apply_root] at he
+    exact he
+  · rw [Algebra.adjoin_singleton_eq_range_aeval]
+    ext x
+    constructor
+    · rintro ⟨y,rfl⟩
+      obtain ⟨u,rfl⟩ := e.surjective y
+      refine AdjoinRoot.induction_on P u ?_
+      intro p
+      exact ⟨p,(act p).symm⟩
+    · rintro ⟨p,rfl⟩
+      exact ⟨_,act p⟩
 
 end
 end PaperIIExternal.Priority17

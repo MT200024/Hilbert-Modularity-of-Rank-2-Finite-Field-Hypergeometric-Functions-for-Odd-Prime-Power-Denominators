@@ -27,13 +27,13 @@ theorem oldPull_trace (y : E) :
 
 theorem trace_pull (a : F) :
     oldTrace K xi n p z hz (oldPull K xi n p a) = (p : F) * a := by
-  apply (oldPull K xi n p).injective
+  apply (show Function.Injective (oldPull K xi n p) from (oldPull K xi n p).injective)
   rw [oldPull_trace, cyclicSum_oldPull, map_mul, map_natCast]
 
 theorem trace_inversion (hn : n ≠ 0) (hp : p ≠ 0) (hx : xi ≠ 0) (y : E) :
     oldTrace K xi n p z hz (inversionHom K xi (n*p) hx y) =
     inversionHom K xi n hx (oldTrace K xi n p z hz y) := by
-  apply (oldPull K xi n p).injective
+  apply (show Function.Injective (oldPull K xi n p) from (oldPull K xi n p).injective)
   have e := DFunLike.congr_fun (oldPull_inversion K xi n p hx) (oldTrace K xi n p z hz y)
   simp only [AlgHom.comp_apply] at e
   rw [← e,oldPull_trace,oldPull_trace,cyclicSum_inversion K xi n p z hz hn hp hx]
@@ -41,7 +41,7 @@ theorem trace_inversion (hn : n ≠ 0) (hp : p ≠ 0) (hx : xi ≠ 0) (y : E) :
 theorem trace_projection (a : F) (y : E) :
     oldTrace K xi n p z hz (oldPull K xi n p a * y) =
       a * oldTrace K xi n p z hz y := by
-  apply (oldPull K xi n p).injective
+  apply (show Function.Injective (oldPull K xi n p) from (oldPull K xi n p).injective)
   rw [oldPull_trace, map_mul, oldPull_trace]
   simp only [cyclicSum, map_mul, deck_oldPull K xi n p z hz, Finset.mul_sum]
 
@@ -56,7 +56,7 @@ theorem invariant_old_new [CharZero K] (hn : n ≠ 0) (hp : p ≠ 0)
     exact (algebraMap K F).injective (by rw [map_natCast,h,map_zero])
   have sub (a : F) : oldTrace K xi n p z hz (y - oldPull K xi n p a) =
       oldTrace K xi n p z hz y - (p : F) * a := by
-    apply (oldPull K xi n p).injective
+    apply (show Function.Injective (oldPull K xi n p) from (oldPull K xi n p).injective)
     rw [oldPull_trace, map_sub, oldPull_trace, map_mul, map_natCast]
     have e := cyclicSum_oldPull K xi n p z hz a
     simp only [cyclicSum, map_sub, Finset.sum_sub_distrib] at e ⊢
