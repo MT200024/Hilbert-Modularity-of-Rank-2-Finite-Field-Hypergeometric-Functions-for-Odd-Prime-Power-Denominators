@@ -1,4 +1,5 @@
 import Prop15CyclicTransfer
+import Mathlib.CategoryTheory.Preadditive.Basic
 import StacksFrontier.AlgebraicGeometry.Curves.FunctionFieldCategories
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
@@ -169,6 +170,72 @@ theorem eulerCyclicDeckCurveMap_over_old (n p : ℕ) (hn : n ≠ 0) (hp : p ≠ 
   unfold eulerCyclicDeckCurveMap eulerOldCurveMap
   rw [eulerCurveHom_comp, h]
 
+/-- The rotation and its inverse on the normal projective curve. -/
+def eulerRotationIso (n : ℕ) (hn : n ≠ 0)
+    [Fact (Irreducible (kummerPolynomial K xi n))]
+    (z : K) (hz : z^n = 1) (h0 : z ≠ 0) :
+    eulerProjectiveCurve K xi n hn ≅ eulerProjectiveCurve K xi n hn where
+  hom := eulerCurveHom K xi n n hn hn (deckHom K xi n z hz)
+  inv := eulerCurveHom K xi n n hn hn (deckHom K xi n z⁻¹ (deckRoot_inv K n z hz))
+  hom_inv_id := by
+    rw [eulerCurveHom_comp, deckHom_inverse_comp K xi n z z⁻¹ hz
+      (deckRoot_inv K n z hz) (inv_mul_cancel₀ h0), eulerCurveHom_id]
+  inv_hom_id := by
+    rw [eulerCurveHom_comp, deckHom_inverse_comp K xi n z⁻¹ z
+      (deckRoot_inv K n z hz) hz (mul_inv_cancel₀ h0), eulerCurveHom_id]
+
+theorem eulerCurve_dihedral (n : ℕ) (hn : n ≠ 0) (hx : xi ≠ 0)
+    [Fact (Irreducible (kummerPolynomial K xi n))]
+    (z : K) (hz : z^n = 1) (h0 : z ≠ 0) :
+    eulerInvolutionCurveMap K xi n hn hx ≫ (eulerRotationIso K xi n hn z hz h0).hom =
+    (eulerRotationIso K xi n hn z hz h0).inv ≫ eulerInvolutionCurveMap K xi n hn hx := by
+  simp only [eulerRotationIso,eulerInvolutionCurveMap,eulerCurveHom_comp,
+    deckHom_involution_intertwines K xi n z hz h0 hn hx]
+
+/-- The symmetric operator commutes with the involution in every
+covariant additive target, before passing to any primitive summand. -/
+theorem symmetric_rotation_commutes {C : Type*} [Category C] [Preadditive C]
+    (F : NormalProjectiveCurve K ⥤ C)
+    (n : ℕ) (hn : n ≠ 0) (hx : xi ≠ 0)
+    [Fact (Irreducible (kummerPolynomial K xi n))]
+    (z : K) (hz : z^n = 1) (h0 : z ≠ 0) :
+    let r := eulerRotationIso K xi n hn z hz h0
+    let i := eulerInvolutionCurveMap K xi n hn hx
+    F.map i ≫ (F.map r.hom + F.map r.inv) =
+      (F.map r.hom + F.map r.inv) ≫ F.map i := by
+  intro r i
+  have h : i ≫ r.hom = r.inv ≫ i := eulerCurve_dihedral K xi n hn hx z hz h0
+  have h' : i ≫ r.inv = r.hom ≫ i := by
+    apply (cancel_mono r.hom).mp
+    simp only [Category.assoc, r.inv_hom_id, Category.comp_id, h, r.hom_inv_id_assoc]
+  rw [Preadditive.comp_add,Preadditive.add_comp,← F.map_comp,← F.map_comp,h,h',
+    F.map_comp,F.map_comp,add_comm]
+
+/-- A rotation at level np induces rotation by its pth power at level n.
+This square is for the full action, including rotations outside μ_p. -/
+theorem eulerOldCurveMap_rotation (n p : ℕ) (hn : n ≠ 0) (hp : p ≠ 0)
+    [Fact (Irreducible (kummerPolynomial K xi n))]
+    [Fact (Irreducible (kummerPolynomial K xi (n*p)))]
+    (z : K) (hz : z^(n*p) = 1) (h0 : z ≠ 0) :
+    let hw : (z^p)^n = 1 := by rw [← pow_mul, Nat.mul_comm p n, hz]
+    (eulerRotationIso K xi (n*p) (mul_ne_zero hn hp) z hz h0).hom ≫
+      eulerOldCurveMap K xi n p hn hp =
+    eulerOldCurveMap K xi n p hn hp ≫
+      (eulerRotationIso K xi n hn (z^p) hw (pow_ne_zero p h0)).hom := by
+  intro hw
+  have sq : (deckHom K xi (n*p) z hz).comp (oldPull K xi n p) =
+      (oldPull K xi n p).comp (deckHom K xi n (z^p) hw) := by
+    apply AdjoinRoot.algHom_ext'
+    · apply ratFunc_algHom_ext K
+      change deckHom K xi (n*p) z hz (oldPull K xi n p (xCoordinate K xi n)) =
+        oldPull K xi n p (deckHom K xi n (z^p) hw (xCoordinate K xi n))
+      rw [oldPull_x,deckHom_x,deckHom_x,oldPull_x]
+    · change deckHom K xi (n*p) z hz (oldPull K xi n p (uCoordinate K xi n)) =
+        oldPull K xi n p (deckHom K xi n (z^p) hw (uCoordinate K xi n))
+      rw [oldPull_u,map_pow,deckHom_u,deckHom_u,map_mul,AlgHom.commutes,
+        oldPull_u,mul_pow,map_pow]
+  simp only [eulerRotationIso,eulerOldCurveMap,eulerCurveHom_comp,sq]
+
 end
 end PaperIIExternal.NormalizedEuler
 
@@ -188,3 +255,7 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.eulerOldCurveMap_involution_commutes
 #print axioms PaperIIExternal.NormalizedEuler.eulerCyclicDeckCurveMap
 #print axioms PaperIIExternal.NormalizedEuler.eulerCyclicDeckCurveMap_over_old
+#print axioms PaperIIExternal.NormalizedEuler.eulerRotationIso
+#print axioms PaperIIExternal.NormalizedEuler.eulerCurve_dihedral
+#print axioms PaperIIExternal.NormalizedEuler.symmetric_rotation_commutes
+#print axioms PaperIIExternal.NormalizedEuler.eulerOldCurveMap_rotation
