@@ -34,7 +34,7 @@ jobs:
       max-parallel: 8
       matrix:
         include:
-          - {track: A, area: Euler quotient and primitive factor}
+          - {track: A, area: Priority 14–17 Euler quotient and primitive factor}
           - {track: B, area: Normalization and Frobenius}
           - {track: C, area: Irreducibility and residual comparison}
           - {track: D, area: DDMM and toricity}
@@ -63,6 +63,18 @@ jobs:
           use-github-cache: false
       - name: Compile and audit on the pinned Lean toolchain
         run: python3 scripts/whole_paper.py "${{ matrix.track }}"
+      - name: Publish the four priority statements for early review
+        if: matrix.track == 'A' && success()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          rows = json.load(open("reports/obligations.json"))
+          assert [r["id"] for r in rows] == [14, 15, 16, 17]
+          print("## Track A priority review\n")
+          for r in rows:
+              print(f'- #{r["id"]} `{r["label"]}` — {r["remaining_obligation"]}')
+          print("\nComponent checks passed. Independent replay and manuscript review are still required.")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

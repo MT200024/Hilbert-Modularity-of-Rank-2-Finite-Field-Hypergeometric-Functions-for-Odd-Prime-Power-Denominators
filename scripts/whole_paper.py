@@ -183,12 +183,26 @@ def collect():
             replay=ok and t!="H" and all(first[m]==second.get(m) for m in mods)
             ledger.append(dict(node=nodes[i],track=t,modules=mods,component_rows_present=ok,
                  independent_rows_match=replay if t!="H" else None,decision="Review required"))
+    priority = [item for item in ledger if item["track"] == "A"]
+    require([row["node"]["id"] for row in priority] == [14,15,16,17], "Track A priority drift")
     geomfile=REPORT/"geometry.json"
     geom=json.loads(geomfile.read_text()) if geomfile.exists() else {}
     same=geom.get("head_sha")==PLAN["geometry_commit"] and subprocess.run(
         ["git","diff","--quiet",PLAN["geometry_commit"],SHA,"--","PaperIIClean","integration",
          "lakefile.toml","lake-manifest.json","lean-toolchain",".github/workflows/old-denominator-over-base.yml"]).returncode==0
     geom["source_inputs_match"]=same
+    ready = same and geom.get("conclusion") == "success"
+    dump(REPORT/"priority-14-17.json", dict(sha=SHA, run=RUN, geometry=geom,
+         geometry_run=PLAN["geometry_run"], geometry_replay_passed=ready, items=priority))
+    lines.extend(["", "## Priority review for 21/43", "",
+                  "Geometry replay " + ("passed on matching inputs" if ready else "pending, failed or unmatched"),
+                  "", "|Statement|A/H component match|Manuscript review required|", "|---|---|---|"])
+    for row in priority:
+        n = row["node"]
+        status = "PASS" if row["independent_rows_match"] else "INCOMPLETE"
+        obligation = n["remaining_obligation"].replace("|", "&#124;").replace("\\n", " ")
+        lines.append(f'|#{n["id"]} `{n["label"]}`|{status}|{obligation}|')
+    lines.append("\\nThe obligations above are from the frozen blueprint. No certification changes are inferred.")
     lines.append("\nSeparate geometry run: "+str(geom.get("conclusion") or geom.get("status","unknown"))+
                  ". Geometry inputs match: "+str(same)+".")
     lines.extend(["","H rebuilds the root modules and all selected candidates. A–G are compared with H.",
