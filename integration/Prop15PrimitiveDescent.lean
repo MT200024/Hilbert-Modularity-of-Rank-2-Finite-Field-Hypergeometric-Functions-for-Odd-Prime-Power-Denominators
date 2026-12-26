@@ -41,7 +41,9 @@ theorem primitive_from_euler (N : ℕ) (hN : N ≠ 0)
     have le : Submodule.span K (Set.range x) ≤ S.comap push := by
       apply Submodule.span_le.mpr
       rintro _ ⟨i,rfl⟩
-      exact Submodule.subset_span (Set.mem_range_self (fun j => push (x j)) i)
+      change push (x i) ∈ S
+      apply Submodule.subset_span
+      exact ⟨i,rfl⟩
     rw [span] at le
     apply top_unique
     intro v _

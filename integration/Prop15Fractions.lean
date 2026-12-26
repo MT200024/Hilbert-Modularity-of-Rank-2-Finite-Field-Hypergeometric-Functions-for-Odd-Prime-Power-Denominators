@@ -15,9 +15,6 @@ theorem fractions_of_image (f : R →+* E)
       rintro _ _ ⟨a,b,hb,rfl⟩ ⟨c,d,hd,rfl⟩
       exact ⟨a*d+b*c,b*d,by rw [map_mul]; exact mul_ne_zero hb hd,by
         rw [map_add,map_mul,map_mul,map_mul]; field_simp <;> ring⟩
-    neg_mem' := by
-      rintro _ ⟨a,b,hb,rfl⟩
-      exact ⟨-a,b,hb,by simp [neg_div]⟩
     mul_mem' := by
       rintro _ _ ⟨a,b,hb,rfl⟩ ⟨c,d,hd,rfl⟩
       exact ⟨a*c,b*d,by rw [map_mul]; exact mul_ne_zero hb hd,by simp only [map_mul,div_mul_div_comm]⟩
