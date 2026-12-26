@@ -11,6 +11,7 @@ on:
       - 'integration/DicksonQuotientFixedField.lean'
       - 'integration/ActualOldDenominatorRank.lean'
       - 'integration/ActualOldAffineDegree.lean'
+      - 'integration/ActualEulerProjectiveModel.lean'
       - 'integration/AffineFunctionFieldDegree.lean'
       - 'integration/ActualOldPicardNorm.lean'
       - 'integration/RelativePicardNormBaseChange.lean'
@@ -1070,6 +1071,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
+      - name: Record hosted geometry start for the Euler proof budget
+        shell: bash
+        run: date +%s > "$RUNNER_TEMP/euler-geometry-start"
       - uses: actions/checkout@v4
       - name: Reclaim unused hosted-runner SDK space
         shell: bash
@@ -1612,6 +1616,19 @@ jobs:
       - name: Assemble the invariant affine model with the smooth curve and genus
         if: ${{ !cancelled() && steps.dickson_laurent.outcome == 'success' }}
         run: bash integration/prop15_run.sh model
+      - name: Construct global normalized Euler curve and audit the actual maps
+        if: ${{ !cancelled() && steps.dickson_laurent.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for mod in Prop15CyclicTransfer ActualEulerProjectiveModel; do
+            remaining=$((21600 - $(date +%s) + $(cat "$RUNNER_TEMP/euler-geometry-start") - 600))
+            if (( remaining <= 0 )); then echo 'Hosted job budget exhausted; preserve existing evidence.'; exit 1; fi
+            bash integration/run_monitored_lean.sh "${remaining}s" "reports/$mod" lean -o ".lake/build/lib/lean/$mod.olean" "integration/$mod.lean"
+            mapfile -t names < <(sed -n 's/^#print axioms //p' "integration/$mod.lean")
+            if [[ "$mod" == ActualEulerProjectiveModel ]]; then test "${#names[@]}" -eq 16; else test "${#names[@]}" -eq 14; fi
+            python3 integration/audit_external.py "reports/$mod-axioms.log" "${names[@]}" | tee "reports/$mod-audit.txt"
+          done
       - name: Assemble all odd models and their individual old-level isogenies
         if: ${{ !cancelled() && steps.dickson_laurent.outcome == 'success' && steps.actual_primitive_isogeny.outcome == 'success' }}
         run: bash integration/prop15_run.sh assembly
@@ -1625,6 +1642,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
+      - name: Record hosted geometry start for the Euler proof budget
+        shell: bash
+        run: date +%s > "$RUNNER_TEMP/euler-geometry-start"
       - uses: actions/checkout@v4
       - name: Reclaim unused hosted-runner SDK space
         shell: bash
@@ -1797,6 +1817,19 @@ jobs:
       - name: Assemble the invariant affine model with the smooth curve and genus
         if: ${{ !cancelled() && steps.dickson_laurent.outcome == 'success' }}
         run: bash integration/prop15_run.sh model
+      - name: Construct global normalized Euler curve and audit the actual maps
+        if: ${{ !cancelled() && steps.dickson_laurent.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for mod in Prop15CyclicTransfer ActualEulerProjectiveModel; do
+            remaining=$((21600 - $(date +%s) + $(cat "$RUNNER_TEMP/euler-geometry-start") - 600))
+            if (( remaining <= 0 )); then echo 'Hosted job budget exhausted; preserve existing evidence.'; exit 1; fi
+            bash integration/run_monitored_lean.sh "${remaining}s" "reports/$mod" lean -o ".lake/build/lib/lean/$mod.olean" "integration/$mod.lean"
+            mapfile -t names < <(sed -n 's/^#print axioms //p' "integration/$mod.lean")
+            if [[ "$mod" == ActualEulerProjectiveModel ]]; then test "${#names[@]}" -eq 16; else test "${#names[@]}" -eq 14; fi
+            python3 integration/audit_external.py "reports/$mod-axioms.log" "${names[@]}" | tee "reports/$mod-audit.txt"
+          done
       - name: Bind the independent geometry evidence to this revision
         if: always()
         run: mkdir -p reports && echo "$GITHUB_SHA" > reports/revision.txt
