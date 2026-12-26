@@ -305,6 +305,61 @@ def eulerOldChartHom (infinity : Bool) :
   map_add' a b := Subtype.ext (map_add (oldPull K xi n p)
     (a : EulerField K xi n) (b : EulerField K xi n))
   commutes' c := Subtype.ext ((oldPull K xi n p).commutes c)
+
+/-- The old-level pullback respects the actual localization overlap,
+including the inverse coordinate. This is needed for the glued morphism. -/
+theorem oldPull_overlap_mem (infinity : Bool)
+    (y : EulerField K xi n) (hy : y ∈ eulerChartOverlap K xi n infinity) :
+    oldPull K xi n p y ∈ eulerChartOverlap K xi (n*p) infinity := by
+  let A := eulerChartOverlap K xi n infinity
+  let B := eulerChartOverlap K xi (n*p) infinity
+  let u := eulerChartU K xi (n*p) infinity
+  let v := eulerChartV K xi (n*p) infinity
+  have hu : u ∈ B := Algebra.subset_adjoin (by simp [u])
+  have hi : u⁻¹ ∈ B := Algebra.subset_adjoin (by simp [u])
+  have hv : v ∈ B := Algebra.subset_adjoin (by simp [v])
+  have hle : A ≤ B.comap (oldPull K xi n p) := by
+    change Algebra.adjoin K (insert (eulerChartU K xi n infinity)
+      (insert (eulerChartU K xi n infinity)⁻¹
+        ({eulerChartV K xi n infinity} : Set (EulerField K xi n)))) ≤ _
+    apply Algebra.adjoin_le_iff.mpr
+    intro t ht
+    change oldPull K xi n p t ∈ B
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ht
+    rcases ht with rfl | rfl | rfl
+    · rw [oldPull_chartU K xi n p infinity]
+      exact B.pow_mem hu p
+    · rw [map_inv₀, oldPull_chartU K xi n p infinity, inv_pow]
+      exact B.pow_mem hi p
+    · rw [oldPull_chartV K xi n p infinity]
+      exact hv
+  exact hle hy
+
+/-- The actual algebra map on each localization overlap. -/
+def eulerOldOverlapHom (infinity : Bool) :
+    eulerChartOverlap K xi n infinity →ₐ[K] eulerChartOverlap K xi (n*p) infinity where
+  toFun y := ⟨oldPull K xi n p y,
+    oldPull_overlap_mem K xi n p infinity y y.property⟩
+  map_one' := Subtype.ext (map_one (oldPull K xi n p))
+  map_mul' a b := Subtype.ext (map_mul (oldPull K xi n p)
+    (a : EulerField K xi n) (b : EulerField K xi n))
+  map_zero' := Subtype.ext (map_zero (oldPull K xi n p))
+  map_add' a b := Subtype.ext (map_add (oldPull K xi n p)
+    (a : EulerField K xi n) (b : EulerField K xi n))
+  commutes' c := Subtype.ext ((oldPull K xi n p).commutes c)
+
+/-- The actual chart and overlap pullbacks give a commuting square of
+algebra maps, not merely a pointwise equality on the coordinate generators. -/
+theorem eulerOldChartHom_overlap (infinity : Bool) :
+    (eulerOldOverlapHom K xi n p infinity).comp
+      (Subalgebra.inclusion (eulerChart_le_overlap K xi n infinity)) =
+    (Subalgebra.inclusion (eulerChart_le_overlap K xi (n*p) infinity)).comp
+      (eulerOldChartHom K xi n p infinity) := by
+  apply AlgHom.ext
+  intro y
+  apply Subtype.ext
+  rfl
+
 end OldCharts
 
 end
@@ -336,3 +391,7 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.oldPull_chartV
 #print axioms PaperIIExternal.NormalizedEuler.oldPull_chart_mem
 #print axioms PaperIIExternal.NormalizedEuler.eulerOldChartHom
+
+#print axioms PaperIIExternal.NormalizedEuler.oldPull_overlap_mem
+#print axioms PaperIIExternal.NormalizedEuler.eulerOldOverlapHom
+#print axioms PaperIIExternal.NormalizedEuler.eulerOldChartHom_overlap
