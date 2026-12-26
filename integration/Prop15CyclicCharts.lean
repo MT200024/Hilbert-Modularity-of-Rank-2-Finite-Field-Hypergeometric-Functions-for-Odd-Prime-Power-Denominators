@@ -106,6 +106,7 @@ def oldPullOverlapHom (b : Bool) :
   map_add' a b := Subtype.ext (map_add (oldPull K xi n p) (a : F) (b : F))
   commutes' c := Subtype.ext ((oldPull K xi n p).commutes c)
 
+set_option maxHeartbeats 4000000 in
 /-- Compatibility with both chart open immersions, contravariantly.
 The two sides are restrictions of the same concrete field embedding. -/
 theorem oldPull_chart_overlap_commutes (b : Bool) :
