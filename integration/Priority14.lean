@@ -64,17 +64,6 @@ theorem branch_values (h0 : xi ≠ 0) (h1 : xi ≠ 1)
   · intro x y z
     rw [val,x,y,z,one_mul,div_one]
 
-/-- A nonzero absolute order bounded by the degree is forced to be N
-when it is the order of an Nth power. -/
-theorem full_index_of_power (v : Valuation E (WithZero (Multiplicative ℤ)))
-    (t u : E) (hv : v t = (v u)^N)
-    (pos : 0 < (WithZero.log (v t)).natAbs)
-    (bound : (WithZero.log (v t)).natAbs ≤ N) :
-    (WithZero.log (v t)).natAbs = N := by
-  refine le_antisymm bound (Nat.le_of_dvd pos ?_)
-  rw [hv, WithZero.log_pow, nsmul_eq_mul, Int.natAbs_mul, Int.natAbs_natCast]
-  exact dvd_mul_right _ _
-
 theorem deck_power_root (z : K) (hz : z^N = 1) (i : ℕ) : (z^i)^N = 1 := by
   rw [← pow_mul, Nat.mul_comm, pow_mul, hz, one_pow]
 
@@ -141,4 +130,3 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.deck_over_x_classification
 
 #print axioms PaperIIExternal.NormalizedEuler.branch_values
-#print axioms PaperIIExternal.NormalizedEuler.full_index_of_power

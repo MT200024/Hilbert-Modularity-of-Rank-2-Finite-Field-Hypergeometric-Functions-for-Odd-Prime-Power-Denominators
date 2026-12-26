@@ -128,7 +128,56 @@ theorem rm_on_primitive_realization {V A : Type*} [AddCommGroup V] [Module L V]
     · rintro ⟨p,rfl⟩
       exact ⟨_,act p⟩
 
+/-- Derive the spanning hypothesis of the RM theorem from Euler
+characters and the quotient correspondence. The new image is phrased
+as in primitive_from_euler, so no diagonalization on B is assumed. -/
+theorem quotient_eigenspan {E V B I : Type*}
+    [AddCommGroup E] [Module L E] [AddCommGroup V] [Module L V]
+    [AddCommGroup B] [Module L B]
+    (z : L) (hz : IsPrimitiveRoot z N)
+    (σ : E ≃ₗ[L] E) (ι : E →ₗ[L] E)
+    (push : E →ₗ[L] V) (pull : V →ₗ[L] E)
+    (inc : B →ₗ[L] V) (hinj : Function.Injective inc) (T : B →ₗ[L] B)
+    (x : I → E) (m : I → ℕ)
+    (newImage : inc.range = Submodule.span L {v | ∃ i, push (x i) = v ∧ N.Coprime (m i)})
+    (eigen : ∀ i, σ (x i) = z^(m i) • x i)
+    (transfer : ∀ u, pull (push u) = u + ι u)
+    (fixed : ∀ u, push (ι u) = push u)
+    (dihedral : ∀ u, σ (ι u) = ι (σ.symm u))
+    (restrictT : ∀ b, inc (T b) = push (σ (pull (inc b)))) :
+    Submodule.span L {b : B | ∃ i : ℕ, N.Coprime i ∧
+      T b = (z^i + (z^i)⁻¹) • b} = ⊤ := by
+  let S := Submodule.span L {b : B | ∃ i : ℕ, N.Coprime i ∧ T b = (z^i + (z^i)⁻¹) • b}
+  have sub : inc.range ≤ S.map inc := by
+    rw [newImage]
+    apply Submodule.span_le.mpr
+    rintro _ ⟨i,rfl,hi⟩
+    have mem : push (x i) ∈ inc.range := by
+      rw [newImage]
+      exact Submodule.subset_span ⟨i,rfl,hi⟩
+    obtain ⟨b,hb⟩ := mem
+    refine ⟨b,Submodule.subset_span ⟨m i,hi,?_⟩,hb⟩
+    have nz : z ≠ 0 := by
+      intro h
+      have e := hz.pow_eq_one
+      rw [h, zero_pow (NeZero.ne N)] at e
+      exact zero_ne_one e
+    have inv : σ.symm (x i) = (z^(m i))⁻¹ • x i := by
+      apply σ.injective
+      rw [LinearEquiv.apply_symm_apply, map_smul, eigen, smul_smul,
+        inv_mul_cancel₀ (pow_ne_zero _ nz), one_smul]
+    apply hinj
+    rw [restrictT, map_smul, hb, transfer, map_add, dihedral, map_add, fixed,
+      eigen, inv, map_smul, map_smul, add_smul]
+  apply top_unique
+  intro b _
+  obtain ⟨a,ha,e⟩ := sub (show inc b ∈ inc.range from ⟨b,rfl⟩)
+  have hab : a = b := hinj e
+  subst a
+  exact ha
+
 end
 end PaperIIExternal.Priority17
 #print axioms PaperIIExternal.Priority17.symmetric_conjugate
 #print axioms PaperIIExternal.Priority17.rm_on_primitive_realization
+#print axioms PaperIIExternal.Priority17.quotient_eigenspan
