@@ -34,7 +34,9 @@ theorem index_le_degree (hN : N ≠ 0) (v : Valuation E (WithZero (Multiplicativ
   letI : Module.Finite (RatFunc K) E := hm.finite_adjoinRoot
   have hd : Module.finrank (RatFunc K) E = N := by
     rw [(AdjoinRoot.powerBasis' hm).finrank]
-    exact Polynomial.natDegree_X_pow_sub_C (radicand K xi)
+    change (kummerPolynomial K xi N).natDegree = N
+    unfold kummerPolynomial
+    rw [Polynomial.natDegree_X_pow_sub_C]
   have li : LinearIndependent (RatFunc K) (fun i : Fin e => π^i.val) := by
     rw [Fintype.linearIndependent_iff]
     intro a ha k
