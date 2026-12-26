@@ -74,6 +74,29 @@ theorem invariant_old_new [CharZero K] (hn : n ≠ 0) (hp : p ≠ 0)
     have e := hb.2.2
     rw [sub, sub_eq_zero] at e
     exact (eq_div_iff hF).mpr ((mul_comm b (p : F)).trans e.symm)
+/-- Joint invariants on the Euler field are exactly the image
+of the old Dickson fixed field. -/
+theorem joint_invariants [CharZero K] (hp : 0 < p) (hx : xi ≠ 0) (y : E) :
+    ((∀ j : ℕ, deckHom K xi (n*p) (z^j) (cyclic_power K n p z j hz) y = y) ∧
+      inversionHom K xi (n*p) hx y = y) ↔
+      ∃! b : F, inversionHom K xi n hx b = b ∧ oldPull K xi n p b = y := by
+  rw [cyclic_invariants_eq_old K xi n p z hz hp y]
+  constructor
+  · rintro ⟨⟨b,rfl⟩,h⟩
+    exact ⟨b,⟨(oldPull_fixed_iff K xi n p hx b).mp h,rfl⟩,
+      fun a ha => (oldPull K xi n p).injective ha.2⟩
+  · rintro ⟨b,⟨hb,rfl⟩,_⟩
+    exact ⟨⟨b,rfl⟩,(oldPull_fixed_iff K xi n p hx b).mpr hb⟩
+
+/-- The cyclic and quadratic transfers commute on rational functions. -/
+theorem trace_quadratic_square (hn : n ≠ 0) (hp : p ≠ 0) (hx : xi ≠ 0) (y : E) :
+    oldTrace K xi n p z hz (y + inversionHom K xi (n*p) hx y) =
+      oldTrace K xi n p z hz y + inversionHom K xi n hx (oldTrace K xi n p z hz y) := by
+  rw [← trace_inversion K xi n p z hz hn hp hx]
+  apply (show Function.Injective (oldPull K xi n p) from (oldPull K xi n p).injective)
+  rw [map_add,oldPull_trace,oldPull_trace,oldPull_trace]
+  simp only [cyclicSum,map_add,Finset.sum_add_distrib]
+
 end
 end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.oldTrace
@@ -82,3 +105,5 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.trace_inversion
 #print axioms PaperIIExternal.NormalizedEuler.trace_projection
 #print axioms PaperIIExternal.NormalizedEuler.invariant_old_new
+#print axioms PaperIIExternal.NormalizedEuler.joint_invariants
+#print axioms PaperIIExternal.NormalizedEuler.trace_quadratic_square

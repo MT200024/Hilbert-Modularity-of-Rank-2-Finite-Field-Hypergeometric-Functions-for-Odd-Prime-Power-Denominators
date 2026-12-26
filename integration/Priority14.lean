@@ -123,6 +123,40 @@ theorem deck_over_x_classification [NeZero N] (z : K) (hz : IsPrimitiveRoot z N)
     apply AlgEquiv.ext
     intro y
     exact DFunLike.congr_fun hi.symm y
+/-- The two chart equations have the same palindromic form. -/
+theorem chart_equation (hn : N ≠ 0) (b : Bool) :
+    (eulerChartV K xi N b)^2 = ((eulerChartU K xi N b)^N)^2 +
+      2*(1-2*algebraMap K E xi)*(eulerChartU K xi N b)^N + 1 := by
+  cases b
+  · exact eulerHyperellipticV_sq K xi N
+  · simp only [eulerChartV,eulerChartU,if_true,div_pow,eulerHyperellipticV_sq,inv_pow]
+    have h : U^N ≠ 0 := pow_ne_zero _ (uCoordinate_ne_zero K xi N hn)
+    have hu := uCoordinate_ne_zero K xi N hn
+    field_simp [h,hu] <;> ring
+
+/-- On either chart the fixed-point equations for a nonidentity
+rotation give the two points with coordinates (0, ±1). The linear
+coefficient of the parameter difference is a unit. -/
+theorem rotation_fixed_points (hn : N ≠ 0) (z : K) (hz : z ≠ 1)
+    (b : Bool) (u v : K) :
+    let a := if b then z⁻¹ else z
+    IsUnit (a - 1) ∧
+    ((v^2 = (u^N)^2 + 2*(1-2*xi)*u^N + 1 ∧ a*u = u) ↔
+      u = 0 ∧ (v = 1 ∨ v = -1)) := by
+  intro a
+  have ne : a ≠ 1 := by cases b <;> simp [a,hz]
+  refine ⟨isUnit_iff_ne_zero.mpr (sub_ne_zero.mpr ne),?_⟩
+  constructor
+  · rintro ⟨eq,fixed⟩
+    have zero : u = 0 := by
+      by_contra hu
+      exact ne (mul_right_cancel₀ hu (fixed.trans (one_mul u).symm))
+    refine ⟨zero,?_⟩
+    have hv : v^2 = 1 := by simpa [zero,zero_pow hn] using eq
+    have hprod : (v-1)*(v+1) = 0 := by linear_combination hv
+    exact (mul_eq_zero.mp hprod).imp sub_eq_zero.mp eq_neg_of_add_eq_zero_left
+  · rintro ⟨rfl,rfl | rfl⟩ <;> simp [zero_pow hn]
+
 end
 end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.deck_power_root
@@ -130,3 +164,5 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.deck_over_x_classification
 
 #print axioms PaperIIExternal.NormalizedEuler.branch_values
+#print axioms PaperIIExternal.NormalizedEuler.chart_equation
+#print axioms PaperIIExternal.NormalizedEuler.rotation_fixed_points

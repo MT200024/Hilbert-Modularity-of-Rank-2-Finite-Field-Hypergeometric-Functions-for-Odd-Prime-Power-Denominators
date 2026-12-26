@@ -95,8 +95,33 @@ theorem simultaneous_primitive_projector (N : ℕ) (hN : N ≠ 0)
     · intro x hx
       exact ⟨x,fixed x hx⟩
   exact ⟨P,LinearMap.ext (fun x => fixed (P x) (all x)),range_eq,range_eq.trans eq,label⟩
+/-- At adjacent prime powers the rank contribution of the old space
+is forced by the degree law. This applies to a realization in which
+the ranks are twice the two Jacobian dimensions, including level one. -/
+theorem prime_power_new_rank {W : Type*} [AddCommGroup W] [Module K W]
+    [FiniteDimensional K V] [FiniteDimensional K W]
+    {p : ℕ} (hp : p.Prime) (a : ℕ)
+    (pull : W →ₗ[K] V) (q : V →ₗ[K] W)
+    (deg : ∀ w, q (pull w) = (p : K) • w)
+    (topRank : Module.finrank K V = p^(a+1)-1)
+    (oldRank : Module.finrank K W = p^a-1) :
+    Module.finrank K (newOperator p pull q).range = Nat.totient (p^(a+1)) := by
+  have nz : (p : K) ≠ 0 := Nat.cast_ne_zero.mpr hp.pos.ne'
+  have sur : Function.Surjective q := by
+    intro w
+    exact ⟨(p : K)⁻¹ • pull w, by rw [map_smul,deg,smul_smul,inv_mul_cancel₀ nz,one_smul]⟩
+  have h := q.finrank_range_add_finrank_ker
+  rw [LinearMap.range_eq_top.mpr sur] at h
+  simp [topRank,oldRank] at h
+  rw [new_range_eq_kernel hp.pos pull q deg, Nat.totient_prime_pow_succ hp,
+    Nat.mul_sub, mul_one, ← pow_succ]
+  have h0 := pow_pos hp.pos a
+  have h1 := pow_pos hp.pos (a+1)
+  omega
+
 end
 end PaperIIExternal.Prop15
 #print axioms PaperIIExternal.Prop15.screen
 #print axioms PaperIIExternal.Prop15.filter_projector
 #print axioms PaperIIExternal.Prop15.simultaneous_primitive_projector
+#print axioms PaperIIExternal.Prop15.prime_power_new_rank

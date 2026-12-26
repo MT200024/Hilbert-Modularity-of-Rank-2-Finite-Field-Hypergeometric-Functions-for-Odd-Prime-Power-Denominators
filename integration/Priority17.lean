@@ -176,8 +176,49 @@ theorem quotient_eigenspan {E V B I : Type*}
   subst a
   exact ha
 
+/-- Restrict the actual linear correspondence push ∘ σ ∘ pull to
+the span of primitive images and derive its symmetric eigencharacters.
+No restricted operator or intertwining identity is an input. -/
+theorem primitive_correspondence {E V I : Type*}
+    [AddCommGroup E] [Module L E] [AddCommGroup V] [Module L V]
+    (z : L) (hz : IsPrimitiveRoot z N)
+    (σ : E ≃ₗ[L] E) (ι : E →ₗ[L] E)
+    (push : E →ₗ[L] V) (pull : V →ₗ[L] E)
+    (x : I → E) (m : I → ℕ)
+    (eigen : ∀ i, σ (x i) = z^(m i) • x i)
+    (transfer : ∀ u, pull (push u) = u + ι u)
+    (fixed : ∀ u, push (ι u) = push u)
+    (dihedral : ∀ u, σ (ι u) = ι (σ.symm u)) :
+    let S := Submodule.span L {v | ∃ i, push (x i) = v ∧ N.Coprime (m i)}
+    ∃ T : S →ₗ[L] S, (∀ b : S, (T b : V) = push (σ (pull (b : V)))) ∧
+      Submodule.span L {b : S | ∃ i : ℕ, N.Coprime i ∧
+        T b = (z^i + (z^i)⁻¹) • b} = ⊤ := by
+  intro S
+  let D := push.comp (σ.toLinearMap.comp pull)
+  have stable : S ≤ S.comap D := by
+    unfold S
+    apply Submodule.span_le.mpr
+    rintro _ ⟨i,rfl,hi⟩
+    change push (σ (pull (push (x i)))) ∈ S
+    have nz : z ≠ 0 := by
+      intro h
+      have e := hz.pow_eq_one
+      rw [h, zero_pow (NeZero.ne N)] at e
+      exact zero_ne_one e
+    have inv : σ.symm (x i) = (z^(m i))⁻¹ • x i := by
+      apply σ.injective
+      rw [LinearEquiv.apply_symm_apply, map_smul, eigen, smul_smul,
+        inv_mul_cancel₀ (pow_ne_zero _ nz), one_smul]
+    rw [transfer,map_add,dihedral,map_add,fixed,eigen,inv,map_smul,map_smul,← add_smul]
+    exact S.smul_mem _ (Submodule.subset_span ⟨i,rfl,hi⟩)
+  let T : S →ₗ[L] S := D.restrict (fun _ h => stable h)
+  refine ⟨T,fun _ => rfl,?_⟩
+  exact quotient_eigenspan z hz σ ι push pull S.subtype (fun _ _ h => Subtype.ext h)
+    T x m (Submodule.range_subtype S) eigen transfer fixed dihedral (fun _ => rfl)
+
 end
 end PaperIIExternal.Priority17
 #print axioms PaperIIExternal.Priority17.symmetric_conjugate
 #print axioms PaperIIExternal.Priority17.rm_on_primitive_realization
 #print axioms PaperIIExternal.Priority17.quotient_eigenspan
+#print axioms PaperIIExternal.Priority17.primitive_correspondence

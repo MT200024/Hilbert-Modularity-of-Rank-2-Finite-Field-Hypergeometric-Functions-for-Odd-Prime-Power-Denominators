@@ -36,8 +36,8 @@ if [[ "$task" == probe-* ]]; then
       check_module Prop15CharacterProjector 5
       check_module DicksonPrimitiveLabels 4
       check_module DicksonQuotientDescent 3
-      check_module Priority16 3 ;;
-    probe-priority17) check_module Priority17 3 ;;
+      check_module Priority16 4 ;;
+    probe-priority17) check_module Priority17 4 ;;
     probe-fractions) check_module Prop15Fractions 1 ;;
     probe-primitive)
       check_module Prop15CharacterProjector 5
@@ -54,11 +54,11 @@ if [[ "$task" == probe-* ]]; then
       check_module DicksonQuotientFixedField 11
       check_module NormalizedEulerInvolution 47
       if [[ "$task" == probe-priority14 ]]; then
-        check_module Priority14 4
+        check_module Priority14 6
       elif [[ "$task" == probe-priority15 ]]; then
         check_module Prop15CyclicTransfer 14
         check_module Prop15FixedTrace 3
-        check_module Priority15 6
+        check_module Priority15 8
       elif [[ "$task" == probe-chart ]]; then
         check_module Prop15CyclicTransfer 14
         check_module Prop15CyclicCharts 19
@@ -91,8 +91,8 @@ if [[ "$task" == characters ]]; then
   check_module DicksonPrimitiveLabels 4
   check_module DicksonQuotientDescent 3
   check_module Prop15PrimitiveDescent 1
-  check_module Priority16 3
-  check_module Priority17 3
+  check_module Priority16 4
+  check_module Priority17 4
   exit 0
 fi
 if [[ "$task" == assembly ]]; then
@@ -122,8 +122,8 @@ case "$task" in
     check_module Prop15CyclicTransfer 14
     check_module Prop15FixedTrace 3
     check_module Priority14Index 4
-    check_module Priority14 4
-    check_module Priority15 6 ;;
+    check_module Priority14 6
+    check_module Priority15 8 ;;
   model)
     check_module DicksonEulerCoordinates 5
     check_module DicksonAffineFaithful 5
@@ -138,13 +138,13 @@ case "$task" in
     check_module DicksonPrimitiveLabels 4
     check_module DicksonQuotientDescent 3
     check_module Prop15PrimitiveDescent 1
-    check_module Priority16 3
-    check_module Priority17 3
+    check_module Priority16 4
+    check_module Priority17 4
     check_module Prop15CyclicTransfer 14
     check_module Prop15QuotientCharts 5
     check_module Prop15FixedTrace 3
     check_module Priority14Index 4
-    check_module Priority14 4
-    check_module Priority15 6 ;;
+    check_module Priority14 6
+    check_module Priority15 8 ;;
   *) exit 2 ;;
 esac
