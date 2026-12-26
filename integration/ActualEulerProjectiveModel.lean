@@ -360,6 +360,22 @@ theorem eulerOldChartHom_overlap (infinity : Bool) :
   apply Subtype.ext
   rfl
 
+/-- The two restrictions of the actual old-level pullback agree on the
+common overlap under its canonical subalgebra identification. -/
+theorem eulerOldOverlapHom_naturality
+    (hn : n ≠ 0) (hp : p ≠ 0) :
+    (Subalgebra.inclusion
+      (le_of_eq (eulerChartOverlap_eq K xi
+        (n*p) (mul_ne_zero hn hp)))).comp
+      (eulerOldOverlapHom K xi n p false) =
+    (eulerOldOverlapHom K xi n p true).comp
+      (Subalgebra.inclusion
+        (le_of_eq (eulerChartOverlap_eq K xi n hn))) := by
+  apply AlgHom.ext
+  intro y
+  apply Subtype.ext
+  rfl
+
 end OldCharts
 
 end
@@ -395,3 +411,4 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.oldPull_overlap_mem
 #print axioms PaperIIExternal.NormalizedEuler.eulerOldOverlapHom
 #print axioms PaperIIExternal.NormalizedEuler.eulerOldChartHom_overlap
+#print axioms PaperIIExternal.NormalizedEuler.eulerOldOverlapHom_naturality
