@@ -429,6 +429,40 @@ theorem projective_invariant_iff_dickson [CharZero K]
       AlgHom.ext (fun y => (mem y).mpr (h y))
     rw [e]
 
+
+/-- The actual pullback along a dominant open chart is an algebra
+equivalence over the structural base field. Scalar compatibility is
+deduced from the equality of structural morphisms, not postulated as
+an equality of algebra maps. This is the global-to-affine bridge for
+the Dickson quotient. -/
+def chartFunctionFieldAlgEquiv
+    {k : Type u} [Field k]
+    (V W : Variety k)
+    (j : V.toScheme ⟶ W.toScheme)
+    [IsDominant j] [IsOpenImmersion j]
+    (hj : j ≫ W.structureMap = V.structureMap) :
+    W.toScheme.functionField ≃ₐ[k] V.toScheme.functionField := by
+  letI : IsIso (Scheme.Hom.functionFieldMap j) :=
+    isIso_functionFieldMap_of_isOpenImmersion j
+  have hbij : Function.Bijective (Scheme.Hom.functionFieldMap j).hom :=
+    ConcreteCategory.bijective_of_isIso (Scheme.Hom.functionFieldMap j)
+  exact AlgEquiv.ofRingEquiv (R := k)
+    (f := RingEquiv.ofBijective _ hbij)
+    (functionFieldMap_functionFieldAlgebraMap V W j hj)
+
+/-- Retain the actual pullback, so subsequent coordinate comparisons
+cannot replace the chart equivalence by an unrelated field isomorphism. -/
+theorem chartFunctionFieldAlgEquiv_apply
+    {k : Type u} [Field k]
+    (V W : Variety k)
+    (j : V.toScheme ⟶ W.toScheme)
+    [IsDominant j] [IsOpenImmersion j]
+    (hj : j ≫ W.structureMap = V.structureMap)
+    (x : W.toScheme.functionField) :
+    chartFunctionFieldAlgEquiv V W j hj x =
+      (Scheme.Hom.functionFieldMap j).hom x := by
+  rfl
+
 end
 end PaperIIExternal.NormalizedEuler
 
@@ -465,3 +499,6 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.eulerOldOverlapHom_naturality
 #print axioms PaperIIExternal.NormalizedEuler.eulerCurveHom_fieldIso_naturality
 #print axioms PaperIIExternal.NormalizedEuler.projective_invariant_iff_dickson
+
+#print axioms PaperIIExternal.NormalizedEuler.chartFunctionFieldAlgEquiv
+#print axioms PaperIIExternal.NormalizedEuler.chartFunctionFieldAlgEquiv_apply
