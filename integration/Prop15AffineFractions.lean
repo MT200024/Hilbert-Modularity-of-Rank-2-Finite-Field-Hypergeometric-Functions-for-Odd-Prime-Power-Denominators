@@ -252,7 +252,16 @@ theorem quotient_coordinate_fraction_iso
       (e (algebraMap R F (affineBaseCoordinate L (2*k+1) xi)) : A) = quotientZ u₁ ∧
       (e (algebraMap R F (AdjoinRoot.root (branchEquation L (2*k+1) xi))) : A) =
         quotientW u₁ v₁ k := by
-  intro R alg D
+  let R := affineCoordinateRing L (2*k+1) xi
+  letI : Algebra L F :=
+    ((algebraMap R F).comp
+      ((AdjoinRoot.of (branchEquation L (2*k+1) xi)).comp
+        (Polynomial.C : L →+* L[X]))).toAlgebra
+  let D := IntermediateField.adjoin L ({quotientZ u₁, quotientW u₁ v₁ k} : Set A)
+  change ∃ e : F ≃ₐ[L] D,
+      (e (algebraMap R F (affineBaseCoordinate L (2*k+1) xi)) : A) = quotientZ u₁ ∧
+      (e (algebraMap R F (AdjoinRoot.root (branchEquation L (2*k+1) xi))) : A) =
+        quotientW u₁ v₁ k
   obtain ⟨f,_,hz,hw,_,fixed,e,he⟩ :=
     actual_dickson_realized_fraction_algEquiv L xi k F hxi hsep hpos
   have same : IntermediateField.adjoin L (Set.range f) = D := by

@@ -71,7 +71,8 @@ theorem quotient_universal_transport
     rw [Functor.map_comp,ha,← Category.assoc,hf]
   obtain ⟨b,hb,unique⟩ := desc _ a ia
   refine ⟨F.functor.map b ≫ e.hom,?_,?_⟩
-  · rw [← Category.assoc,← Functor.map_comp,hb,ha,Category.assoc,
+  · change F.functor.map q ≫ F.functor.map b ≫ e.hom = f
+    rw [← Category.assoc,← Functor.map_comp,hb,ha,Category.assoc,
         Iso.inv_hom_id,Category.comp_id]
   · intro t ht
     let v : Q ⟶ F.inverse.obj Z := F.functor.preimage (t ≫ e.inv)
