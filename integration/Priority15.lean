@@ -97,6 +97,46 @@ theorem trace_quadratic_square (hn : n ≠ 0) (hp : p ≠ 0) (hx : xi ≠ 0) (y 
   rw [map_add,oldPull_trace,oldPull_trace,oldPull_trace]
   simp only [cyclicSum,map_add,Finset.sum_add_distrib]
 
+omit hz in
+theorem dickson_quadratic_transfer [CharZero K] (k : ℕ)
+    [Fact (Irreducible (kummerPolynomial K xi (2*k+1)))] (hx : xi ≠ 0) :
+    let u := uCoordinate K xi (2*k+1)
+    let v := eulerHyperellipticV K xi (2*k+1)
+    let S := IntermediateField.adjoin K
+      ({PaperIIExternal.DicksonQuotient.quotientZ u,
+        PaperIIExternal.DicksonQuotient.quotientW u v k} : Set (EulerField K xi (2*k+1)))
+    let i := inversionHom K xi (2*k+1) hx
+    ∃ tr : EulerField K xi (2*k+1) →ₗ[K] S,
+      (∀ y, S.val (tr y) = y + i y) ∧ (∀ x : S, tr (S.val x) = x + x) ∧
+      (∀ y, tr (i y) = tr y) := by
+  intro u v S i
+  have fixed (y : EulerField K xi (2*k+1)) : i y = y ↔ y ∈ S :=
+    (actual_euler_fixed_field K xi k hx).2.1 y
+  have sq (y : EulerField K xi (2*k+1)) : i (i y) = y :=
+    DFunLike.congr_fun (inversionHom_square K xi (2*k+1) hx) y
+  let tr : EulerField K xi (2*k+1) →ₗ[K] S :=
+    { toFun := fun y => ⟨y + i y, (fixed _).mp (by rw [map_add,sq,add_comm])⟩
+      map_add' := by
+        intro y w
+        apply Subtype.ext
+        change y + w + i (y+w) = (y + i y) + (w + i w)
+        rw [map_add]
+        abel
+      map_smul' := by
+        intro a y
+        apply Subtype.ext
+        change a • y + i (a • y) = a • (y + i y)
+        rw [map_smul,smul_add] }
+  refine ⟨tr,fun _ => rfl,?_,?_⟩
+  · intro x
+    apply Subtype.ext
+    change x.val + i x.val = x.val + x.val
+    rw [(fixed x.val).mpr x.property]
+  · intro y
+    apply Subtype.ext
+    change i y + i (i y) = y + i y
+    rw [sq,add_comm]
+
 end
 end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.oldTrace
@@ -107,3 +147,4 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.invariant_old_new
 #print axioms PaperIIExternal.NormalizedEuler.joint_invariants
 #print axioms PaperIIExternal.NormalizedEuler.trace_quadratic_square
+#print axioms PaperIIExternal.NormalizedEuler.dickson_quadratic_transfer

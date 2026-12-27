@@ -163,9 +163,22 @@ theorem nontrivial_rank_two (hn : 0 < N) (s : Module.End K V)
       ← mul_assoc, inv_mul_cancel₀ n0, one_mul]
   rw [proj.trace] at tr
   exact_mod_cast tr
+theorem rank_two_for_each_label (s : Module.End K V)
+    (hs : s^N = 1) (hd : (Module.finrank K V : K) = 2*(N : K)-2)
+    (ht : ∀ i, 0 < i → i < N → LinearMap.trace K V (s^i) = -2)
+    (z : K) (hz : IsPrimitiveRoot z N) (k : ℕ) (hk : 0 < k) (hlt : k < N) :
+    Module.finrank K (LinearMap.ker (s - (z^k) • (1 : Module.End K V))) = 2 ∧
+      (IsPrimitiveRoot (z^k) N ↔ k.Coprime N) := by
+  have hn := hk.trans hlt
+  refine ⟨nontrivial_rank_two hn s hs hd ht (z^k) ?_ ?_,?_⟩
+  · rw [← pow_mul,Nat.mul_comm,pow_mul,hz.pow_eq_one,one_pow]
+  · exact fun h => (not_le_of_gt hlt) (Nat.le_of_dvd hk ((hz.pow_eq_one_iff_dvd k).mp h))
+  · simpa only [Nat.coprime_comm] using hz.pow_iff_coprime hn k
+
 end
 end PaperIIExternal.EulerCharacter
 #print axioms PaperIIExternal.NormalizedEuler.full_index_of_power
 #print axioms PaperIIExternal.NormalizedEuler.index_le_degree
 #print axioms PaperIIExternal.NormalizedEuler.index_at_simple_branch
 #print axioms PaperIIExternal.EulerCharacter.nontrivial_rank_two
+#print axioms PaperIIExternal.EulerCharacter.rank_two_for_each_label

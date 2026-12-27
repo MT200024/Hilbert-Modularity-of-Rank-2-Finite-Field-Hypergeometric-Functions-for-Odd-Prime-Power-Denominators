@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        component: [priority14, priority15, priority16, priority17, chart, fractions, primitive, quotient]
+        component: [priority15, quotient, priority14, priority16, priority17, chart, fractions, primitive]
         version: ['4.34.0', '4.36.0']
     steps:
       - uses: actions/checkout@v4

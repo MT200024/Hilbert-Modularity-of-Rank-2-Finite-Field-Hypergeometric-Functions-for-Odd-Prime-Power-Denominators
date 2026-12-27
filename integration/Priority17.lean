@@ -216,9 +216,34 @@ theorem primitive_correspondence {E V I : Type*}
   exact quotient_eigenspan z hz σ ι push pull S.subtype (fun _ _ h => Subtype.ext h)
     T x m (Submodule.range_subtype S) eigen transfer fixed dihedral (fun _ => rfl)
 
+theorem rm_from_quotient_maps {E V B I A : Type*} [Ring A] [Nontrivial A] [Algebra ℚ A]
+    [AddCommGroup E] [Module L E] [AddCommGroup V] [Module L V]
+    [AddCommGroup B] [Module L B]
+    [Algebra ℚ (Module.End L B)] [IsScalarTower ℚ L (Module.End L B)]
+    (ρ : A →ₐ[ℚ] Module.End L B) (faithful : Function.Injective ρ)
+    (z : L) (hz : IsPrimitiveRoot z N)
+    (σ : E ≃ₗ[L] E) (ι : E →ₗ[L] E)
+    (push : E →ₗ[L] V) (pull : V →ₗ[L] E)
+    (inc : B →ₗ[L] V) (hinj : Function.Injective inc) (T : A)
+    (x : I → E) (m : I → ℕ)
+    (newImage : inc.range = Submodule.span L {v | ∃ i, push (x i) = v ∧ N.Coprime (m i)})
+    (eigen : ∀ i, σ (x i) = z^(m i) • x i)
+    (transfer : ∀ u, pull (push u) = u + ι u)
+    (fixed : ∀ u, push (ι u) = push u)
+    (dihedral : ∀ u, σ (ι u) = ι (σ.symm u))
+    (restrictT : ∀ b, inc (ρ T b) = push (σ (pull (inc b)))) :
+    minpoly ℚ T = minpoly ℚ (z + z⁻¹) ∧
+      ∃ f : IntermediateField.adjoin ℚ ({z + z⁻¹} : Set L) →ₐ[ℚ] A,
+        Function.Injective f ∧ f (IntermediateField.AdjoinSimple.gen ℚ (z + z⁻¹)) = T ∧
+        f.range = Algebra.adjoin ℚ ({T} : Set A) := by
+  exact rm_on_primitive_realization ρ faithful z hz T
+    (quotient_eigenspan z hz σ ι push pull inc hinj (ρ T) x m newImage eigen
+      transfer fixed dihedral restrictT)
+
 end
 end PaperIIExternal.Priority17
 #print axioms PaperIIExternal.Priority17.symmetric_conjugate
 #print axioms PaperIIExternal.Priority17.rm_on_primitive_realization
 #print axioms PaperIIExternal.Priority17.quotient_eigenspan
 #print axioms PaperIIExternal.Priority17.primitive_correspondence
+#print axioms PaperIIExternal.Priority17.rm_from_quotient_maps

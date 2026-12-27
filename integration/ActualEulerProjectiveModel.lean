@@ -394,6 +394,41 @@ theorem eulerOldOverlapHom_naturality
 
 end OldCharts
 
+/-- Test invariance of projective maps to another Euler model by
+membership of their pullbacks in the field of the Dickson coordinates. -/
+theorem projective_invariant_iff_dickson [CharZero K]
+    (n k : ℕ) (hn : n ≠ 0) (hx : xi ≠ 0)
+    [Fact (Irreducible (kummerPolynomial K xi n))]
+    [Fact (Irreducible (kummerPolynomial K xi (2*k+1)))]
+    (f : EulerField K xi n →ₐ[K] EulerField K xi (2*k+1)) :
+    let N := 2*k+1
+    let hN : N ≠ 0 := Nat.succ_ne_zero _
+    let u := uCoordinate K xi N
+    let v := eulerHyperellipticV K xi N
+    let S := IntermediateField.adjoin K
+      ({PaperIIExternal.DicksonQuotient.quotientZ u,
+        PaperIIExternal.DicksonQuotient.quotientW u v k} : Set (EulerField K xi N))
+    eulerInvolutionCurveMap K xi N hN hx ≫ eulerCurveHom K xi n N hn hN f =
+      eulerCurveHom K xi n N hn hN f ↔ ∀ y, f y ∈ S := by
+  intro N hN u v S
+  have mem (y : EulerField K xi n) :
+      inversionHom K xi N hx (f y) = f y ↔ f y ∈ S :=
+    (actual_euler_fixed_field K xi k hx).2.1 (f y)
+  unfold eulerInvolutionCurveMap
+  rw [eulerCurveHom_comp]
+  constructor
+  · intro h y
+    apply (mem y).mp
+    unfold eulerCurveHom at h
+    have he := (eulerProjectiveEquiv K).inverse.map_injective h
+    have hf := congrArg (fun t : Opposite.op (eulerFieldObject K xi N hN) ⟶
+        Opposite.op (eulerFieldObject K xi n hn) => t.unop.hom.hom.hom) he
+    exact DFunLike.congr_fun hf y
+  · intro h
+    have e : (inversionHom K xi N hx).comp f = f :=
+      AlgHom.ext (fun y => (mem y).mpr (h y))
+    rw [e]
+
 end
 end PaperIIExternal.NormalizedEuler
 
@@ -429,3 +464,4 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.eulerOldChartHom_overlap
 #print axioms PaperIIExternal.NormalizedEuler.eulerOldOverlapHom_naturality
 #print axioms PaperIIExternal.NormalizedEuler.eulerCurveHom_fieldIso_naturality
+#print axioms PaperIIExternal.NormalizedEuler.projective_invariant_iff_dickson

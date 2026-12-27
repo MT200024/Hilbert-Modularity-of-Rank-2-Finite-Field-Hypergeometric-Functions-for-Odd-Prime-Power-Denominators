@@ -106,6 +106,30 @@ theorem actual_dickson_named_norm_pullback :
 
 #print axioms PaperIIExternal.ActualRank.actual_dickson_named_norm_pullback
 
+private theorem square_from_composite {C : Type*} [Category C] {X Y : C}
+    (P : Y ⟶ X) (Q : X ⟶ Y) (D : Y ⟶ Y) (h : P ≫ Q = D) :
+    (Q ≫ P) ≫ (Q ≫ P) = Q ≫ D ≫ P := by
+  rw [← h]
+  simp only [Category.assoc]
+
+/- The pullback after norm on the larger Jacobian factors on its
+second iterate through multiplication by the actual old-map degree. -/
+set_option maxHeartbeats 4000000 in
+theorem actual_dickson_transfer_square :
+    let a := actualDicksonNormInput L n k g h xi hd he hs ht
+    letI := a.source.smoothCurve
+    letI := a.target.smoothCurve
+    letI := a.target.jacobian.grpObj
+    let P := actualDicksonJacobianPullback L n k g h xi hd he hs ht
+    let Q := actualDicksonJacobianNorm L n k g h xi hd he hs ht
+    (Q ≫ P) ≫ (Q ≫ P) = Q ≫ ((𝟙 a.target.jacobian.J) ^ ((2*k+1 : ℕ) : ℤ)) ≫ P :=
+  square_from_composite
+    (actualDicksonJacobianPullback L n k g h xi hd he hs ht)
+    (actualDicksonJacobianNorm L n k g h xi hd he hs ht) _
+    (actual_dickson_named_norm_pullback L n k g h xi hd he hs ht)
+
+#print axioms PaperIIExternal.ActualRank.actual_dickson_transfer_square
+
 end Old
 end
 end PaperIIExternal.ActualRank
