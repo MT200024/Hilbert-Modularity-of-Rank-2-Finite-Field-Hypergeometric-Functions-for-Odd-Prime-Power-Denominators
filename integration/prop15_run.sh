@@ -62,8 +62,8 @@ if [[ "$task" == probe-* ]]; then
       elif [[ "$task" == probe-priority15 ]]; then
         check_module Prop15CyclicTransfer 14
         check_module Prop15FixedTrace 3
-        check_module Prop15InvariantField 5
         check_module Priority15 12
+        check_module Prop15InvariantField 6
       elif [[ "$task" == probe-chart ]]; then
         check_module Prop15CyclicTransfer 14
         check_module Prop15CyclicCharts 19
@@ -73,7 +73,7 @@ if [[ "$task" == probe-* ]]; then
         check_module DicksonEulerCoordinates 5
         check_module DicksonAffineFaithful 5
         check_module Prop15Fractions 1
-        check_module Prop15AffineFractions 5
+        check_module Prop15AffineFractions 6
       fi ;;
     *) exit 2 ;;
   esac
@@ -128,7 +128,7 @@ case "$task" in
     check_module Prop15FixedTrace 3
     check_module Priority14Index 6
     check_module Priority14 6
-    check_module Prop15InvariantField 5
+    check_module Prop15InvariantField 6
     check_module Priority15 12 ;;
   model)
     check_module DicksonEulerCoordinates 5
@@ -136,7 +136,7 @@ case "$task" in
     check_module Prop15OddModel 2
     check_module Prop15AllOdd 2
     check_module Prop15Fractions 1
-    check_module Prop15AffineFractions 5 ;;
+    check_module Prop15AffineFractions 6 ;;
   charts) check_module Prop15QuotientCharts 5 ;;
   transfer) check_module Prop15CyclicTransfer 14 ;;
   replay)
@@ -151,7 +151,7 @@ case "$task" in
     check_module Prop15FixedTrace 3
     check_module Priority14Index 6
     check_module Priority14 6
-    check_module Prop15InvariantField 5
+    check_module Prop15InvariantField 6
     check_module Priority15 12 ;;
   *) exit 2 ;;
 esac

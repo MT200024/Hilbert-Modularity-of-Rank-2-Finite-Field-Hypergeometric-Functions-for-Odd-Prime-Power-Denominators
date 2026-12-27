@@ -1628,9 +1628,9 @@ jobs:
             mapfile -t names < <(sed -n 's/^#print axioms //p' "integration/$mod.lean")
             case "$mod" in
               Prop15CyclicTransfer) expected=14 ;;
-              Prop15InvariantField) expected=5 ;;
+              Prop15InvariantField) expected=6 ;;
               ActualEulerProjectiveModel) expected=33 ;;
-              Prop15GlobalQuotient) expected=7 ;;
+              Prop15GlobalQuotient) expected=9 ;;
               *) exit 1 ;;
             esac
             test "${#names[@]}" -eq "$expected"
@@ -1837,9 +1837,9 @@ jobs:
             mapfile -t names < <(sed -n 's/^#print axioms //p' "integration/$mod.lean")
             case "$mod" in
               Prop15CyclicTransfer) expected=14 ;;
-              Prop15InvariantField) expected=5 ;;
+              Prop15InvariantField) expected=6 ;;
               ActualEulerProjectiveModel) expected=33 ;;
-              Prop15GlobalQuotient) expected=7 ;;
+              Prop15GlobalQuotient) expected=9 ;;
               *) exit 1 ;;
             esac
             test "${#names[@]}" -eq "$expected"

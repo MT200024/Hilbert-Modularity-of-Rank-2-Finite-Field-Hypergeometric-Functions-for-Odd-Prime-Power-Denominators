@@ -29,7 +29,7 @@ for worker, mod, size in [('charts','Prop15QuotientCharts',5),
                           ('fixedtrace','Prop15FixedTrace',3),
                           ('fixedtrace','Priority14Index',6),
                           ('fixedtrace','Priority14',6),
-                          ('fixedtrace','Prop15InvariantField',5),
+                          ('fixedtrace','Prop15InvariantField',6),
                           ('fixedtrace','Priority15',12),
                           ('characters','Priority16',7),
                           ('characters','Priority17',7),
@@ -54,8 +54,9 @@ independent = 'primitive-projector-independent-final-evidence'
 for m,c in [('DicksonOddGenusDimension',5),('ActualDicksonLaurentComparison',6),
             ('actual_genus_cech',2), ('DicksonEulerCoordinates',5),
             ('DicksonAffineFaithful',5), ('Prop15OddModel',2), ('Prop15AllOdd',2),
-            ('Prop15Fractions',1), ('Prop15AffineFractions',5),
-            ('ActualEulerProjectiveModel',33)]:
+            ('Prop15Fractions',1), ('Prop15AffineFractions',6),
+            ('ActualEulerProjectiveModel',33), ('Prop15InvariantField',6),
+            ('Prop15GlobalQuotient',9)]:
     if audit(geo,m,c) != audit(independent,m,c):
         failures.append('Geometry replay disagreement in ' + m)
 audit(geo, 'Prop15OddPowerIsogeny', 1)

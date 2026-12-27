@@ -211,9 +211,8 @@ theorem projector_commutes_on_labels (N : ℕ) (P D : V →ₗ[K] V)
   have le : Submodule.span K (Set.range v) ≤ LinearMap.ker (P.comp D - D.comp P) := by
     apply Submodule.span_le.mpr
     rintro _ ⟨i,rfl⟩
-    rw [LinearMap.mem_ker,LinearMap.sub_apply,sub_eq_zero]
-    change P (D (v i)) = D (P (v i))
-    rw [act,map_smul,label]
+    change P (D (v i)) - D (P (v i)) = 0
+    rw [sub_eq_zero,act,map_smul,label]
     split
     · exact (act i).symm
     · rw [smul_zero,map_zero]

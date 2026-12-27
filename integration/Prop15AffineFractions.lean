@@ -232,6 +232,35 @@ theorem actual_dickson_realized_fraction_algEquiv
   rw [e₀.symm.commutes]
   exact he a
 
+/-- The fraction field of the affine chart lands in exactly the
+two-generator subfield used in the global projective quotient. The
+identification also records the pullbacks of both coordinates. -/
+theorem quotient_coordinate_fraction_iso
+    (F : Type u) [Field F]
+    [Algebra (affineCoordinateRing L (2*k+1) xi) F]
+    [IsFractionRing (affineCoordinateRing L (2*k+1) xi) F]
+    (hxi : (xi : L) ≠ 0)
+    (hsep : (Module42.manuscriptBranch L (2*k+1) xi).Separable)
+    (hpos : 0 < (Module42.manuscriptBranch L (2*k+1) xi).natDegree) :
+    let R := affineCoordinateRing L (2*k+1) xi
+    letI : Algebra L F :=
+      ((algebraMap R F).comp
+        ((AdjoinRoot.of (branchEquation L (2*k+1) xi)).comp
+          (Polynomial.C : L →+* L[X]))).toAlgebra
+    let D := IntermediateField.adjoin L ({quotientZ u₁, quotientW u₁ v₁ k} : Set A)
+    ∃ e : F ≃ₐ[L] D,
+      (e (algebraMap R F (affineBaseCoordinate L (2*k+1) xi)) : A) = quotientZ u₁ ∧
+      (e (algebraMap R F (AdjoinRoot.root (branchEquation L (2*k+1) xi))) : A) =
+        quotientW u₁ v₁ k := by
+  intro R alg D
+  obtain ⟨f,_,hz,hw,_,fixed,e,he⟩ :=
+    actual_dickson_realized_fraction_algEquiv L xi k F hxi hsep hpos
+  have same : IntermediateField.adjoin L (Set.range f) = D := by
+    ext y
+    exact (fixed y).symm.trans ((actual_euler_fixed_field L (xi : L) k hxi).2.1 y)
+  rw [← same]
+  exact ⟨e,(he _).trans hz,(he _).trans hw⟩
+
 end Fixed
 end
 end PaperIIExternal.QuotientCoordinates
@@ -242,3 +271,4 @@ end PaperIIExternal.QuotientCoordinates
 
 #print axioms PaperIIExternal.QuotientCoordinates.actual_dickson_fraction_algEquiv
 #print axioms PaperIIExternal.QuotientCoordinates.actual_dickson_realized_fraction_algEquiv
+#print axioms PaperIIExternal.QuotientCoordinates.quotient_coordinate_fraction_iso
