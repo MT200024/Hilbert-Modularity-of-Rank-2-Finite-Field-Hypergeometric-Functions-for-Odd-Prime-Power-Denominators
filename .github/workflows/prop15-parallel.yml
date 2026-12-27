@@ -10,6 +10,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  LEAN_NUM_THREADS: "1"
 jobs:
   verify:
     runs-on: ubuntu-latest

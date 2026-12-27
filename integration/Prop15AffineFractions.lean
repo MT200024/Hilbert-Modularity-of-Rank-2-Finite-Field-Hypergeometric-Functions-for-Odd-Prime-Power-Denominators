@@ -138,6 +138,47 @@ theorem actual_dickson_fraction_equiv (hxi : (xi : L) ≠ 0)
   intro c
   exact (he _).trans (hc c)
 
+
+/-- Upgrade the verified ring equivalence to an L-algebra equivalence
+using the canonical composite from constants through the affine chart
+to its fraction ring. Keep the actual coordinate images and degree
+so the resulting morphism can be used in the curve anti-equivalence. -/
+theorem actual_dickson_fraction_algEquiv (hxi : (xi : L) ≠ 0)
+    (hsep : (Module42.manuscriptBranch L (2*k+1) xi).Separable)
+    (hpos : 0 < (Module42.manuscriptBranch L (2*k+1) xi).natDegree) :
+    let R := affineCoordinateRing L (2*k+1) xi
+    letI : Algebra L (FractionRing R) :=
+      ((algebraMap R (FractionRing R)).comp
+        ((AdjoinRoot.of (branchEquation L (2*k+1) xi)).comp
+          (Polynomial.C : L →+* L[X]))).toAlgebra
+    ∃ f : R →+* A,
+      Function.Injective f ∧
+      f (affineBaseCoordinate L (2*k+1) xi) = quotientZ u₁ ∧
+      f (AdjoinRoot.root (branchEquation L (2*k+1) xi)) = quotientW u₁ v₁ k ∧
+      (let S := IntermediateField.adjoin L (Set.range f)
+       Module.finrank S A = 2 ∧
+       (∀ y : A, eulerInvolution L (xi : L) (2*k+1) hxi y = y ↔ y ∈ S) ∧
+       ∃ e : FractionRing R ≃ₐ[L] S,
+         ∀ a : R, (e (algebraMap R (FractionRing R) a) : A) = f a) := by
+  let R := affineCoordinateRing L (2*k+1) xi
+  letI : Algebra L (FractionRing R) :=
+    ((algebraMap R (FractionRing R)).comp
+      ((AdjoinRoot.of (branchEquation L (2*k+1) xi)).comp
+        (Polynomial.C : L →+* L[X]))).toAlgebra
+  obtain ⟨f, hf, hz, hw, hd, hi, e, he, hc⟩ :=
+    actual_dickson_fraction_equiv L xi k hxi hsep hpos
+  let S := IntermediateField.adjoin L (Set.range f)
+  let eL : FractionRing R ≃ₐ[L] S :=
+    { toRingEquiv := e
+      commutes' := by
+        intro c
+        apply Subtype.ext
+        change (e (algebraMap R (FractionRing R)
+          (AdjoinRoot.of (branchEquation L (2*k+1) xi) (C c))) : A) =
+            algebraMap L A c
+        exact hc c }
+  exact ⟨f, hf, hz, hw, hd, hi, eL, he⟩
+
 end Fixed
 end
 end PaperIIExternal.QuotientCoordinates
@@ -145,3 +186,5 @@ end PaperIIExternal.QuotientCoordinates
 
 #print axioms PaperIIExternal.QuotientCoordinates.fixed_functions_are_fractions_with_scalars
 #print axioms PaperIIExternal.QuotientCoordinates.actual_dickson_fraction_equiv
+
+#print axioms PaperIIExternal.QuotientCoordinates.actual_dickson_fraction_algEquiv
