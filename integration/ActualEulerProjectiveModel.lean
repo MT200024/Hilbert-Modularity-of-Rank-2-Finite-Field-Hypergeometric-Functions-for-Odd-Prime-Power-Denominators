@@ -88,6 +88,22 @@ def eulerCurveHom (n m : ℕ) (hn : n ≠ 0) (hm : m ≠ 0)
     eulerProjectiveCurve K xi m hm ⟶ eulerProjectiveCurve K xi n hn :=
   (eulerProjectiveEquiv K).inverse.map (eulerFieldHom K xi n m hn hm f).op
 
+/-- Under the canonical function-field identification, the actual
+projective morphism induces the specified opposite field map.
+This is counit naturality, not an assumed comparison. -/
+theorem eulerCurveHom_fieldIso_naturality
+    (n m : ℕ) (hn : n ≠ 0) (hm : m ≠ 0)
+    [Fact (Irreducible (kummerPolynomial K xi n))]
+    [Fact (Irreducible (kummerPolynomial K xi m))]
+    (f : EulerField K xi n →ₐ[K] EulerField K xi m) :
+    (eulerProjectiveEquiv K).functor.map
+        (eulerCurveHom K xi n m hn hm f) ≫
+      (eulerProjectiveFieldIso K xi n hn).hom =
+    (eulerProjectiveFieldIso K xi m hm).hom ≫
+      (eulerFieldHom K xi n m hn hm f).op := by
+  exact (eulerProjectiveEquiv K).counitIso.hom.naturality
+    (eulerFieldHom K xi n m hn hm f).op
+
 theorem eulerCurveHom_id (n : ℕ) (hn : n ≠ 0)
     [Fact (Irreducible (kummerPolynomial K xi n))] :
     eulerCurveHom K xi n n hn hn (AlgHom.id K _) =
@@ -412,3 +428,4 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.eulerOldOverlapHom
 #print axioms PaperIIExternal.NormalizedEuler.eulerOldChartHom_overlap
 #print axioms PaperIIExternal.NormalizedEuler.eulerOldOverlapHom_naturality
+#print axioms PaperIIExternal.NormalizedEuler.eulerCurveHom_fieldIso_naturality
