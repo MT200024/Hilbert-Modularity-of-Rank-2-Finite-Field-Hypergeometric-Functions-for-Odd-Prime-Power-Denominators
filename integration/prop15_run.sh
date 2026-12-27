@@ -12,7 +12,11 @@ check_module () {
   local mod=$1 count=$2 file="$src/integration/$1.lean"
   local -a names
   mapfile -t names < <(sed -n 's/^#print axioms //p' "$file")
-  test "${#names[@]}" -eq "$count"
+  if [[ ${#names[@]} -ne $count ]]; then
+    printf '::error file=%s::Expected %s axiom checks for %s, found %s\n' \
+      "$file" "$count" "$mod" "${#names[@]}"
+    return 1
+  fi
   local -a opts=()
   if [[ "$src" == candidate && ( "$mod" == NormalizedEulerInvolution || "$mod" == Prop15CyclicCharts ) ]]; then
     opts+=(-DmaxHeartbeats=4000000)
@@ -58,7 +62,7 @@ if [[ "$task" == probe-* ]]; then
       elif [[ "$task" == probe-priority15 ]]; then
         check_module Prop15CyclicTransfer 14
         check_module Prop15FixedTrace 3
-        check_module Priority15 9
+        check_module Priority15 10
       elif [[ "$task" == probe-chart ]]; then
         check_module Prop15CyclicTransfer 14
         check_module Prop15CyclicCharts 19
@@ -123,7 +127,7 @@ case "$task" in
     check_module Prop15FixedTrace 3
     check_module Priority14Index 5
     check_module Priority14 6
-    check_module Priority15 9 ;;
+    check_module Priority15 10 ;;
   model)
     check_module DicksonEulerCoordinates 5
     check_module DicksonAffineFaithful 5
@@ -145,6 +149,6 @@ case "$task" in
     check_module Prop15FixedTrace 3
     check_module Priority14Index 5
     check_module Priority14 6
-    check_module Priority15 9 ;;
+    check_module Priority15 10 ;;
   *) exit 2 ;;
 esac
