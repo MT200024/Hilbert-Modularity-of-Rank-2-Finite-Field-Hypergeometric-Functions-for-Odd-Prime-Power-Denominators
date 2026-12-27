@@ -179,6 +179,59 @@ theorem actual_dickson_fraction_algEquiv (hxi : (xi : L) ≠ 0)
         exact hc c }
   exact ⟨f, hf, hz, hw, hd, hi, eL, he⟩
 
+
+/-- The invariant Euler field is identified with any realization of the
+fraction field of the actual Dickson chart (in particular, the scheme
+function field of that chart). The coefficient algebra is the composite
+through the specified localization map. This does not yet identify the
+structural scalar map of the glued projective curve. -/
+theorem actual_dickson_realized_fraction_algEquiv
+    (F : Type u) [Field F]
+    [Algebra (affineCoordinateRing L (2*k+1) xi) F]
+    [IsFractionRing (affineCoordinateRing L (2*k+1) xi) F]
+    (hxi : (xi : L) ≠ 0)
+    (hsep : (Module42.manuscriptBranch L (2*k+1) xi).Separable)
+    (hpos : 0 < (Module42.manuscriptBranch L (2*k+1) xi).natDegree) :
+    let R := affineCoordinateRing L (2*k+1) xi
+    letI : Algebra L F :=
+      ((algebraMap R F).comp
+        ((AdjoinRoot.of (branchEquation L (2*k+1) xi)).comp
+          (Polynomial.C : L →+* L[X]))).toAlgebra
+    ∃ f : R →+* A,
+      Function.Injective f ∧
+      f (affineBaseCoordinate L (2*k+1) xi) = quotientZ u₁ ∧
+      f (AdjoinRoot.root (branchEquation L (2*k+1) xi)) = quotientW u₁ v₁ k ∧
+      (let S := IntermediateField.adjoin L (Set.range f)
+       Module.finrank S A = 2 ∧
+       (∀ y : A, eulerInvolution L (xi : L) (2*k+1) hxi y = y ↔ y ∈ S) ∧
+       ∃ e : F ≃ₐ[L] S,
+         ∀ a : R, (e (algebraMap R F a) : A) = f a) := by
+  let R := affineCoordinateRing L (2*k+1) xi
+  letI : IsDomain R := affine_coordinate_isDomain_of_separable L (2*k+1) xi hsep hpos
+  letI : Algebra L F :=
+    ((algebraMap R F).comp
+      ((AdjoinRoot.of (branchEquation L (2*k+1) xi)).comp
+        (Polynomial.C : L →+* L[X]))).toAlgebra
+  obtain ⟨f, hf, hz, hw, hd, hi, e, he, hc⟩ :=
+    actual_dickson_fraction_equiv L xi k hxi hsep hpos
+  let S := IntermediateField.adjoin L (Set.range f)
+  let e₀ : FractionRing R ≃ₐ[R] F := FractionRing.algEquiv R F
+  let eL : F ≃ₐ[L] S :=
+    { toRingEquiv := e₀.symm.toRingEquiv.trans e
+      commutes' := by
+        intro c
+        apply Subtype.ext
+        change (e (e₀.symm (algebraMap R F
+          (AdjoinRoot.of (branchEquation L (2*k+1) xi) (C c)))) : A) =
+            algebraMap L A c
+        rw [e₀.symm.commutes]
+        exact hc c }
+  refine ⟨f, hf, hz, hw, hd, hi, eL, ?_⟩
+  intro a
+  change (e (e₀.symm (algebraMap R F a)) : A) = f a
+  rw [e₀.symm.commutes]
+  exact he a
+
 end Fixed
 end
 end PaperIIExternal.QuotientCoordinates
@@ -188,3 +241,4 @@ end PaperIIExternal.QuotientCoordinates
 #print axioms PaperIIExternal.QuotientCoordinates.actual_dickson_fraction_equiv
 
 #print axioms PaperIIExternal.QuotientCoordinates.actual_dickson_fraction_algEquiv
+#print axioms PaperIIExternal.QuotientCoordinates.actual_dickson_realized_fraction_algEquiv
