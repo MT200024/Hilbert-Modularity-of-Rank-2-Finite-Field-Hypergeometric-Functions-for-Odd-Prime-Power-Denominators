@@ -12,6 +12,7 @@ on:
       - 'integration/ActualOldDenominatorRank.lean'
       - 'integration/ActualOldAffineDegree.lean'
       - 'integration/ActualEulerProjectiveModel.lean'
+      - 'integration/ActualEulerJacobianTransfer.lean'
       - 'integration/AffineFunctionFieldDegree.lean'
       - 'integration/ActualOldPicardNorm.lean'
       - 'integration/RelativePicardNormBaseChange.lean'
@@ -1621,7 +1622,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient; do
+          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient ActualEulerJacobianTransfer; do
             remaining=$((21600 - $(date +%s) + $(cat "$RUNNER_TEMP/euler-geometry-start") - 600))
             if (( remaining <= 0 )); then echo 'Hosted job budget exhausted; preserve existing evidence.'; exit 1; fi
             bash integration/run_monitored_lean.sh "${remaining}s" "reports/$mod" lean -o ".lake/build/lib/lean/$mod.olean" "integration/$mod.lean"
@@ -1631,6 +1632,7 @@ jobs:
               Prop15InvariantField) expected=6 ;;
               ActualEulerProjectiveModel) expected=33 ;;
               Prop15GlobalQuotient) expected=9 ;;
+              ActualEulerJacobianTransfer) expected=4 ;;
               *) exit 1 ;;
             esac
             test "${#names[@]}" -eq "$expected"
@@ -1830,7 +1832,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient; do
+          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient ActualEulerJacobianTransfer; do
             remaining=$((21600 - $(date +%s) + $(cat "$RUNNER_TEMP/euler-geometry-start") - 600))
             if (( remaining <= 0 )); then echo 'Hosted job budget exhausted; preserve existing evidence.'; exit 1; fi
             bash integration/run_monitored_lean.sh "${remaining}s" "reports/$mod" lean -o ".lake/build/lib/lean/$mod.olean" "integration/$mod.lean"
@@ -1840,6 +1842,7 @@ jobs:
               Prop15InvariantField) expected=6 ;;
               ActualEulerProjectiveModel) expected=33 ;;
               Prop15GlobalQuotient) expected=9 ;;
+              ActualEulerJacobianTransfer) expected=4 ;;
               *) exit 1 ;;
             esac
             test "${#names[@]}" -eq "$expected"
