@@ -15,13 +15,14 @@ local notation "v₁" => eulerHyperellipticV L (xi : L) (2*k+1)
 
 /-- The images of the two generators of the actual affine model
 generate precisely the fixed field. No abstract action is assumed. -/
-theorem fixed_functions_are_fractions (hxi : (xi : L) ≠ 0)
+theorem fixed_functions_are_fractions_with_scalars (hxi : (xi : L) ≠ 0)
     (hsep : (Module42.manuscriptBranch L (2*k+1) xi).Separable)
     (hpos : 0 < (Module42.manuscriptBranch L (2*k+1) xi).natDegree) :
     ∃ f : affineCoordinateRing L (2*k+1) xi →+* A,
       Function.Injective f ∧
       f (affineBaseCoordinate L (2*k+1) xi) = quotientZ u₁ ∧
       f (AdjoinRoot.root (branchEquation L (2*k+1) xi)) = quotientW u₁ v₁ k ∧
+      (∀ c : L, f (AdjoinRoot.of (branchEquation L (2*k+1) xi) (C c)) = algebraMap L A c) ∧
       (let S := IntermediateField.adjoin L
           (Set.range f)
        Module.finrank S A = 2 ∧
@@ -47,7 +48,9 @@ theorem fixed_functions_are_fractions (hxi : (xi : L) ≠ 0)
   letI := affine_coordinate_isDomain_of_separable L (2*k+1) xi hsep hpos
   have inj := affine_evaluation_injective L (2*k+1) xi (quotientZ u₁)
     (quotientZ_transcendental L (xi : L) (2*k+1) (by omega) hxi) f hf
-  refine ⟨f,inj,hz,hr,?_⟩
+  have scalar (c : L) : f (AdjoinRoot.of (branchEquation L (2*k+1) xi) (C c)) = algebraMap L A c := by
+    rw [hf, Polynomial.map_C, eval_C]
+  refine ⟨f,inj,hz,hr,scalar,?_⟩
   have e := generated_field L (2*k+1) xi (quotientZ u₁) f hf
   rw [hz,hr] at e
   -- Transport one predicate on intermediate fields. Rewriting underneath
@@ -60,10 +63,85 @@ theorem fixed_functions_are_fractions (hxi : (xi : L) ≠ 0)
   have hg : R (IntermediateField.adjoin L (Set.range f)) := (congrArg R e).mpr hfixed
   have base (c : L) : ∃ a, f a = algebraMap L A c := by
     refine ⟨AdjoinRoot.of (branchEquation L (2*k+1) xi) (C c), ?_⟩
-    rw [hf, Polynomial.map_C, eval_C]
+    exact scalar c
   exact ⟨hg.1,fun y => (hg.2 y).trans (PaperIIExternal.Prop15.fractions_of_image f base y)⟩
+
+theorem fixed_functions_are_fractions (hxi : (xi : L) ≠ 0)
+    (hsep : (Module42.manuscriptBranch L (2*k+1) xi).Separable)
+    (hpos : 0 < (Module42.manuscriptBranch L (2*k+1) xi).natDegree) :
+    ∃ f : affineCoordinateRing L (2*k+1) xi →+* A,
+      Function.Injective f ∧
+      f (affineBaseCoordinate L (2*k+1) xi) = quotientZ u₁ ∧
+      f (AdjoinRoot.root (branchEquation L (2*k+1) xi)) = quotientW u₁ v₁ k ∧
+      (let S := IntermediateField.adjoin L
+          (Set.range f)
+       Module.finrank S A = 2 ∧
+        ∀ y : A, eulerInvolution L (xi : L) (2*k+1) hxi y = y ↔ ∃ a b, f b ≠ 0 ∧ y = f a / f b) := by
+  obtain ⟨f, hf, hz, hw, _, h⟩ :=
+    fixed_functions_are_fractions_with_scalars L xi k hxi hsep hpos
+  exact ⟨f, hf, hz, hw, h⟩
+
+/-- The actual affine coordinate ring has fraction field the invariant Euler
+field. The equivalence retains both coordinate images and the base constants.
+The constant formula is explicit so that the later projective comparison
+can check the scalar tower rather than assume an algebra equivalence. -/
+theorem actual_dickson_fraction_equiv (hxi : (xi : L) ≠ 0)
+    (hsep : (Module42.manuscriptBranch L (2*k+1) xi).Separable)
+    (hpos : 0 < (Module42.manuscriptBranch L (2*k+1) xi).natDegree) :
+    ∃ f : affineCoordinateRing L (2*k+1) xi →+* A,
+      Function.Injective f ∧
+      f (affineBaseCoordinate L (2*k+1) xi) = quotientZ u₁ ∧
+      f (AdjoinRoot.root (branchEquation L (2*k+1) xi)) = quotientW u₁ v₁ k ∧
+      (let S := IntermediateField.adjoin L (Set.range f)
+       Module.finrank S A = 2 ∧
+       (∀ y : A, eulerInvolution L (xi : L) (2*k+1) hxi y = y ↔ y ∈ S) ∧
+       ∃ e : FractionRing (affineCoordinateRing L (2*k+1) xi) ≃+* S,
+         (∀ a, (e (algebraMap (affineCoordinateRing L (2*k+1) xi)
+           (FractionRing (affineCoordinateRing L (2*k+1) xi)) a) : A) = f a) ∧
+         (∀ c : L, (e (algebraMap (affineCoordinateRing L (2*k+1) xi)
+           (FractionRing (affineCoordinateRing L (2*k+1) xi))
+           (AdjoinRoot.of (branchEquation L (2*k+1) xi) (C c))) : A) =
+             algebraMap L A c)) := by
+  let R := affineCoordinateRing L (2*k+1) xi
+  letI : IsDomain R := affine_coordinate_isDomain_of_separable L (2*k+1) xi hsep hpos
+  obtain ⟨f, hf, hz, hw, hc, h⟩ :=
+    fixed_functions_are_fractions_with_scalars L xi k hxi hsep hpos
+  let S := IntermediateField.adjoin L (Set.range f)
+  have base (c : L) : ∃ a, f a = algebraMap L A c :=
+    ⟨AdjoinRoot.of (branchEquation L (2*k+1) xi) (C c), hc c⟩
+  have hm (y : A) : y ∈ S ↔ ∃ a b, f b ≠ 0 ∧ y = f a / f b :=
+    PaperIIExternal.Prop15.fractions_of_image f base y
+  let g : R →+* S :=
+    { toFun := fun a => ⟨f a, IntermediateField.subset_adjoin L _ ⟨a,rfl⟩⟩
+      map_one' := Subtype.ext (map_one f)
+      map_zero' := Subtype.ext (map_zero f)
+      map_add' := fun a b => Subtype.ext (map_add f a b)
+      map_mul' := fun a b => Subtype.ext (map_mul f a b) }
+  have hg : Function.Injective g := by
+    intro a b hab
+    exact hf (congrArg (fun z : S => (z : A)) hab)
+  let l : FractionRing R →+* S := IsFractionRing.lift hg
+  have hl (a : R) : l (algebraMap R (FractionRing R) a) = g a :=
+    IsFractionRing.lift_algebraMap hg a
+  have hs : Function.Surjective l := by
+    intro y
+    obtain ⟨a,b,_,hy⟩ := (hm (y : A)).mp y.property
+    refine ⟨algebraMap R (FractionRing R) a / algebraMap R (FractionRing R) b, ?_⟩
+    rw [map_div₀, hl, hl]
+    apply Subtype.ext
+    change f a / f b = (y : A)
+    exact hy.symm
+  let e : FractionRing R ≃+* S := RingEquiv.ofBijective l ⟨l.injective,hs⟩
+  have he (a : R) : (e (algebraMap R (FractionRing R) a) : A) = f a :=
+    congrArg (fun z : S => (z : A)) (hl a)
+  refine ⟨f,hf,hz,hw,h.1,fun y => (h.2 y).trans (hm y).symm,e,he,?_⟩
+  intro c
+  exact (he _).trans (hc c)
 
 end Fixed
 end
 end PaperIIExternal.QuotientCoordinates
 #print axioms PaperIIExternal.QuotientCoordinates.fixed_functions_are_fractions
+
+#print axioms PaperIIExternal.QuotientCoordinates.fixed_functions_are_fractions_with_scalars
+#print axioms PaperIIExternal.QuotientCoordinates.actual_dickson_fraction_equiv
