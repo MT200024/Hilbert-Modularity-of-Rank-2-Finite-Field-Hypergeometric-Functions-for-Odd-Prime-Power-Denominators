@@ -59,6 +59,7 @@ theorem eulerGlobalQuotient_invariant (hx : xi ≠ 0) :
       (dicksonFieldInclusion K xi k hx).op = (dicksonFieldInclusion K xi k hx).op :=
     congrArg (fun f => Quiver.Hom.op f) h
   unfold eulerInvolutionCurveMap eulerCurveHom eulerGlobalQuotient
+    eulerProjectiveCurve dicksonProjectiveModel
   rw [← Functor.map_comp, hop]
 
 /-- Every invariant map in the opposite field category factors uniquely
