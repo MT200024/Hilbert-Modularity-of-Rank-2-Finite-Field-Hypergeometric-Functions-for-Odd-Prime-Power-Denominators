@@ -137,6 +137,53 @@ theorem dickson_quadratic_transfer [CharZero K] (k : ℕ)
     change i y + i (i y) = y + i y
     rw [sq,add_comm (i y) y]
 
+
+/-- The fixed-field description gives the universal factorization of
+every invariant field embedding through the actual Dickson coordinates.
+This is the contravariant field-level input to the projective quotient. -/
+omit hz in
+theorem dickson_fixed_field_factorization [CharZero K] (k : ℕ)
+    [Fact (Irreducible (kummerPolynomial K xi (2*k+1)))] (hx : xi ≠ 0)
+    (A : Type u) [Field A] [Algebra K A]
+    (f : A →ₐ[K] EulerField K xi (2*k+1))
+    (hf : ∀ a, inversionHom K xi (2*k+1) hx (f a) = f a) :
+    let U := uCoordinate K xi (2*k+1)
+    let V := eulerHyperellipticV K xi (2*k+1)
+    let S := IntermediateField.adjoin K
+      ({PaperIIExternal.DicksonQuotient.quotientZ U,
+        PaperIIExternal.DicksonQuotient.quotientW U V k} :
+          Set (EulerField K xi (2*k+1)))
+    ∃! g : A →ₐ[K] S, ∀ a, S.val (g a) = f a := by
+  intro U V S
+  have mem (a : A) : f a ∈ S :=
+    ((actual_euler_fixed_field K xi k hx).2.1 (f a)).mp (hf a)
+  let g : A →ₐ[K] S :=
+    { toFun := fun a => ⟨f a, mem a⟩
+      map_one' := by
+        apply Subtype.ext
+        exact f.map_one
+      map_mul' := by
+        intro a b
+        apply Subtype.ext
+        exact f.map_mul a b
+      map_zero' := by
+        apply Subtype.ext
+        exact f.map_zero
+      map_add' := by
+        intro a b
+        apply Subtype.ext
+        exact f.map_add a b
+      commutes' := by
+        intro a
+        apply Subtype.ext
+        exact f.commutes a }
+  refine ⟨g, fun _ => rfl, ?_⟩
+  intro h hh
+  apply AlgHom.ext
+  intro a
+  apply Subtype.ext
+  exact hh a
+
 end
 end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.oldTrace
@@ -148,3 +195,5 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.joint_invariants
 #print axioms PaperIIExternal.NormalizedEuler.trace_quadratic_square
 #print axioms PaperIIExternal.NormalizedEuler.dickson_quadratic_transfer
+
+#print axioms PaperIIExternal.NormalizedEuler.dickson_fixed_field_factorization
