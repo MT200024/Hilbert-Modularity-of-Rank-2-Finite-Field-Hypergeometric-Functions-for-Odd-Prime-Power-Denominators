@@ -1621,12 +1621,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for mod in Prop15CyclicTransfer ActualEulerProjectiveModel; do
+          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient; do
             remaining=$((21600 - $(date +%s) + $(cat "$RUNNER_TEMP/euler-geometry-start") - 600))
             if (( remaining <= 0 )); then echo 'Hosted job budget exhausted; preserve existing evidence.'; exit 1; fi
             bash integration/run_monitored_lean.sh "${remaining}s" "reports/$mod" lean -o ".lake/build/lib/lean/$mod.olean" "integration/$mod.lean"
             mapfile -t names < <(sed -n 's/^#print axioms //p' "integration/$mod.lean")
-            if [[ "$mod" == ActualEulerProjectiveModel ]]; then test "${#names[@]}" -eq 33; else test "${#names[@]}" -eq 14; fi
+            case "$mod" in
+              Prop15CyclicTransfer) expected=14 ;;
+              Prop15InvariantField) expected=5 ;;
+              ActualEulerProjectiveModel) expected=33 ;;
+              Prop15GlobalQuotient) expected=7 ;;
+              *) exit 1 ;;
+            esac
+            test "${#names[@]}" -eq "$expected"
             python3 integration/audit_external.py "reports/$mod-axioms.log" "${names[@]}" | tee "reports/$mod-audit.txt"
           done
       - name: Assemble all odd models and their individual old-level isogenies
@@ -1823,12 +1830,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for mod in Prop15CyclicTransfer ActualEulerProjectiveModel; do
+          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient; do
             remaining=$((21600 - $(date +%s) + $(cat "$RUNNER_TEMP/euler-geometry-start") - 600))
             if (( remaining <= 0 )); then echo 'Hosted job budget exhausted; preserve existing evidence.'; exit 1; fi
             bash integration/run_monitored_lean.sh "${remaining}s" "reports/$mod" lean -o ".lake/build/lib/lean/$mod.olean" "integration/$mod.lean"
             mapfile -t names < <(sed -n 's/^#print axioms //p' "integration/$mod.lean")
-            if [[ "$mod" == ActualEulerProjectiveModel ]]; then test "${#names[@]}" -eq 33; else test "${#names[@]}" -eq 14; fi
+            case "$mod" in
+              Prop15CyclicTransfer) expected=14 ;;
+              Prop15InvariantField) expected=5 ;;
+              ActualEulerProjectiveModel) expected=33 ;;
+              Prop15GlobalQuotient) expected=7 ;;
+              *) exit 1 ;;
+            esac
+            test "${#names[@]}" -eq "$expected"
             python3 integration/audit_external.py "reports/$mod-axioms.log" "${names[@]}" | tee "reports/$mod-audit.txt"
           done
       - name: Bind the independent geometry evidence to this revision

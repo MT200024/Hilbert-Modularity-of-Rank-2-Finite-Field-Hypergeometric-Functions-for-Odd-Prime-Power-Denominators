@@ -178,6 +178,56 @@ theorem projector_from_euler (N : ℕ) (hN : N ≠ 0)
       (pull p) (q p) s (t p) (deck p) inj sq r eq inv io cy (m i) (x i) (lab i)
 end
 
+/-- The old pullback is a complement to the norm kernel in the
+linear realization. The formula records both components uniquely. -/
+theorem old_primitive_decomposition {W : Type*} [AddCommGroup W] [Module K W]
+    (p : ℕ) (hp : 0 < p) (pull : W →ₗ[K] V) (q : V →ₗ[K] W)
+    (deg : ∀ w, q (pull w) = (p : K) • w) (v : V) :
+    q (screen p pull q v) = 0 ∧
+    v = screen p pull q v + pull ((p : K)⁻¹ • q v) ∧
+    ∀ u w, q u = 0 → v = u + pull w →
+      u = screen p pull q v ∧ w = (p : K)⁻¹ • q v := by
+  have nz : (p : K) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne'
+  have dec : v = screen p pull q v + pull ((p : K)⁻¹ • q v) := by
+    rw [map_smul]
+    exact (sub_add_cancel v ((p : K)⁻¹ • pull (q v))).symm
+  refine ⟨?_,dec,?_⟩
+  · change q (v - (p : K)⁻¹ • pull (q v)) = 0
+    rw [map_sub,map_smul,deg,smul_smul,inv_mul_cancel₀ nz,one_smul,sub_self]
+  · intro u w hu eq
+    have hw : w = (p : K)⁻¹ • q v := by
+      rw [eq,map_add,hu,zero_add,deg,smul_smul,inv_mul_cancel₀ nz,one_smul]
+    rw [hw] at eq
+    exact ⟨add_right_cancel (eq.symm.trans dec),hw⟩
+
+/-- The primitive projector is equivariant for every endomorphism
+diagonal on the same spanning family, including the symmetric rotation. -/
+theorem projector_commutes_on_labels (N : ℕ) (P D : V →ₗ[K] V)
+    (v : I → V) (m : I → ℕ) (a : I → K)
+    (span : Submodule.span K (Set.range v) = ⊤)
+    (label : ∀ i, P (v i) = if N.Coprime (m i) then v i else 0)
+    (act : ∀ i, D (v i) = a i • v i) :
+    P.comp D = D.comp P ∧ ∀ y ∈ P.range, D y ∈ P.range := by
+  have le : Submodule.span K (Set.range v) ≤ LinearMap.ker (P.comp D - D.comp P) := by
+    apply Submodule.span_le.mpr
+    rintro _ ⟨i,rfl⟩
+    rw [LinearMap.mem_ker,LinearMap.sub_apply,sub_eq_zero]
+    change P (D (v i)) = D (P (v i))
+    rw [act,map_smul,label]
+    split
+    · exact (act i).symm
+    · rw [smul_zero,map_zero]
+  rw [span] at le
+  have comm : P.comp D = D.comp P := by
+    apply LinearMap.ext
+    intro x
+    have h := LinearMap.mem_ker.mp (le (show x ∈ (⊤ : Submodule K V) by simp))
+    rw [LinearMap.sub_apply] at h
+    exact sub_eq_zero.mp h
+  refine ⟨comm,?_⟩
+  rintro _ ⟨v,rfl⟩
+  exact ⟨D v,LinearMap.congr_fun comm v⟩
+
 end
 end PaperIIExternal.Prop15
 #print axioms PaperIIExternal.Prop15.screen
@@ -185,3 +235,5 @@ end PaperIIExternal.Prop15
 #print axioms PaperIIExternal.Prop15.simultaneous_primitive_projector
 #print axioms PaperIIExternal.Prop15.prime_power_new_rank
 #print axioms PaperIIExternal.Prop15.projector_from_euler
+#print axioms PaperIIExternal.Prop15.old_primitive_decomposition
+#print axioms PaperIIExternal.Prop15.projector_commutes_on_labels

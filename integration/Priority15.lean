@@ -1,4 +1,5 @@
 import Prop15FixedTrace
+import Mathlib.Algebra.Group.Subgroup.Ker
 /- Transfer on invariant rational functions, with the actual old-level
 embedding. No assertion on the Picard functor is made in this module. -/
 namespace PaperIIExternal.NormalizedEuler
@@ -195,3 +196,65 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.trace_quadratic_square
 #print axioms PaperIIExternal.NormalizedEuler.dickson_quadratic_transfer
 #print axioms PaperIIExternal.NormalizedEuler.dickson_fixed_field_factorization
+
+namespace PaperIIExternal.QuadraticTransfer
+variable {X Y J B : Type*} [AddCommGroup J] [AddCommGroup B]
+
+/-- The orbit sum is well defined on quotient points. At a fixed
+point the summand is counted twice, as required for ramification. -/
+theorem orbit_sum_descends (q : X → Y) (ι : X → X) (sur : Function.Surjective q)
+    (sq : Function.Involutive ι)
+    (fibres : ∀ x y, q y = q x → y = x ∨ y = ι x) (a : X → J) :
+    ∃ f : Y → J, (∀ x, f (q x) = a x + a (ι x)) ∧
+      ∀ x, ι x = x → f (q x) = a x + a x := by
+  choose r hr using sur
+  let f := fun y => a (r y) + a (ι (r y))
+  have h (x : X) : f (q x) = a x + a (ι x) := by
+    unfold f
+    rcases fibres x (r (q x)) (hr (q x)) with e | e
+    · rw [e]
+    · rw [e,sq x,add_comm]
+  exact ⟨f,h,fun x hx => by rw [h,hx]⟩
+
+/-- Descent from degree-zero point differences to the two Jacobian
+group identities. The point maps, generation and their compatibility
+with geometric pullback and norm must be supplied by the Picard model. -/
+theorem transfer_on_degree_zero (q : X → Y) (ι : X → X) (sur : Function.Surjective q)
+    (fixed : ∀ x, q (ι x) = q x)
+    (a : X → J) (b : Y → B) (f : Y → J)
+    (fibre : ∀ x, f (q x) = a x + a (ι x))
+    (genJ : AddSubgroup.closure {v | ∃ x y, a x - a y = v} = ⊤)
+    (genB : AddSubgroup.closure {v | ∃ x y, b x - b y = v} = ⊤)
+    (push : J →+ B) (pull : B →+ J) (inv : J →+ J)
+    (normPt : ∀ x y, push (a x - a y) = b (q x) - b (q y))
+    (pullPt : ∀ x y, pull (b x - b y) = f x - f y)
+    (invPt : ∀ x y, inv (a x - a y) = a (ι x) - a (ι y)) :
+    pull.comp push = AddMonoidHom.id J + inv ∧
+    push.comp pull = AddMonoidHom.id B + AddMonoidHom.id B ∧
+    push.comp inv = push := by
+  have h : pull.comp push = AddMonoidHom.id J + inv := by
+    apply AddMonoidHom.eq_of_eqOn_dense genJ
+    rintro _ ⟨x,y,rfl⟩
+    change pull (push (a x - a y)) = (a x - a y) + inv (a x - a y)
+    rw [normPt,pullPt,fibre,fibre,invPt]
+    abel
+  have e : push.comp inv = push := by
+    apply AddMonoidHom.eq_of_eqOn_dense genJ
+    rintro _ ⟨x,y,rfl⟩
+    change push (inv (a x - a y)) = push (a x - a y)
+    rw [invPt,normPt,normPt,fixed,fixed]
+  refine ⟨h,?_,e⟩
+  apply AddMonoidHom.eq_of_eqOn_dense genB
+  rintro _ ⟨x,y,rfl⟩
+  obtain ⟨u,rfl⟩ := sur x
+  obtain ⟨v,rfl⟩ := sur y
+  rw [← normPt u v]
+  let t := a u - a v
+  change push (pull (push t)) = push t + push t
+  have ht : pull (push t) = t + inv t := DFunLike.congr_fun h t
+  have et : push (inv t) = push t := DFunLike.congr_fun e t
+  rw [ht,map_add,et]
+
+end PaperIIExternal.QuadraticTransfer
+#print axioms PaperIIExternal.QuadraticTransfer.orbit_sum_descends
+#print axioms PaperIIExternal.QuadraticTransfer.transfer_on_degree_zero

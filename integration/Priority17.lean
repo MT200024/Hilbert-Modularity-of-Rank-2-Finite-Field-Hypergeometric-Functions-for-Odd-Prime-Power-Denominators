@@ -240,6 +240,37 @@ theorem rm_from_quotient_maps {E V B I A : Type*} [Ring A] [Nontrivial A] [Algeb
     (quotient_eigenspan z hz σ ι push pull inc hinj (ρ T) x m newImage eigen
       transfer fixed dihedral restrictT)
 
+/-- On the Euler realization the two transfer identities already
+imply invariance of pushforward under the involution. -/
+theorem fixed_push_from_transfer {E V : Type*}
+    [AddCommGroup E] [Module L E] [AddCommGroup V] [Module L V]
+    (push : E →ₗ[L] V) (pull : V →ₗ[L] E) (ι : E →ₗ[L] E)
+    (degree : ∀ v, push (pull v) = (2 : L) • v)
+    (transfer : ∀ u, pull (push u) = u + ι u) :
+    ∀ u, push (ι u) = push u := by
+  intro u
+  have h := degree (push u)
+  rw [transfer,map_add,two_smul] at h
+  exact add_left_cancel h
+
+/-- For each Galois operator it suffices to fix the symmetric
+correspondence. The whole realized real multiplication field is then
+fixed pointwise. The range condition is supplied by rm_from_quotient_maps. -/
+theorem rm_fixed_of_generator {A : Type*} [Ring A] [Algebra ℚ A]
+    (z : L) (T : A)
+    (f : IntermediateField.adjoin ℚ ({z + z⁻¹} : Set L) →ₐ[ℚ] A)
+    (image : f.range = Algebra.adjoin ℚ ({T} : Set A))
+    (g : A →ₐ[ℚ] A) (fixT : g T = T) : ∀ x, g (f x) = f x := by
+  have h : Set.EqOn g (AlgHom.id ℚ A) ({T} : Set A) := by
+    intro y hy
+    rw [Set.mem_singleton_iff.mp hy]
+    exact fixT
+  intro x
+  have mem : f x ∈ Algebra.adjoin ℚ ({T} : Set A) := by
+    rw [← image]
+    exact ⟨x,rfl⟩
+  exact AlgHom.adjoin_le_equalizer g (AlgHom.id ℚ A) h mem
+
 end
 end PaperIIExternal.Priority17
 #print axioms PaperIIExternal.Priority17.symmetric_conjugate
@@ -247,3 +278,5 @@ end PaperIIExternal.Priority17
 #print axioms PaperIIExternal.Priority17.quotient_eigenspan
 #print axioms PaperIIExternal.Priority17.primitive_correspondence
 #print axioms PaperIIExternal.Priority17.rm_from_quotient_maps
+#print axioms PaperIIExternal.Priority17.fixed_push_from_transfer
+#print axioms PaperIIExternal.Priority17.rm_fixed_of_generator

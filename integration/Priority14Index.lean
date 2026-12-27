@@ -175,6 +175,60 @@ theorem rank_two_for_each_label (s : Module.End K V)
   · exact fun h => (not_le_of_gt hlt) (Nat.le_of_dvd hk ((hz.pow_eq_one_iff_dvd k).mp h))
   · simpa only [Nat.coprime_comm] using hz.pow_iff_coprime hn k
 
+/-- Fourier resolution of the identity gives spanning, including
+the trivial label, without an eigenbasis hypothesis. -/
+theorem euler_eigenvectors_span (hn : 0 < N) (z : K) (hz : IsPrimitiveRoot z N)
+    (s : Module.End K V) (hs : s^N = 1) :
+    Submodule.span K {v : V | ∃ k : ℕ, k < N ∧ s v = z^k • v} = ⊤ := by
+  let W := Submodule.span K {v : V | ∃ k : ℕ, k < N ∧ s v = z^k • v}
+  let d := fun k : ℕ => (z^k)⁻¹ • s
+  let A := fun k : ℕ => ∑ i ∈ range N, (d k)^i
+  have nz : z ≠ 0 := by
+    intro e
+    have h := hz.pow_eq_one
+    rw [e,zero_pow hn.ne'] at h
+    exact zero_ne_one h
+  have mem (x : V) (k : ℕ) (hk : k ∈ range N) : A k x ∈ W := by
+    have per : (d k)^N = 1 := by
+      unfold d
+      rw [smul_pow,inv_pow,← pow_mul,Nat.mul_comm,pow_mul,hz.pow_eq_one,
+        one_pow,inv_one,one_smul,hs]
+    have fixA : (d k - 1) * A k = 0 := by
+      unfold A
+      rw [mul_geom_sum,per,sub_self]
+    have e := LinearMap.congr_fun fixA x
+    change (z^k)⁻¹ • s (A k x) - A k x = 0 at e
+    have he := congrArg (fun y : V => z^k • y) (sub_eq_zero.mp e)
+    rw [smul_smul,mul_inv_cancel₀ (pow_ne_zero k nz),one_smul] at he
+    exact Submodule.subset_span ⟨k,mem_range.mp hk,he⟩
+  have ortho (i : ℕ) (hi : i ∈ range N) :
+      (∑ k ∈ range N, (d k)^i) = if i = 0 then (N : K) • (1 : Module.End K V) else 0 := by
+    by_cases h : i = 0
+    · rw [if_pos h,h]
+      simp only [pow_zero,sum_const,card_range,Nat.cast_smul_eq_nsmul]
+    rw [if_neg h]
+    have hn1 : z^i ≠ 1 := fun e => (not_le_of_gt (mem_range.mp hi))
+      (Nat.le_of_dvd (Nat.pos_of_ne_zero h) ((hz.pow_eq_one_iff_dvd i).mp e))
+    have g := geom_sum_mul (z^i)⁻¹ N
+    rw [inv_pow,← pow_mul,Nat.mul_comm,pow_mul,hz.pow_eq_one,one_pow,inv_one,sub_self] at g
+    have zero := (mul_eq_zero.mp g).resolve_right (sub_ne_zero.mpr (by simpa using hn1))
+    have term (k : ℕ) (_ : k ∈ range N) :
+        (d k)^i = ((z^i)⁻¹)^k • s^i := by
+      unfold d
+      rw [smul_pow,inv_pow,inv_pow,← pow_mul,← pow_mul,Nat.mul_comm]
+    rw [sum_congr rfl term,← sum_smul,zero,zero_smul]
+  have total : (∑ k ∈ range N, A k) = (N : K) • (1 : Module.End K V) := by
+    unfold A
+    rw [sum_comm,sum_congr rfl ortho,sum_ite_eq',if_pos (mem_range.mpr hn)]
+  apply top_unique
+  intro x _
+  have h : (∑ k ∈ range N, A k) x ∈ W := by
+    rw [LinearMap.sum_apply]
+    exact W.sum_mem (mem x)
+  rw [total,LinearMap.smul_apply,Module.End.one_apply] at h
+  have n0 : (N : K) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+  simpa only [smul_smul,inv_mul_cancel₀ n0,one_smul] using W.smul_mem (N : K)⁻¹ h
+
 end
 end PaperIIExternal.EulerCharacter
 #print axioms PaperIIExternal.NormalizedEuler.full_index_of_power
@@ -182,3 +236,4 @@ end PaperIIExternal.EulerCharacter
 #print axioms PaperIIExternal.NormalizedEuler.index_at_simple_branch
 #print axioms PaperIIExternal.EulerCharacter.nontrivial_rank_two
 #print axioms PaperIIExternal.EulerCharacter.rank_two_for_each_label
+#print axioms PaperIIExternal.EulerCharacter.euler_eigenvectors_span
