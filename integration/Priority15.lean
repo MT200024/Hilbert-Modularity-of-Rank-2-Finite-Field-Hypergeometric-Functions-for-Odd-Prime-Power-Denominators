@@ -115,7 +115,7 @@ theorem dickson_quadratic_transfer [CharZero K] (k : ℕ)
   have sq (y : EulerField K xi (2*k+1)) : i (i y) = y :=
     DFunLike.congr_fun (inversionHom_square K xi (2*k+1) hx) y
   let tr : EulerField K xi (2*k+1) →ₗ[K] S :=
-    { toFun := fun y => ⟨y + i y, (fixed _).mp (by rw [map_add,sq,add_comm])⟩
+    { toFun := fun y => ⟨y + i y, (fixed _).mp (by rw [map_add,sq,add_comm (i y) y])⟩
       map_add' := by
         intro y w
         apply Subtype.ext
@@ -135,7 +135,7 @@ theorem dickson_quadratic_transfer [CharZero K] (k : ℕ)
   · intro y
     apply Subtype.ext
     change i y + i (i y) = y + i y
-    rw [sq,add_comm]
+    rw [sq,add_comm (i y) y]
 
 end
 end PaperIIExternal.NormalizedEuler
