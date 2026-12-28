@@ -6,6 +6,7 @@ on:
       - 'PaperIIClean/LocalCyclotomicCompletion.lean'
       - 'PaperIIClean/ActualOldDenominatorOverBase.lean'
       - '.github/workflows/old-denominator-over-base.yml'
+      - '.github/actions/setup-paper-lean/**'
       - 'integration/PrimitiveImageFieldProduct.lean'
       - 'integration/OldDenominatorDegreeBasis.lean'
       - 'integration/DicksonQuotientFixedField.lean'
@@ -89,14 +90,12 @@ jobs:
           path: candidate
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
+      - name: Set up current Lean and Mathlib
+        if: matrix.task != 'legacy'
+        uses: ./.github/actions/setup-paper-lean
+      - name: Set up legacy Lean and Mathlib with the current installer
+        if: matrix.task == 'legacy'
+        uses: ./candidate/.github/actions/setup-paper-lean
       - name: Compile and audit the selected proof
         env:
           TASK: ${{ matrix.task }}
@@ -133,14 +132,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
+      - name: Set up pinned Lean and Mathlib
+        uses: ./.github/actions/setup-paper-lean
       - name: Independently audit primitive projector and Euler involution algebra
         run: |
           set -euo pipefail
@@ -161,14 +154,8 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
+      - name: Set up pinned Lean and Mathlib
+        uses: ./.github/actions/setup-paper-lean
       - name: Verify pinned versions and compile only subgroup image dependencies
         run: |
           set -euo pipefail
@@ -201,14 +188,8 @@ jobs:
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
+      - name: Set up pinned Lean and Mathlib
+        uses: ./.github/actions/setup-paper-lean
       - name: Build Euler field prerequisites with pinned Lean
         run: |
           set -euo pipefail
@@ -279,14 +260,7 @@ jobs:
           done
           df -h /
       - name: Set up pinned Lean and Mathlib
-        uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
+        uses: ./.github/actions/setup-paper-lean
       - name: Release downloaded Mathlib cache archives
         shell: bash
         run: |
@@ -1096,14 +1070,7 @@ jobs:
           done
           df -h /
       - name: Set up pinned Lean and Mathlib
-        uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
+        uses: ./.github/actions/setup-paper-lean
       - name: Release downloaded Mathlib cache archives
         shell: bash
         run: |
@@ -1622,7 +1589,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient ActualEulerJacobianTransfer; do
+          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient ActualEulerJacobianTransfer Prop15JacobianInvariant; do
             remaining=$((21600 - $(date +%s) + $(cat "$RUNNER_TEMP/euler-geometry-start") - 600))
             if (( remaining <= 0 )); then echo 'Hosted job budget exhausted; preserve existing evidence.'; exit 1; fi
             bash integration/run_monitored_lean.sh "${remaining}s" "reports/$mod" lean -o ".lake/build/lib/lean/$mod.olean" "integration/$mod.lean"
@@ -1633,6 +1600,7 @@ jobs:
               ActualEulerProjectiveModel) expected=33 ;;
               Prop15GlobalQuotient) expected=9 ;;
               ActualEulerJacobianTransfer) expected=4 ;;
+              Prop15JacobianInvariant) expected=4 ;;
               *) exit 1 ;;
             esac
             test "${#names[@]}" -eq "$expected"
@@ -1676,14 +1644,7 @@ jobs:
           done
           df -h /
       - name: Set up pinned Lean and Mathlib
-        uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
+        uses: ./.github/actions/setup-paper-lean
       - name: Release downloaded Mathlib cache archives
         shell: bash
         run: |
@@ -1832,7 +1793,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient ActualEulerJacobianTransfer; do
+          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient ActualEulerJacobianTransfer Prop15JacobianInvariant; do
             remaining=$((21600 - $(date +%s) + $(cat "$RUNNER_TEMP/euler-geometry-start") - 600))
             if (( remaining <= 0 )); then echo 'Hosted job budget exhausted; preserve existing evidence.'; exit 1; fi
             bash integration/run_monitored_lean.sh "${remaining}s" "reports/$mod" lean -o ".lake/build/lib/lean/$mod.olean" "integration/$mod.lean"
@@ -1843,6 +1804,7 @@ jobs:
               ActualEulerProjectiveModel) expected=33 ;;
               Prop15GlobalQuotient) expected=9 ;;
               ActualEulerJacobianTransfer) expected=4 ;;
+              Prop15JacobianInvariant) expected=4 ;;
               *) exit 1 ;;
             esac
             test "${#names[@]}" -eq "$expected"

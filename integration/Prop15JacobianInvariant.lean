@@ -1,0 +1,123 @@
+import ActualEulerJacobianTransfer
+
+/-! #15 and #17. Pullback from the global quotient lands in the fixed
+part of the Euler Jacobian. Only the equation i ≫ q = q is needed here,
+so this does not use the trace formula for line bundles or flatness. -/
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open Stacks.RigidifiedPicard Stacks.Picard Stacks.SheafOfModules
+open Faltings Faltings.relativePicZeroFunctor
+namespace PaperIIExternal.RelativeNorm
+noncomputable section
+universe u
+attribute [local instance] CategoryTheory.Hom.group
+set_option maxHeartbeats 16000000
+set_option synthInstance.maxHeartbeats 1000000
+
+section Transfer
+variable {L : Type u} [Field L] [CharZero L] {X Y : Scheme.{u}}
+variable (sX : X ⟶ Spec (.of L)) (sY : Y ⟶ Spec (.of L))
+variable [IsSmoothProjectiveCurve L sX] [IsSmoothProjectiveCurve L sY]
+variable (q : X ⟶ Y) (hq : q ≫ sY = sX)
+variable (i : X ⟶ X) (hi : i ≫ sX = sX)
+
+theorem overCurveMap_fixed (h : i ≫ q = q) (T : Over (Spec (.of L))) :
+    overCurveMap sX sX i hi T ≫ overCurveMap sX sY q hq T =
+    overCurveMap sX sY q hq T := by
+  apply pullback.hom_ext
+  · rw [Category.assoc, overCurveMap_fst, ← Category.assoc, overCurveMap_fst,
+        Category.assoc, h]
+  · change (overCurveMap sX sX i hi T ≫ overCurveMap sX sY q hq T) ≫ bcProj sY T =
+      overCurveMap sX sY q hq T ≫ bcProj sY T
+    simp only [Category.assoc, overCurveMap_snd]
+
+theorem picZero_pullback_fixed (h : i ≫ q = q) (T : Over (Spec (.of L)))
+    (z : (relativePicZeroFunctor L sY).obj (op T)) :
+    (picZeroPullback sX sX i hi).app (op T)
+      ((picZeroPullback sX sY q hq).app (op T) z) =
+    (picZeroPullback sX sY q hq).app (op T) z := by
+  have hs : Function.Surjective (fun w : degreeZero sY T =>
+      (QuotientAddGroup.mk' (baseClasses sY T) w :
+        (relativePicZeroFunctor L sY).obj (op T))) :=
+    QuotientAddGroup.mk'_surjective (baseClasses sY T)
+  obtain ⟨w,rfl⟩ := hs z
+  let P := degreeZeroHom sY sX
+    (fun U => pullbackPicardHom (overCurveMap sX sY q hq U))
+    (fun a c => overPicardPullback_natural sX sY q hq a c) T
+  let I := degreeZeroHom sX sX
+    (fun U => pullbackPicardHom (overCurveMap sX sX i hi U))
+    (fun a c => overPicardPullback_natural sX sX i hi a c) T
+  have he : I (P w) = P w := by
+    apply Subtype.ext
+    apply (smallEquiv (bc sX T)).injective
+    change smallEquiv _ (smallPicardMap sX sX
+      (fun U => pullbackPicardHom (overCurveMap sX sX i hi U)) T
+      (smallPicardMap sY sX (fun U => pullbackPicardHom (overCurveMap sX sY q hq U)) T w.val)) =
+      smallEquiv _ (smallPicardMap sY sX
+        (fun U => pullbackPicardHom (overCurveMap sX sY q hq U)) T w.val)
+    rw [smallPicardMap_class, smallPicardMap_class,
+        ← scheme_pullback_eq_picardHom, ← scheme_pullback_eq_picardHom,
+        schemePullbackClass_comp, overCurveMap_fixed sX sY q hq i hi h T]
+  change (QuotientAddGroup.mk' (baseClasses sX T)) (I (P w)) =
+    (QuotientAddGroup.mk' (baseClasses sX T)) (P w)
+  rw [he]
+
+variable (JX : Jacobian L sX) (JY : Jacobian L sY)
+variable (σX : Spec (.of L) ⟶ X) (hσX : σX ≫ sX = 𝟙 _)
+variable (σY : Spec (.of L) ⟶ Y) (hσY : σY ≫ sY = 𝟙 _)
+
+theorem jacobian_pullback_fixed (h : i ≫ q = q) :
+    jacobianPullback sX sY q hq JX JY σY hσY ≫
+      jacobianPullback sX sX i hi JX JX σX hσX =
+    jacobianPullback sX sY q hq JX JY σY hσY := by
+  let z : (relativePicZeroFunctor L sY).obj (op JY.J) :=
+    (pointedJacobianIso sY JY σY hσY).inv.app (op JY.J) (𝟙 JY.J)
+  have hz : JY.ι.app (op JY.J) z = 𝟙 JY.J :=
+    jacobian_iota_representative sY JY σY hσY JY.J (𝟙 JY.J)
+  have eq : JY.ι.app (op JY.J) z ≫ jacobianPullback sX sY q hq JX JY σY hσY ≫
+        jacobianPullback sX sX i hi JX JX σX hσX =
+      JY.ι.app (op JY.J) z ≫ jacobianPullback sX sY q hq JX JY σY hσY := by
+    unfold jacobianPullback
+    rw [← Category.assoc, representedPicZeroMap_class, representedPicZeroMap_class,
+        picZero_pullback_fixed sX sY q hq i hi h JY.J z]
+  rw [hz, Category.id_comp, Category.id_comp] at eq
+  exact eq
+end Transfer
+
+section Euler
+open PaperIIExternal.NormalizedEuler
+variable (K : Type u) [Field K] [CharZero K] (xi : K) (k : ℕ)
+  [Fact (Irreducible (kummerPolynomial K xi (2*k+1)))] (hx : xi ≠ 0)
+variable [IsSmoothProjectiveCurve K ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)] [IsSmoothProjectiveCurve K ((dicksonProjectiveModel K xi k hx).obj.obj.hom)]
+  (JX : Jacobian K ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)) (JY : Jacobian K ((dicksonProjectiveModel K xi k hx).obj.obj.hom))
+  (σ : Spec (.of K) ⟶ (eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.left)
+  (hσ : σ ≫ ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) = 𝟙 _)
+
+theorem euler_jacobian_pullback_fixed :
+    let τ := σ ≫ ((eulerGlobalQuotient K xi k hx).hom.hom).left
+    let hτ : τ ≫ ((dicksonProjectiveModel K xi k hx).obj.obj.hom) = 𝟙 _ := by
+      unfold τ
+      rw [Category.assoc, Over.w ((eulerGlobalQuotient K xi k hx).hom.hom), hσ]
+    jacobianPullback ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((dicksonProjectiveModel K xi k hx).obj.obj.hom)
+      ((eulerGlobalQuotient K xi k hx).hom.hom).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) JX JY τ hτ ≫
+      jacobianPullback ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)
+        ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)) JX JX σ hσ =
+    jacobianPullback ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((dicksonProjectiveModel K xi k hx).obj.obj.hom)
+      ((eulerGlobalQuotient K xi k hx).hom.hom).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) JX JY τ hτ := by
+  intro τ hτ
+  have h : ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left ≫ ((eulerGlobalQuotient K xi k hx).hom.hom).left = ((eulerGlobalQuotient K xi k hx).hom.hom).left :=
+    congrArg (fun f : eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k)) ⟶
+        dicksonProjectiveModel K xi k hx => f.hom.hom.left)
+      (eulerGlobalQuotient_invariant K xi k hx)
+  exact jacobian_pullback_fixed ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((dicksonProjectiveModel K xi k hx).obj.obj.hom)
+    ((eulerGlobalQuotient K xi k hx).hom.hom).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom))
+    ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom))
+    JX JY σ hσ τ hτ h
+
+end Euler
+end
+end PaperIIExternal.RelativeNorm
+
+#print axioms PaperIIExternal.RelativeNorm.overCurveMap_fixed
+#print axioms PaperIIExternal.RelativeNorm.picZero_pullback_fixed
+#print axioms PaperIIExternal.RelativeNorm.jacobian_pullback_fixed
+#print axioms PaperIIExternal.RelativeNorm.euler_jacobian_pullback_fixed

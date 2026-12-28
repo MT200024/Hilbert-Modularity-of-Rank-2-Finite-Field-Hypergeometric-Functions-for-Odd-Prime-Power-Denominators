@@ -56,7 +56,8 @@ for m,c in [('DicksonOddGenusDimension',5),('ActualDicksonLaurentComparison',6),
             ('DicksonAffineFaithful',5), ('Prop15OddModel',2), ('Prop15AllOdd',2),
             ('Prop15Fractions',1), ('Prop15AffineFractions',6),
             ('ActualEulerProjectiveModel',33), ('Prop15InvariantField',6),
-            ('Prop15GlobalQuotient',9), ('ActualEulerJacobianTransfer',4)]:
+            ('Prop15GlobalQuotient',9), ('ActualEulerJacobianTransfer',4),
+            ('Prop15JacobianInvariant',4)]:
     if audit(geo,m,c) != audit(independent,m,c):
         failures.append('Geometry replay disagreement in ' + m)
 audit(geo, 'Prop15OddPowerIsogeny', 1)
