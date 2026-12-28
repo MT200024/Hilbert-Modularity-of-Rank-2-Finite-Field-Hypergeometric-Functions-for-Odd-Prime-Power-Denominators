@@ -1,7 +1,7 @@
 {
   "prior": "fe2088dc73fbc50bd4748d956c5b3f35d0a43206",
-  "geometry_commit": "040ba74950679268839e6cd33ac2d33b8aa8d453",
-  "geometry_run": 51878756288,
+  "geometry_commit": "9c387afe0efbaabc638134593c031d1f575b07d3",
+  "geometry_run": 52195793914,
   "tracks": {
     "A": [
       14,
@@ -79,11 +79,14 @@
   "modules": {
     "1": [
       "Certification.Review1",
-      "FrobeniusPower"
+      "FrobeniusPower",
+      "TrackDAutomorphic48",
+      "ResidualFrobeniusDensity"
     ],
     "2": [
       "Certification.Review2",
-      "CertificationResidual24_2"
+      "CertificationResidual24_2",
+      "CyclotomicQuadraticCharacter"
     ],
     "3": [
       "CyclotomicPrimeRamification",
@@ -96,11 +99,15 @@
     "5": [
       "FinalNormalization5Integrated",
       "AssemblyGoodNormalization5",
-      "Certification.Review5"
+      "Certification.Review5",
+      "ManuscriptStepNormalization",
+      "ActualGPRVTraceComparison"
     ],
     "6": [
       "FinalOrdinary6Integrated",
-      "Certification.Review6"
+      "Certification.Review6",
+      "IntegratedPeriod37_39",
+      "OrdinaryExactSequence6"
     ],
     "7": [
       "GPRVApplicability",
@@ -109,7 +116,8 @@
     "8": [
       "ActualFrobeniusConvention",
       "TraceComparison8",
-      "FixedLocus8"
+      "FixedLocus8",
+      "ManuscriptStepFrobenius"
     ],
     "9": [
       "CuspBranchClusters",
@@ -142,7 +150,8 @@
     ],
     "16": [
       "ActualPrimitiveFactor",
-      "PrimitiveCRTIntegration"
+      "PrimitiveCRTIntegration",
+      "ManuscriptStepPrimitive"
     ],
     "17": [
       "ActualPrimitiveJacobianRM",
@@ -155,7 +164,8 @@
     "19": [
       "GlobalRankOneClassification",
       "FinalIrreducibility19",
-      "Certification.Review19"
+      "Certification.Review19",
+      "IntegratedPurity19"
     ],
     "20": [
       "EulerResidualTrace",
@@ -173,7 +183,9 @@
     "23": [
       "ActualPolarizationComparison",
       "PrimitiveNormPairing23",
-      "Certification.Review23"
+      "Certification.Review23",
+      "ManuscriptStepPolarization",
+      "CertificationPurityPairing19_23"
     ],
     "24": [
       "IntegralResidualChebotarev",
@@ -197,7 +209,8 @@
     ],
     "30": [
       "ActualDDMMCorrespondence",
-      "AssemblyToric30_33_35"
+      "AssemblyToric30_33_35",
+      "AssemblyToricThresholds"
     ],
     "31": [
       "CyclotomicCentreBounds"
@@ -227,15 +240,20 @@
     "38": [
       "ActualFontaineComparison",
       "FontaineGradedComparison38",
-      "Certification.Review38"
+      "Certification.Review38",
+      "SevenFontaine38"
     ],
     "39": [
       "TrackCOrdinary39",
-      "Certification.Review39"
+      "Certification.Review39",
+      "ParallelOrdinary39",
+      "IntegratedPeriod37_39"
     ],
     "40": [
       "Certification.Review40",
-      "LocalOrdinaryAlgebra"
+      "LocalOrdinaryAlgebra",
+      "ParallelOrdinary39",
+      "Batch9Candidates"
     ],
     "41": [
       "ActualSkinnerWilesApplication",
@@ -252,11 +270,14 @@
     ],
     "45": [
       "ActualSkinnerWilesApplication",
-      "Certification.Review45"
+      "Certification.Review45",
+      "CyclotomicQuadraticCharacter",
+      "CertificationLifting45_46"
     ],
     "46": [
       "CertificationLifting45_46",
-      "Certification.Review46"
+      "Certification.Review46",
+      "LiftingDeductions45"
     ],
     "47": [
       "ResidualFrobeniusDensity",
@@ -264,7 +285,8 @@
     ],
     "48": [
       "ActualAutomorphicSystemComparison",
-      "Certification.Review48"
+      "Certification.Review48",
+      "TrackDAutomorphic48"
     ],
     "49": [
       "ExternalInputComponents",
@@ -297,5 +319,591 @@
       "CompletedCuspParity",
       "CuspDepth"
     ]
-  }
+  },
+  "declarations": {
+    "1": [
+      "PaperIIClean.Manuscript.IntroFiniteField.split_inert_eigenvalue_formula",
+      "PaperIIClean.common_quadratic_all_power_traces",
+      "PaperIIClean.Manuscript.Promotion.promotion_from_two_source_comparisons"
+    ],
+    "2": [
+      "PaperIIClean.Manuscript.DirectResidual.residual_from_integral_euler_all_descents",
+      "PaperIIClean.Manuscript.RatioField.absolute_modp_cyclotomic_ratio"
+    ],
+    "5": [
+      "PaperIIClean.Manuscript.ResidueCharacter.named_prime_effective_trace",
+      "PaperIIClean.Manuscript.Normalization.specialized_gprv_eq_mccarthy",
+      "PaperIIClean.Manuscript.ResidueCharacter.all_aligned_generator_normalizations",
+      "PaperIIClean.Manuscript.ResidueCharacter.good_fraction_reduction",
+      "PaperIIClean.Manuscript.ResidueCharacter.named_prime_trace_from_one_alignment"
+    ],
+    "6": [
+      "PaperIIClean.Manuscript.LabelledOrdinary.ordinary_iff_exact_rank_one_quotient",
+      "PaperIIClean.Manuscript.LabelledOrdinary.ordinaryAtCoefficientEmbedding",
+      "PaperIIClean.Manuscript.LabelledOrdinary.rank_one_quotient_character"
+    ],
+    "8": [
+      "PaperIIClean.Manuscript.FrobeniusConvention.geometric_action_is_arithmetic_pullback",
+      "PaperIIClean.Manuscript.FrobeniusConvention.transport_geometric_action",
+      "PaperIIClean.Manuscript.FrobeniusConvention.generic_h1_point_trace",
+      "PaperIIClean.Manuscript.FrobeniusConvention.fixedPower_differential_zero",
+      "PaperIIClean.Manuscript.FrobeniusConvention.geometric_power_point_trace"
+    ],
+    "14": [
+      "PaperIIClean.Manuscript.EulerScheme.generic_euler_geometric_field",
+      "PaperIIClean.Manuscript.EulerScheme.generic_euler_finrank",
+      "PaperIIClean.Manuscript.EulerScheme.genericDeckEquiv",
+      "PaperIIClean.Manuscript.EulerScheme.normalized_coordinate_equation"
+    ],
+    "15": [
+      "PaperIIClean.Manuscript.DicksonQuotient.quotient_coordinates_fixed",
+      "PaperIIClean.Manuscript.DicksonQuotient.quotient_fixed_field_of_involution",
+      "PaperIIClean.Manuscript.ToricAssembly.pointedJacobianMap_comp"
+    ],
+    "16": [
+      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actualPrimitiveProjector",
+      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.crt_projector_range",
+      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.crt_old_projector_range",
+      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.primitive_orthogonal_projectors"
+    ],
+    "17": [
+      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actual_primitive_annihilator",
+      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.rm_generator_minpoly",
+      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.rmActionFromGenerator_injective",
+      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.realCyclotomicRMAction"
+    ],
+    "18": [
+      "PaperIIClean.Manuscript.LabelledGraph.labelled_graph_chain",
+      "PaperIIClean.Module6B.labelledTransfer_equivariant",
+      "PaperIIClean.Manuscript.RealMultiplication.symmetric_deck_commutes"
+    ],
+    "19": [
+      "PaperIIClean.Manuscript.PurityObstruction.parallel_exponents_from_unit_squares",
+      "PaperIIClean.Manuscript.PurityObstruction.factor_and_dual_irreducible_from_ambient_purity",
+      "PaperIIClean.Manuscript.PurityObstruction.no_dual_eigenfunctional_of_irreducible_rank_two"
+    ],
+    "20": [
+      "PaperIIClean.Manuscript.EulerTrace.euler_sum_from_fixed_point_weights",
+      "PaperIIClean.Manuscript.EulerTrace.actual_nontrivial_jacobi_formula",
+      "PaperIIClean.Manuscript.EulerTrace.generic_fourier_gauss_cancellation"
+    ],
+    "22": [
+      "PaperIIClean.Manuscript.ResidueCharacter.named_prime_effective_trace",
+      "PaperIIClean.Manuscript.Promotion.compatible_representations_promotion",
+      "PaperIIClean.Module70.inert_descent_ambiguity",
+      "PaperIIClean.Manuscript.PurityObstruction.factor_and_dual_irreducible_from_ambient_purity"
+    ],
+    "23": [
+      "PaperIIClean.Manuscript.BDet.labelled_determinant_from_ambient_eigenspaces",
+      "PaperIIClean.Manuscript.BDet.norm_kernel_pairing_nondegenerate",
+      "PaperIIClean.Manuscript.BDet.quotient_deck_correspondence_selfadjoint",
+      "PaperIIClean.Manuscript.BDet.selfadjoint_of_quadratic_transfer"
+    ],
+    "24": [
+      "PaperIIClean.Manuscript.DirectResidual.lattice_reduction_coefficients",
+      "PaperIIClean.Manuscript.DirectResidual.residual_from_integral_euler_all_descents"
+    ],
+    "30": [
+      "PaperIIClean.Manuscript.ToricAssembly.dickson_toric_assembly",
+      "PaperIIClean.Manuscript.DDMMCorrespondence.actual_toric_neron_identity",
+      "PaperIIClean.Manuscript.ToricAssembly.deep_toric30_candidate"
+    ],
+    "33": [
+      "PaperIIClean.Manuscript.ToricAssembly.ternary_toric33_candidate",
+      "PaperIIClean.Manuscript.ToricAssembly.dickson_toric_assembly"
+    ],
+    "35": [
+      "PaperIIClean.Manuscript.ToricAssembly.mumford_factor_stage_deduction",
+      "PaperIIClean.Manuscript.ToricAssembly.factor_toric_tower",
+      "PaperIIClean.Manuscript.ToricFactor.subquotient_totally_toric"
+    ],
+    "36": [
+      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.fixed_lattice_rational_period",
+      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.canonicalRaynaudData",
+      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actual_split_torus_cyclotomic"
+    ],
+    "37": [
+      "PaperIIClean.Manuscript.RaynaudPeriod.completed_period_rank_from_same_uniformization"
+    ],
+    "38": [
+      "PaperIIClean.Manuscript.FinitePeriod.fontaine_split_fixed_coordinates",
+      "PaperIIClean.Manuscript.FinitePeriod.fontaine_fixed_via_equivariant_residues",
+      "PaperIIClean.Manuscript.FinitePeriod.canonical_descent_map_bijective"
+    ],
+    "39": [
+      "PaperIIClean.Manuscript.LabelledOrdinary.rank_and_ordinary_of_same_period",
+      "PaperIIClean.Manuscript.LabelledOrdinary.labelled_DO_from_finite_period",
+      "PaperIIClean.Manuscript.LabelledOrdinary.ordinary_from_canonical_descended_quotient"
+    ],
+    "40": [
+      "PaperIIClean.Manuscript.Batch9.two_cusp_branch_large",
+      "PaperIIClean.Manuscript.Batch9.two_cusp_branch_ternary",
+      "PaperIIClean.Manuscript.LabelledOrdinary.ordinary_from_canonical_descended_quotient"
+    ],
+    "45": [
+      "PaperIIClean.Manuscript.LiftingDeductions.principal_units_continuous_discrete_quotient",
+      "PaperIIClean.Manuscript.LiftingDeductions.corrected_quotient_into_principal_units",
+      "PaperIIClean.Manuscript.RatioField.absolute_modp_cyclotomic_ratio"
+    ],
+    "46": [
+      "PaperIIClean.Manuscript.LiftingDeductions.labelled_parallel_weight_two_from_ordinary",
+      "PaperIIClean.Manuscript.LiftingDeductions.corrected_quotient_into_principal_units"
+    ],
+    "48": [
+      "PaperIIClean.Manuscript.Promotion.promotion_from_two_source_comparisons",
+      "PaperIIClean.Manuscript.AutomorphicTwist.quadratic_twist_twice",
+      "PaperIIClean.Manuscript.AutomorphicTwist.geometric_dual_frobenius_charpoly"
+    ]
+  },
+  "statements": {
+    "1": {
+      "label": "thm:intro-finitefield",
+      "sha256": "9d05a87ef61951c0944f60dda4670b2f43b54fdd32b55d6ae4e83534264f9e45",
+      "lines": [
+        216,
+        262
+      ]
+    },
+    "2": {
+      "label": "thm:intro-residual",
+      "sha256": "37e04ce388f668486f271fcd5488438608e59105db1022a5171792ce8224f4b7",
+      "lines": [
+        276,
+        294
+      ]
+    },
+    "3": {
+      "label": "lem:cyclotomic-local-facts",
+      "sha256": "4a2c8c8cbe85c731511c2717c15ea3be15eab08610e2e1c9bec2c086fea90794",
+      "lines": [
+        376,
+        388
+      ]
+    },
+    "4": {
+      "label": "lem:GPRV-applicability",
+      "sha256": "d24818ffc1be22b6ed0bc100968248f2d8624725adbc178962c44376396394b1",
+      "lines": [
+        535,
+        543
+      ]
+    },
+    "5": {
+      "label": "prop:normalization",
+      "sha256": "87d191754426d42fd02ce22d4aeaa936f7462b94a840088c201566924e2c0ca4",
+      "lines": [
+        608,
+        625
+      ]
+    },
+    "6": {
+      "label": "def:DO",
+      "sha256": "ec398dc2114ee8c5656a8fe26015fc689f8b3739e879b3f6725c61bd72ec4c73",
+      "lines": [
+        679,
+        707
+      ]
+    },
+    "7": {
+      "label": "thm:input-gprv",
+      "sha256": "7dac155a8fddcd091e1064ad5696283d87911bfd9173d1b7335bb9ac104df5db",
+      "lines": [
+        728,
+        801
+      ]
+    },
+    "8": {
+      "label": "lem:GPRV-frob-convention",
+      "sha256": "9649c21f8e609c718c299ab01c9e028db285258cdc557f7b6f06083ec71b9e92",
+      "lines": [
+        808,
+        813
+      ]
+    },
+    "9": {
+      "label": "def:input-clusters",
+      "sha256": "f44488ff13bc169c8d2b8db8991560569ef4935445c496b0ba22564c8e0d47e1",
+      "lines": [
+        845,
+        857
+      ]
+    },
+    "10": {
+      "label": "thm:input-ddmm",
+      "sha256": "594e87feeafd4ca31ec68136e79f3bf85dc0c66f242d43d2b7e91120bbff6c42",
+      "lines": [
+        861,
+        872
+      ]
+    },
+    "11": {
+      "label": "thm:input-raynaud",
+      "sha256": "fa5de18bc18b5b7b96fd006b1945a16cef608a43f6abf894a496d491c1637e02",
+      "lines": [
+        902,
+        912
+      ]
+    },
+    "12": {
+      "label": "thm:input-hilbert-galois",
+      "sha256": "588902f3f01743ef61dff5e01ccfb0d46b20c664f39707b8ca444c3ed4c1e8e6",
+      "lines": [
+        930,
+        975
+      ]
+    },
+    "13": {
+      "label": "thm:input-cft",
+      "sha256": "3632ead2511e2592a0c3264d7ff8831ec02557f41549f1f3e500643a2075a516",
+      "lines": [
+        994,
+        1003
+      ]
+    },
+    "14": {
+      "label": "prop:euler",
+      "sha256": "16850f4da5e29cc2651a8d3a3258751dec909546dc137bc9715a4e420cfd746e",
+      "lines": [
+        1085,
+        1104
+      ]
+    },
+    "15": {
+      "label": "prop:Dickson-quotient",
+      "sha256": "eea8a8ef976ddfcde8b999abb5ab9e0f1b7e58102c9851a79f2ed0c4d0784bae",
+      "lines": [
+        1149,
+        1156
+      ]
+    },
+    "16": {
+      "label": "def:B",
+      "sha256": "44a1e3c78c50f2dce1efe89701dad0023609aab3e6f7b9429b00198ec9382325",
+      "lines": [
+        1313,
+        1324
+      ]
+    },
+    "17": {
+      "label": "prop:RM-algebraic",
+      "sha256": "f893af330add7fa0785d261a4911bbb888e9c9401a89098d5ba27239144e63de",
+      "lines": [
+        1338,
+        1348
+      ]
+    },
+    "18": {
+      "label": "lem:labelled-graph",
+      "sha256": "ef8db038575f2e2a45c5980caa39b3ea5375374cd0d7391bb7d107635dfc8486",
+      "lines": [
+        1440,
+        1462
+      ]
+    },
+    "19": {
+      "label": "lem:B-irreducible",
+      "sha256": "b06155677dd794a05cd10795b86eab6e16fb3c962d1d99e8326400cecb18c92c",
+      "lines": [
+        1510,
+        1512
+      ]
+    },
+    "20": {
+      "label": "lem:Euler-trace-direct",
+      "sha256": "7e9fe5097fd927eae7ee3eecc4e189e3a510d41117bc1f526b03b78536a00c57",
+      "lines": [
+        1555,
+        1564
+      ]
+    },
+    "21": {
+      "label": "lem:odd-N-correction",
+      "sha256": "327546fc34b3fb6df151760a6c3a660af159ceac5289db96b60142bf6c41a99c",
+      "lines": [
+        1687,
+        1692
+      ]
+    },
+    "22": {
+      "label": "prop:B-GPRV",
+      "sha256": "4fb0fed6a44a26cbc3e8f0775ea5212d867c2ef7fd2fd9c7f44b39278ef52b59",
+      "lines": [
+        1709,
+        1734
+      ]
+    },
+    "23": {
+      "label": "lem:B-det",
+      "sha256": "c945ae36409f97eb7b78df40f4c32203a2030f1d700ff6d84d57d8a0997f2ae6",
+      "lines": [
+        1848,
+        1856
+      ]
+    },
+    "24": {
+      "label": "prop:direct-residual",
+      "sha256": "43bbd382a27ba45a7a0160263b038922f55b37c40c99573840660a09171e27c5",
+      "lines": [
+        1914,
+        1927
+      ]
+    },
+    "25": {
+      "label": "lem:ratio-field",
+      "sha256": "3fbe89e299d862a11306f5b1f12f5a741f759b946a3e6701b48b8827b500b598",
+      "lines": [
+        2020,
+        2027
+      ]
+    },
+    "26": {
+      "label": "lem:center-bounds",
+      "sha256": "759ae535318267eeba57efd600c914dbe88253760a8d7f0cb66fa82b7718617b",
+      "lines": [
+        2078,
+        2098
+      ]
+    },
+    "27": {
+      "label": "lem:quadratic-coeff",
+      "sha256": "c4872a5d9f9929eb2507260bd5bfb809325db0aad16f10f5bb6c953d89654716",
+      "lines": [
+        2124,
+        2137
+      ]
+    },
+    "28": {
+      "label": "prop:twin-splitting-zero",
+      "sha256": "0558bdef7a7ca3747ebef7e117e2a7e2ddbf38cfad51b4d93aa1fdf344415e8c",
+      "lines": [
+        2171,
+        2182
+      ]
+    },
+    "29": {
+      "label": "lem:pair-cluster-parity",
+      "sha256": "3364f5617075a95ca2070b6168a187a858754f3c8141e6ac22b4561209481ae6",
+      "lines": [
+        2255,
+        2260
+      ]
+    },
+    "30": {
+      "label": "thm:deep-toric",
+      "sha256": "5568013dc31ef8900b6969a93f9514a3229024957fc936a31aba4d8351b9a2f2",
+      "lines": [
+        2280,
+        2288
+      ]
+    },
+    "31": {
+      "label": "lem:ternary-centers",
+      "sha256": "331e70adf2ff4d1444d4508030b28c50dd64d339d2807479a39842d8fe2c168e",
+      "lines": [
+        2379,
+        2400
+      ]
+    },
+    "32": {
+      "label": "prop:ternary-twins",
+      "sha256": "d7b6d802b6ed1c6bcdaaf5e03ca8a0ee929e16520ba0bdc8ea02947655c5be96",
+      "lines": [
+        2448,
+        2471
+      ]
+    },
+    "33": {
+      "label": "thm:ternary-toric",
+      "sha256": "ada87b20765039c19d1d13d1282e99b76b635f278ceb342820fddf05ada948a2",
+      "lines": [
+        2558,
+        2564
+      ]
+    },
+    "34": {
+      "label": "lem:toric-factor",
+      "sha256": "07fd65e7f631114dbbb02bc38e5ad97f759e6d7b1f5f8490f43ab52f931c8710",
+      "lines": [
+        2590,
+        2596
+      ]
+    },
+    "35": {
+      "label": "cor:B-toric",
+      "sha256": "57db00f472a1963d4fb098d291111f51abbeee8364a362623290dfd740b175c1",
+      "lines": [
+        2622,
+        2624
+      ]
+    },
+    "36": {
+      "label": "lem:Raynaud-descent",
+      "sha256": "4d1df673ed257fa5fcb2a0eff671d1d969e260cb54e756c71201e08aafe674f3",
+      "lines": [
+        2668,
+        2674
+      ]
+    },
+    "37": {
+      "label": "lem:Y-rankone",
+      "sha256": "def4c75665de8a8e2c62267a3c2363e9dc56607610789d572c1a43658156de52",
+      "lines": [
+        2704,
+        2709
+      ]
+    },
+    "38": {
+      "label": "lem:Y-HT0",
+      "sha256": "9d18acca1526c9b147943a8676b64c432ec66407c810aabedaa2fdb412e23617",
+      "lines": [
+        2739,
+        2743
+      ]
+    },
+    "39": {
+      "label": "prop:DO",
+      "sha256": "0cb1bed2ba7c30a19c1f49f03ea798f59c63300cb50feb0e390c678763235987",
+      "lines": [
+        2759,
+        2765
+      ]
+    },
+    "40": {
+      "label": "cor:deep-DO",
+      "sha256": "4e43233fb8120e72d2da1a73f126201fd4c2461938d1c748afe4000a7e7a09a4",
+      "lines": [
+        2790,
+        2794
+      ]
+    },
+    "41": {
+      "label": "thm:SWquoted",
+      "sha256": "bcb765801519ee4cc4ce842f3e70ca06fe6473a9221da3f1c742a2e84d4421f3",
+      "lines": [
+        2813,
+        2841
+      ]
+    },
+    "42": {
+      "label": "lem:local-weightzero",
+      "sha256": "0062843bf45f77f647621c38ee6ca5edefcedc656e3deded2d2d961cb290ef98",
+      "lines": [
+        2849,
+        2851
+      ]
+    },
+    "43": {
+      "label": "lem:pro-p-removal",
+      "sha256": "2de160472ebab69f381f898a0dd77fe48afc25bf5859384aafcaa1a30d1ac23f",
+      "lines": [
+        2866,
+        2879
+      ]
+    },
+    "44": {
+      "label": "lem:lattice-ordinary-ordering",
+      "sha256": "cbf42aa547e4684d4a75f82c57937ed24a90f1c72e1246f21caaa21b05258213",
+      "lines": [
+        2895,
+        2909
+      ]
+    },
+    "45": {
+      "label": "prop:SWcheck",
+      "sha256": "d2fcc107cc61ded3c2e45ff85ab2af0376af6bb68d330d7020253a5a90c5f43e",
+      "lines": [
+        2937,
+        2939
+      ]
+    },
+    "46": {
+      "label": "cor:V-auto",
+      "sha256": "234334668054f275f8d610400c3712d6544bd0f2306285ce99b760e11ac1d3d2",
+      "lines": [
+        3010,
+        3012
+      ]
+    },
+    "47": {
+      "label": "lem:promotion",
+      "sha256": "5a802d3185633f7f0368906a1f937f442d44ab1eee221826cc5382f1770f400e",
+      "lines": [
+        3066,
+        3076
+      ]
+    },
+    "48": {
+      "label": "prop:full-auto",
+      "sha256": "95cd0704e874048eb04f1e5442a36407647acf19be40f7408b0fab34091de6dd",
+      "lines": [
+        3093,
+        3101
+      ]
+    },
+    "49": {
+      "label": "thm:input-hensel",
+      "sha256": "b16d67fca71ebd2c5d686fa3aa673affba9a7bbfde439ae077ea559026e75c15",
+      "lines": [
+        3437,
+        3441
+      ]
+    },
+    "50": {
+      "label": "thm:input-newton",
+      "sha256": "6e16c60b883d5932f444cdaa6e0e3c5e295d2a4aecb501d77051c71aec6e42a1",
+      "lines": [
+        3443,
+        3447
+      ]
+    },
+    "51": {
+      "label": "thm:input-CBN",
+      "sha256": "f2e4bd3187a5e810db2d99ad461e9064b5d0f33811e7706f0aff584e1194f359",
+      "lines": [
+        3449,
+        3458
+      ]
+    },
+    "52": {
+      "label": "lem:input-index-two",
+      "sha256": "d36848622cf441b36068ba62cdaf67f871f2907170d85fe35a16fff1ac280613",
+      "lines": [
+        3469,
+        3480
+      ]
+    },
+    "53": {
+      "label": "thm:input-poincare-toric",
+      "sha256": "b83d7d89f0eac5cb6cffa19cf70c1a0d4f0fea10920c8d9d6d750edd53f4f36d",
+      "lines": [
+        3514,
+        3516
+      ]
+    },
+    "54": {
+      "label": "thm:input-rankone-derham",
+      "sha256": "547643272fffd3489562e8c0442264a8e1fecec970f896dae8052a7f121b37ec",
+      "lines": [
+        3523,
+        3531
+      ]
+    },
+    "55": {
+      "label": "thm:input-rankone-global",
+      "sha256": "15cf263dc9e3c05412930c01c40af0930bc09f64b03c3a78cdeb112f9e400647",
+      "lines": [
+        3538,
+        3546
+      ]
+    },
+    "56": {
+      "label": "prop:terminal-strict-audit",
+      "sha256": "bac53aa31c44eb9696186dc5febb392a320b5db3087d1a7c98cdf99b792c15b5",
+      "lines": [
+        3609,
+        3615
+      ]
+    }
+  },
+  "uploaded_sha256": "8388455e67c108705c8d3a4acb3aabd948b0e80499fb57d6fe59491ad3f0d0a7"
 }

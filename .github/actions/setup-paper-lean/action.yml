@@ -1,0 +1,32 @@
+name: Set up the Paper II Lean toolchain
+description: Install the repository toolchain and Mathlib cache with bounded retries for HTTP failures
+runs:
+  using: composite
+  steps:
+    - name: Configure network retries for the Elan installer
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/paper-lean-curl"
+        # The pinned action runs curl -sSf to fetch elan-init.sh. curl retries
+        # HTTP 408, 429, 500, 502, 503 and 504 with exponential backoff.
+        printf '%s\n' 'retry = 5' 'retry-max-time = 180' 'connect-timeout = 30' \
+          > "$RUNNER_TEMP/paper-lean-curl/.curlrc"
+    - name: Install pinned Lean and fetch Mathlib
+      uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1 as used in geometry 157
+      env:
+        CURL_HOME: ${{ runner.temp }}/paper-lean-curl
+      with:
+        auto-config: false
+        build: false
+        test: false
+        lint: false
+        use-mathlib-cache: true
+        use-github-cache: false
+    - name: Verify the selected toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        version=$(cat lean-toolchain)
+        lean --version | grep -F "version ${version##*:v},"
+        lake --version

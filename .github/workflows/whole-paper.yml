@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/whole-paper.yml'
       - 'inventory/whole-paper.json'
+      - '.github/actions/setup-paper-lean/**'
+      - 'proofs/PaperIIClean/**'
       - 'scripts/whole_paper.py'
       - 'PaperIIClean/**'
       - 'PaperIIClean.lean'
@@ -26,22 +28,42 @@ env:
 
 jobs:
   audit:
-    name: ${{ matrix.track }} · ${{ matrix.area }}
+    name: ${{ matrix.area }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 28
       matrix:
         include:
-          - {track: A, area: Priority 14–17 Euler quotient and primitive factor}
-          - {track: B, area: Normalization and Frobenius}
-          - {track: C, area: Irreducibility and residual comparison}
-          - {track: D, area: DDMM and toricity}
-          - {track: E, area: Raynaud and ordinarity}
-          - {track: F, area: Modularity and final assembly}
-          - {track: G, area: Literature inputs and applications}
-          - {track: H, area: Independent replay and regression tests}
+          - {worker: '14', area: 'A · #14 prop:euler'}
+          - {worker: '15', area: 'A · #15 prop:Dickson-quotient'}
+          - {worker: '16', area: 'A · #16 def:B'}
+          - {worker: '17', area: 'A · #17 prop:RM-algebraic'}
+          - {worker: '5', area: 'B · #5 prop:normalization'}
+          - {worker: '8', area: 'B · #8 lem:GPRV-frob-convention'}
+          - {worker: '18', area: 'B · #18 lem:labelled-graph'}
+          - {worker: '20', area: 'B · #20 lem:Euler-trace-direct'}
+          - {worker: '22', area: 'B · #22 prop:B-GPRV'}
+          - {worker: '19', area: 'C · #19 lem:B-irreducible'}
+          - {worker: '23', area: 'C · #23 lem:B-det'}
+          - {worker: '24', area: 'C · #24 prop:direct-residual'}
+          - {worker: '30', area: 'D · #30 thm:deep-toric'}
+          - {worker: '33', area: 'D · #33 thm:ternary-toric'}
+          - {worker: '35', area: 'D · #35 cor:B-toric'}
+          - {worker: '6', area: 'E · #6 def:DO'}
+          - {worker: '36', area: 'E · #36 lem:Raynaud-descent'}
+          - {worker: '37', area: 'E · #37 lem:Y-rankone'}
+          - {worker: '38', area: 'E · #38 lem:Y-HT0'}
+          - {worker: '39', area: 'E · #39 prop:DO'}
+          - {worker: '40', area: 'E · #40 cor:deep-DO'}
+          - {worker: '45', area: 'F · #45 prop:SWcheck'}
+          - {worker: '46', area: 'F · #46 cor:V-auto'}
+          - {worker: '48', area: 'F · #48 prop:full-auto'}
+          - {worker: '1', area: 'F · #1 thm:intro-finitefield'}
+          - {worker: '2', area: 'F · #2 thm:intro-residual'}
+          - {worker: 'G', area: 'G · 13 cited inputs'}
+          - {worker: 'H', area: 'H · independent replay of all 56 labels'}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,32 +75,23 @@ jobs:
           persist-credentials: false
       - name: Check statement coverage and source availability
         run: python3 scripts/whole_paper.py plan
-      - uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
-      - name: Compile and audit on the pinned Lean toolchain
-        run: python3 scripts/whole_paper.py "${{ matrix.track }}"
-      - name: Publish the four priority statements for early review
-        if: matrix.track == 'A' && success()
-        run: |
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
-          rows = json.load(open("reports/obligations.json"))
-          assert [r["id"] for r in rows] == [14, 15, 16, 17]
-          print("## Track A priority review\n")
-          for r in rows:
-              print(f'- #{r["id"]} `{r["label"]}` — {r["remaining_obligation"]}')
-          print("\nComponent checks passed. Independent replay and manuscript review are still required.")
-          PY
+      - uses: ./.github/actions/setup-paper-lean
+      - name: Compile and strictly audit this statement or independent replay
+        env:
+          WORKER: ${{ matrix.worker }}
+        run: python3 scripts/whole_paper.py "$WORKER"
+      - name: Verify current Euler and Dickson proof modules
+        if: ${{ contains(fromJSON('["14","15","16","17"]'), matrix.worker) }}
+        env:
+          WORKER: ${{ matrix.worker }}
+        run: bash integration/prop15_run.sh "probe-priority$WORKER"
+      - name: Recover the five chart checks from geometry 157
+        if: matrix.worker == '15'
+        run: bash integration/prop15_run.sh charts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: paper-ii-${{ matrix.track }}
+          name: paper-ii-${{ matrix.worker }}
           path: reports/
           if-no-files-found: warn
           retention-days: 14
@@ -101,7 +114,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          pattern: paper-ii-?
+          pattern: paper-ii-*
           path: evidence
       - name: Record the separate geometry run
         env:
@@ -110,7 +123,7 @@ jobs:
           mkdir -p reports
           run=$(python3 -c 'import json; print(json.load(open("inventory/whole-paper.json"))["geometry_run"])')
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '{head_sha, status, conclusion, html_url}' > reports/geometry.json || echo '{}' > reports/geometry.json
-      - name: Compare audit rows and publish review queue
+      - name: Match each statement to the independent replay and report open hypotheses
         if: always()
         run: python3 scripts/whole_paper.py collect
       - uses: actions/upload-artifact@v4

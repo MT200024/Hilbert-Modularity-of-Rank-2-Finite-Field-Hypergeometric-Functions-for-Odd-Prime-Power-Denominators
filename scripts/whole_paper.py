@@ -16,6 +16,11 @@ TRACKS = PLAN["tracks"]
 MODULES = PLAN["modules"]
 SHA = os.environ.get("GITHUB_SHA", "local")
 RUN = os.environ.get("GITHUB_RUN_ID", "local")
+OPEN = [i for t, ids in TRACKS.items() if t not in ("G", "H") for i in ids]
+WORKERS = {str(i): [i] for i in OPEN}
+WORKERS.update({t: TRACKS[t] for t in ("G", "H")})
+DECLS = PLAN["declarations"]
+SUPPORT = Path("proofs")
 
 def require(ok, msg):
     if not ok:
@@ -50,6 +55,15 @@ def validate():
         require((i in TRACKS["G"])==(n["scope"]=="cited_input"),"Input scope mismatch")
         if n["scope"]=="internal":
             require((i in TRACKS["H"])==n["recorded_status"].endswith("_frozen"),"Frozen evidence mismatch")
+    require(len(OPEN)==26 and set(OPEN)=={i for i,n in nodes.items() if n["recorded_status"]=="open"},
+            "Open statement coverage drift")
+    require(set(DECLS)==set(map(str,OPEN)) and all(ns and len(set(ns))==len(ns)
+            and all(re.fullmatch(r"PaperIIClean\.[A-Za-z0-9_.]+",n) for n in ns)
+            for ns in DECLS.values()), "Missing or invalid declaration targets")
+    frozen=PLAN["statements"]
+    require(len(frozen)==56 and all(frozen[str(i)]["label"]==n["label"]
+            and re.fullmatch("[a-f0-9]{64}",frozen[str(i)]["sha256"])
+            for i,n in nodes.items()),"Manuscript labels or hashes are missing")
     return nodes
 
 def overlay():
@@ -62,10 +76,16 @@ def overlay():
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(p,dest)
             provenance[str(dest)]=digest(dest.read_bytes())
+    for p in (SUPPORT/"PaperIIClean").glob("*.lean"):
+        dest=p.relative_to(SUPPORT)
+        require(p.is_file() and not p.is_symlink() and not dest.exists()
+                and dest.name.startswith("ManuscriptStep"), "Invalid proof extension "+str(p))
+        shutil.copyfile(p,dest)
+        provenance[str(dest)]=digest(dest.read_bytes())
     dump(REPORT/"supplemental.json",provenance)
 
 def targets(track):
-    ids = list(range(1,57)) if track=="H" else TRACKS[track]
+    ids = list(range(1,57)) if track=="H" else WORKERS[track]
     names={"PaperIIClean."+m for i in ids for m in MODULES[str(i)]}
     if track=="H":
         names.update(re.findall(r"^import (PaperIIClean\.\S+)",Path("PaperIIClean.lean").read_text(),re.M))
@@ -101,10 +121,10 @@ def audit(track):
     overlay()
     names=targets(track)
     require(all(source(m).is_file() for m in names),"Missing module source")
-    result=dict(track=track,sha=SHA,run=RUN,prior=PLAN["prior"],status="FAIL",ids=TRACKS[track],modules={},scope="Component audit only")
+    result=dict(track=track,sha=SHA,run=RUN,prior=PLAN["prior"],status="FAIL",ids=WORKERS[track],modules={},scope="Component audit only")
     path=REPORT/"result.json"
     dump(path,result)
-    dump(REPORT/"obligations.json",[nodes[i] for i in TRACKS[track]])
+    dump(REPORT/"obligations.json",[dict(nodes[i],uploaded_statement=PLAN["statements"][str(i)]) for i in WORKERS[track]])
     if track=="G":
         refs=json.loads((PRIOR/"inventory/BLUEPRINT_TRACKS.json").read_text())["literature"]
         extra={49:"Hensel lifting: completeness, reduction and simple root",50:"Newton polygons: valuations, slopes and multiplicities",52:"Index-two descent: restriction, twist and coefficient field"}
@@ -137,6 +157,14 @@ def audit(track):
     require(template.count("import PaperIIClean\n")==1,"Unknown audit template")
     auditfile=REPORT/"TrackAudit.lean"
     auditfile.write_text(template.replace("import PaperIIClean\n","".join("import "+m+"\n" for m in built)))
+    # Retain the inferred types, including every premise, alongside strict axiom evidence.
+    selected=OPEN if track=="H" else ([int(track)] if track.isdecimal() else [])
+    requests={str(i):DECLS[str(i)] for i in selected}
+    with auditfile.open("a") as handle:
+        for i,names_i in requests.items():
+            print(f"\n-- Manuscript #{i} {nodes[int(i)]['label']}",file=handle)
+            for n in names_i:
+                print(f"#check @{n}",file=handle)
     rc=execute(["lake","env","lean",str(auditfile)],"audit.log")
     rows=parse((REPORT/"audit.log").read_text())
     bymod={}
@@ -150,39 +178,69 @@ def audit(track):
         ok=(bool(records) and all(r["status"]=="PASS" for r in records)) if not review else (bool(expected) and set(expected)<=passed)
         evidence=[r for r in rows if r["name"] in expected] if review else records
         result["modules"][m]=dict(ok=ok,rows=len(evidence),digest=digest(json.dumps(evidence,sort_keys=True).encode()))
+    table={r["name"]:r for r in rows if r["status"]=="PASS"}
+    result["declarations"]={key:[table[n] for n in expected if n in table]
+                            for key,expected in requests.items()}
+    result["missing_declarations"]=sorted({n for ns in requests.values() for n in ns}-passed)
+    dump(REPORT/"declarations.json",result["declarations"])
     result["row_count"]=len(rows)
     result["audit_exit"]=rc
     result["rejected"]=sum(r["status"]!="PASS" for r in rows)
-    ok=result.get("fixtures")!="FAIL" and not (build or rc or result["missing"] or result["rejected"]) and all(v["ok"] for v in result["modules"].values())
+    ok=result.get("fixtures")!="FAIL" and not (build or rc or result["missing_declarations"] or result["missing"] or result["rejected"]) and all(v["ok"] for v in result["modules"].values())
     result["status"]="PASS" if ok else "FAIL"
     dump(path,result)
+    print("Missing declarations:",result["missing_declarations"])
     print("Missing:",result["missing"],"Unverified:",[k for k,v in result["modules"].items() if not v["ok"]])
     require(ok, "Incomplete component audit. See reports.")
 
 def collect():
     nodes=validate()
     jobs={}
-    for t in TRACKS:
+    for t in WORKERS:
         p=Path("evidence")/("paper-ii-"+t)/"result.json"
         if not p.exists():
             continue
         v=json.loads(p.read_text())
-        require((v["sha"],v["prior"],v["run"],v["track"],v["ids"])==(SHA,PLAN["prior"],RUN,t,TRACKS[t]),"Wrong evidence "+t)
+        require((v["sha"],v["prior"],v["run"],v["track"],v["ids"])==(SHA,PLAN["prior"],RUN,t,WORKERS[t]),"Wrong evidence "+t)
+        checks={"14":{"Priority14Index":6, "Priority14":6},
+                "15":{"Priority15":12, "Prop15InvariantField":6, "Prop15QuotientCharts":5},
+                "16":{"Priority16":7}, "17":{"Priority17":7}}
+        for mod,count in checks.get(t,{}).items():
+            audit=p.parent/(mod+"-audit.txt")
+            expected={line.removeprefix("#print axioms ") for line in
+                      Path("integration",mod+".lean").read_text().splitlines() if line.startswith("#print axioms ")}
+            found=[line[5:].split(":",1)[0] for line in audit.read_text().splitlines()
+                   if line.startswith("PASS ")] if audit.is_file() else []
+            valid=len(expected)==len(found)==count and set(found)==expected
+            v.setdefault("geometry_components",{})[mod]=dict(expected=count,verified=valid)
+            if not valid:
+                v["status"]="FAIL"
         jobs[t]=v
-    lines=["# Paper II component replay","",f"Revision `{SHA}`. Historical certificates: 17. No automatic promotions.","",
-           "|Track|Result|Labels|","|---|---|---|"]
+    lines=["# Paper II proof replay","",f"Revision `{SHA}`. Historical certificates: 17. No automatic promotions.","",
+           "|Track|Statement|Worker|Independent evidence|","|---|---|---|---|"]
     ledger=[]
     for t,ids in TRACKS.items():
-        job=jobs.get(t,{})
-        lines.append(f'|{t}|{job.get("status","MISSING")}|{", ".join(map(str,ids))}|')
         for i in ids:
+            key=str(i) if i in OPEN else t
+            job=jobs.get(key,{})
             mods=["PaperIIClean."+m for m in MODULES[str(i)]]
             first=job.get("modules",{})
             second=jobs.get("H",{}).get("modules",{})
-            ok=all(first.get(m,{}).get("ok") for m in mods)
-            replay=ok and t!="H" and all(first[m]==second.get(m) for m in mods)
-            ledger.append(dict(node=nodes[i],track=t,modules=mods,component_rows_present=ok,
-                 independent_rows_match=replay if t!="H" else None,decision="Review required"))
+            ok=job.get("status")=="PASS" and all(first.get(m,{}).get("ok") for m in mods)
+            replay=ok and jobs.get("H",{}).get("status")=="PASS" and all(first[m]==second.get(m) for m in mods)
+            records=job.get("declarations",{}).get(key,[])
+            if i in OPEN:
+                replay=(replay and [r["name"] for r in records]==DECLS[key] and
+                        records==jobs.get("H",{}).get("declarations",{}).get(key))
+            node=nodes[i]
+            verdict="baseline" if t=="H" else ("match" if replay else "incomplete")
+            lines.append(f'|{t}|#{i} `{node["label"]}`|{job.get("status","MISSING")}|{verdict}|')
+            ledger.append(dict(node=node,track=t,worker=key,modules=mods,
+                 uploaded_statement=PLAN["statements"][str(i)],declarations=records,
+                 geometry_components=job.get("geometry_components",{}),
+                 component_rows_present=ok,independent_rows_match=replay if t!="H" else None,
+                 decision="Review required"))
+    dump(REPORT/"open-statements.json",[r for r in ledger if r["node"]["id"] in OPEN])
     priority = [item for item in ledger if item["track"] == "A"]
     require([row["node"]["id"] for row in priority] == [14,15,16,17], "Track A priority drift")
     geomfile=REPORT/"geometry.json"
@@ -214,7 +272,7 @@ def collect():
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f: f.write(summary)
     print(summary)
-    require(len(jobs)==8 and all(j["status"]=="PASS" for j in jobs.values()),"One or more tracks failed or are missing")
+    require(set(jobs)==set(WORKERS) and all(j["status"]=="PASS" for j in jobs.values()),"One or more tracks failed or are missing")
     require(all(l["independent_rows_match"] is not False for l in ledger),"Replay mismatch")
 
 if __name__=="__main__":
@@ -223,8 +281,8 @@ if __name__=="__main__":
     if arg=="collect": collect()
     elif arg=="plan":
         validate()
-        for t in TRACKS:
+        for t in WORKERS:
             names=targets(t)
-            require(all(source(m).exists() or (PRIOR/source(m)).exists() for m in names),"Missing target "+t)
-            print(t,len(TRACKS[t]),len(names))
+            require(all(source(m).exists() or (PRIOR/source(m)).exists() or (SUPPORT/source(m)).is_file() for m in names),"Missing target "+t)
+            print(t,len(WORKERS[t]),len(names))
     else: audit(arg)
