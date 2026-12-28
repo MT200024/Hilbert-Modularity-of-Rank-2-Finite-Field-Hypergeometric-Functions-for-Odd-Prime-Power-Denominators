@@ -93,48 +93,44 @@ section Euler
 open PaperIIExternal.NormalizedEuler
 variable (K : Type u) [Field K] [CharZero K] (xi : K) (k : ℕ)
   [Fact (Irreducible (kummerPolynomial K xi (2*k+1)))] (hx : xi ≠ 0)
-local notation "SX" => (eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero _)).obj.obj.hom
-local notation "SY" => (dicksonProjectiveModel K xi k hx).obj.obj.hom
-local notation "Qmap" => (eulerGlobalQuotient K xi k hx).hom.hom
-local notation "Imap" => (eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero _) hx).hom.hom
-variable [IsSmoothProjectiveCurve K SX] [IsSmoothProjectiveCurve K SY]
-  [Stacks.Morphisms.IsFiniteLocallyFreeOfRank (Qmap).left 2]
-  (JX : Jacobian K SX) (JY : Jacobian K SY)
-  (σ : Spec (.of K) ⟶ (eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero _)).obj.obj.left)
-  (hσ : σ ≫ SX = 𝟙 _)
+variable [IsSmoothProjectiveCurve K ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)] [IsSmoothProjectiveCurve K ((dicksonProjectiveModel K xi k hx).obj.obj.hom)]
+  [Stacks.Morphisms.IsFiniteLocallyFreeOfRank (((eulerGlobalQuotient K xi k hx).hom.hom)).left 2]
+  (JX : Jacobian K ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)) (JY : Jacobian K ((dicksonProjectiveModel K xi k hx).obj.obj.hom))
+  (σ : Spec (.of K) ⟶ (eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.left)
+  (hσ : σ ≫ ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) = 𝟙 _)
 
 /-- The image of a single source section suffices for the two
 represented maps. Smoothness, the section, and finite locally free
 rank on the normal models are explicit prerequisites. -/
 theorem euler_jacobian_norm_pullback :
-    let τ := σ ≫ (Qmap).left
-    let hτ : τ ≫ SY = 𝟙 _ := by
+    let τ := σ ≫ (((eulerGlobalQuotient K xi k hx).hom.hom)).left
+    let hτ : τ ≫ ((dicksonProjectiveModel K xi k hx).obj.obj.hom) = 𝟙 _ := by
       unfold τ
-      rw [Category.assoc,Over.w Qmap,hσ]
-    jacobianPullback SX SY (Qmap).left (Over.w Qmap) JX JY τ hτ ≫
-      jacobianNorm SX SY (Qmap).left (Over.w Qmap) 2 (by decide) JX JY σ hσ =
+      rw [Category.assoc,Over.w ((eulerGlobalQuotient K xi k hx).hom.hom),hσ]
+    jacobianPullback ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((dicksonProjectiveModel K xi k hx).obj.obj.hom) (((eulerGlobalQuotient K xi k hx).hom.hom)).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) JX JY τ hτ ≫
+      jacobianNorm ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((dicksonProjectiveModel K xi k hx).obj.obj.hom) (((eulerGlobalQuotient K xi k hx).hom.hom)).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) 2 (by decide) JX JY σ hσ =
         (𝟙 JY.J) ^ (2 : ℤ) := by
   intro τ hτ
-  exact jacobian_norm_pullback_multiplication SX SY JX JY σ hσ
-    (Qmap).left (Over.w Qmap) 2 (by decide) τ hτ
+  exact jacobian_norm_pullback_multiplication ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((dicksonProjectiveModel K xi k hx).obj.obj.hom) JX JY σ hσ
+    (((eulerGlobalQuotient K xi k hx).hom.hom)).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) 2 (by decide) τ hτ
 
 /-- The other composite uses the original Euler involution, with
 the line bundle norm comparison over the source Jacobian explicit. -/
 theorem euler_jacobian_pullback_norm
-    (bundle : ∀ c : (bc SX JX.J).picardGroup,
-      pullbackPicardHom (overCurveMap SX SY (Qmap).left (Over.w Qmap) JX.J)
-        (overPicardNorm SX SY (Qmap).left (Over.w Qmap) 2 (by decide) JX.J c) =
-      c + pullbackPicardHom (overCurveMap SX SX (Imap).left (Over.w Imap) JX.J) c) :
-    let τ := σ ≫ (Qmap).left
-    let hτ : τ ≫ SY = 𝟙 _ := by
+    (bundle : ∀ c : (bc ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) JX.J).picardGroup,
+      pullbackPicardHom (overCurveMap ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((dicksonProjectiveModel K xi k hx).obj.obj.hom) (((eulerGlobalQuotient K xi k hx).hom.hom)).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) JX.J)
+        (overPicardNorm ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((dicksonProjectiveModel K xi k hx).obj.obj.hom) (((eulerGlobalQuotient K xi k hx).hom.hom)).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) 2 (by decide) JX.J c) =
+      c + pullbackPicardHom (overCurveMap ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) (((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)) JX.J) c) :
+    let τ := σ ≫ (((eulerGlobalQuotient K xi k hx).hom.hom)).left
+    let hτ : τ ≫ ((dicksonProjectiveModel K xi k hx).obj.obj.hom) = 𝟙 _ := by
       unfold τ
-      rw [Category.assoc,Over.w Qmap,hσ]
-    jacobianNorm SX SY (Qmap).left (Over.w Qmap) 2 (by decide) JX JY σ hσ ≫
-      jacobianPullback SX SY (Qmap).left (Over.w Qmap) JX JY τ hτ =
-        (𝟙 JX.J) * jacobianPullback SX SX (Imap).left (Over.w Imap) JX JX σ hσ := by
+      rw [Category.assoc,Over.w ((eulerGlobalQuotient K xi k hx).hom.hom),hσ]
+    jacobianNorm ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((dicksonProjectiveModel K xi k hx).obj.obj.hom) (((eulerGlobalQuotient K xi k hx).hom.hom)).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) 2 (by decide) JX JY σ hσ ≫
+      jacobianPullback ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((dicksonProjectiveModel K xi k hx).obj.obj.hom) (((eulerGlobalQuotient K xi k hx).hom.hom)).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) JX JY τ hτ =
+        (𝟙 JX.J) * jacobianPullback ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) (((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)) JX JX σ hσ := by
   intro τ hτ
-  exact quadratic_jacobian_transfer SX SY (Qmap).left (Over.w Qmap)
-    (Imap).left (Over.w Imap) JX JY σ hσ τ hτ bundle
+  exact quadratic_jacobian_transfer ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((dicksonProjectiveModel K xi k hx).obj.obj.hom) (((eulerGlobalQuotient K xi k hx).hom.hom)).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom))
+    (((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)) JX JY σ hσ τ hτ bundle
 
 end Euler
 end
