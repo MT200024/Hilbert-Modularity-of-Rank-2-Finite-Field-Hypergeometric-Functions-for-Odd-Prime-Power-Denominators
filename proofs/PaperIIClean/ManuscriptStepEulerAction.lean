@@ -20,7 +20,7 @@ theorem generic_deck_one :
     genericDeck F N xi 1 (one_pow N) = RingHom.id (genericEulerAlgebra F N xi) := by
   apply AdjoinRoot.ringHom_ext
   · ext b
-    simp only [RingHom.id_apply, generic_deck_base]
+    simp only [RingHom.comp_apply, generic_deck_base, RingHom.id_apply]
   · rw [generic_deck_root, map_one, one_mul, RingHom.id_apply]
 
 theorem generic_deck_period (z : RatFunc F) (hz : z^N = 1)

@@ -32,14 +32,12 @@ jobs:
           ref: ${{ github.sha }}
           path: candidate
           persist-credentials: false
-      - uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: true
-          use-github-cache: false
+      - name: Set up Lean on the current checkout
+        if: matrix.version != '4.34.0'
+        uses: ./.github/actions/setup-paper-lean
+      - name: Set up Lean on the historical checkout
+        if: matrix.version == '4.34.0'
+        uses: ./candidate/.github/actions/setup-paper-lean
       - name: Compile and audit component
         env:
           VERSION: ${{ matrix.version }}

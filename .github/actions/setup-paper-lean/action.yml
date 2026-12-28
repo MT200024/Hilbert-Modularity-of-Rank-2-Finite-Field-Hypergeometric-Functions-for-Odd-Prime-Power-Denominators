@@ -1,32 +1,58 @@
 name: Set up the Paper II Lean toolchain
-description: Install the repository toolchain and Mathlib cache with bounded retries for HTTP failures
+description: Verify the Elan bootstrap, install the requested Lean version and fetch the Mathlib cache
 runs:
   using: composite
   steps:
-    - name: Configure network retries for the Elan installer
+    - name: Fetch and verify the Elan bootstrap
       shell: bash
       run: |
         set -euo pipefail
-        mkdir -p "$RUNNER_TEMP/paper-lean-curl"
-        # The pinned action runs curl -sSf to fetch elan-init.sh. curl retries
-        # HTTP 408, 429, 500, 502, 503 and 504 with exponential backoff.
-        printf '%s\n' 'retry = 5' 'retry-max-time = 180' 'connect-timeout = 30' \
-          > "$RUNNER_TEMP/paper-lean-curl/.curlrc"
-    - name: Install pinned Lean and fetch Mathlib
-      uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1 as used in geometry 157
-      env:
-        CURL_HOME: ${{ runner.temp }}/paper-lean-curl
-      with:
-        auto-config: false
-        build: false
-        test: false
-        lint: false
-        use-mathlib-cache: true
-        use-github-cache: false
-    - name: Verify the selected toolchain
+        # The three transports must yield the same v4.5.0 installer bytes.
+        rev=36ddaff586712bd1b667caf5ee2a55137eb5a89a
+        sha=a620ff1641616222c8d37c54845492004bb84d6877cdbc944dd65c1aa685bf53
+        dir="$RUNNER_TEMP/paper-lean"
+        mkdir -p "$dir"
+        fetch() {
+          curl --proto '=https' --proto-redir '=https' --silent --show-error --fail --location \
+            --retry 2 --retry-max-time 90 --connect-timeout 15 --max-time 45 "$@"
+        }
+        verified() {
+          printf '%s  %s\n' "$sha" "$dir/elan-init.sh" | sha256sum --check --status
+        }
+        if fetch -o "$dir/elan-init.sh" "https://raw.githubusercontent.com/leanprover/elan/$rev/elan-init.sh" && verified; then
+          echo 'Verified the pinned Elan script.'
+        elif fetch -H 'Accept: application/vnd.github.raw+json' -o "$dir/elan-init.sh" \
+            "https://api.github.com/repos/leanprover/elan/contents/elan-init.sh?ref=$rev" && verified; then
+          echo 'Verified the pinned Elan script from the GitHub contents API.'
+        elif fetch -o "$dir/elan.tar.gz" "https://codeload.github.com/leanprover/elan/tar.gz/$rev" &&
+            tar -xOzf "$dir/elan.tar.gz" "elan-$rev/elan-init.sh" > "$dir/elan-init.sh" && verified; then
+          echo 'Verified the pinned Elan script from the source archive.'
+        else
+          echo '::error::Unable to fetch a checksum-matching Elan script from any source.'
+          exit 1
+        fi
+        verified
+    - name: Install Elan and verify the pinned Lean toolchain
       shell: bash
       run: |
         set -euo pipefail
+        export CURL_HOME="$RUNNER_TEMP/paper-lean"
+        printf '%s\n' 'retry = 5' 'retry-max-time = 180' 'connect-timeout = 30' > "$CURL_HOME/.curlrc"
+        sh "$CURL_HOME/elan-init.sh" -y --default-toolchain none --no-modify-path
+        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+        export PATH="$HOME/.elan/bin:$PATH"
         version=$(cat lean-toolchain)
-        lean --version | grep -F "version ${version##*:v},"
+        for delay in 0 10 30; do
+          sleep "$delay"
+          if lean --version > "$CURL_HOME/version.txt"; then break; fi
+          if [[ $delay -eq 30 ]]; then exit 1; fi
+        done
+        grep -F "version ${version##*:v}," "$CURL_HOME/version.txt"
         lake --version
+    - name: Fetch the pinned Mathlib cache
+      shell: bash
+      run: |
+        set -euo pipefail
+        export MATHLIB_CACHE_GET_URL="${MATHLIB_CACHE_GET_URL-https://cache.mathlib.org/mathlib4}"
+        if [[ -z "$MATHLIB_CACHE_GET_URL" ]]; then unset MATHLIB_CACHE_GET_URL; fi
+        lake exe cache get
