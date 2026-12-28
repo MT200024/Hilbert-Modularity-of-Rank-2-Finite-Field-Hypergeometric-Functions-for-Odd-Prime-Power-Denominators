@@ -1598,7 +1598,7 @@ jobs:
               Prop15CyclicTransfer) expected=14 ;;
               Prop15InvariantField) expected=6 ;;
               ActualEulerProjectiveModel) expected=33 ;;
-              Prop15GlobalQuotient) expected=11 ;;
+              Prop15GlobalQuotient) expected=13 ;;
               ActualEulerJacobianTransfer) expected=4 ;;
               Prop15JacobianInvariant) expected=9 ;;
               *) exit 1 ;;
@@ -1802,7 +1802,7 @@ jobs:
               Prop15CyclicTransfer) expected=14 ;;
               Prop15InvariantField) expected=6 ;;
               ActualEulerProjectiveModel) expected=33 ;;
-              Prop15GlobalQuotient) expected=11 ;;
+              Prop15GlobalQuotient) expected=13 ;;
               ActualEulerJacobianTransfer) expected=4 ;;
               Prop15JacobianInvariant) expected=9 ;;
               *) exit 1 ;;

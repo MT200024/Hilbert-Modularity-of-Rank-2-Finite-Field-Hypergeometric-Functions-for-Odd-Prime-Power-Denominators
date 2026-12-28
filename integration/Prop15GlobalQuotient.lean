@@ -1,6 +1,9 @@
 import ActualEulerProjectiveModel
 import Prop15InvariantField
 import Mathlib.LinearAlgebra.Dimension.Finrank
+import StacksFrontier.AlgebraicGeometry.Curves.SeparableClosedPoint
+import StacksFrontier.AlgebraicGeometry.Curves.RiemannHurwitzFormula
+import StacksFrontier.AlgebraicGeometry.Curves.GenusZeroProjectiveLine
 
 /-! The global degree-two quotient with target the normal projective
 model of the Dickson fixed field. Comparison with the separately
@@ -92,6 +95,66 @@ theorem eulerGlobalQuotient_field_finrank (hx : xi ≠ 0) :
   exact (Algebra.finrank_eq_of_equiv_equiv eY eX hc).symm.trans
     (dicksonInvariantField_degree K xi k hx)
 
+/-- A dominant morphism and its associated rational map induce the same
+map on the generic stalks. Compare the two maps after composing their
+spectra with the canonical monomorphism from the generic point. -/
+theorem actualRationalMap_fieldHom_eq
+    (V W : Variety K) (g : V.Hom W) (q : V.toScheme ⟶ W.toScheme)
+    [IsDominant q] (hg : g.toRationalMap = q.toRationalMap) :
+    (fieldHomOfRationalMap V W g).toRingHom = dominantFunctionFieldMap q := by
+  rw [← functionFieldMap_eq_dominantFunctionFieldMap q]
+  have h : CommRingCat.ofHom (fieldHomOfRationalMap V W g).toRingHom =
+      CommRingCat.ofHom (functionFieldMap q) := by
+    apply Spec.map_injective
+    apply (cancel_mono (W.toScheme.fromSpecStalk (genericPoint W.toScheme))).mp
+    rw [fieldHomOfRationalMap_specMap, hg, functionFieldMap_fromSpecStalk]
+    simp only [Scheme.RationalMap.fromFunctionField_toRationalMap,
+      Scheme.PartialMap.fromSpecStalkOfMem_toPartialMap]
+  exact congrArg CommRingCat.Hom.hom h
+
+/-- The actual projective Euler quotient is finite locally free of rank
+two. The degree comes from the previously proved invariant-field
+extension; dominance, properness and normality are carried by the
+category of normal projective curves. -/
+set_option backward.isDefEq.respectTransparency false in
+theorem eulerGlobalQuotient_finiteLocallyFree_rank_two (hx : xi ≠ 0) :
+    Stacks.Morphisms.IsFiniteLocallyFreeOfRank
+      (eulerGlobalQuotient K xi k hx).hom.hom.left 2 := by
+  let X := eulerProjectiveCurve K xi NN NNpos
+  let Y := dicksonProjectiveModel K xi k hx
+  let f : X ⟶ Y := eulerGlobalQuotient K xi k hx
+  let q := f.hom.hom.left
+  letI : IsCurve K X.obj.obj.hom := X.property.1
+  letI : IsCurve K Y.obj.obj.hom := Y.property.1
+  letI : IsProper X.obj.obj.hom :=
+    isProper_of_isProjectiveMorphism _ X.property.2.1
+  letI : IsProper Y.obj.obj.hom :=
+    isProper_of_isProjectiveMorphism _ Y.property.2.1
+  letI : IsNormal Y.obj.obj.left := Y.property.2.2
+  letI : IsDominant q := f.hom.property
+  have hq : q ≫ Y.obj.obj.hom = X.obj.obj.hom := Over.w f.hom.hom
+  have hnc := not_constant_of_isDominant X.obj.obj.hom Y.obj.obj.hom q hq
+  letI : LocallyOfFiniteType q :=
+    locallyOfFiniteType_of_isCurve_comp K X.obj.obj.hom Y.obj.obj.hom q hq
+  let V := ((normalProjectiveCurveToCurve K).obj X).obj
+  let W := ((normalProjectiveCurveToCurve K).obj Y).obj
+  let g : V.Hom W := ((normalProjectiveCurveToCurve K).map f).hom
+  have he : (fieldHomOfRationalMap V W g).toRingHom = dominantFunctionFieldMap q :=
+    actualRationalMap_fieldHom_eq K V W g q rfl
+  have hfin : (letI : Algebra W.toScheme.functionField V.toScheme.functionField :=
+      (fieldHomOfRationalMap V W g).toRingHom.toAlgebra
+      Module.finrank W.toScheme.functionField V.toScheme.functionField = 2) := by
+    exact eulerGlobalQuotient_field_finrank K xi k hx
+  rw [he] at hfin
+  letI : Algebra Y.obj.obj.left.functionField X.obj.obj.left.functionField :=
+    (dominantFunctionFieldMap q).toAlgebra
+  have hdegree : degreeOver q = 2 := (degreeOver_eq_finrank q rfl).trans hfin
+  have hrank := isFiniteLocallyFreeOfRank_degreeOver_of_not_constant
+    X.obj.obj.hom Y.obj.obj.hom q hq hnc
+  change Stacks.Morphisms.IsFiniteLocallyFreeOfRank q (degreeOver q) at hrank
+  rw [hdegree] at hrank
+  exact hrank
+
 theorem eulerGlobalQuotient_invariant (hx : xi ≠ 0) :
     eulerInvolutionCurveMap K xi NN NNpos hx ≫ eulerGlobalQuotient K xi k hx =
       eulerGlobalQuotient K xi k hx := by
@@ -171,3 +234,6 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.eulerGlobalQuotient_universal
 #print axioms PaperIIExternal.NormalizedEuler.oppositeFieldIsoRingEquiv
 #print axioms PaperIIExternal.NormalizedEuler.eulerGlobalQuotient_field_finrank
+
+#print axioms PaperIIExternal.NormalizedEuler.actualRationalMap_fieldHom_eq
+#print axioms PaperIIExternal.NormalizedEuler.eulerGlobalQuotient_finiteLocallyFree_rank_two
