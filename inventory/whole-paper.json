@@ -1,7 +1,7 @@
 {
   "prior": "fe2088dc73fbc50bd4748d956c5b3f35d0a43206",
-  "geometry_commit": "9c387afe0efbaabc638134593c031d1f575b07d3",
-  "geometry_run": 52195793914,
+  "geometry_commit": "eb83e5f87c9d5cc360eb49c472a1e311b87bc1db",
+  "geometry_run": 52209267832,
   "tracks": {
     "A": [
       14,
@@ -81,12 +81,14 @@
       "Certification.Review1",
       "FrobeniusPower",
       "TrackDAutomorphic48",
-      "ResidualFrobeniusDensity"
+      "ResidualFrobeniusDensity",
+      "ManuscriptStepTwist"
     ],
     "2": [
       "Certification.Review2",
       "CertificationResidual24_2",
-      "CyclotomicQuadraticCharacter"
+      "CyclotomicQuadraticCharacter",
+      "ManuscriptStepResidual"
     ],
     "3": [
       "CyclotomicPrimeRamification",
@@ -107,7 +109,8 @@
       "FinalOrdinary6Integrated",
       "Certification.Review6",
       "IntegratedPeriod37_39",
-      "OrdinaryExactSequence6"
+      "OrdinaryExactSequence6",
+      "ManuscriptStepPeriod"
     ],
     "7": [
       "GPRVApplicability",
@@ -142,11 +145,13 @@
     "14": [
       "EulerAffinePowerBridge",
       "GPRVEulerGeometry",
-      "ActualEulerScheme"
+      "ActualEulerScheme",
+      "ManuscriptStepEulerAction"
     ],
     "15": [
       "EulerQuotientGeometry",
-      "PointedJacobianIntegration"
+      "PointedJacobianIntegration",
+      "ManuscriptStepGraph"
     ],
     "16": [
       "ActualPrimitiveFactor",
@@ -156,20 +161,24 @@
     "17": [
       "ActualPrimitiveJacobianRM",
       "PrimitiveRMAssembly",
-      "ActualRMIdentification"
+      "ActualRMIdentification",
+      "ManuscriptStepGraph"
     ],
     "18": [
-      "LabelledGraphTransfer"
+      "LabelledGraphTransfer",
+      "ManuscriptStepGraph"
     ],
     "19": [
       "GlobalRankOneClassification",
       "FinalIrreducibility19",
       "Certification.Review19",
-      "IntegratedPurity19"
+      "IntegratedPurity19",
+      "ManuscriptStepGraph"
     ],
     "20": [
       "EulerResidualTrace",
-      "ActualGPRVTraceComparison"
+      "ActualGPRVTraceComparison",
+      "ManuscriptStepGraph"
     ],
     "21": [
       "ResidualInvolution",
@@ -178,7 +187,8 @@
     "22": [
       "ActualGPRVTraceComparison",
       "IntegratedPurity19",
-      "ResidualFrobeniusDensity"
+      "ResidualFrobeniusDensity",
+      "ManuscriptStepGraph"
     ],
     "23": [
       "ActualPolarizationComparison",
@@ -190,7 +200,8 @@
     "24": [
       "IntegralResidualChebotarev",
       "CertificationResidual24_2",
-      "Certification.Review24"
+      "Certification.Review24",
+      "ManuscriptStepResidual"
     ],
     "25": [
       "CyclotomicQuadraticCharacter"
@@ -210,7 +221,8 @@
     "30": [
       "ActualDDMMCorrespondence",
       "AssemblyToric30_33_35",
-      "AssemblyToricThresholds"
+      "AssemblyToricThresholds",
+      "ManuscriptStepCusps"
     ],
     "31": [
       "CyclotomicCentreBounds"
@@ -220,40 +232,47 @@
     ],
     "33": [
       "AssemblyToricThresholds",
-      "AssemblyToric30_33_35"
+      "AssemblyToric30_33_35",
+      "ManuscriptStepCusps"
     ],
     "34": [
       "Focused34ToricFactor"
     ],
     "35": [
       "AssemblyToric30_33_35",
-      "RaynaudTorsionAlgebra"
+      "RaynaudTorsionAlgebra",
+      "ManuscriptStepCusps"
     ],
     "36": [
       "CanonicalRaynaudIntegration",
-      "ActualRaynaudEquivariance"
+      "ActualRaynaudEquivariance",
+      "ManuscriptStepPeriod"
     ],
     "37": [
       "ActualRaynaudRank37",
-      "Certification.Review37"
+      "Certification.Review37",
+      "ManuscriptStepPeriod"
     ],
     "38": [
       "ActualFontaineComparison",
       "FontaineGradedComparison38",
       "Certification.Review38",
-      "SevenFontaine38"
+      "SevenFontaine38",
+      "ManuscriptStepPeriod"
     ],
     "39": [
       "TrackCOrdinary39",
       "Certification.Review39",
       "ParallelOrdinary39",
-      "IntegratedPeriod37_39"
+      "IntegratedPeriod37_39",
+      "ManuscriptStepPeriod"
     ],
     "40": [
       "Certification.Review40",
       "LocalOrdinaryAlgebra",
       "ParallelOrdinary39",
-      "Batch9Candidates"
+      "Batch9Candidates",
+      "ManuscriptStepCusps"
     ],
     "41": [
       "ActualSkinnerWilesApplication",
@@ -272,12 +291,14 @@
       "ActualSkinnerWilesApplication",
       "Certification.Review45",
       "CyclotomicQuadraticCharacter",
-      "CertificationLifting45_46"
+      "CertificationLifting45_46",
+      "ManuscriptStepOrdinaryWeights"
     ],
     "46": [
       "CertificationLifting45_46",
       "Certification.Review46",
-      "LiftingDeductions45"
+      "LiftingDeductions45",
+      "ManuscriptStepOrdinaryWeights"
     ],
     "47": [
       "ResidualFrobeniusDensity",
@@ -286,7 +307,8 @@
     "48": [
       "ActualAutomorphicSystemComparison",
       "Certification.Review48",
-      "TrackDAutomorphic48"
+      "TrackDAutomorphic48",
+      "ManuscriptStepTwist"
     ],
     "49": [
       "ExternalInputComponents",
@@ -324,11 +346,13 @@
     "1": [
       "PaperIIClean.Manuscript.IntroFiniteField.split_inert_eigenvalue_formula",
       "PaperIIClean.common_quadratic_all_power_traces",
-      "PaperIIClean.Manuscript.Promotion.promotion_from_two_source_comparisons"
+      "PaperIIClean.Manuscript.Promotion.promotion_from_two_source_comparisons",
+      "PaperIIClean.Manuscript.AutomorphicTwist.quadratic_twist_power_traces"
     ],
     "2": [
       "PaperIIClean.Manuscript.DirectResidual.residual_from_integral_euler_all_descents",
-      "PaperIIClean.Manuscript.RatioField.absolute_modp_cyclotomic_ratio"
+      "PaperIIClean.Manuscript.RatioField.absolute_modp_cyclotomic_ratio",
+      "PaperIIClean.Manuscript.DirectResidual.residual_from_nontrivial_quadratic_determinant"
     ],
     "5": [
       "PaperIIClean.Manuscript.ResidueCharacter.named_prime_effective_trace",
@@ -340,7 +364,8 @@
     "6": [
       "PaperIIClean.Manuscript.LabelledOrdinary.ordinary_iff_exact_rank_one_quotient",
       "PaperIIClean.Manuscript.LabelledOrdinary.ordinaryAtCoefficientEmbedding",
-      "PaperIIClean.Manuscript.LabelledOrdinary.rank_one_quotient_character"
+      "PaperIIClean.Manuscript.LabelledOrdinary.rank_one_quotient_character",
+      "PaperIIClean.Manuscript.LabelledOrdinary.period_and_ordinary_at_embedding"
     ],
     "8": [
       "PaperIIClean.Manuscript.FrobeniusConvention.geometric_action_is_arithmetic_pullback",
@@ -353,12 +378,16 @@
       "PaperIIClean.Manuscript.EulerScheme.generic_euler_geometric_field",
       "PaperIIClean.Manuscript.EulerScheme.generic_euler_finrank",
       "PaperIIClean.Manuscript.EulerScheme.genericDeckEquiv",
-      "PaperIIClean.Manuscript.EulerScheme.normalized_coordinate_equation"
+      "PaperIIClean.Manuscript.EulerScheme.normalized_coordinate_equation",
+      "PaperIIClean.Manuscript.EulerScheme.generic_deck_product",
+      "PaperIIClean.Manuscript.EulerScheme.generic_deck_one",
+      "PaperIIClean.Manuscript.EulerScheme.generic_deck_period"
     ],
     "15": [
       "PaperIIClean.Manuscript.DicksonQuotient.quotient_coordinates_fixed",
       "PaperIIClean.Manuscript.DicksonQuotient.quotient_fixed_field_of_involution",
-      "PaperIIClean.Manuscript.ToricAssembly.pointedJacobianMap_comp"
+      "PaperIIClean.Manuscript.ToricAssembly.pointedJacobianMap_comp",
+      "PaperIIClean.Manuscript.LabelledGraph.quotient_trace_eq_label"
     ],
     "16": [
       "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actualPrimitiveProjector",
@@ -370,28 +399,35 @@
       "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actual_primitive_annihilator",
       "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.rm_generator_minpoly",
       "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.rmActionFromGenerator_injective",
-      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.realCyclotomicRMAction"
+      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.realCyclotomicRMAction",
+      "PaperIIClean.Manuscript.LabelledGraph.quotient_rotation_scalar"
     ],
     "18": [
       "PaperIIClean.Manuscript.LabelledGraph.labelled_graph_chain",
       "PaperIIClean.Module6B.labelledTransfer_equivariant",
-      "PaperIIClean.Manuscript.RealMultiplication.symmetric_deck_commutes"
+      "PaperIIClean.Manuscript.RealMultiplication.symmetric_deck_commutes",
+      "PaperIIClean.Manuscript.LabelledGraph.quotient_rotation_scalar",
+      "PaperIIClean.Manuscript.LabelledGraph.quotient_trace_eq_label",
+      "PaperIIClean.Manuscript.LabelledGraph.quotient_no_eigenline"
     ],
     "19": [
       "PaperIIClean.Manuscript.PurityObstruction.parallel_exponents_from_unit_squares",
       "PaperIIClean.Manuscript.PurityObstruction.factor_and_dual_irreducible_from_ambient_purity",
-      "PaperIIClean.Manuscript.PurityObstruction.no_dual_eigenfunctional_of_irreducible_rank_two"
+      "PaperIIClean.Manuscript.PurityObstruction.no_dual_eigenfunctional_of_irreducible_rank_two",
+      "PaperIIClean.Manuscript.LabelledGraph.quotient_no_eigenline"
     ],
     "20": [
       "PaperIIClean.Manuscript.EulerTrace.euler_sum_from_fixed_point_weights",
       "PaperIIClean.Manuscript.EulerTrace.actual_nontrivial_jacobi_formula",
-      "PaperIIClean.Manuscript.EulerTrace.generic_fourier_gauss_cancellation"
+      "PaperIIClean.Manuscript.EulerTrace.generic_fourier_gauss_cancellation",
+      "PaperIIClean.Manuscript.LabelledGraph.quotient_trace_eq_label"
     ],
     "22": [
       "PaperIIClean.Manuscript.ResidueCharacter.named_prime_effective_trace",
       "PaperIIClean.Manuscript.Promotion.compatible_representations_promotion",
       "PaperIIClean.Module70.inert_descent_ambiguity",
-      "PaperIIClean.Manuscript.PurityObstruction.factor_and_dual_irreducible_from_ambient_purity"
+      "PaperIIClean.Manuscript.PurityObstruction.factor_and_dual_irreducible_from_ambient_purity",
+      "PaperIIClean.Manuscript.LabelledGraph.quotient_trace_eq_label"
     ],
     "23": [
       "PaperIIClean.Manuscript.BDet.labelled_determinant_from_ambient_eigenspaces",
@@ -401,58 +437,71 @@
     ],
     "24": [
       "PaperIIClean.Manuscript.DirectResidual.lattice_reduction_coefficients",
-      "PaperIIClean.Manuscript.DirectResidual.residual_from_integral_euler_all_descents"
+      "PaperIIClean.Manuscript.DirectResidual.residual_from_integral_euler_all_descents",
+      "PaperIIClean.Manuscript.DirectResidual.residual_from_nontrivial_quadratic_determinant"
     ],
     "30": [
       "PaperIIClean.Manuscript.ToricAssembly.dickson_toric_assembly",
       "PaperIIClean.Manuscript.DDMMCorrespondence.actual_toric_neron_identity",
-      "PaperIIClean.Manuscript.ToricAssembly.deep_toric30_candidate"
+      "PaperIIClean.Manuscript.ToricAssembly.deep_toric30_candidate",
+      "PaperIIClean.Manuscript.ToricAssembly.either_cusp_toric_tower"
     ],
     "33": [
       "PaperIIClean.Manuscript.ToricAssembly.ternary_toric33_candidate",
-      "PaperIIClean.Manuscript.ToricAssembly.dickson_toric_assembly"
+      "PaperIIClean.Manuscript.ToricAssembly.dickson_toric_assembly",
+      "PaperIIClean.Manuscript.ToricAssembly.either_cusp_toric_tower"
     ],
     "35": [
       "PaperIIClean.Manuscript.ToricAssembly.mumford_factor_stage_deduction",
       "PaperIIClean.Manuscript.ToricAssembly.factor_toric_tower",
-      "PaperIIClean.Manuscript.ToricFactor.subquotient_totally_toric"
+      "PaperIIClean.Manuscript.ToricFactor.subquotient_totally_toric",
+      "PaperIIClean.Manuscript.ToricAssembly.either_cusp_toric_tower"
     ],
     "36": [
       "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.fixed_lattice_rational_period",
       "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.canonicalRaynaudData",
-      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actual_split_torus_cyclotomic"
+      "PaperIIClean.Manuscript.RaynaudPeriod.Focus36.actual_split_torus_cyclotomic",
+      "PaperIIClean.Manuscript.LabelledOrdinary.period_and_ordinary_at_embedding"
     ],
     "37": [
-      "PaperIIClean.Manuscript.RaynaudPeriod.completed_period_rank_from_same_uniformization"
+      "PaperIIClean.Manuscript.RaynaudPeriod.completed_period_rank_from_same_uniformization",
+      "PaperIIClean.Manuscript.LabelledOrdinary.period_and_ordinary_at_embedding"
     ],
     "38": [
       "PaperIIClean.Manuscript.FinitePeriod.fontaine_split_fixed_coordinates",
       "PaperIIClean.Manuscript.FinitePeriod.fontaine_fixed_via_equivariant_residues",
-      "PaperIIClean.Manuscript.FinitePeriod.canonical_descent_map_bijective"
+      "PaperIIClean.Manuscript.FinitePeriod.canonical_descent_map_bijective",
+      "PaperIIClean.Manuscript.LabelledOrdinary.period_and_ordinary_at_embedding"
     ],
     "39": [
       "PaperIIClean.Manuscript.LabelledOrdinary.rank_and_ordinary_of_same_period",
       "PaperIIClean.Manuscript.LabelledOrdinary.labelled_DO_from_finite_period",
-      "PaperIIClean.Manuscript.LabelledOrdinary.ordinary_from_canonical_descended_quotient"
+      "PaperIIClean.Manuscript.LabelledOrdinary.ordinary_from_canonical_descended_quotient",
+      "PaperIIClean.Manuscript.LabelledOrdinary.period_and_ordinary_at_embedding"
     ],
     "40": [
       "PaperIIClean.Manuscript.Batch9.two_cusp_branch_large",
       "PaperIIClean.Manuscript.Batch9.two_cusp_branch_ternary",
-      "PaperIIClean.Manuscript.LabelledOrdinary.ordinary_from_canonical_descended_quotient"
+      "PaperIIClean.Manuscript.LabelledOrdinary.ordinary_from_canonical_descended_quotient",
+      "PaperIIClean.Manuscript.ToricAssembly.either_cusp_toric_tower",
+      "PaperIIClean.Manuscript.ToricAssembly.ordinary_from_toric_period_comparison"
     ],
     "45": [
       "PaperIIClean.Manuscript.LiftingDeductions.principal_units_continuous_discrete_quotient",
       "PaperIIClean.Manuscript.LiftingDeductions.corrected_quotient_into_principal_units",
-      "PaperIIClean.Manuscript.RatioField.absolute_modp_cyclotomic_ratio"
+      "PaperIIClean.Manuscript.RatioField.absolute_modp_cyclotomic_ratio",
+      "PaperIIClean.Manuscript.LiftingDeductions.corrected_quotient_and_parallel_weight"
     ],
     "46": [
       "PaperIIClean.Manuscript.LiftingDeductions.labelled_parallel_weight_two_from_ordinary",
-      "PaperIIClean.Manuscript.LiftingDeductions.corrected_quotient_into_principal_units"
+      "PaperIIClean.Manuscript.LiftingDeductions.corrected_quotient_into_principal_units",
+      "PaperIIClean.Manuscript.LiftingDeductions.corrected_quotient_and_parallel_weight"
     ],
     "48": [
       "PaperIIClean.Manuscript.Promotion.promotion_from_two_source_comparisons",
       "PaperIIClean.Manuscript.AutomorphicTwist.quadratic_twist_twice",
-      "PaperIIClean.Manuscript.AutomorphicTwist.geometric_dual_frobenius_charpoly"
+      "PaperIIClean.Manuscript.AutomorphicTwist.geometric_dual_frobenius_charpoly",
+      "PaperIIClean.Manuscript.AutomorphicTwist.quadratic_twist_power_traces"
     ]
   },
   "statements": {

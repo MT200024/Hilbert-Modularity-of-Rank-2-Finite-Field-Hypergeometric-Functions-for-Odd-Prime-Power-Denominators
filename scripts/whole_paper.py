@@ -60,6 +60,19 @@ def validate():
     require(set(DECLS)==set(map(str,OPEN)) and all(ns and len(set(ns))==len(ns)
             and all(re.fullmatch(r"PaperIIClean\.[A-Za-z0-9_.]+",n) for n in ns)
             for ns in DECLS.values()), "Missing or invalid declaration targets")
+    # Every open entry must invoke a named new theorem in a selected source file.
+    extensions={}
+    for file in (SUPPORT/"PaperIIClean").glob("ManuscriptStep*.lean"):
+        body=file.read_text()
+        ns=re.findall(r"^namespace (PaperIIClean\.[A-Za-z0-9_.]+)$",body,re.M)
+        require(len(ns)==1, "Expected one fully qualified namespace in "+file.name)
+        extensions[file.stem]={ns[0]+"."+n for n in re.findall(r"^theorem (\w+)",body,re.M)}
+    assigned=set()
+    for key,names in DECLS.items():
+        selected=set().union(*(extensions.get(m,set()) for m in MODULES[key]))
+        require(bool(selected.intersection(names)), "No added proof selected for "+key)
+        assigned.update(selected.intersection(names))
+    require(assigned==set().union(*extensions.values()),"Unaudited added theorem")
     frozen=PLAN["statements"]
     require(len(frozen)==56 and all(frozen[str(i)]["label"]==n["label"]
             and re.fullmatch("[a-f0-9]{64}",frozen[str(i)]["sha256"])
