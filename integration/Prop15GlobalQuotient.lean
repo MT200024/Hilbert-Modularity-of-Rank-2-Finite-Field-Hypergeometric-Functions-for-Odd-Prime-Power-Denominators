@@ -1,5 +1,6 @@
 import ActualEulerProjectiveModel
 import Prop15InvariantField
+import Mathlib.LinearAlgebra.Dimension.Finrank
 
 /-! The global degree-two quotient with target the normal projective
 model of the Dickson fixed field. Comparison with the separately
@@ -44,6 +45,52 @@ theorem eulerGlobalQuotient_pullback (hx : xi ≠ 0) :
         (dicksonModelFieldIso K xi k hx).hom =
       (eulerProjectiveFieldIso K xi NN NNpos).hom ≫ (dicksonFieldInclusion K xi k hx).op :=
   (eulerProjectiveEquiv K).counitIso.hom.naturality (dicksonFieldInclusion K xi k hx).op
+
+/-- Extract the underlying ring equivalence from the actual opposite
+function-field category isomorphism. The direction reverses because
+the curve functor is contravariant on fields. -/
+def oppositeFieldIsoRingEquiv
+    {A B : (FinitelyGeneratedFieldExtensionTrdegOne K)ᵒᵖ}
+    (e : A ≅ B) : B.unop.obj.obj ≃+* A.unop.obj.obj where
+  toFun := e.hom.unop.hom.hom.hom
+  invFun := e.inv.unop.hom.hom.hom
+  left_inv := by
+    intro x
+    exact congrArg (fun f : B ⟶ B => f.unop.hom.hom.hom x) e.inv_hom_id
+  right_inv := by
+    intro x
+    exact congrArg (fun f : A ⟶ A => f.unop.hom.hom.hom x) e.hom_inv_id
+  map_mul' := map_mul e.hom.unop.hom.hom.hom
+  map_add' := map_add e.hom.unop.hom.hom.hom
+
+/-- Exact degree of the morphism on the fields obtained by applying the
+normal-projective-curve anti-equivalence, with the algebra structure
+induced by this actual morphism. Transport the known degree through
+the counit isomorphisms, rather than assuming a rank-two scheme map. -/
+theorem eulerGlobalQuotient_field_finrank (hx : xi ≠ 0) :
+    let X := (eulerProjectiveEquiv K).functor.obj (eulerProjectiveCurve K xi NN NNpos)
+    let Y := (eulerProjectiveEquiv K).functor.obj (dicksonProjectiveModel K xi k hx)
+    let f := (eulerProjectiveEquiv K).functor.map (eulerGlobalQuotient K xi k hx)
+    letI : Algebra Y.unop.obj.obj X.unop.obj.obj := f.unop.hom.hom.hom.toRingHom.toAlgebra
+    Module.finrank Y.unop.obj.obj X.unop.obj.obj = 2 := by
+  let X := (eulerProjectiveEquiv K).functor.obj (eulerProjectiveCurve K xi NN NNpos)
+  let Y := (eulerProjectiveEquiv K).functor.obj (dicksonProjectiveModel K xi k hx)
+  let f : X ⟶ Y := (eulerProjectiveEquiv K).functor.map (eulerGlobalQuotient K xi k hx)
+  letI : Algebra Y.unop.obj.obj X.unop.obj.obj := f.unop.hom.hom.hom.toRingHom.toAlgebra
+  let eX : EulerField K xi NN ≃+* X.unop.obj.obj :=
+    oppositeFieldIsoRingEquiv K (eulerProjectiveFieldIso K xi NN NNpos)
+  let eY : DD ≃+* Y.unop.obj.obj :=
+    oppositeFieldIsoRingEquiv K (dicksonModelFieldIso K xi k hx)
+  have hc : (algebraMap Y.unop.obj.obj X.unop.obj.obj).comp eY.toRingHom =
+      eX.toRingHom.comp (algebraMap DD (EulerField K xi NN)) := by
+    apply RingHom.ext
+    intro x
+    exact congrArg
+      (fun t : X ⟶ Opposite.op (dicksonFieldObject K xi k hx) =>
+        t.unop.hom.hom.hom x)
+      (eulerGlobalQuotient_pullback K xi k hx)
+  exact (Algebra.finrank_eq_of_equiv_equiv eY eX hc).symm.trans
+    (dicksonInvariantField_degree K xi k hx)
 
 theorem eulerGlobalQuotient_invariant (hx : xi ≠ 0) :
     eulerInvolutionCurveMap K xi NN NNpos hx ≫ eulerGlobalQuotient K xi k hx =
@@ -122,3 +169,5 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.eulerGlobalQuotient_invariant
 #print axioms PaperIIExternal.NormalizedEuler.dicksonFieldInclusion_universal
 #print axioms PaperIIExternal.NormalizedEuler.eulerGlobalQuotient_universal
+#print axioms PaperIIExternal.NormalizedEuler.oppositeFieldIsoRingEquiv
+#print axioms PaperIIExternal.NormalizedEuler.eulerGlobalQuotient_field_finrank
