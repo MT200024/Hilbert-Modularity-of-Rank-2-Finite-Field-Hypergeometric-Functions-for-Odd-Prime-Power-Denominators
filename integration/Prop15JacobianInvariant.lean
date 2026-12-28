@@ -209,6 +209,26 @@ theorem euler_jacobian_pullback_fixed :
     ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom))
     JX JY σ hσ τ hτ h
 
+/-- Norm invariance on the actual Euler quotient, using the proved deck
+relations. Smoothness, pointed Jacobians and rank two remain explicit. -/
+theorem euler_jacobian_norm_fixed
+    [Stacks.Morphisms.IsFiniteLocallyFreeOfRank ((eulerGlobalQuotient K xi k hx).hom.hom).left 2] :
+    jacobianPullback ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)
+      ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)) JX JX σ hσ ≫
+    jacobianNorm ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)
+      ((dicksonProjectiveModel K xi k hx).obj.obj.hom) ((eulerGlobalQuotient K xi k hx).hom.hom).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) 2 (by decide) JX JY σ hσ =
+    jacobianNorm ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)
+      ((dicksonProjectiveModel K xi k hx).obj.obj.hom) ((eulerGlobalQuotient K xi k hx).hom.hom).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) 2 (by decide) JX JY σ hσ := by
+  have h : ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left ≫ ((eulerGlobalQuotient K xi k hx).hom.hom).left = ((eulerGlobalQuotient K xi k hx).hom.hom).left :=
+    congrArg (fun f : (eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))) ⟶ (dicksonProjectiveModel K xi k hx) => f.hom.hom.left)
+      (eulerGlobalQuotient_invariant K xi k hx)
+  have hsq : ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left ≫ ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left = 𝟙 _ :=
+    congrArg (fun f : (eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))) ⟶ (eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))) => f.hom.hom.left)
+      (eulerInvolutionCurveMap_square K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx)
+  exact jacobian_norm_fixed ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)
+    ((dicksonProjectiveModel K xi k hx).obj.obj.hom) ((eulerGlobalQuotient K xi k hx).hom.hom).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom))
+    ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)) 2 (by decide) JX JY σ hσ h hsq
+
 end Euler
 end
 end PaperIIExternal.RelativeNorm
@@ -222,3 +242,4 @@ end PaperIIExternal.RelativeNorm
 #print axioms PaperIIExternal.RelativeNorm.overPicardNorm_fixed
 #print axioms PaperIIExternal.RelativeNorm.picZero_norm_fixed
 #print axioms PaperIIExternal.RelativeNorm.jacobian_norm_fixed
+#print axioms PaperIIExternal.RelativeNorm.euler_jacobian_norm_fixed

@@ -1600,7 +1600,7 @@ jobs:
               ActualEulerProjectiveModel) expected=33 ;;
               Prop15GlobalQuotient) expected=9 ;;
               ActualEulerJacobianTransfer) expected=4 ;;
-              Prop15JacobianInvariant) expected=8 ;;
+              Prop15JacobianInvariant) expected=9 ;;
               *) exit 1 ;;
             esac
             test "${#names[@]}" -eq "$expected"
@@ -1804,7 +1804,7 @@ jobs:
               ActualEulerProjectiveModel) expected=33 ;;
               Prop15GlobalQuotient) expected=9 ;;
               ActualEulerJacobianTransfer) expected=4 ;;
-              Prop15JacobianInvariant) expected=8 ;;
+              Prop15JacobianInvariant) expected=9 ;;
               *) exit 1 ;;
             esac
             test "${#names[@]}" -eq "$expected"
