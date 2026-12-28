@@ -172,6 +172,8 @@ theorem jacobian_norm_fixed (h : i ≫ q = q) (hsq : i ≫ i = 𝟙 X) :
     unfold jacobianPullback jacobianNorm
     rw [← Category.assoc, representedPicZeroMap_class, representedPicZeroMap_class,
         picZero_norm_fixed sX sY q hq i hi d hd h hsq JX.J z]
+    exact (representedPicZeroMap_class sX sY JX JY σX hσX
+      (picZeroNorm sX sY q hq d hd) JX.J z).symm
   rw [hz, Category.id_comp, Category.id_comp] at eq
   exact eq
 
