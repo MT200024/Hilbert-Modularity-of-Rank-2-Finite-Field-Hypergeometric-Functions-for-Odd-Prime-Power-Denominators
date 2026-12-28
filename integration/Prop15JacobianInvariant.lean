@@ -61,6 +61,80 @@ theorem picZero_pullback_fixed (h : i ≫ q = q) (T : Over (Spec (.of L)))
     (QuotientAddGroup.mk' (baseClasses sX T)) (P w)
   rw [he]
 
+
+/-- An involution over the quotient remains an isomorphism on every
+test scheme. The resulting square over the identity is Cartesian. -/
+theorem overCurveMap_involution_cartesian (h : i ≫ q = q)
+    (hsq : i ≫ i = 𝟙 X) (T : Over (Spec (.of L))) :
+    IsPullback (overCurveMap sX sX i hi T) (overCurveMap sX sY q hq T)
+      (overCurveMap sX sY q hq T) (𝟙 (bc sY T)) := by
+  let j := overCurveMap sX sX i hi T
+  have hj : j ≫ j = 𝟙 _ := by
+    apply pullback.hom_ext
+    · change (overCurveMap sX sX i hi T ≫ overCurveMap sX sX i hi T) ≫
+          pullback.fst sX T.hom = (𝟙 _) ≫ pullback.fst sX T.hom
+      rw [Category.assoc, overCurveMap_fst, ← Category.assoc, overCurveMap_fst,
+          Category.assoc, hsq, Category.comp_id, Category.id_comp]
+    · change (overCurveMap sX sX i hi T ≫ overCurveMap sX sX i hi T) ≫
+          bcProj sX T = (𝟙 _) ≫ bcProj sX T
+      simp only [Category.assoc, overCurveMap_snd, Category.id_comp]
+  letI : IsIso j := ⟨⟨j, hj, hj⟩⟩
+  let f := overCurveMap sX sY q hq T
+  have hf : j ≫ f = f := overCurveMap_fixed sX sY q hq i hi h T
+  have sq : CommSq f j (𝟙 (bc sY T)) f := ⟨by rw [Category.comp_id, hf]⟩
+  exact (IsPullback.of_vert_isIso sq).flip
+
+variable (d : ℕ) [Stacks.Morphisms.IsFiniteLocallyFreeOfRank q d] (hd : 0 < d)
+
+/-- Norm invariance is a consequence of canonical norm base change, not
+a hypothesis on Picard classes. -/
+theorem overPicardNorm_fixed (h : i ≫ q = q) (hsq : i ≫ i = 𝟙 X)
+    (T : Over (Spec (.of L))) (c : (bc sX T).picardGroup) :
+    overPicardNorm sX sY q hq d hd T
+      (pullbackPicardHom (overCurveMap sX sX i hi T) c) =
+    overPicardNorm sX sY q hq d hd T c := by
+  letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank (overCurveMap sX sY q hq T) d :=
+    curve_baseChange_rank sX sY q hq T.hom d
+  have hb := canonical_norm_baseChange
+    (overCurveMap sX sY q hq T) (overCurveMap sX sY q hq T)
+    (overCurveMap sX sX i hi T) (𝟙 (bc sY T)) d hd
+    (overCurveMap_involution_cartesian sX sY q hq i hi h hsq T) c
+  have hid : pullbackPicardHom (𝟙 (bc sY T))
+      (canonicalPicardNorm (overCurveMap sX sY q hq T) d hd c) =
+      canonicalPicardNorm (overCurveMap sX sY q hq T) d hd c := by
+    rw [← scheme_pullback_eq_picardHom]
+    first | exact schemePullbackClass_id _ _ | simp
+  rw [hid] at hb
+  exact hb.symm
+
+theorem picZero_norm_fixed (h : i ≫ q = q) (hsq : i ≫ i = 𝟙 X)
+    (T : Over (Spec (.of L))) (z : (relativePicZeroFunctor L sX).obj (op T)) :
+    (picZeroNorm sX sY q hq d hd).app (op T)
+      ((picZeroPullback sX sX i hi).app (op T) z) =
+    (picZeroNorm sX sY q hq d hd).app (op T) z := by
+  have hs : Function.Surjective (fun w : degreeZero sX T =>
+      (QuotientAddGroup.mk' (baseClasses sX T) w :
+        (relativePicZeroFunctor L sX).obj (op T))) :=
+    QuotientAddGroup.mk'_surjective (baseClasses sX T)
+  obtain ⟨w,rfl⟩ := hs z
+  let I := degreeZeroHom sX sX
+    (fun U => pullbackPicardHom (overCurveMap sX sX i hi U))
+    (fun a c => overPicardPullback_natural sX sX i hi a c) T
+  let N := degreeZeroHom sX sY (overPicardNorm sX sY q hq d hd)
+    (fun a c => overPicardNorm_natural sX sY q hq d hd a c) T
+  have he : N (I w) = N w := by
+    apply Subtype.ext
+    apply (smallEquiv (bc sY T)).injective
+    change smallEquiv _ (smallPicardMap sX sY
+      (overPicardNorm sX sY q hq d hd) T
+      (smallPicardMap sX sX (fun U => pullbackPicardHom (overCurveMap sX sX i hi U)) T w.val)) =
+      smallEquiv _ (smallPicardMap sX sY
+        (overPicardNorm sX sY q hq d hd) T w.val)
+    simp only [smallPicardMap_class, overPicardNorm_fixed sX sY q hq i hi d hd h hsq T]
+  change (QuotientAddGroup.mk' (baseClasses sY T)) (N (I w)) =
+    (QuotientAddGroup.mk' (baseClasses sY T)) (N w)
+  rw [he]
+
 variable (JX : Jacobian L sX) (JY : Jacobian L sY)
 variable (σX : Spec (.of L) ⟶ X) (hσX : σX ≫ sX = 𝟙 _)
 variable (σY : Spec (.of L) ⟶ Y) (hσY : σY ≫ sY = 𝟙 _)
@@ -81,6 +155,26 @@ theorem jacobian_pullback_fixed (h : i ≫ q = q) :
         picZero_pullback_fixed sX sY q hq i hi h JY.J z]
   rw [hz, Category.id_comp, Category.id_comp] at eq
   exact eq
+
+/-- The norm is unchanged by the deck involution on the represented
+Jacobian, with no reverse norm--pullback identity assumed. -/
+theorem jacobian_norm_fixed (h : i ≫ q = q) (hsq : i ≫ i = 𝟙 X) :
+    jacobianPullback sX sX i hi JX JX σX hσX ≫
+      jacobianNorm sX sY q hq d hd JX JY σX hσX =
+    jacobianNorm sX sY q hq d hd JX JY σX hσX := by
+  let z : (relativePicZeroFunctor L sX).obj (op JX.J) :=
+    (pointedJacobianIso sX JX σX hσX).inv.app (op JX.J) (𝟙 JX.J)
+  have hz : JX.ι.app (op JX.J) z = 𝟙 JX.J :=
+    jacobian_iota_representative sX JX σX hσX JX.J (𝟙 JX.J)
+  have eq : JX.ι.app (op JX.J) z ≫ jacobianPullback sX sX i hi JX JX σX hσX ≫
+        jacobianNorm sX sY q hq d hd JX JY σX hσX =
+      JX.ι.app (op JX.J) z ≫ jacobianNorm sX sY q hq d hd JX JY σX hσX := by
+    unfold jacobianPullback jacobianNorm
+    rw [← Category.assoc, representedPicZeroMap_class, representedPicZeroMap_class,
+        picZero_norm_fixed sX sY q hq i hi d hd h hsq JX.J z]
+  rw [hz, Category.id_comp, Category.id_comp] at eq
+  exact eq
+
 end Transfer
 
 section Euler
@@ -121,3 +215,8 @@ end PaperIIExternal.RelativeNorm
 #print axioms PaperIIExternal.RelativeNorm.picZero_pullback_fixed
 #print axioms PaperIIExternal.RelativeNorm.jacobian_pullback_fixed
 #print axioms PaperIIExternal.RelativeNorm.euler_jacobian_pullback_fixed
+
+#print axioms PaperIIExternal.RelativeNorm.overCurveMap_involution_cartesian
+#print axioms PaperIIExternal.RelativeNorm.overPicardNorm_fixed
+#print axioms PaperIIExternal.RelativeNorm.picZero_norm_fixed
+#print axioms PaperIIExternal.RelativeNorm.jacobian_norm_fixed
