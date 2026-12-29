@@ -314,6 +314,189 @@ theorem euler_jacobian_involution_square :
   exact jacobian_involution_square ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)) JX σ hσ hsq
 
 end Euler
+
+/-! The two choices of rotation give the same correspondence on the
+represented quotient Jacobian. This does not use reverse transfer or
+cohomological rank comparison. -/
+section RotationCorrespondence
+variable {L : Type u} [Field L] [CharZero L] {X Y : Scheme.{u}}
+variable (sX : X ⟶ Spec (.of L)) (sY : Y ⟶ Spec (.of L))
+variable [IsSmoothProjectiveCurve L sX] [IsSmoothProjectiveCurve L sY]
+
+theorem overCurveMap_self_comp_eq
+    (a b c e : X ⟶ X) (ha : a ≫ sX = sX) (hb : b ≫ sX = sX)
+    (hc : c ≫ sX = sX) (he : e ≫ sX = sX)
+    (h : a ≫ b = c ≫ e) (T : Over (Spec (.of L))) :
+    overCurveMap sX sX a ha T ≫ overCurveMap sX sX b hb T =
+      overCurveMap sX sX c hc T ≫ overCurveMap sX sX e he T := by
+  apply pullback.hom_ext
+  · calc
+      _ = pullback.fst sX T.hom ≫ (a ≫ b) := by
+        rw [Category.assoc, overCurveMap_fst, ← Category.assoc, overCurveMap_fst,
+          Category.assoc]
+      _ = pullback.fst sX T.hom ≫ (c ≫ e) := by rw [h]
+      _ = _ := by
+        rw [Category.assoc, overCurveMap_fst, ← Category.assoc, overCurveMap_fst,
+          Category.assoc]
+  · change (overCurveMap sX sX a ha T ≫ overCurveMap sX sX b hb T) ≫ bcProj sX T =
+        (overCurveMap sX sX c hc T ≫ overCurveMap sX sX e he T) ≫ bcProj sX T
+    simp only [Category.assoc, overCurveMap_snd]
+
+/-- Contravariant composition comparison on the actual relative Picard
+functor, by descending the line-bundle pullback comparison to classes. -/
+theorem picZero_self_pullback_comp_eq
+    (a b c e : X ⟶ X) (ha : a ≫ sX = sX) (hb : b ≫ sX = sX)
+    (hc : c ≫ sX = sX) (he : e ≫ sX = sX)
+    (h : a ≫ b = c ≫ e) (T : Over (Spec (.of L)))
+    (z : (relativePicZeroFunctor L sX).obj (op T)) :
+    (picZeroPullback sX sX a ha).app (op T)
+      ((picZeroPullback sX sX b hb).app (op T) z) =
+    (picZeroPullback sX sX c hc).app (op T)
+      ((picZeroPullback sX sX e he).app (op T) z) := by
+  have hs : Function.Surjective (fun w : degreeZero sX T =>
+      (QuotientAddGroup.mk' (baseClasses sX T) w :
+        (relativePicZeroFunctor L sX).obj (op T))) :=
+    QuotientAddGroup.mk'_surjective (baseClasses sX T)
+  obtain ⟨w,rfl⟩ := hs z
+  let M (f : X ⟶ X) (hf : f ≫ sX = sX) := degreeZeroHom sX sX
+    (fun U => pullbackPicardHom (overCurveMap sX sX f hf U))
+    (fun a' c' => overPicardPullback_natural sX sX f hf a' c') T
+  have hm : M a ha (M b hb w) = M c hc (M e he w) := by
+    apply Subtype.ext
+    apply (smallEquiv (bc sX T)).injective
+    change smallEquiv _ (smallPicardMap sX sX
+      (fun U => pullbackPicardHom (overCurveMap sX sX a ha U)) T
+      (smallPicardMap sX sX
+        (fun U => pullbackPicardHom (overCurveMap sX sX b hb U)) T w.val)) =
+      smallEquiv _ (smallPicardMap sX sX
+        (fun U => pullbackPicardHom (overCurveMap sX sX c hc U)) T
+        (smallPicardMap sX sX
+          (fun U => pullbackPicardHom (overCurveMap sX sX e he U)) T w.val))
+    simp only [smallPicardMap_class, ← scheme_pullback_eq_picardHom,
+      schemePullbackClass_comp, overCurveMap_self_comp_eq sX a b c e ha hb hc he h T]
+  change (QuotientAddGroup.mk' (baseClasses sX T)) (M a ha (M b hb w)) =
+    (QuotientAddGroup.mk' (baseClasses sX T)) (M c hc (M e he w))
+  rw [hm]
+
+variable (JX : Jacobian L sX)
+variable (σX : Spec (.of L) ⟶ X) (hσX : σX ≫ sX = 𝟙 _)
+
+theorem jacobian_self_pullback_comp_eq
+    (a b c e : X ⟶ X) (ha : a ≫ sX = sX) (hb : b ≫ sX = sX)
+    (hc : c ≫ sX = sX) (he : e ≫ sX = sX)
+    (h : a ≫ b = c ≫ e) :
+    jacobianPullback sX sX b hb JX JX σX hσX ≫
+      jacobianPullback sX sX a ha JX JX σX hσX =
+    jacobianPullback sX sX e he JX JX σX hσX ≫
+      jacobianPullback sX sX c hc JX JX σX hσX := by
+  let z : (relativePicZeroFunctor L sX).obj (op JX.J) :=
+    (pointedJacobianIso sX JX σX hσX).inv.app (op JX.J) (𝟙 JX.J)
+  have hz : JX.ι.app (op JX.J) z = 𝟙 JX.J :=
+    jacobian_iota_representative sX JX σX hσX JX.J (𝟙 JX.J)
+  have ev (f g : X ⟶ X) (hf : f ≫ sX = sX) (hg : g ≫ sX = sX) :
+      JX.ι.app (op JX.J) z ≫ jacobianPullback sX sX g hg JX JX σX hσX ≫
+        jacobianPullback sX sX f hf JX JX σX hσX =
+      JX.ι.app (op JX.J) ((picZeroPullback sX sX f hf).app (op JX.J)
+        ((picZeroPullback sX sX g hg).app (op JX.J) z)) := by
+    unfold jacobianPullback
+    rw [← Category.assoc, representedPicZeroMap_class, representedPicZeroMap_class]
+  have eq := congrArg (fun v => JX.ι.app (op JX.J) v)
+    (picZero_self_pullback_comp_eq sX a b c e ha hb hc he h JX.J z)
+  rw [← ev a b ha hb, ← ev c e hc he, hz, Category.id_comp, Category.id_comp] at eq
+  exact eq
+
+variable (q : X ⟶ Y) (hq : q ≫ sY = sX)
+variable [Stacks.Morphisms.IsFiniteLocallyFreeOfRank q 2]
+variable (JY : Jacobian L sY)
+variable (σY : Spec (.of L) ⟶ Y) (hσY : σY ≫ sY = 𝟙 _)
+
+/-- Equality of the two quotient correspondences follows from the
+dihedral relation and the two proved invariance identities. -/
+theorem quadratic_quotient_correspondence_inversion
+    (i r t : X ⟶ X) (hi : i ≫ sX = sX) (hr : r ≫ sX = sX)
+    (ht : t ≫ sX = sX) (hf : i ≫ q = q) (hsq : i ≫ i = 𝟙 X)
+    (hdi : i ≫ r = t ≫ i) :
+    jacobianPullback sX sY q hq JX JY σY hσY ≫
+      jacobianPullback sX sX r hr JX JX σX hσX ≫
+      jacobianNorm sX sY q hq 2 (by decide) JX JY σX hσX =
+    jacobianPullback sX sY q hq JX JY σY hσY ≫
+      jacobianPullback sX sX t ht JX JX σX hσX ≫
+      jacobianNorm sX sY q hq 2 (by decide) JX JY σX hσX := by
+  let P := jacobianPullback sX sY q hq JX JY σY hσY
+  let I := jacobianPullback sX sX i hi JX JX σX hσX
+  let R := jacobianPullback sX sX r hr JX JX σX hσX
+  let S := jacobianPullback sX sX t ht JX JX σX hσX
+  let N := jacobianNorm sX sY q hq 2 (by decide) JX JY σX hσX
+  have hP : P ≫ I = P :=
+    jacobian_pullback_fixed sX sY q hq i hi JX JY σX hσX σY hσY hf
+  have hN : I ≫ N = N :=
+    jacobian_norm_fixed sX sY q hq i hi 2 (by decide) JX JY σX hσX hf hsq
+  have hRI : R ≫ I = I ≫ S :=
+    jacobian_self_pullback_comp_eq sX JX σX hσX i r t i hi hr ht hi hdi
+  change P ≫ R ≫ N = P ≫ S ≫ N
+  calc
+    P ≫ R ≫ N = P ≫ R ≫ I ≫ N := by rw [hN]
+    _ = P ≫ I ≫ S ≫ N := by
+      rw [← Category.assoc R I N, hRI, Category.assoc I S N]
+    _ = P ≫ S ≫ N := by rw [← Category.assoc P I (S ≫ N), hP]
+end RotationCorrespondence
+
+section ActualRotationCorrespondence
+open PaperIIExternal.NormalizedEuler
+variable (K : Type u) [Field K] [CharZero K] (xi : K) (k : ℕ)
+  [Fact (Irreducible (kummerPolynomial K xi (2*k+1)))] (hx : xi ≠ 0)
+variable [IsSmoothProjectiveCurve K ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)]
+  [IsSmoothProjectiveCurve K ((dicksonProjectiveModel K xi k hx).obj.obj.hom)]
+  (JX : Jacobian K ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom))
+  (JY : Jacobian K ((dicksonProjectiveModel K xi k hx).obj.obj.hom))
+  (σ : Spec (.of K) ⟶ (eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.left)
+  (hσ : σ ≫ ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) = 𝟙 _)
+
+/-- Rotation versus inverse rotation on the actual quotient, with
+the actual finite locally free rank supplied by the verified theorem.
+This is the inversion equality needed for the descent argument, not
+itself a descent theorem. -/
+theorem euler_quotient_correspondence_inversion (z : K) (hz : z^(2*k+1) = 1)
+    (h0 : z ≠ 0) :
+    let sX := (eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom
+    let sY := (dicksonProjectiveModel K xi k hx).obj.obj.hom
+    let q := ((eulerGlobalQuotient K xi k hx).hom.hom).left
+    let hq := Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)
+    let r := eulerRotationIso K xi (2*k+1) (Nat.succ_ne_zero (2*k)) z hz h0
+    letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank q 2 :=
+      eulerGlobalQuotient_finiteLocallyFree_rank_two K xi k hx
+    let τ := σ ≫ q
+    let hτ : τ ≫ sY = 𝟙 _ := by
+      dsimp [τ, q, sY]
+      rw [Category.assoc, Over.w ((eulerGlobalQuotient K xi k hx).hom.hom), hσ]
+    let P := jacobianPullback sX sY q hq JX JY τ hτ
+    let N := jacobianNorm sX sY q hq 2 (by decide) JX JY σ hσ
+    P ≫ jacobianPullback sX sX r.hom.hom.hom.left
+      (Over.w r.hom.hom.hom) JX JX σ hσ ≫ N =
+    P ≫ jacobianPullback sX sX r.inv.hom.hom.left
+      (Over.w r.inv.hom.hom) JX JX σ hσ ≫ N := by
+  intro sX sY q hq r
+  intro inst τ hτ P N
+  letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank q 2 := inst
+  let i := eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx
+  have hf : i.hom.hom.left ≫ q = q :=
+    congrArg (fun f : eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k)) ⟶
+      dicksonProjectiveModel K xi k hx => f.hom.hom.left)
+      (eulerGlobalQuotient_invariant K xi k hx)
+  have hsq : i.hom.hom.left ≫ i.hom.hom.left = 𝟙 _ :=
+    congrArg (fun f : eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k)) ⟶
+      eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k)) => f.hom.hom.left)
+      (eulerInvolutionCurveMap_square K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx)
+  have hdi : i.hom.hom.left ≫ r.hom.hom.hom.left =
+      r.inv.hom.hom.left ≫ i.hom.hom.left :=
+    congrArg (fun f : eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k)) ⟶
+      eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k)) => f.hom.hom.left)
+      (eulerCurve_dihedral K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx z hz h0)
+  exact quadratic_quotient_correspondence_inversion sX sY JX σ hσ q hq JY τ hτ
+    i.hom.hom.left r.hom.hom.hom.left r.inv.hom.hom.left
+    (Over.w i.hom.hom) (Over.w r.hom.hom.hom) (Over.w r.inv.hom.hom) hf hsq hdi
+end ActualRotationCorrespondence
+
 end
 end PaperIIExternal.RelativeNorm
 
@@ -332,3 +515,9 @@ end PaperIIExternal.RelativeNorm
 #print axioms PaperIIExternal.RelativeNorm.jacobian_involution_square
 #print axioms PaperIIExternal.RelativeNorm.euler_jacobian_norm_fixed_rank_proved
 #print axioms PaperIIExternal.RelativeNorm.euler_jacobian_involution_square
+
+#print axioms PaperIIExternal.RelativeNorm.overCurveMap_self_comp_eq
+#print axioms PaperIIExternal.RelativeNorm.picZero_self_pullback_comp_eq
+#print axioms PaperIIExternal.RelativeNorm.jacobian_self_pullback_comp_eq
+#print axioms PaperIIExternal.RelativeNorm.quadratic_quotient_correspondence_inversion
+#print axioms PaperIIExternal.RelativeNorm.euler_quotient_correspondence_inversion
