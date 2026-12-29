@@ -336,6 +336,7 @@ theorem overCurveMap_self_comp_eq
           Category.assoc]
       _ = pullback.fst sX T.hom ≫ (c ≫ e) := by rw [h]
       _ = _ := by
+        symm
         rw [Category.assoc, overCurveMap_fst, ← Category.assoc, overCurveMap_fst,
           Category.assoc]
   · change (overCurveMap sX sX a ha T ≫ overCurveMap sX sX b hb T) ≫ bcProj sX T =
@@ -476,8 +477,9 @@ theorem euler_quotient_correspondence_inversion (z : K) (hz : z^(2*k+1) = 1)
     P ≫ jacobianPullback sX sX r.inv.hom.hom.left
       (Over.w r.inv.hom.hom) JX JX σ hσ ≫ N := by
   intro sX sY q hq r
-  intro inst τ hτ P N
-  letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank q 2 := inst
+  intro τ hτ P N
+  letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank q 2 :=
+    eulerGlobalQuotient_finiteLocallyFree_rank_two K xi k hx
   let i := eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx
   have hf : i.hom.hom.left ≫ q = q :=
     congrArg (fun f : eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k)) ⟶
