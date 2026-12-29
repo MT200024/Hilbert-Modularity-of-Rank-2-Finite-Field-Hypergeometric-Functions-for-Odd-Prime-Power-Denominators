@@ -341,19 +341,44 @@ theorem glued_dickson_function_field_iso (hxi : (xi : L) ≠ 0)
       ((affineOpenSectionIso ic).inv
         (AdjoinRoot.of (branchEquation L (2*k+1) xi) (C c))) =
       Scheme.germToFunctionField Xc ⊤ (structuralCoefficient sc c)
+    change scalarSectionAt Xc (structuralCoefficient sc c) U0 =
+      (affineOpenSectionIso ic).inv
+        (AdjoinRoot.of (branchEquation L (2*k+1) xi) (C c)) at hv
     rw [← hv]
     exact PaperIIClean.Manuscript.AffineVanishing.germ_restriction_function_field
       Xc (homOfLE le_top) (structuralCoefficient sc c)
   have hpos : 0 < (Module42.manuscriptBranch L (2*k+1) xi).natDegree := by omega
-  obtain ⟨e,hz,hw⟩ := quotient_coordinate_fraction_iso L xi k (Scheme.functionField Xc) hxi hs hpos
-  let eL : (Scheme.functionField Xc) ≃ₐ[L] D :=
-    { toRingEquiv := e.toRingEquiv
+  -- Work over R and with the underlying ring equivalence, avoiding a
+  -- second Algebra L instance on the scheme function field.
+  obtain ⟨f, hf, hz, hw, hdeg, fixed, e, he, hc⟩ :=
+    actual_dickson_fraction_equiv L xi k hxi hs hpos
+  let S := IntermediateField.adjoin L (Set.range f)
+  let e₀ : FractionRing R ≃ₐ[R] (Scheme.functionField Xc) :=
+    FractionRing.algEquiv R (Scheme.functionField Xc)
+  let eL : (Scheme.functionField Xc) ≃ₐ[L] S :=
+    { toRingEquiv := e₀.symm.toRingEquiv.trans e
       commutes' := by
         intro c
-        change e (algebraMap L (Scheme.functionField Xc) c) = algebraMap L D c
-        rw [← hscalar c]
-        exact e.commutes c }
-  exact ⟨eL,hz,hw⟩
+        apply Subtype.ext
+        change (e (e₀.symm (algebraMap L (Scheme.functionField Xc) c)) : A) =
+          algebraMap L A c
+        rw [← hscalar c, e₀.symm.commutes]
+        exact hc c }
+  have heL (a : R) : (eL (algebraMap R (Scheme.functionField Xc) a) : A) = f a := by
+    change (e (e₀.symm (algebraMap R (Scheme.functionField Xc) a)) : A) = f a
+    rw [e₀.symm.commutes]
+    exact he a
+  have same : IntermediateField.adjoin L (Set.range f) = D := by
+    ext y
+    exact (fixed y).symm.trans ((actual_euler_fixed_field L (xi : L) k hxi).2.1 y)
+  rw [← same]
+  refine ⟨eL, ?_, ?_⟩
+  · change (eL (algebraMap R (Scheme.functionField Xc)
+      (affineBaseCoordinate L (2*k+1) xi)) : A) = quotientZ u₁
+    exact (heL _).trans hz
+  · change (eL (algebraMap R (Scheme.functionField Xc)
+      (AdjoinRoot.root (branchEquation L (2*k+1) xi))) : A) = quotientW u₁ v₁ k
+    exact (heL _).trans hw
 end GluedFunctionField
 
 end Fixed
