@@ -133,9 +133,42 @@ theorem euler_jacobian_pullback_norm
     (((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)) JX JY σ hσ τ hτ bundle
 
 end Euler
+
+section EulerRankProved
+open PaperIIExternal.NormalizedEuler
+variable (K : Type u) [Field K] [CharZero K] (xi : K) (k : ℕ)
+  [Fact (Irreducible (kummerPolynomial K xi (2*k+1)))] (hx : xi ≠ 0)
+variable [IsSmoothProjectiveCurve K ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)] [IsSmoothProjectiveCurve K ((dicksonProjectiveModel K xi k hx).obj.obj.hom)]
+  (JX : Jacobian K ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)) (JY : Jacobian K ((dicksonProjectiveModel K xi k hx).obj.obj.hom))
+  (σ : Spec (.of K) ⟶ (eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.left)
+  (hσ : σ ≫ ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) = 𝟙 _)
+
+/-- Specialize the represented norm-pullback relation to the actual
+Euler quotient using its proved finite locally free rank, rather than
+requiring that rank as an input. Smooth projective structure and the
+source rational section remain explicit prerequisites. -/
+theorem euler_jacobian_norm_pullback_rank_proved :
+    letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank
+      (((eulerGlobalQuotient K xi k hx).hom.hom)).left 2 :=
+        eulerGlobalQuotient_finiteLocallyFree_rank_two K xi k hx
+    let τ := σ ≫ (((eulerGlobalQuotient K xi k hx).hom.hom)).left
+    let hτ : τ ≫ ((dicksonProjectiveModel K xi k hx).obj.obj.hom) = 𝟙 _ := by
+      unfold τ
+      rw [Category.assoc,Over.w ((eulerGlobalQuotient K xi k hx).hom.hom),hσ]
+    jacobianPullback ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((dicksonProjectiveModel K xi k hx).obj.obj.hom) (((eulerGlobalQuotient K xi k hx).hom.hom)).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) JX JY τ hτ ≫
+      jacobianNorm ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((dicksonProjectiveModel K xi k hx).obj.obj.hom) (((eulerGlobalQuotient K xi k hx).hom.hom)).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) 2 (by decide) JX JY σ hσ =
+        (𝟙 JY.J) ^ (2 : ℤ) := by
+  letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank
+      (((eulerGlobalQuotient K xi k hx).hom.hom)).left 2 :=
+    eulerGlobalQuotient_finiteLocallyFree_rank_two K xi k hx
+  exact euler_jacobian_norm_pullback K xi k hx JX JY σ hσ
+
+end EulerRankProved
 end
 end PaperIIExternal.RelativeNorm
 #print axioms PaperIIExternal.RelativeNorm.quadratic_picZero_transfer
 #print axioms PaperIIExternal.RelativeNorm.quadratic_jacobian_transfer
 #print axioms PaperIIExternal.RelativeNorm.euler_jacobian_norm_pullback
 #print axioms PaperIIExternal.RelativeNorm.euler_jacobian_pullback_norm
+
+#print axioms PaperIIExternal.RelativeNorm.euler_jacobian_norm_pullback_rank_proved
