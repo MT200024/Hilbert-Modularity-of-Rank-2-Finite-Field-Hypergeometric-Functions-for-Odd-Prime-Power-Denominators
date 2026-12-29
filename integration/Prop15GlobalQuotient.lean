@@ -112,11 +112,11 @@ theorem actualRationalMap_fieldHom_eq
       Scheme.PartialMap.fromSpecStalkOfMem_toPartialMap]
   exact congrArg CommRingCat.Hom.hom h
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The actual projective Euler quotient is finite locally free of rank
 two. The degree comes from the previously proved invariant-field
 extension; dominance, properness and normality are carried by the
 category of normal projective curves. -/
-set_option backward.isDefEq.respectTransparency false in
 theorem eulerGlobalQuotient_finiteLocallyFree_rank_two (hx : xi ≠ 0) :
     Stacks.Morphisms.IsFiniteLocallyFreeOfRank
       (eulerGlobalQuotient K xi k hx).hom.hom.left 2 := by
@@ -133,9 +133,38 @@ theorem eulerGlobalQuotient_finiteLocallyFree_rank_two (hx : xi ≠ 0) :
   letI : IsNormal Y.obj.obj.left := Y.property.2.2
   letI : IsDominant q := f.hom.property
   have hq : q ≫ Y.obj.obj.hom = X.obj.obj.hom := Over.w f.hom.hom
-  have hnc := not_constant_of_isDominant X.obj.obj.hom Y.obj.obj.hom q hq
   letI : LocallyOfFiniteType q :=
     locallyOfFiniteType_of_isCurve_comp K X.obj.obj.hom Y.obj.obj.hom q hq
+  -- Nonconstancy only needs the curve and finite-type hypotheses;
+  -- the Riemann--Hurwitz wrapper unnecessarily requires smoothness.
+  have hnc : ¬ ∃ y : Y.obj.obj.left, ∀ x : X.obj.obj.left, q.base x = y := by
+    rintro ⟨y, hy⟩
+    letI : LocallyOfFiniteType X.obj.obj.hom := ‹IsProper X.obj.obj.hom›.toLocallyOfFiniteType
+    letI : JacobsonSpace X.obj.obj.left := LocallyOfFiniteType.jacobsonSpace X.obj.obj.hom
+    letI : JacobsonSpace Y.obj.obj.left := LocallyOfFiniteType.jacobsonSpace Y.obj.obj.hom
+    obtain ⟨x₀, -, hx₀⟩ := nonempty_inter_closedPoints
+      (X := X.obj.obj.left) (Z := Set.univ) Set.univ_nonempty isClosed_univ.isLocallyClosed
+    have hcl : IsClosed ({q x₀} : Set Y.obj.obj.left) :=
+      q.closedPoints_subset_preimage_closedPoints hx₀
+    have hη : q (genericPoint X.obj.obj.left) = genericPoint Y.obj.obj.left :=
+      map_genericPoint_of_isDominant q
+    have hy₀ : q x₀ = genericPoint Y.obj.obj.left :=
+      (hy x₀).trans ((hy (genericPoint X.obj.obj.left)).symm.trans hη)
+    rw [hy₀] at hcl
+    have hone : topologicalKrullDim
+        (closure ({genericPoint (Y.obj.obj.left : Type u)} : Set Y.obj.obj.left)) = 1 :=
+      (Stacks.AlgebraicGeometry.ComponentDegrees.mem_genericPointsOne_iff.mp
+        (Stacks.AlgebraicGeometry.ComponentDegrees.genericPoint_self_mem_genericPointsOne
+          Y.obj.obj.left (IsCurve.topologicalKrullDim_eq_one (f := Y.obj.obj.hom)))).2
+    rw [hcl.closure_eq] at hone
+    have : Subsingleton ({genericPoint (Y.obj.obj.left : Type u)} : Set Y.obj.obj.left) :=
+      Set.subsingleton_singleton.coe_sort
+    have : DiscreteTopology ({genericPoint (Y.obj.obj.left : Type u)} : Set Y.obj.obj.left) :=
+      ⟨Subsingleton.elim _ _⟩
+    have hzero : topologicalKrullDim ({genericPoint (Y.obj.obj.left : Type u)} : Set Y.obj.obj.left) ≤ 0 :=
+      topologicalKrullDim_zero_of_discreteTopology _
+    rw [hone] at hzero
+    norm_num at hzero
   let V := ((normalProjectiveCurveToCurve K).obj X).obj
   let W := ((normalProjectiveCurveToCurve K).obj Y).obj
   let g : V.Hom W := ((normalProjectiveCurveToCurve K).map f).hom
