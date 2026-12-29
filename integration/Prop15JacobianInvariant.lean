@@ -177,6 +177,64 @@ theorem jacobian_norm_fixed (h : i ≫ q = q) (hsq : i ≫ i = 𝟙 X) :
   rw [hz, Category.id_comp, Category.id_comp] at eq
   exact eq
 
+
+/-- The involution on the curve induces an involution on degree-zero
+Picard classes, by functoriality of pullback on the actual test scheme. -/
+theorem picZero_pullback_involution (hsq : i ≫ i = 𝟙 X)
+    (T : Over (Spec (.of L))) (z : (relativePicZeroFunctor L sX).obj (op T)) :
+    (picZeroPullback sX sX i hi).app (op T)
+      ((picZeroPullback sX sX i hi).app (op T) z) = z := by
+  have hj : overCurveMap sX sX i hi T ≫ overCurveMap sX sX i hi T =
+      𝟙 (bc sX T) := by
+    apply pullback.hom_ext
+    · change (overCurveMap sX sX i hi T ≫ overCurveMap sX sX i hi T) ≫
+          pullback.fst sX T.hom = (𝟙 _) ≫ pullback.fst sX T.hom
+      rw [Category.assoc, overCurveMap_fst, ← Category.assoc, overCurveMap_fst,
+          Category.assoc, hsq, Category.comp_id, Category.id_comp]
+    · change (overCurveMap sX sX i hi T ≫ overCurveMap sX sX i hi T) ≫
+          bcProj sX T = (𝟙 _) ≫ bcProj sX T
+      simp only [Category.assoc, overCurveMap_snd, Category.id_comp]
+  have hs : Function.Surjective (fun w : degreeZero sX T =>
+      (QuotientAddGroup.mk' (baseClasses sX T) w :
+        (relativePicZeroFunctor L sX).obj (op T))) :=
+    QuotientAddGroup.mk'_surjective (baseClasses sX T)
+  obtain ⟨w,rfl⟩ := hs z
+  let I := degreeZeroHom sX sX
+    (fun U => pullbackPicardHom (overCurveMap sX sX i hi U))
+    (fun a c => overPicardPullback_natural sX sX i hi a c) T
+  have he : I (I w) = w := by
+    apply Subtype.ext
+    apply (smallEquiv (bc sX T)).injective
+    change smallEquiv _ (smallPicardMap sX sX
+      (fun U => pullbackPicardHom (overCurveMap sX sX i hi U)) T
+      (smallPicardMap sX sX
+        (fun U => pullbackPicardHom (overCurveMap sX sX i hi U)) T w.val)) =
+      smallEquiv _ w.val
+    rw [smallPicardMap_class, smallPicardMap_class,
+        ← scheme_pullback_eq_picardHom, ← scheme_pullback_eq_picardHom,
+        schemePullbackClass_comp, hj] <;>
+      first | exact schemePullbackClass_id _ _ | simp
+  change (QuotientAddGroup.mk' (baseClasses sX T)) (I (I w)) =
+    (QuotientAddGroup.mk' (baseClasses sX T)) w
+  rw [he]
+
+/-- Yoneda transports the involution identity to the represented
+Jacobian, without the reverse norm--pullback formula. -/
+theorem jacobian_involution_square (hsq : i ≫ i = 𝟙 X) :
+    jacobianPullback sX sX i hi JX JX σX hσX ≫
+      jacobianPullback sX sX i hi JX JX σX hσX = 𝟙 JX.J := by
+  let z : (relativePicZeroFunctor L sX).obj (op JX.J) :=
+    (pointedJacobianIso sX JX σX hσX).inv.app (op JX.J) (𝟙 JX.J)
+  have hz : JX.ι.app (op JX.J) z = 𝟙 JX.J :=
+    jacobian_iota_representative sX JX σX hσX JX.J (𝟙 JX.J)
+  have eq : JX.ι.app (op JX.J) z ≫ jacobianPullback sX sX i hi JX JX σX hσX ≫
+        jacobianPullback sX sX i hi JX JX σX hσX =
+      JX.ι.app (op JX.J) z := by
+    unfold jacobianPullback
+    rw [← Category.assoc, representedPicZeroMap_class, representedPicZeroMap_class,
+        picZero_pullback_involution sX i hi hsq JX.J z]
+  simpa only [hz, Category.id_comp] using eq
+
 end Transfer
 
 section Euler
@@ -229,6 +287,32 @@ theorem euler_jacobian_norm_fixed
     ((dicksonProjectiveModel K xi k hx).obj.obj.hom) ((eulerGlobalQuotient K xi k hx).hom.hom).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom))
     ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)) 2 (by decide) JX JY σ hσ h hsq
 
+
+/-- Use the proved rank of the actual quotient in norm invariance. -/
+theorem euler_jacobian_norm_fixed_rank_proved :
+    letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank ((eulerGlobalQuotient K xi k hx).hom.hom).left 2 :=
+      eulerGlobalQuotient_finiteLocallyFree_rank_two K xi k hx
+    jacobianPullback ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)
+      ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)) JX JX σ hσ ≫
+    jacobianNorm ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)
+      ((dicksonProjectiveModel K xi k hx).obj.obj.hom) ((eulerGlobalQuotient K xi k hx).hom.hom).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) 2 (by decide) JX JY σ hσ =
+    jacobianNorm ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom)
+      ((dicksonProjectiveModel K xi k hx).obj.obj.hom) ((eulerGlobalQuotient K xi k hx).hom.hom).left (Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)) 2 (by decide) JX JY σ hσ := by
+  letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank ((eulerGlobalQuotient K xi k hx).hom.hom).left 2 :=
+    eulerGlobalQuotient_finiteLocallyFree_rank_two K xi k hx
+  exact euler_jacobian_norm_fixed K xi k hx JX JY σ hσ
+
+/-- The actual normalized Euler involution squares to the identity on
+the represented Jacobian. This is a prerequisite for the fixed projector. -/
+theorem euler_jacobian_involution_square :
+    jacobianPullback ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)) JX JX σ hσ ≫
+      jacobianPullback ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)) JX JX σ hσ = 𝟙 JX.J := by
+  have hsq : ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left ≫ ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left = 𝟙 _ :=
+    congrArg (fun f : (eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))) ⟶
+        (eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))) => f.hom.hom.left)
+      (eulerInvolutionCurveMap_square K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx)
+  exact jacobian_involution_square ((eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom) ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom).left (Over.w ((eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx).hom.hom)) JX σ hσ hsq
+
 end Euler
 end
 end PaperIIExternal.RelativeNorm
@@ -243,3 +327,8 @@ end PaperIIExternal.RelativeNorm
 #print axioms PaperIIExternal.RelativeNorm.picZero_norm_fixed
 #print axioms PaperIIExternal.RelativeNorm.jacobian_norm_fixed
 #print axioms PaperIIExternal.RelativeNorm.euler_jacobian_norm_fixed
+
+#print axioms PaperIIExternal.RelativeNorm.picZero_pullback_involution
+#print axioms PaperIIExternal.RelativeNorm.jacobian_involution_square
+#print axioms PaperIIExternal.RelativeNorm.euler_jacobian_norm_fixed_rank_proved
+#print axioms PaperIIExternal.RelativeNorm.euler_jacobian_involution_square
