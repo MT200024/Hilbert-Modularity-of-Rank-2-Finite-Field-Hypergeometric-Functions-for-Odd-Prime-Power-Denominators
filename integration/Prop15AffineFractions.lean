@@ -270,6 +270,92 @@ theorem quotient_coordinate_fraction_iso
   rw [← same]
   exact ⟨e,(he _).trans hz,(he _).trans hw⟩
 
+section GluedFunctionField
+open AlgebraicGeometry CategoryTheory
+variable (g : ℕ)
+variable (hd : (Module42.manuscriptBranch L (2*k+1) xi).natDegree = 2*g+2)
+local notation "R" => affineCoordinateRing L (2*k+1) xi
+local notation "Xc" => gluedQuotientCurve L (2*k+1) g xi hd
+local notation "ic" => curveAffineChartInclusion L (2*k+1) g xi hd
+local notation "sc" => gluedCurveStructure L (2*k+1) g xi hd
+local notation "U0" => (ic ''ᵁ ⊤)
+local notation "D" => IntermediateField.adjoin L ({quotientZ u₁, quotientW u₁ v₁ k} : Set A)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The structural morphism of the actual glued curve, restricted to
+the actual finite chart, is the morphism induced by the constant map
+used in the affine fraction-field comparison. -/
+theorem quotient_affine_structural_map :
+    ic ≫ sc = Spec.map (CommRingCat.ofHom
+      ((AdjoinRoot.of (branchEquation L (2*k+1) xi)).comp
+        (Polynomial.C : L →+* L[X]))) := by
+  change (quotientCurveGlueData L (2*k+1) g xi hd).ι (ULift.up false) ≫
+    sc = _
+  rw [glued_curve_structure_left, affineCoverMap, baseAffineStructure,
+    ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  rfl
+
+set_option maxHeartbeats 16000000 in
+set_option backward.isDefEq.respectTransparency false in
+/-- Compare the function field of the actual glued projective curve
+with the invariant Euler field. The L-algebra is the structural map
+of the glued curve, not an unrelated scalar action chosen on a
+fraction-field presentation. Both affine coordinate germs are retained. -/
+theorem glued_dickson_function_field_iso (hxi : (xi : L) ≠ 0)
+    (hs : (Module42.manuscriptBranch L (2*k+1) xi).Separable) :
+    letI : IsIntegral Xc := glued_curve_integral L (2*k+1) g xi hd hs
+    letI : Nonempty U0 := (glued_curve_nonempty_charts L (2*k+1) g xi hd hs).1
+    letI : Nonempty (⊤ : Xc.Opens) := ⟨⟨genericPoint Xc, trivial⟩⟩
+    letI : Algebra L Xc.functionField :=
+      ((Xc.germToFunctionField ⊤).hom.comp (structuralCoefficient sc)).toAlgebra
+    ∃ e : Xc.functionField ≃ₐ[L] D,
+      (e (Xc.germToFunctionField U0 ((affineOpenSectionIso ic).inv
+        (affineBaseCoordinate L (2*k+1) xi))) : A) = quotientZ u₁ ∧
+      (e (Xc.germToFunctionField U0 ((affineOpenSectionIso ic).inv
+        (AdjoinRoot.root (branchEquation L (2*k+1) xi)))) : A) =
+        quotientW u₁ v₁ k := by
+  letI : IsIntegral Xc := glued_curve_integral L (2*k+1) g xi hd hs
+  letI : Nonempty U0 := (glued_curve_nonempty_charts L (2*k+1) g xi hd hs).1
+  letI : Nonempty (⊤ : Xc.Opens) := ⟨⟨genericPoint Xc, trivial⟩⟩
+  letI : Algebra L Xc.functionField :=
+    ((Xc.germToFunctionField ⊤).hom.comp (structuralCoefficient sc)).toAlgebra
+  let t : R ≃+* Γ(Xc,U0) := (affineOpenSectionIso ic).symm.commRingCatIsoToRingEquiv
+  letI : Algebra R Xc.functionField :=
+    ((Xc.germToFunctionField U0).hom.comp t.toRingHom).toAlgebra
+  have hU : IsAffineOpen U0 := by
+    rw [Scheme.Hom.image_top_eq_opensRange]
+    exact isAffineOpen_opensRange ic
+  letI : IsFractionRing Γ(Xc,U0) Xc.functionField :=
+    functionField_isFractionRing_of_isAffineOpen Xc U0 hU
+  letI : IsFractionRing R Xc.functionField :=
+    IsFractionRing.of_ringEquiv_left t (fun _ => rfl)
+  have hscalar (c : L) :
+      algebraMap R Xc.functionField
+        (AdjoinRoot.of (branchEquation L (2*k+1) xi) (C c)) =
+      algebraMap L Xc.functionField c := by
+    have h := structural_coefficient_affine sc ic _
+      (quotient_affine_structural_map L xi k g hd) c
+    have hv := congrArg (fun x => (affineOpenSectionIso ic).inv x) h
+    rw [Iso.hom_inv_id_apply] at hv
+    change Xc.germToFunctionField U0
+      ((affineOpenSectionIso ic).inv
+        (AdjoinRoot.of (branchEquation L (2*k+1) xi) (C c))) =
+      Xc.germToFunctionField ⊤ (structuralCoefficient sc c)
+    rw [← hv]
+    exact PaperIIClean.Manuscript.AffineVanishing.germ_restriction_function_field
+      Xc (homOfLE le_top) (structuralCoefficient sc c)
+  have hpos : 0 < (Module42.manuscriptBranch L (2*k+1) xi).natDegree := by omega
+  obtain ⟨e,hz,hw⟩ := quotient_coordinate_fraction_iso L xi k Xc.functionField hxi hs hpos
+  let eL : Xc.functionField ≃ₐ[L] D :=
+    { toRingEquiv := e.toRingEquiv
+      commutes' := by
+        intro c
+        change e (algebraMap L Xc.functionField c) = algebraMap L D c
+        rw [← hscalar c]
+        exact e.commutes c }
+  exact ⟨eL,hz,hw⟩
+end GluedFunctionField
+
 end Fixed
 end
 end PaperIIExternal.QuotientCoordinates
@@ -281,3 +367,6 @@ end PaperIIExternal.QuotientCoordinates
 #print axioms PaperIIExternal.QuotientCoordinates.actual_dickson_fraction_algEquiv
 #print axioms PaperIIExternal.QuotientCoordinates.actual_dickson_realized_fraction_algEquiv
 #print axioms PaperIIExternal.QuotientCoordinates.quotient_coordinate_fraction_iso
+
+#print axioms PaperIIExternal.QuotientCoordinates.quotient_affine_structural_map
+#print axioms PaperIIExternal.QuotientCoordinates.glued_dickson_function_field_iso

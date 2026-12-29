@@ -54,7 +54,7 @@ independent = 'primitive-projector-independent-final-evidence'
 for m,c in [('DicksonOddGenusDimension',5),('ActualDicksonLaurentComparison',6),
             ('actual_genus_cech',2), ('DicksonEulerCoordinates',5),
             ('DicksonAffineFaithful',5), ('Prop15OddModel',2), ('Prop15AllOdd',2),
-            ('Prop15Fractions',1), ('Prop15AffineFractions',6),
+            ('Prop15Fractions',1), ('Prop15AffineFractions',8),
             ('ActualEulerProjectiveModel',33), ('Prop15InvariantField',6),
             ('Prop15GlobalQuotient',13), ('ActualEulerJacobianTransfer',5),
             ('Prop15JacobianInvariant',18)]:
