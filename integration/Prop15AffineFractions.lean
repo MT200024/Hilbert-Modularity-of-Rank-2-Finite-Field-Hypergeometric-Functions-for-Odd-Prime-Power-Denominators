@@ -305,52 +305,52 @@ theorem glued_dickson_function_field_iso (hxi : (xi : L) ≠ 0)
     (hs : (Module42.manuscriptBranch L (2*k+1) xi).Separable) :
     letI : IsIntegral Xc := glued_curve_integral L (2*k+1) g xi hd hs
     letI : Nonempty U0 := (glued_curve_nonempty_charts L (2*k+1) g xi hd hs).1
-    letI : Nonempty (⊤ : Xc.Opens) := ⟨⟨genericPoint Xc, trivial⟩⟩
-    letI : Algebra L Xc.functionField :=
-      ((Xc.germToFunctionField ⊤).hom.comp (structuralCoefficient sc)).toAlgebra
-    ∃ e : Xc.functionField ≃ₐ[L] D,
-      (e (Xc.germToFunctionField U0 ((affineOpenSectionIso ic).inv
+    letI : Nonempty (⊤ : (Xc).Opens) := ⟨⟨genericPoint Xc, trivial⟩⟩
+    letI : Algebra L (Scheme.functionField Xc) :=
+      ((Scheme.germToFunctionField Xc ⊤).hom.comp (structuralCoefficient sc)).toAlgebra
+    ∃ e : (Scheme.functionField Xc) ≃ₐ[L] D,
+      (e (Scheme.germToFunctionField Xc U0 ((affineOpenSectionIso ic).inv
         (affineBaseCoordinate L (2*k+1) xi))) : A) = quotientZ u₁ ∧
-      (e (Xc.germToFunctionField U0 ((affineOpenSectionIso ic).inv
+      (e (Scheme.germToFunctionField Xc U0 ((affineOpenSectionIso ic).inv
         (AdjoinRoot.root (branchEquation L (2*k+1) xi)))) : A) =
         quotientW u₁ v₁ k := by
   letI : IsIntegral Xc := glued_curve_integral L (2*k+1) g xi hd hs
   letI : Nonempty U0 := (glued_curve_nonempty_charts L (2*k+1) g xi hd hs).1
-  letI : Nonempty (⊤ : Xc.Opens) := ⟨⟨genericPoint Xc, trivial⟩⟩
-  letI : Algebra L Xc.functionField :=
-    ((Xc.germToFunctionField ⊤).hom.comp (structuralCoefficient sc)).toAlgebra
+  letI : Nonempty (⊤ : (Xc).Opens) := ⟨⟨genericPoint Xc, trivial⟩⟩
+  letI : Algebra L (Scheme.functionField Xc) :=
+    ((Scheme.germToFunctionField Xc ⊤).hom.comp (structuralCoefficient sc)).toAlgebra
   let t : R ≃+* Γ(Xc,U0) := (affineOpenSectionIso ic).symm.commRingCatIsoToRingEquiv
-  letI : Algebra R Xc.functionField :=
-    ((Xc.germToFunctionField U0).hom.comp t.toRingHom).toAlgebra
+  letI : Algebra R (Scheme.functionField Xc) :=
+    ((Scheme.germToFunctionField Xc U0).hom.comp t.toRingHom).toAlgebra
   have hU : IsAffineOpen U0 := by
     rw [Scheme.Hom.image_top_eq_opensRange]
     exact isAffineOpen_opensRange ic
-  letI : IsFractionRing Γ(Xc,U0) Xc.functionField :=
+  letI : IsFractionRing Γ(Xc,U0) (Scheme.functionField Xc) :=
     functionField_isFractionRing_of_isAffineOpen Xc U0 hU
-  letI : IsFractionRing R Xc.functionField :=
+  letI : IsFractionRing R (Scheme.functionField Xc) :=
     IsFractionRing.of_ringEquiv_left t (fun _ => rfl)
   have hscalar (c : L) :
-      algebraMap R Xc.functionField
+      algebraMap R (Scheme.functionField Xc)
         (AdjoinRoot.of (branchEquation L (2*k+1) xi) (C c)) =
-      algebraMap L Xc.functionField c := by
+      algebraMap L (Scheme.functionField Xc) c := by
     have h := structural_coefficient_affine sc ic _
       (quotient_affine_structural_map L xi k g hd) c
     have hv := congrArg (fun x => (affineOpenSectionIso ic).inv x) h
     rw [Iso.hom_inv_id_apply] at hv
-    change Xc.germToFunctionField U0
+    change Scheme.germToFunctionField Xc U0
       ((affineOpenSectionIso ic).inv
         (AdjoinRoot.of (branchEquation L (2*k+1) xi) (C c))) =
-      Xc.germToFunctionField ⊤ (structuralCoefficient sc c)
+      Scheme.germToFunctionField Xc ⊤ (structuralCoefficient sc c)
     rw [← hv]
     exact PaperIIClean.Manuscript.AffineVanishing.germ_restriction_function_field
       Xc (homOfLE le_top) (structuralCoefficient sc c)
   have hpos : 0 < (Module42.manuscriptBranch L (2*k+1) xi).natDegree := by omega
-  obtain ⟨e,hz,hw⟩ := quotient_coordinate_fraction_iso L xi k Xc.functionField hxi hs hpos
-  let eL : Xc.functionField ≃ₐ[L] D :=
+  obtain ⟨e,hz,hw⟩ := quotient_coordinate_fraction_iso L xi k (Scheme.functionField Xc) hxi hs hpos
+  let eL : (Scheme.functionField Xc) ≃ₐ[L] D :=
     { toRingEquiv := e.toRingEquiv
       commutes' := by
         intro c
-        change e (algebraMap L Xc.functionField c) = algebraMap L D c
+        change e (algebraMap L (Scheme.functionField Xc) c) = algebraMap L D c
         rw [← hscalar c]
         exact e.commutes c }
   exact ⟨eL,hz,hw⟩
