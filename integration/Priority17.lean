@@ -494,6 +494,103 @@ theorem quadratic_basis_norm_of_normal_generic_fixed
   refine ⟨r, hf ?_⟩
   rw [f.commutes, IsScalarTower.algebraMap_apply R F E, hr, hy]
 
+
+/-- Quadratic norm from an arbitrary two-element basis over a domain.
+The characteristic equation is derived directly from the multiplication
+matrix, with no special basis or assumed trace formula. The domain
+hypothesis is intentional: arbitrary nonreduced base change is a
+separate polynomial-identity obligation. -/
+theorem quadratic_norm_of_invariant_scalars
+    {R S : Type*} [CommRing R] [CommRing S] [IsDomain S] [Algebra R S]
+    (b : Module.Basis (Fin 2) R S) (j : S ≃ₐ[R] S)
+    (fixed : ∀ y : S, j y = y → ∃ r : R, algebraMap R S r = y)
+    (x : S) :
+    algebraMap R S (Algebra.norm R x) = x * j x := by
+  classical
+  by_cases hfix : j x = x
+  · obtain ⟨r, hr⟩ := fixed x hfix
+    have hm (i k : Fin 2) :
+        Algebra.leftMulMatrix b (algebraMap R S r) i k =
+          if i = k then r else 0 := by
+      rw [Algebra.leftMulMatrix_eq_repr_mul, ← Algebra.smul_def, map_smul]
+      fin_cases i <;> fin_cases k <;> simp [Finsupp.smul_apply]
+    rw [← hr, AlgEquiv.commutes, Algebra.norm_eq_matrix_det b, Matrix.det_fin_two]
+    simp [hm]
+  · let M := Algebra.leftMulMatrix b x
+    let a : S := algebraMap R S (M 0 0)
+    let c : S := algebraMap R S (M 1 0)
+    let e : S := algebraMap R S (M 0 1)
+    let d : S := algebraMap R S (M 1 1)
+    have coords (y : S) : y = b.repr y 0 • b 0 + b.repr y 1 • b 1 := by
+      apply b.repr.injective
+      ext i
+      fin_cases i <;> simp [Finsupp.smul_apply]
+    have h0 : x * b 0 = a * b 0 + c * b 1 := by
+      simpa only [a, c, M, Algebra.leftMulMatrix_eq_repr_mul, Algebra.smul_def]
+        using coords (x * b 0)
+    have h1 : x * b 1 = e * b 0 + d * b 1 := by
+      simpa only [e, d, M, Algebra.leftMulMatrix_eq_repr_mul, Algebra.smul_def]
+        using coords (x * b 1)
+    let P : S := x*x - (a+d)*x + (a*d-e*c)
+    have p0 : P * b 0 = 0 := by
+      dsimp only [P]
+      linear_combination (x-d)*h0 + c*h1
+    have p1 : P * b 1 = 0 := by
+      dsimp only [P]
+      linear_combination e*h0 + (x-a)*h1
+    have hp : P = 0 := by
+      calc
+        P = P * 1 := (mul_one P).symm
+        _ = P * (b.repr (1 : S) 0 • b 0 + b.repr (1 : S) 1 • b 1) :=
+          congrArg (fun y : S => P*y) (coords 1)
+        _ = algebraMap R S (b.repr (1 : S) 0) * (P * b 0) +
+            algebraMap R S (b.repr (1 : S) 1) * (P * b 1) := by
+          simp only [Algebra.smul_def]
+          ring
+        _ = 0 := by rw [p0, p1]; ring
+    have hx : x*x - (a+d)*x + (a*d-e*c) = 0 := hp
+    have hjx := congrArg j hx
+    simp only [map_mul, map_add, map_sub, map_zero, a, c, e, d, AlgEquiv.commutes] at hjx
+    change j x * j x - (a+d)*j x + (a*d-e*c) = 0 at hjx
+    have hprod : (x-j x)*(x+j x-a-d) = 0 := by
+      linear_combination hx - hjx
+    have hsum : x+j x-a-d = 0 :=
+      (mul_eq_zero.mp hprod).resolve_left (sub_ne_zero.mpr (Ne.symm hfix))
+    rw [Algebra.norm_eq_matrix_det b, Matrix.det_fin_two, map_sub, map_mul, map_mul]
+    change a*d-e*c = x*j x
+    linear_combination hx - x*hsum
+
+/-- Generic fixed-field version of the arbitrary-basis norm theorem.
+Normality and integrality supply the fixed scalars; a basis containing
+one is no longer needed. The actual geometric section rings must still
+be instantiated, and the relative base-change/gluing comparison is
+not part of this statement. -/
+theorem quadratic_norm_of_normal_generic_fixed
+    {R S F E : Type*} [CommRing R] [IsDomain R] [IsIntegrallyClosed R]
+    [CommRing S] [IsDomain S] [Algebra R S] [Algebra.IsIntegral R S]
+    [Field F] [Algebra R F] [IsFractionRing R F]
+    [Field E] [Algebra R E] [Algebra F E] [IsScalarTower R F E]
+    (f : S →ₐ[R] E) (hf : Function.Injective f)
+    (b : Module.Basis (Fin 2) R S) (j : S ≃ₐ[R] S)
+    (genericFixed : ∀ x : S, j x = x → ∃ y : F, algebraMap F E y = f x)
+    (x : S) :
+    algebraMap R S (Algebra.norm R x) = x * j x := by
+  apply quadratic_norm_of_invariant_scalars b j _ x
+  intro u hu
+  obtain ⟨y, hy⟩ := genericFixed u hu
+  have huI : IsIntegral R u := Algebra.IsIntegral.isIntegral u
+  have hfI : IsIntegral R (f u) := huI.map f
+  have hyI : IsIntegral R y := by
+    apply (isIntegral_algHom_iff (IsScalarTower.toAlgHom R F E)
+      (IsScalarTower.toAlgHom R F E).injective).mp
+    change IsIntegral R (algebraMap F E y)
+    rw [hy]
+    exact hfI
+  obtain ⟨r, hr⟩ := IsIntegrallyClosed.isIntegral_iff.mp hyI
+  refine ⟨r, hf ?_⟩
+  rw [f.commutes, IsScalarTower.algebraMap_apply R F E, hr, hy]
+
+
 end
 end PaperIIExternal.Priority17
 #print axioms PaperIIExternal.Priority17.symmetric_conjugate
@@ -510,3 +607,6 @@ end PaperIIExternal.Priority17
 #print axioms PaperIIExternal.Priority17.quadratic_basis_norm
 #print axioms PaperIIExternal.Priority17.quadratic_basis_norm_of_invariant_scalars
 #print axioms PaperIIExternal.Priority17.quadratic_basis_norm_of_normal_generic_fixed
+
+#print axioms PaperIIExternal.Priority17.quadratic_norm_of_invariant_scalars
+#print axioms PaperIIExternal.Priority17.quadratic_norm_of_normal_generic_fixed
