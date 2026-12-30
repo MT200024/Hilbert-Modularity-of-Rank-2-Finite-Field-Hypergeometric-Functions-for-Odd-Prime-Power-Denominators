@@ -387,6 +387,58 @@ theorem rm_into_fixed_subalgebra {E V B I A Γ : Type*}
   · rw [AlgHom.val_comp_codRestrict]
     exact image
 
+
+/-- Local quadratic determinant norm, valid even at ramified fibres and
+over nonreduced base rings. The basis and quadratic relation are inputs;
+the norm equality is deduced from the multiplication matrix. The
+geometric application must construct these bases and identify j with
+the actual quotient involution. -/
+theorem quadratic_basis_norm
+    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (b : Module.Basis (Fin 2) R S) (h0 : b 0 = 1)
+    (s t : R) (hmul : b 1 * b 1 = algebraMap R S s * b 1 - algebraMap R S t)
+    (j : S ≃ₐ[R] S) (hj : j (b 1) = algebraMap R S s - b 1)
+    (x : S) :
+    algebraMap R S (Algebra.norm R x) = x * j x := by
+  classical
+  let a : R := b.repr x 0
+  let c : R := b.repr x 1
+  have hx : x = a • b 0 + c • b 1 := by
+    apply b.repr.injective
+    ext i
+    fin_cases i <;> simp [a, c, Finsupp.smul_apply]
+  have hx' : x = algebraMap R S a + algebraMap R S c * b 1 := by
+    simpa only [h0, Algebra.smul_def, mul_one] using hx
+  have hc0 : x * b 0 = a • b 0 + c • b 1 := by
+    calc
+      x * b 0 = x := by rw [h0, mul_one]
+      _ = _ := hx
+  have hc1 : x * b 1 = (-(c*t)) • b 0 + (a+c*s) • b 1 := by
+    calc
+      x * b 1 = algebraMap R S a * b 1 + algebraMap R S c * (b 1 * b 1) := by
+        rw [hx']
+        ring
+      _ = _ := by
+        rw [hmul, h0]
+        simp only [Algebra.smul_def, map_add, map_mul, map_neg, mul_one]
+        ring
+  have e00 : Algebra.leftMulMatrix b x 0 0 = a := by
+    rw [Algebra.leftMulMatrix_eq_repr_mul, hc0]
+    simp [Finsupp.smul_apply]
+  have e10 : Algebra.leftMulMatrix b x 1 0 = c := by
+    rw [Algebra.leftMulMatrix_eq_repr_mul, hc0]
+    simp [Finsupp.smul_apply]
+  have e01 : Algebra.leftMulMatrix b x 0 1 = -(c*t) := by
+    rw [Algebra.leftMulMatrix_eq_repr_mul, hc1]
+    simp [Finsupp.smul_apply]
+  have e11 : Algebra.leftMulMatrix b x 1 1 = a+c*s := by
+    rw [Algebra.leftMulMatrix_eq_repr_mul, hc1]
+    simp [Finsupp.smul_apply]
+  rw [Algebra.norm_eq_matrix_det b, Matrix.det_fin_two, e00, e10, e01, e11, hx']
+  simp only [map_sub, map_add, map_mul, map_neg, AlgEquiv.commutes, hj]
+  linear_combination (algebraMap R S c)^2 * hmul
+
+
 end
 end PaperIIExternal.Priority17
 #print axioms PaperIIExternal.Priority17.symmetric_conjugate
@@ -399,3 +451,5 @@ end PaperIIExternal.Priority17
 #print axioms PaperIIExternal.Priority17.pull_rotation_sum
 #print axioms PaperIIExternal.Priority17.symmetric_rotation_equivariant
 #print axioms PaperIIExternal.Priority17.rm_into_fixed_subalgebra
+
+#print axioms PaperIIExternal.Priority17.quadratic_basis_norm
