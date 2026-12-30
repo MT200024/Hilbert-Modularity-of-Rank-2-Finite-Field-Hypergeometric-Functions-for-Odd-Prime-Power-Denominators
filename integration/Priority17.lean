@@ -619,8 +619,9 @@ theorem quadratic_norm_of_basis_values
         (algebraMap R S a)^2 * D (b 0) +
         algebraMap R S a * algebraMap R S c * (D (b 0 + b 1) - D (b 0) - D (b 1)) +
         (algebraMap R S c)^2 * D (b 1) := by
-    simp only [D, Algebra.norm_eq_matrix_det b, Matrix.det_fin_two, hm, hmadd,
-      Algebra.smul_def, map_add, map_sub, map_mul, AlgEquiv.commutes]
+    simp only [D, Algebra.norm_eq_matrix_det b, Matrix.det_fin_two]
+    simp only [hm, hmadd]
+    simp only [Algebra.smul_def, map_add, map_sub, map_mul, AlgEquiv.commutes]
     ring
   have d0 : D (b 0) = 0 := sub_eq_zero.mpr h0
   have d1 : D (b 1) = 0 := sub_eq_zero.mpr h1
