@@ -48,7 +48,7 @@ theorem isogeny_factor_dimension
   apply cancel_old_dimension _ d h
   calc
     _ = topologicalKrullDim B.left + topologicalKrullDim H.left := by rw [hH]
-    _ = topologicalKrullDim (pullback B.hom H.hom) :=
+    _ = topologicalKrullDim ↑(pullback B.hom H.hom) :=
       (topologicalKrullDim_pullback L B.hom H.hom).symm
     _ = topologicalKrullDim G.left := topologicalKrullDim_eq_of_isIntegralHom_of_surjective f.left
     _ = _ := hG
@@ -79,8 +79,10 @@ def hasPrimitiveFactorOfDimension (a : FiniteRankJacobianInput L) (d : ℕ) : Pr
           IsMonHom u ∧ u ≫ B.ι.hom.hom = B.ι.hom.hom ≫ U
 
 theorem dimension_of_jacobian_complement (a : FiniteRankJacobianInput L) (d h : ℕ)
-    (hG : topologicalKrullDim a.source.jacobian.J.left = ((d+h : ℕ) : WithBot ℕ∞))
-    (hH : topologicalKrullDim a.target.jacobian.J.left = (h : WithBot ℕ∞)) :
+    (hG : letI := a.source.smoothCurve
+          topologicalKrullDim a.source.jacobian.J.left = ((d+h : ℕ) : WithBot ℕ∞))
+    (hH : letI := a.target.smoothCurve
+          topologicalKrullDim a.target.jacobian.J.left = (h : WithBot ℕ∞)) :
     hasPrimitiveFactorOfDimension a d := by
   letI := a.source.smoothCurve
   letI := a.target.smoothCurve

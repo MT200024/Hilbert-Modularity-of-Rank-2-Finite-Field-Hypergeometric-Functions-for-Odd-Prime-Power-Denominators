@@ -34,13 +34,23 @@ theorem projective_iso_of_structural_field
     Nonempty ((eulerProjectiveEquiv L).inverse.obj (Opposite.op D) ≅ X) := by
   let V := ((normalProjectiveCurveToCurve L).obj X).obj
   letI : Nonempty (⊤ : V.toScheme.Opens) := ⟨⟨genericPoint V.toScheme, trivial⟩⟩
-  obtain ⟨e⟩ := h
+  -- Extract the underlying ring isomorphism in a separate local
+  -- scalar context. The functor uses the stalk action outside it.
+  have ringIso : ∃ e : V.toScheme.functionField ≃+* D.obj.obj, ∀ c : L,
+      e (V.toScheme.germToFunctionField ⊤ (structuralCoefficient V.structureMap c)) =
+        algebraMap L D.obj.obj c := by
+    letI : Algebra L V.toScheme.functionField :=
+      ((V.toScheme.germToFunctionField ⊤).hom.comp
+        (structuralCoefficient V.structureMap)).toAlgebra
+    obtain ⟨u⟩ := h
+    exact ⟨u.toRingEquiv, fun c => u.commutes c⟩
+  obtain ⟨e,ec⟩ := ringIso
   let a : V.toScheme.functionField ≃ₐ[L] D.obj.obj :=
-    AlgEquiv.ofRingEquiv (R := L) (f := e.toRingEquiv) (by
+    AlgEquiv.ofRingEquiv (R := L) (f := e) (by
       intro c
       change e (functionFieldAlgebraMap V c) = algebraMap L D.obj.obj c
       rw [functionFieldAlgebraMap_eq_germToFunctionField V]
-      exact e.commutes c)
+      exact ec c)
   have b : functionFieldObject V ≅ D.obj :=
     ObjectProperty.isoMk (fun A : CommAlgCat L ↦ IsField A ∧ Algebra.EssFiniteType L A)
       (CommAlgCat.isoMk a)
@@ -90,8 +100,11 @@ theorem transport_quotient_target {C : Type*} [Category C] {X Y D : C}
   intro Z f hf
   obtain ⟨b, hb, uniq⟩ := desc Z f hf
   refine ⟨e.inv ≫ b, ?_, ?_⟩
-  · rw [Category.assoc, ← Category.assoc e.hom, Iso.hom_inv_id, Category.id_comp, hb]
+  · change (q ≫ e.hom) ≫ (e.inv ≫ b) = f
+    rw [Category.assoc, ← Category.assoc e.hom, Iso.hom_inv_id, Category.id_comp, hb]
   · intro g hg
+    change (q ≫ e.hom) ≫ g = f at hg
+    change g = e.inv ≫ b
     rw [Category.assoc] at hg
     have eq := uniq (e.hom ≫ g) hg
     rw [← eq, ← Category.assoc, Iso.inv_hom_id, Category.id_comp]
@@ -107,10 +120,12 @@ theorem transport_quotient_rank {X Y D : NormalProjectiveCurve L} (q : X ⟶ Y)
       inv := e.inv.hom.hom.left
       hom_inv_id := congrArg (fun f : Y ⟶ Y => f.hom.hom.left) e.hom_inv_id
       inv_hom_id := congrArg (fun f : D ⟶ D => f.hom.hom.left) e.inv_hom_id }
+  letI : IsIso a.inv := ⟨⟨a.hom, a.inv_hom_id, a.hom_inv_id⟩⟩
   let f := q.hom.hom.left
   letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank f d := h
   have sq : CommSq (f ≫ a.hom) (𝟙 _) a.inv f :=
     ⟨by rw [Category.assoc, Iso.hom_inv_id, Category.comp_id, Category.id_comp]⟩
+  change Stacks.Morphisms.IsFiniteLocallyFreeOfRank (f ≫ a.hom) d
   exact Stacks.Morphisms.IsFiniteLocallyFreeOfRank.of_isPullback
     (IsPullback.of_vert_isIso sq).flip
 
