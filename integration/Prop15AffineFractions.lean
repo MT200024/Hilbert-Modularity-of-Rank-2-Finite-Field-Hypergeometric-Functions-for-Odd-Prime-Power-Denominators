@@ -296,6 +296,7 @@ theorem quotient_affine_structural_map :
   rfl
 
 set_option maxHeartbeats 16000000 in
+set_option synthInstance.maxHeartbeats 400000 in
 set_option backward.isDefEq.respectTransparency false in
 /-- Compare the function field of the actual glued projective curve
 with the invariant Euler field. The L-algebra is the structural map
@@ -348,6 +349,9 @@ theorem glued_dickson_function_field_iso (hxi : (xi : L) ≠ 0)
     exact PaperIIClean.Manuscript.AffineVanishing.germ_restriction_function_field
       Xc (homOfLE le_top) (structuralCoefficient sc c)
   have hpos : 0 < (Module42.manuscriptBranch L (2*k+1) xi).natDegree := by omega
+  -- Supply the domain structure at the chart, as in the abstract
+  -- fraction comparison. This keeps inference local to the chart.
+  letI : IsDomain R := affine_coordinate_isDomain_of_separable L (2*k+1) xi hs hpos
   -- Work over R and with the underlying ring equivalence, avoiding a
   -- second Algebra L instance on the scheme function field.
   obtain ⟨f, hf, hz, hw, hdeg, fixed, e, he, hc⟩ :=
