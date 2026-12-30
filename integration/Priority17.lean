@@ -439,6 +439,61 @@ theorem quadratic_basis_norm
   linear_combination (algebraMap R S c)^2 * hmul
 
 
+/-- The quadratic trace and constant coefficient follow from the
+involution and its fixed scalar ring; neither the quadratic relation
+nor the formula for conjugation on the basis is an input. -/
+theorem quadratic_basis_norm_of_invariant_scalars
+    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (b : Module.Basis (Fin 2) R S) (h0 : b 0 = 1)
+    (j : S ≃ₐ[R] S) (hj2 : ∀ x : S, j (j x) = x)
+    (fixed : ∀ y : S, j y = y → ∃ r : R, algebraMap R S r = y)
+    (x : S) :
+    algebraMap R S (Algebra.norm R x) = x * j x := by
+  obtain ⟨s, hs⟩ := fixed (b 1 + j (b 1)) (by
+    simp only [map_add, hj2]
+    exact add_comm _ _)
+  obtain ⟨t, ht⟩ := fixed (b 1 * j (b 1)) (by
+    simp only [map_mul, hj2]
+    exact mul_comm _ _)
+  have hj : j (b 1) = algebraMap R S s - b 1 := by
+    rw [hs]
+    ring
+  have hmul : b 1 * b 1 = algebraMap R S s * b 1 - algebraMap R S t := by
+    rw [hs, ht]
+    ring
+  exact quadratic_basis_norm b h0 s t hmul j hj x
+
+/-- Normality carries a generic fixed-field calculation to an integral
+affine algebra. This discharges the fixed-scalar hypothesis of the
+quadratic norm lemma without assuming a quadratic presentation. The
+geometric application still has to supply the actual section rings,
+their generic embeddings and a local basis containing one. -/
+theorem quadratic_basis_norm_of_normal_generic_fixed
+    {R S F E : Type*} [CommRing R] [IsDomain R] [IsIntegrallyClosed R]
+    [CommRing S] [Algebra R S] [Algebra.IsIntegral R S]
+    [Field F] [Algebra R F] [IsFractionRing R F]
+    [Field E] [Algebra R E] [Algebra F E] [IsScalarTower R F E]
+    (f : S →ₐ[R] E) (hf : Function.Injective f)
+    (b : Module.Basis (Fin 2) R S) (h0 : b 0 = 1)
+    (j : S ≃ₐ[R] S) (hj2 : ∀ x : S, j (j x) = x)
+    (genericFixed : ∀ x : S, j x = x → ∃ y : F, algebraMap F E y = f x)
+    (x : S) :
+    algebraMap R S (Algebra.norm R x) = x * j x := by
+  apply quadratic_basis_norm_of_invariant_scalars b h0 j hj2 _ x
+  intro u hu
+  obtain ⟨y, hy⟩ := genericFixed u hu
+  have huI : IsIntegral R u := Algebra.IsIntegral.isIntegral u
+  have hfI : IsIntegral R (f u) := huI.map f
+  have hyI : IsIntegral R y := by
+    apply (isIntegral_algHom_iff (IsScalarTower.toAlgHom R F E)
+      (IsScalarTower.toAlgHom R F E).injective).mp
+    change IsIntegral R (algebraMap F E y)
+    rw [hy]
+    exact hfI
+  obtain ⟨r, hr⟩ := IsIntegrallyClosed.isIntegral_iff.mp hyI
+  refine ⟨r, hf ?_⟩
+  rw [f.commutes, IsScalarTower.algebraMap_apply R F E, hr, hy]
+
 end
 end PaperIIExternal.Priority17
 #print axioms PaperIIExternal.Priority17.symmetric_conjugate
@@ -453,3 +508,5 @@ end PaperIIExternal.Priority17
 #print axioms PaperIIExternal.Priority17.rm_into_fixed_subalgebra
 
 #print axioms PaperIIExternal.Priority17.quadratic_basis_norm
+#print axioms PaperIIExternal.Priority17.quadratic_basis_norm_of_invariant_scalars
+#print axioms PaperIIExternal.Priority17.quadratic_basis_norm_of_normal_generic_fixed
