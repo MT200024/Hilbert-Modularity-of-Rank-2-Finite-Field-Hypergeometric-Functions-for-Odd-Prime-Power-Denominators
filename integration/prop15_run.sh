@@ -41,7 +41,7 @@ if [[ "$task" == probe-* ]]; then
       check_module DicksonPrimitiveLabels 4
       check_module DicksonQuotientDescent 3
       check_module Priority16 10 ;;
-    probe-priority17) check_module Priority17 15 ;;
+    probe-priority17) check_module Priority17 17 ;;
     probe-fractions) check_module Prop15Fractions 1 ;;
     probe-primitive)
       check_module Prop15CharacterProjector 5
@@ -97,7 +97,7 @@ if [[ "$task" == characters ]]; then
   check_module DicksonQuotientDescent 3
   check_module Prop15PrimitiveDescent 1
   check_module Priority16 10
-  check_module Priority17 15
+  check_module Priority17 17
   exit 0
 fi
 if [[ "$task" == assembly ]]; then
@@ -146,7 +146,7 @@ case "$task" in
     check_module DicksonQuotientDescent 3
     check_module Prop15PrimitiveDescent 1
     check_module Priority16 10
-    check_module Priority17 15
+    check_module Priority17 17
     check_module Prop15CyclicTransfer 14
     check_module Prop15QuotientCharts 5
     check_module Prop15FixedTrace 3

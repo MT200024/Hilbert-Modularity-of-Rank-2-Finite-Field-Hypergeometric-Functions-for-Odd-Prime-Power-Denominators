@@ -591,6 +591,78 @@ theorem quadratic_norm_of_normal_generic_fixed
   rw [f.commutes, IsScalarTower.algebraMap_apply R F E, hr, hy]
 
 
+/-- The quadratic norm comparison is a homogeneous degree-two identity.
+It is enough to check it on the two basis elements and their sum.
+No cancellation, reducedness, or characteristic restriction is needed. -/
+theorem quadratic_norm_of_basis_values
+    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (b : Module.Basis (Fin 2) R S) (j : S ≃ₐ[R] S)
+    (h0 : algebraMap R S (Algebra.norm R (b 0)) = b 0 * j (b 0))
+    (h1 : algebraMap R S (Algebra.norm R (b 1)) = b 1 * j (b 1))
+    (h01 : algebraMap R S (Algebra.norm R (b 0 + b 1)) =
+      (b 0 + b 1) * j (b 0 + b 1)) (x : S) :
+    algebraMap R S (Algebra.norm R x) = x * j x := by
+  classical
+  let D (u : S) : S := algebraMap R S (Algebra.norm R u) - u * j u
+  have hm (a c : R) (i k : Fin 2) :
+      Algebra.leftMulMatrix b (a • b 0 + c • b 1) i k =
+        a * Algebra.leftMulMatrix b (b 0) i k +
+        c * Algebra.leftMulMatrix b (b 1) i k := by
+    simp only [Algebra.leftMulMatrix_eq_repr_mul, add_mul, smul_mul_assoc,
+      map_add, map_smul, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+  have hmadd (i k : Fin 2) :
+      Algebra.leftMulMatrix b (b 0 + b 1) i k =
+        Algebra.leftMulMatrix b (b 0) i k + Algebra.leftMulMatrix b (b 1) i k := by
+    simp only [Algebra.leftMulMatrix_eq_repr_mul, add_mul, map_add, Finsupp.add_apply]
+  have poly (a c : R) :
+      D (a • b 0 + c • b 1) =
+        (algebraMap R S a)^2 * D (b 0) +
+        algebraMap R S a * algebraMap R S c * (D (b 0 + b 1) - D (b 0) - D (b 1)) +
+        (algebraMap R S c)^2 * D (b 1) := by
+    simp only [D, Algebra.norm_eq_matrix_det b, Matrix.det_fin_two, hm, hmadd,
+      Algebra.smul_def, map_add, map_sub, map_mul, AlgEquiv.commutes]
+    ring
+  have d0 : D (b 0) = 0 := sub_eq_zero.mpr h0
+  have d1 : D (b 1) = 0 := sub_eq_zero.mpr h1
+  have d01 : D (b 0 + b 1) = 0 := sub_eq_zero.mpr h01
+  have coords : x = b.repr x 0 • b 0 + b.repr x 1 • b 1 := by
+    apply b.repr.injective
+    ext i
+    fin_cases i <;> simp [Finsupp.smul_apply]
+  have hx : D x = 0 := by
+    calc
+      D x = D (b.repr x 0 • b 0 + b.repr x 1 • b 1) := congrArg D coords
+      _ = 0 := by rw [poly, d0, d1, d01]; ring
+  exact sub_eq_zero.mp hx
+
+/-- Transport the local quadratic norm identity to a scalar-extended
+rank-two free algebra. The three compatibility inputs are the images
+of the basis, equivariance of the ring map, and ordinary determinant
+norm base change on original elements. The conclusion concerns ALL
+elements of the new algebra, even when it is nonreduced. -/
+theorem quadratic_norm_transport
+    {R S R' S' : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [CommRing R'] [CommRing S'] [Algebra R' S']
+    (b : Module.Basis (Fin 2) R S) (b' : Module.Basis (Fin 2) R' S')
+    (j : S ≃ₐ[R] S) (j' : S' ≃ₐ[R'] S') (g : S →+* S')
+    (hBasis : ∀ i, g (b i) = b' i)
+    (hInvolution : ∀ u, g (j u) = j' (g u))
+    (hNorm : ∀ u, g (algebraMap R S (Algebra.norm R u)) =
+      algebraMap R' S' (Algebra.norm R' (g u)))
+    (hOriginal : ∀ u, algebraMap R S (Algebra.norm R u) = u * j u)
+    (x : S') : algebraMap R' S' (Algebra.norm R' x) = x * j' x := by
+  have image (u : S) : algebraMap R' S' (Algebra.norm R' (g u)) =
+      g u * j' (g u) := by
+    have h := congrArg g (hOriginal u)
+    rw [hNorm, map_mul, hInvolution] at h
+    exact h
+  apply quadratic_norm_of_basis_values b' j'
+  · simpa only [hBasis] using image (b 0)
+  · simpa only [hBasis] using image (b 1)
+  · simpa only [map_add, hBasis] using image (b 0 + b 1)
+
+
+
 end
 end PaperIIExternal.Priority17
 #print axioms PaperIIExternal.Priority17.symmetric_conjugate
@@ -610,3 +682,6 @@ end PaperIIExternal.Priority17
 
 #print axioms PaperIIExternal.Priority17.quadratic_norm_of_invariant_scalars
 #print axioms PaperIIExternal.Priority17.quadratic_norm_of_normal_generic_fixed
+
+#print axioms PaperIIExternal.Priority17.quadratic_norm_of_basis_values
+#print axioms PaperIIExternal.Priority17.quadratic_norm_transport
