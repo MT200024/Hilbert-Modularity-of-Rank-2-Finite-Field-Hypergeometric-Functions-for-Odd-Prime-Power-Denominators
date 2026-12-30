@@ -58,7 +58,7 @@ if [[ "$task" == probe-* ]]; then
       check_module DicksonQuotientFixedField 11
       check_module NormalizedEulerInvolution 47
       if [[ "$task" == probe-priority14 ]]; then
-        check_module Priority14 8
+        check_module Priority14 11
       elif [[ "$task" == probe-priority15 ]]; then
         check_module Prop15CyclicTransfer 14
         check_module Prop15FixedTrace 3
@@ -128,7 +128,7 @@ case "$task" in
     check_module Prop15CyclicTransfer 14
     check_module Prop15FixedTrace 3
     check_module Priority14Index 6
-    check_module Priority14 8
+    check_module Priority14 11
     check_module Prop15InvariantField 6
     check_module Priority15 12 ;;
   model)
@@ -151,7 +151,7 @@ case "$task" in
     check_module Prop15QuotientCharts 5
     check_module Prop15FixedTrace 3
     check_module Priority14Index 6
-    check_module Priority14 8
+    check_module Priority14 11
     check_module Prop15InvariantField 6
     check_module Priority15 12 ;;
   *) exit 2 ;;

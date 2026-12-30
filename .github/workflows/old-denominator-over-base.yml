@@ -25,6 +25,7 @@ on:
       - 'integration/ActualPrimitiveJacobianImage.lean'
       - 'integration/PicardNormFieldExtension.lean'
       - 'integration/Prop15*.lean'
+      - 'integration/Prop17JacobianRotation.lean'
       - 'integration/Priority*.lean'
       - 'integration/DicksonEulerCoordinates.lean'
       - 'integration/DicksonAffineFaithful.lean'
@@ -1589,7 +1590,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient ActualEulerJacobianTransfer Prop15JacobianInvariant Prop15GluedQuotient; do
+          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient ActualEulerJacobianTransfer Prop15JacobianInvariant Prop17JacobianRotation Prop15GluedQuotient; do
             remaining=$((21600 - $(date +%s) + $(cat "$RUNNER_TEMP/euler-geometry-start") - 600))
             if (( remaining <= 0 )); then echo 'Hosted job budget exhausted; preserve existing evidence.'; exit 1; fi
             bash integration/run_monitored_lean.sh "${remaining}s" "reports/$mod" lean -o ".lake/build/lib/lean/$mod.olean" "integration/$mod.lean"
@@ -1601,7 +1602,8 @@ jobs:
               Prop15GlobalQuotient) expected=13 ;;
               ActualEulerJacobianTransfer) expected=5 ;;
               Prop15JacobianInvariant) expected=18 ;;
-              Prop15GluedQuotient) expected=5 ;;
+              Prop17JacobianRotation) expected=3 ;;
+              Prop15GluedQuotient) expected=6 ;;
               *) exit 1 ;;
             esac
             test "${#names[@]}" -eq "$expected"
@@ -1794,7 +1796,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient ActualEulerJacobianTransfer Prop15JacobianInvariant Prop15GluedQuotient; do
+          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient ActualEulerJacobianTransfer Prop15JacobianInvariant Prop17JacobianRotation Prop15GluedQuotient; do
             remaining=$((21600 - $(date +%s) + $(cat "$RUNNER_TEMP/euler-geometry-start") - 600))
             if (( remaining <= 0 )); then echo 'Hosted job budget exhausted; preserve existing evidence.'; exit 1; fi
             bash integration/run_monitored_lean.sh "${remaining}s" "reports/$mod" lean -o ".lake/build/lib/lean/$mod.olean" "integration/$mod.lean"
@@ -1806,7 +1808,8 @@ jobs:
               Prop15GlobalQuotient) expected=13 ;;
               ActualEulerJacobianTransfer) expected=5 ;;
               Prop15JacobianInvariant) expected=18 ;;
-              Prop15GluedQuotient) expected=5 ;;
+              Prop17JacobianRotation) expected=3 ;;
+              Prop15GluedQuotient) expected=6 ;;
               *) exit 1 ;;
             esac
             test "${#names[@]}" -eq "$expected"

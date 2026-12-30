@@ -135,6 +135,7 @@ theorem chart_equation (hn : N ≠ 0) (b : Bool) :
     have hu := uCoordinate_ne_zero K xi N hn
     field_simp [h,hu] <;> ring
 
+omit [Fact (Irreducible (kummerPolynomial K xi N))] in
 /-- On either chart the fixed-point equations for a nonidentity
 rotation give the two points with coordinates (0, ±1). The linear
 coefficient of the parameter difference is a unit. -/
@@ -315,3 +316,72 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.rotation_fixed_points
 #print axioms PaperIIExternal.NormalizedEuler.rational_base_divisibility
 #print axioms PaperIIExternal.NormalizedEuler.euler_four_branch_orders
+
+namespace PaperIIExternal.EulerCharacter
+noncomputable section
+open Finset
+variable {K : Type*} [Field K] [CharZero K] {N : ℕ}
+
+/-- Fixed points in the two Euler charts. The overlap requires a
+nonzero parameter, so it contains no nonidentity rotation fixed point. -/
+abbrev rotationFixedCharts (xi z : K) (N : ℕ) :=
+  {p : Bool × K × K //
+    p.2.2^2 = (p.2.1^N)^2 + 2*(1-2*xi)*p.2.1^N + 1 ∧
+    (if p.1 then z⁻¹ else z)*p.2.1 = p.2.1}
+
+theorem four_fixed_points (xi z : K) (hn : N ≠ 0) (hz : z ≠ 1) :
+    Nat.card (rotationFixedCharts xi z N) = 4 := by
+  let f : Bool × Bool → rotationFixedCharts xi z N := fun p =>
+    ⟨(p.1, 0, if p.2 then 1 else -1), by
+      apply (NormalizedEuler.rotation_fixed_points K xi N hn z hz p.1 0
+        (if p.2 then 1 else -1)).2.mpr
+      exact ⟨rfl, by split <;> simp⟩⟩
+  have inj : Function.Injective f := by
+    rintro ⟨b,i⟩ ⟨c,j⟩ h
+    have h' := congrArg (fun p : rotationFixedCharts xi z N => p.val) h
+    cases i <;> cases j <;> norm_num [f] at h' ⊢ <;> aesop
+  have sur : Function.Surjective f := by
+    rintro ⟨⟨b,u,v⟩,h⟩
+    obtain ⟨rfl,rfl | rfl⟩ := (NormalizedEuler.rotation_fixed_points K xi N hn z hz b u v).2.mp h
+    · exact ⟨(b,true),rfl⟩
+    · exact ⟨(b,false),rfl⟩
+  rw [← Nat.card_congr (Equiv.ofBijective f ⟨inj,sur⟩), Nat.card_eq_fintype_card]
+  decide
+
+/-- Reduce the character computation to a vanishing norm and the
+fixed-point trace formula. Neither a dimension nor a trace value is
+an independent input. -/
+theorem euler_ranks_from_fixed_points {V : Type*} [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] (xi z : K) (hn : 0 < N) (hz : IsPrimitiveRoot z N)
+    (s : Module.End K V) (hs : s^N = 1)
+    (norm : ∑ i ∈ range N, s^i = 0)
+    (lefschetz : ∀ i, 0 < i → i < N →
+      LinearMap.trace K V (s^i) = 2 - (Nat.card (rotationFixedCharts xi (z^i) N) : K)) :
+    (Module.finrank K V : K) = 2*(N : K)-2 ∧
+    ∀ k : ℕ, 0 < k → k < N →
+      Module.finrank K (LinearMap.ker (s - (z^k) • (1 : Module.End K V))) = 2 ∧
+        (IsPrimitiveRoot (z^k) N ↔ k.Coprime N) := by
+  have ht : ∀ i, 0 < i → i < N → LinearMap.trace K V (s^i) = -2 := by
+    intro i hi lt
+    have ne : z^i ≠ 1 := fun h =>
+      (not_le_of_gt lt) (Nat.le_of_dvd hi ((hz.pow_eq_one_iff_dvd i).mp h))
+    rw [lefschetz i hi lt, four_fixed_points xi _ hn.ne' ne]
+    norm_num
+  have tr := congrArg (LinearMap.trace K V) norm
+  have ev : ∀ i ∈ range N, LinearMap.trace K V (s^i) =
+      (if i = 0 then (Module.finrank K V : K) + 2 else 0) - 2 := by
+    intro i hi
+    by_cases h : i = 0
+    · rw [h,pow_zero,LinearMap.trace_one,if_pos rfl,add_sub_cancel_right]
+    · rw [ht i (Nat.pos_of_ne_zero h) (mem_range.mp hi),if_neg h,zero_sub]
+  rw [map_sum, map_zero, sum_congr rfl ev, sum_sub_distrib,
+    sum_ite_eq', if_pos (mem_range.mpr hn), sum_const, card_range, nsmul_eq_mul] at tr
+  have hd : (Module.finrank K V : K) = 2*(N : K)-2 := by linear_combination tr
+  exact ⟨hd,rank_two_for_each_label s hs hd ht z hz⟩
+
+end
+end PaperIIExternal.EulerCharacter
+
+#print axioms PaperIIExternal.EulerCharacter.rotationFixedCharts
+#print axioms PaperIIExternal.EulerCharacter.four_fixed_points
+#print axioms PaperIIExternal.EulerCharacter.euler_ranks_from_fixed_points

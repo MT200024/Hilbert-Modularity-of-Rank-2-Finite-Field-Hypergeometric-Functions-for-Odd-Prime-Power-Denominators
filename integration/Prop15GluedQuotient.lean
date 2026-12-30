@@ -1,4 +1,5 @@
 import Prop15GlobalQuotient
+import StacksFrontier.AlgebraicGeometry.FiniteLocallyFreeRank.BaseChange
 import Prop15AffineFractions
 import Prop15AllOdd
 import PaperIIClean.ActualOldDenominatorOverBase
@@ -8,7 +9,7 @@ field with the two-chart Dickson curve over the ground field and
 transport the universal property for dominant maps. -/
 
 open CategoryTheory AlgebraicGeometry
-open PaperIIClean.Manuscript.ToricGeometry
+open PaperIIClean PaperIIClean.Manuscript.ToricGeometry
 open PaperIIExternal.NormalizedEuler
 
 namespace PaperIIExternal.QuotientCoordinates
@@ -95,6 +96,24 @@ theorem transport_quotient_target {C : Type*} [Category C] {X Y D : C}
     have eq := uniq (e.hom ≫ g) hg
     rw [← eq, ← Category.assoc, Iso.inv_hom_id, Category.id_comp]
 
+/-- Transport degree by the cartesian square with the identity on
+the source and the inverse model isomorphism on the targets. -/
+theorem transport_quotient_rank {X Y D : NormalProjectiveCurve L} (q : X ⟶ Y)
+    (e : Y ≅ D) (d : ℕ)
+    (h : Stacks.Morphisms.IsFiniteLocallyFreeOfRank q.hom.hom.left d) :
+    Stacks.Morphisms.IsFiniteLocallyFreeOfRank (q ≫ e.hom).hom.hom.left d := by
+  let a : Y.obj.obj.left ≅ D.obj.obj.left :=
+    { hom := e.hom.hom.hom.left
+      inv := e.inv.hom.hom.left
+      hom_inv_id := congrArg (fun f : Y ⟶ Y => f.hom.hom.left) e.hom_inv_id
+      inv_hom_id := congrArg (fun f : D ⟶ D => f.hom.hom.left) e.inv_hom_id }
+  let f := q.hom.hom.left
+  letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank f d := h
+  have sq : CommSq (f ≫ a.hom) (𝟙 _) a.inv f :=
+    ⟨by rw [Category.assoc, Iso.hom_inv_id, Category.comp_id, Category.id_comp]⟩
+  exact Stacks.Morphisms.IsFiniteLocallyFreeOfRank.of_isPullback
+    (IsPullback.of_vert_isIso sq).flip
+
 /-- All odd levels. The degree and separability conditions are
 discharged for nonsingular rational specializations. -/
 theorem odd_glued_quotient (k : ℕ) (xi : ℚ) (h0 : xi ≠ 0) (h1 : xi ≠ 1) :
@@ -108,7 +127,8 @@ theorem odd_glued_quotient (k : ℕ) (xi : ℚ) (h0 : xi ≠ 0) (h1 : xi ≠ 1) 
     let Y := gluedDicksonProjective L (2*k+1) ((2*k+1-1)/2) xi hd hs
     let s := eulerInvolutionCurveMap L (xi : L) (2*k+1) (Nat.succ_ne_zero (2*k)) hx
     oddQuotientModel L (2*k+1) ho xi h0 h1 ∧
-      ∃ q : X ⟶ Y, s ≫ q = q ∧
+      ∃ q : X ⟶ Y, Stacks.Morphisms.IsFiniteLocallyFreeOfRank q.hom.hom.left 2 ∧
+        s ≫ q = q ∧
         ∀ (Z : NormalProjectiveCurve L) (f : X ⟶ Z),
           s ≫ f = f → ∃! b : Y ⟶ Z, q ≫ b = f := by
   have ho : Odd (2*k+1) := ⟨k,rfl⟩
@@ -120,6 +140,8 @@ theorem odd_glued_quotient (k : ℕ) (xi : ℚ) (h0 : xi ≠ 0) (h1 : xi ≠ 1) 
   obtain ⟨e⟩ := dickson_projective_model_iso L xi k ((2*k+1-1)/2) hx hd hs
   exact ⟨all_odd_models L (2*k+1) ho xi h0 h1,
     eulerGlobalQuotient L (xi : L) k hx ≫ e.hom,
+    transport_quotient_rank L (eulerGlobalQuotient L (xi : L) k hx) e 2
+      (eulerGlobalQuotient_finiteLocallyFree_rank_two L (xi : L) k hx),
     transport_quotient_target
       (eulerInvolutionCurveMap L (xi : L) (2*k+1) (Nat.succ_ne_zero (2*k)) hx)
       (eulerGlobalQuotient L (xi : L) k hx) e
@@ -133,4 +155,5 @@ end PaperIIExternal.QuotientCoordinates
 #print axioms PaperIIExternal.QuotientCoordinates.gluedDicksonProjective
 #print axioms PaperIIExternal.QuotientCoordinates.dickson_projective_model_iso
 #print axioms PaperIIExternal.QuotientCoordinates.transport_quotient_target
+#print axioms PaperIIExternal.QuotientCoordinates.transport_quotient_rank
 #print axioms PaperIIExternal.QuotientCoordinates.odd_glued_quotient

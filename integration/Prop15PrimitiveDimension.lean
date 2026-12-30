@@ -54,7 +54,9 @@ theorem isogeny_factor_dimension
     _ = _ := hG
 
 /-- The same subgroup is the image, the universal abelian norm kernel,
-and an isogeny complement of the given dimension. -/
+and an isogeny complement of the given dimension. Each pair of
+endomorphisms intertwining the norm induces a unique endomorphism
+on this same subgroup. -/
 def hasPrimitiveFactorOfDimension (a : FiniteRankJacobianInput L) (d : ℕ) : Prop :=
     letI := a.source.smoothCurve
     letI := a.target.smoothCurve
@@ -70,7 +72,11 @@ def hasPrimitiveFactorOfDimension (a : FiniteRankJacobianInput L) (d : ℕ) : Pr
       IsMonHom (primitiveComplementSum G H a.pullbackMap B) ∧
       IsFinite (primitiveComplementSum G H a.pullbackMap B).left ∧
       Surjective (primitiveComplementSum G H a.pullbackMap B).left ∧
-      topologicalKrullDim B.carrier.X.left = (d : WithBot ℕ∞)
+      topologicalKrullDim B.carrier.X.left = (d : WithBot ℕ∞) ∧
+      ∀ (U : G.X ⟶ G.X) (V : H.X ⟶ H.X) [IsMonHom U] [IsMonHom V],
+        U ≫ a.normMap = a.normMap ≫ V →
+        ∃! u : B.carrier.X ⟶ B.carrier.X,
+          IsMonHom u ∧ u ≫ B.ι.hom.hom = B.ι.hom.hom ≫ U
 
 theorem dimension_of_jacobian_complement (a : FiniteRankJacobianInput L) (d h : ℕ)
     (hG : topologicalKrullDim a.source.jacobian.J.left = ((d+h : ℕ) : WithBot ℕ∞))
@@ -87,8 +93,11 @@ theorem dimension_of_jacobian_complement (a : FiniteRankJacobianInput L) (d h : 
   letI : IsAbelianVariety L B.carrier.X := hB
   letI : IsFinite (primitiveComplementSum G H a.pullbackMap B).left := hf
   letI : Surjective (primitiveComplementSum G H a.pullbackMap B).left := hs
-  exact ⟨B,e,he,hB,hker,hm,hf,hs,isogeny_factor_dimension B.carrier.X H.X G.X
-    (primitiveComplementSum G H a.pullbackMap B) d h hG hH⟩
+  refine ⟨B,e,he,hB,hker,hm,hf,hs,isogeny_factor_dimension B.carrier.X H.X G.X
+    (primitiveComplementSum G H a.pullbackMap B) d h hG hH, ?_⟩
+  intro U V hU hV hintertwine
+  apply hker.2 B.carrier (B.ι.hom.hom ≫ U)
+  rw [Category.assoc, hintertwine, ← Category.assoc, hker.1, MonObj.one_comp]
 
 /-- The old map for every odd step 2k+1 has a complementary abelian
 image of dimension nk. For general n this is only a one-step complement. -/
