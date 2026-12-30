@@ -1,3 +1,4 @@
+import Priority14Index
 import NormalizedEulerInvolution
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
@@ -157,6 +158,152 @@ theorem rotation_fixed_points (hn : N ≠ 0) (z : K) (hz : z ≠ 1)
     exact (mul_eq_zero.mp hprod).imp sub_eq_zero.mp eq_neg_of_add_eq_zero_left
   · rintro ⟨rfl,rfl | rfl⟩ <;> simp [zero_pow hn]
 
+/-- At a linear coordinate t with nonunit value, there is no cancellation
+between distinct monomial orders. Thus the base value group is generated
+by the order of t as soon as x can be recovered polynomially from t. -/
+theorem rational_base_divisibility
+    (v : Valuation E (WithZero (Multiplicative ℤ)))
+    (triv : ∀ a : K, a ≠ 0 → v (algebraMap K E a) = 1)
+    (t : E) (ht : v t ≠ 0) (hnt : v t ≠ 1)
+    (gen : ∃ p : Polynomial K, x₀ = Polynomial.aeval t p)
+    (r : RatFunc K) :
+    ((WithZero.log (v t)).natAbs : ℤ) ∣
+      WithZero.log (v (algebraMap (RatFunc K) E r)) := by
+  classical
+  let ι : RatFunc K →+* E := algebraMap (RatFunc K) E
+  let d := WithZero.log (v t)
+  have poly (p : Polynomial K) :
+      ∃ q : Polynomial K, ι (algebraMap (Polynomial K) (RatFunc K) p) =
+        Polynomial.aeval t q := by
+    induction p using Polynomial.induction_on' with
+    | add p q hp hq =>
+      obtain ⟨p',hp'⟩ := hp
+      obtain ⟨q',hq'⟩ := hq
+      exact ⟨p'+q', by rw [map_add,map_add,hp',hq',map_add]⟩
+    | monomial n c =>
+      obtain ⟨p,hp⟩ := gen
+      refine ⟨Polynomial.C c * p^n, ?_⟩
+      rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow,
+        RatFunc.algebraMap_C, RatFunc.algebraMap_X, map_mul, map_pow,
+        map_mul, map_pow, Polynomial.aeval_C, ← hp] <;> rfl
+  have valpoly (p : Polynomial K) :
+      (d.natAbs : ℤ) ∣ WithZero.log (v (ι (algebraMap (Polynomial K) (RatFunc K) p))) := by
+    obtain ⟨q,hq⟩ := poly p
+    rw [hq, Polynomial.aeval_eq_sum_range]
+    let s := Finset.range (q.natDegree+1)
+    let f (i : ℕ) := q.coeff i • t^i
+    change (d.natAbs : ℤ) ∣ WithZero.log (v (∑ i ∈ s, f i))
+    obtain ⟨j,hj,maxj⟩ := Finset.exists_max_image s (fun i => v (f i))
+      ⟨0, Finset.mem_range.mpr (Nat.succ_pos _)⟩
+    by_cases hj0 : v (f j) = 0
+    · have z : v (∑ i ∈ s, f i) = 0 :=
+        le_antisymm ((v.map_sum_le (s := s) (f := f) (g := v (f j)) maxj).trans hj0.le) zero_le
+      rw [z,WithZero.log_zero]
+      exact dvd_zero _
+    have term (i : ℕ) (hi : v (f i) ≠ 0) : v (f i) = (v t)^i := by
+      have hs : q.coeff i ≠ 0 := by
+        intro h
+        apply hi
+        simp [f,h]
+      unfold f
+      rw [Algebra.smul_def,map_mul,triv _ hs,one_mul,map_pow]
+    have peak : v (∑ i ∈ s, f i) = v (f j) := by
+      refine v.map_sum_eq_of_lt (f := f) hj ?_
+      intro i hi
+      rw [Finset.mem_sdiff,Finset.mem_singleton] at hi
+      refine lt_of_le_of_ne (maxj i hi.1) ?_
+      intro he
+      apply hi.2
+      apply pow_right_injective₀ (pos_of_ne_zero ht) hnt
+      exact (term i (ne_of_eq_of_ne he hj0)).symm.trans (he.trans (term j hj0))
+    rw [peak, term j hj0, WithZero.log_pow, nsmul_eq_mul]
+    have div : (d.natAbs : ℤ) ∣ d := Int.natCast_dvd.mpr (dvd_refl d.natAbs)
+    exact dvd_mul_of_dvd_right div _
+  rw [← RatFunc.num_div_denom r, map_div₀, map_div₀]
+  change (d.natAbs : ℤ) ∣ WithZero.log
+    (v (ι (algebraMap (Polynomial K) (RatFunc K) r.num)) /
+      v (ι (algebraMap (Polynomial K) (RatFunc K) r.denom)))
+  by_cases a : v (ι (algebraMap (Polynomial K) (RatFunc K) r.num)) = 0
+  · rw [a, zero_div, WithZero.log_zero]
+    exact dvd_zero _
+  by_cases b : v (ι (algebraMap (Polynomial K) (RatFunc K) r.denom)) = 0
+  · rw [b, div_zero, WithZero.log_zero]
+    exact dvd_zero _
+  rw [WithZero.log_div a b]
+  exact dvd_sub (valpoly r.num) (valpoly r.denom)
+
+/-- For any normalized discrete extension valuation trivial on constants,
+each of 0, 1, ξ⁻¹ and infinity has full ramification index N. The second
+coordinate gives the signed order of U in the multiplicative convention
+(log of a uniformizer is -1). No restriction index is postulated. -/
+theorem euler_four_branch_orders (hN : N ≠ 0) (h0 : xi ≠ 0) (h1 : xi ≠ 1)
+    (v : Valuation E (WithZero (Multiplicative ℤ)))
+    (triv : ∀ a : K, a ≠ 0 → v (algebraMap K E a) = 1)
+    (π : E) (hπ : v π = WithZero.exp (-1 : ℤ)) :
+    (v x₀ < 1 → WithZero.log (v x₀) = -(N : ℤ) ∧ WithZero.log (v U) = -1) ∧
+    (v (1 - x₀) < 1 → WithZero.log (v (1 - x₀)) = -(N : ℤ) ∧ WithZero.log (v U) = 1) ∧
+    (v (1 - algebraMap K E xi * x₀) < 1 →
+      WithZero.log (v (1 - algebraMap K E xi * x₀)) = -(N : ℤ) ∧ WithZero.log (v U) = -1) ∧
+    (1 < v x₀ → WithZero.log (v x₀) = (N : ℤ) ∧ WithZero.log (v U) = 1) := by
+  obtain ⟨hx,hy,hz,_⟩ := branch_values K xi N h0 h1 v triv
+  have hu := pow_ne_zero N (v.ne_zero_iff.mpr (uCoordinate_ne_zero K xi N hN))
+  have ram (t : E) (ht : v t ≠ 1)
+      (gen : ∃ p : Polynomial K, x₀ = Polynomial.aeval t p)
+      (pw : (v U)^N = v t ∨ (v U)^N = (v t)⁻¹) :
+      (WithZero.log (v t)).natAbs = N ∧ v t ≠ 0 := by
+    have tn : v t ≠ 0 := by
+      intro h
+      apply hu
+      rcases pw with h' | h'
+      · rw [h',h]
+      · rw [h',h,inv_zero]
+    have non : WithZero.log (v t) ≠ 0 := by
+      intro h
+      apply ht
+      rw [← WithZero.exp_log tn,h,WithZero.exp_zero]
+    refine ⟨index_at_simple_branch K xi N hN v π hπ (WithZero.log (v t)).natAbs (by omega)
+      (rational_base_divisibility K xi N v triv t tn ht gen) ?_,tn⟩
+    rw [← uCoordinate_pow, map_pow]
+    rcases pw with h | h
+    · rw [h]
+    · rw [h,WithZero.log_inv,Int.natAbs_neg]
+  have neg (t : E) (lt : v t < 1)
+      (gen : ∃ p : Polynomial K, x₀ = Polynomial.aeval t p)
+      (pw : (v U)^N = v t ∨ (v U)^N = (v t)⁻¹) :
+      WithZero.log (v t) = -(N : ℤ) := by
+    obtain ⟨eq,tn⟩ := ram t lt.ne gen pw
+    have h := (WithZero.log_lt_log tn one_ne_zero).mpr lt
+    rw [WithZero.log_one] at h
+    omega
+  have root (a : ℤ) (h : WithZero.log ((v U)^N) = (N : ℤ) * a) :
+      WithZero.log (v U) = a := by
+    rw [WithZero.log_pow,nsmul_eq_mul] at h
+    exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr hN : (N : ℤ) ≠ 0) h
+  have gx : ∃ p : Polynomial K, x₀ = Polynomial.aeval x₀ p :=
+    ⟨Polynomial.X, (Polynomial.aeval_X _).symm⟩
+  refine ⟨?_,?_,?_,?_⟩
+  · intro lt
+    have e := neg _ lt gx (.inl (hx lt.ne))
+    exact ⟨e,root _ (by rw [hx lt.ne,e,mul_neg_one])⟩
+  · intro lt
+    have gy : ∃ p : Polynomial K, x₀ = Polynomial.aeval (1-x₀) p :=
+      ⟨1-Polynomial.X, by rw [map_sub,map_one,Polynomial.aeval_X,sub_sub_cancel]⟩
+    have e := neg _ lt gy (.inr (hy lt))
+    exact ⟨e,root _ (by rw [hy lt,WithZero.log_inv,e,neg_neg,mul_one])⟩
+  · intro lt
+    have gz : ∃ p : Polynomial K, x₀ = Polynomial.aeval (1-algebraMap K E xi*x₀) p := by
+      refine ⟨Polynomial.C (xi⁻¹) * (1-Polynomial.X), ?_⟩
+      rw [map_mul,Polynomial.aeval_C,map_sub,map_one,Polynomial.aeval_X,sub_sub_cancel,
+        map_inv₀, ← mul_assoc, inv_mul_cancel₀ ((map_ne_zero (algebraMap K E)).mpr h0),one_mul]
+    have e := neg _ lt gz (.inl (hz lt))
+    exact ⟨e,root _ (by rw [hz lt,e,mul_neg_one])⟩
+  · intro gt
+    obtain ⟨eq,tn⟩ := ram _ gt.ne' gx (.inl (hx gt.ne'))
+    have h := (WithZero.log_lt_log one_ne_zero tn).mpr gt
+    rw [WithZero.log_one] at h
+    have e : WithZero.log (v x₀) = (N : ℤ) := by omega
+    exact ⟨e,root _ (by rw [hx gt.ne',e,mul_one])⟩
+
 end
 end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.deck_power_root
@@ -166,3 +313,5 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.branch_values
 #print axioms PaperIIExternal.NormalizedEuler.chart_equation
 #print axioms PaperIIExternal.NormalizedEuler.rotation_fixed_points
+#print axioms PaperIIExternal.NormalizedEuler.rational_base_divisibility
+#print axioms PaperIIExternal.NormalizedEuler.euler_four_branch_orders

@@ -28,11 +28,11 @@ for worker, mod, size in [('charts','Prop15QuotientCharts',5),
                           ('transfer','Prop15CyclicTransfer',14),
                           ('fixedtrace','Prop15FixedTrace',3),
                           ('fixedtrace','Priority14Index',6),
-                          ('fixedtrace','Priority14',6),
+                          ('fixedtrace','Priority14',8),
                           ('fixedtrace','Prop15InvariantField',6),
                           ('fixedtrace','Priority15',12),
-                          ('characters','Priority16',7),
-                          ('characters','Priority17',7),
+                          ('characters','Priority16',10),
+                          ('characters','Priority17',10),
                           ('transfer','Prop15CyclicCharts',19),
                           ('transfer','Prop15CyclicPresentation',12),
                           ('transfer','Prop15ChartRank',1),
@@ -57,7 +57,7 @@ for m,c in [('DicksonOddGenusDimension',5),('ActualDicksonLaurentComparison',6),
             ('Prop15Fractions',1), ('Prop15AffineFractions',8),
             ('ActualEulerProjectiveModel',33), ('Prop15InvariantField',6),
             ('Prop15GlobalQuotient',13), ('ActualEulerJacobianTransfer',5),
-            ('Prop15JacobianInvariant',18)]:
+            ('Prop15JacobianInvariant',18), ('Prop15GluedQuotient',5)]:
     if audit(geo,m,c) != audit(independent,m,c):
         failures.append('Geometry replay disagreement in ' + m)
 audit(geo, 'Prop15OddPowerIsogeny', 1)

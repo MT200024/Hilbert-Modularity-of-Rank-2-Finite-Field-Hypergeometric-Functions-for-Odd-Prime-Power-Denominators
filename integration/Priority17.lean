@@ -271,6 +271,119 @@ theorem rm_fixed_of_generator {A : Type*} [Ring A] [Algebra ℚ A]
     exact ⟨x,rfl⟩
   exact AlgHom.adjoin_le_equalizer g (AlgHom.id ℚ A) h mem
 
+/-- On the pullback of the quotient, the correspondence defined by a
+single rotation induces the sum of that rotation and its inverse.
+The two transfer identities supply invariance of the pullback. -/
+theorem pull_rotation_sum {E V : Type*}
+    [AddCommGroup E] [Module L E] [AddCommGroup V] [Module L V]
+    (σ : E ≃ₗ[L] E) (ι : E →ₗ[L] E)
+    (push : E →ₗ[L] V) (pull : V →ₗ[L] E)
+    (degree : ∀ v, push (pull v) = (2 : L) • v)
+    (transfer : ∀ u, pull (push u) = u + ι u)
+    (dihedral : ∀ u, σ (ι u) = ι (σ.symm u)) (v : V) :
+    pull (push (σ (pull v))) = σ (pull v) + σ.symm (pull v) := by
+  have fixed : ι (pull v) = pull v := by
+    have h := transfer (pull v)
+    rw [degree, map_smul, two_smul] at h
+    exact (add_left_cancel h).symm
+  have swap : ι (σ (pull v)) = σ.symm (pull v) := by
+    apply σ.injective
+    rw [dihedral, LinearEquiv.symm_apply_apply, fixed, LinearEquiv.apply_symm_apply]
+  rw [transfer, swap]
+
+/-- Additivity suffices, so this applies to semilinear conjugation as
+well as linear actions. Both possible actions on the generator of the
+deck group give the same action on the sum. -/
+theorem symmetric_rotation_equivariant {E : Type*} [AddCommGroup E] [Module L E]
+    (σ : E ≃ₗ[L] E) (c : E →+ E)
+    (rot : (∀ u, c (σ u) = σ (c u)) ∨ (∀ u, c (σ u) = σ.symm (c u)))
+    (u : E) :
+    c (σ u + σ.symm u) = σ (c u) + σ.symm (c u) := by
+  rw [map_add]
+  rcases rot with h | h
+  · have t := h (σ.symm u)
+    rw [LinearEquiv.apply_symm_apply] at t
+    have inv : c (σ.symm u) = σ.symm (c u) := by
+      apply σ.injective
+      rw [LinearEquiv.apply_symm_apply]
+      exact t.symm
+    rw [h u, inv]
+  · have t := h (σ.symm u)
+    rw [LinearEquiv.apply_symm_apply] at t
+    have inv : c (σ.symm u) = σ (c u) := by
+      apply σ.symm.injective
+      rw [LinearEquiv.symm_apply_apply]
+      exact t.symm
+    rw [h u, inv, add_comm]
+
+/-- Descend the whole real field to the simultaneous fixed subalgebra.
+The action on the Euler space may invert the rotation. Neither a fixed
+generator nor a fixed field embedding is assumed. The geometric inputs
+are the transfer maps, primitive realization and conjugation laws.
+Identification of the fixed algebra with endomorphisms over the base
+requires geometric descent separately. -/
+theorem rm_into_fixed_subalgebra {E V B I A Γ : Type*}
+    [Ring A] [Nontrivial A] [Algebra ℚ A]
+    [AddCommGroup E] [Module L E] [AddCommGroup V] [Module L V]
+    [AddCommGroup B] [Module L B]
+    [Algebra ℚ (Module.End L B)] [IsScalarTower ℚ L (Module.End L B)]
+    (ρ : A →ₐ[ℚ] Module.End L B) (faithful : Function.Injective ρ)
+    (z : L) (hz : IsPrimitiveRoot z N)
+    (σ : E ≃ₗ[L] E) (ι : E →ₗ[L] E)
+    (push : E →ₗ[L] V) (pull : V →ₗ[L] E)
+    (inc : B →ₗ[L] V) (hinj : Function.Injective inc) (T : A)
+    (x : I → E) (m : I → ℕ)
+    (newImage : inc.range = Submodule.span L {v | ∃ i, push (x i) = v ∧ N.Coprime (m i)})
+    (eigen : ∀ i, σ (x i) = z^(m i) • x i)
+    (degree : ∀ v, push (pull v) = (2 : L) • v)
+    (transfer : ∀ u, pull (push u) = u + ι u)
+    (dihedral : ∀ u, σ (ι u) = ι (σ.symm u))
+    (restrictT : ∀ b, inc (ρ T b) = push (σ (pull (inc b))))
+    (act : Γ → A →ₐ[ℚ] A) (τ : Γ → Equiv.Perm B) (c : Γ → E →+ E)
+    (conj : ∀ γ a b, ρ (act γ a) (τ γ b) = τ γ (ρ a b))
+    (compat : ∀ γ b, c γ (pull (inc b)) = pull (inc (τ γ b)))
+    (rot : ∀ γ, (∀ u, c γ (σ u) = σ (c γ u)) ∨
+      (∀ u, c γ (σ u) = σ.symm (c γ u))) :
+    let F : Subalgebra ℚ A := ⨅ γ : Γ, AlgHom.equalizer (act γ) (AlgHom.id ℚ A)
+    minpoly ℚ T = minpoly ℚ (z + z⁻¹) ∧
+      ∃ f : IntermediateField.adjoin ℚ ({z + z⁻¹} : Set L) →ₐ[ℚ] F,
+        Function.Injective f ∧
+        (f (IntermediateField.AdjoinSimple.gen ℚ (z + z⁻¹)) : A) = T ∧
+        (F.val.comp f).range = Algebra.adjoin ℚ ({T} : Set A) := by
+  intro F
+  have hpull : Function.Injective pull := by
+    intro v w h
+    have he := congrArg push h
+    rw [degree, degree] at he
+    have hc := congrArg (fun y : V => (2 : L)⁻¹ • y) he
+    simpa only [smul_smul, inv_mul_cancel₀ (show (2 : L) ≠ 0 by norm_num), one_smul] using hc
+  have sum (b : B) :
+      pull (inc (ρ T b)) = σ (pull (inc b)) + σ.symm (pull (inc b)) := by
+    rw [restrictT]
+    exact pull_rotation_sum σ ι push pull degree transfer dihedral (inc b)
+  have fixedT (γ : Γ) : act γ T = T := by
+    apply faithful
+    apply LinearMap.ext
+    intro b
+    obtain ⟨a,rfl⟩ := (τ γ).surjective b
+    rw [conj γ T a]
+    apply hinj
+    apply hpull
+    rw [← compat γ (ρ T a), sum a, symmetric_rotation_equivariant σ (c γ) (rot γ),
+      compat γ a, sum (τ γ a)]
+  have fixed := fixed_push_from_transfer push pull ι degree transfer
+  obtain ⟨hm, f, hf, gen, image⟩ := rm_from_quotient_maps ρ faithful z hz σ ι push pull
+    inc hinj T x m newImage eigen transfer fixed dihedral restrictT
+  have mem (y : IntermediateField.adjoin ℚ ({z + z⁻¹} : Set L)) : f y ∈ F := by
+    unfold F
+    apply Subalgebra.mem_iInf.mpr
+    intro γ
+    exact rm_fixed_of_generator z T f image (act γ) (fixedT γ) y
+  refine ⟨hm, f.codRestrict F mem, (AlgHom.injective_codRestrict f F mem).mpr hf, ?_, ?_⟩
+  · exact gen
+  · rw [AlgHom.val_comp_codRestrict]
+    exact image
+
 end
 end PaperIIExternal.Priority17
 #print axioms PaperIIExternal.Priority17.symmetric_conjugate
@@ -280,3 +393,6 @@ end PaperIIExternal.Priority17
 #print axioms PaperIIExternal.Priority17.rm_from_quotient_maps
 #print axioms PaperIIExternal.Priority17.fixed_push_from_transfer
 #print axioms PaperIIExternal.Priority17.rm_fixed_of_generator
+#print axioms PaperIIExternal.Priority17.pull_rotation_sum
+#print axioms PaperIIExternal.Priority17.symmetric_rotation_equivariant
+#print axioms PaperIIExternal.Priority17.rm_into_fixed_subalgebra
