@@ -374,11 +374,14 @@ theorem rm_into_fixed_subalgebra {E V B I A Γ : Type*}
   have fixed := fixed_push_from_transfer push pull ι degree transfer
   obtain ⟨hm, f, hf, gen, image⟩ := rm_from_quotient_maps ρ faithful z hz σ ι push pull
     inc hinj T x m newImage eigen transfer fixed dihedral restrictT
-  have mem (y : IntermediateField.adjoin ℚ ({z + z⁻¹} : Set L)) : f y ∈ F := by
+  have le : f.range ≤ F := by
     unfold F
-    apply Subalgebra.mem_iInf.mpr
-    intro γ
-    exact rm_fixed_of_generator z T f image (act γ) (fixedT γ) y
+    refine le_iInf ?_
+    intro γ y hy
+    obtain ⟨x, rfl⟩ := hy
+    exact rm_fixed_of_generator z T f image (act γ) (fixedT γ) x
+  have mem (y : IntermediateField.adjoin ℚ ({z + z⁻¹} : Set L)) : f y ∈ F :=
+    le (show f y ∈ f.range from ⟨y, rfl⟩)
   refine ⟨hm, f.codRestrict F mem, (AlgHom.injective_codRestrict f F mem).mpr hf, ?_, ?_⟩
   · exact gen
   · rw [AlgHom.val_comp_codRestrict]

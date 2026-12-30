@@ -103,6 +103,7 @@ fi
 if [[ "$task" == assembly ]]; then
   check_module Prop15LevelComparison 1
   check_module Prop15JointModel 1
+  check_module Prop15PrimitiveDimension 6
   exit 0
 fi
 if [[ "$task" == kernel ]]; then

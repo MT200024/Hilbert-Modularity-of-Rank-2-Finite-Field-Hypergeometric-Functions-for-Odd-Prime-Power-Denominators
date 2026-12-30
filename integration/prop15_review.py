@@ -65,6 +65,7 @@ audit(geo, 'Prop15NormKernel', 5)
 audit(geo, 'Prop15KernelUnique', 1)
 audit(geo, 'Prop15LevelComparison', 1)
 audit(geo, 'Prop15JointModel', 1)
+audit(geo, 'Prop15PrimitiveDimension', 6)
 audit(geo, 'actual_primitive_isogeny', 3)
 audit(geo, 'actual_jacobian_maps', 6)
 for name, job in jobs.items():
