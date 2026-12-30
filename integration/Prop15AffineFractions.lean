@@ -371,10 +371,13 @@ theorem glued_dickson_function_field_iso (hxi : (xi : L) ≠ 0)
   let S := IntermediateField.adjoin L (Set.range f)
   obtain ⟨g₀,hg₀⟩ := compare_chart_fractions R (Scheme.functionField Xc) S e
   let eL : (Scheme.functionField Xc) ≃ₐ[L] S :=
-    AlgEquiv.ofRingEquiv (R := L) (f := g₀) (by
-      intro c
-      rw [← hscalar c, hg₀]
-      exact Subtype.ext (hc c))
+    { toRingEquiv := g₀
+      commutes' := by
+        intro c
+        apply Subtype.ext
+        change (g₀ (algebraMap L (Scheme.functionField Xc) c) : A) = algebraMap L A c
+        rw [← hscalar c, hg₀]
+        exact hc c }
   have heL (a : R) : (eL (algebraMap R (Scheme.functionField Xc) a) : A) = f a := by
     exact (congrArg (fun y : S => (y : A)) (hg₀ a)).trans (he a)
   have same : IntermediateField.adjoin L (Set.range f) = D := by
