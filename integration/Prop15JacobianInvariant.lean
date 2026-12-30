@@ -440,6 +440,43 @@ theorem quadratic_quotient_correspondence_inversion
     _ = P ≫ I ≫ S ≫ N := by
       rw [← Category.assoc R I N, hRI, Category.assoc I S N]
     _ = P ≫ S ≫ N := by rw [← Category.assoc P I (S ≫ N), hP]
+
+/-- Intertwining the actual quotient correspondence with the symmetric
+rotation on the represented Euler Jacobian. This is relative to the
+remaining determinant-norm comparison on line-bundle classes; that
+comparison is NOT discharged by this declaration. In categorical
+composition order this is (q_* r q^*) followed by q^*. -/
+theorem quadratic_quotient_correspondence_intertwining
+    (i r t : X ⟶ X) (hi : i ≫ sX = sX) (hr : r ≫ sX = sX)
+    (ht : t ≫ sX = sX) (hf : i ≫ q = q)
+    (hdi : i ≫ r = t ≫ i)
+    (bundle : ∀ c : (bc sX JX.J).picardGroup,
+      pullbackPicardHom (overCurveMap sX sY q hq JX.J)
+        (overPicardNorm sX sY q hq 2 (by decide) JX.J c) =
+      c + pullbackPicardHom (overCurveMap sX sX i hi JX.J) c) :
+    let P := jacobianPullback sX sY q hq JX JY σY hσY
+    let N := jacobianNorm sX sY q hq 2 (by decide) JX JY σX hσX
+    let R := jacobianPullback sX sX r hr JX JX σX hσX
+    let S := jacobianPullback sX sX t ht JX JX σX hσX
+    (P ≫ R ≫ N) ≫ P = P ≫ (R * S) := by
+  intro P N R S
+  let I := jacobianPullback sX sX i hi JX JX σX hσX
+  have hP : P ≫ I = P :=
+    jacobian_pullback_fixed sX sY q hq i hi JX JY σX hσX σY hσY hf
+  have hRI : R ≫ I = I ≫ S :=
+    jacobian_self_pullback_comp_eq sX JX σX hσX i r t i hi hr ht hi hdi
+  have hNP : N ≫ P = (𝟙 JX.J) * I :=
+    quadratic_jacobian_transfer sX sY q hq i hi JX JY σX hσX σY hσY bundle
+  calc
+    (P ≫ R ≫ N) ≫ P = P ≫ R ≫ (N ≫ P) := by
+      simp only [Category.assoc]
+    _ = P ≫ R ≫ ((𝟙 JX.J) * I) := by rw [hNP]
+    _ = (P ≫ R) * (P ≫ R ≫ I) := by
+      simp only [MonObj.comp_mul, Category.comp_id, Category.assoc]
+    _ = (P ≫ R) * (P ≫ S) := by
+      rw [hRI, ← Category.assoc P I S, hP]
+    _ = P ≫ (R * S) := by rw [MonObj.comp_mul]
+
 end RotationCorrespondence
 
 section ActualRotationCorrespondence
@@ -523,3 +560,5 @@ end PaperIIExternal.RelativeNorm
 #print axioms PaperIIExternal.RelativeNorm.jacobian_self_pullback_comp_eq
 #print axioms PaperIIExternal.RelativeNorm.quadratic_quotient_correspondence_inversion
 #print axioms PaperIIExternal.RelativeNorm.euler_quotient_correspondence_inversion
+
+#print axioms PaperIIExternal.RelativeNorm.quadratic_quotient_correspondence_intertwining
