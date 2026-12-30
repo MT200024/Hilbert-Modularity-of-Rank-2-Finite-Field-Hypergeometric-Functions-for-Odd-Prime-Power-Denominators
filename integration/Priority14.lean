@@ -339,7 +339,7 @@ theorem four_fixed_points (xi z : K) (hn : N ≠ 0) (hz : z ≠ 1) :
   have inj : Function.Injective f := by
     rintro ⟨b,i⟩ ⟨c,j⟩ h
     have h' := congrArg (fun p : rotationFixedCharts xi z N => p.val) h
-    cases i <;> cases j <;> norm_num [f] at h' ⊢ <;> aesop
+    cases i <;> cases j <;> norm_num [f] at h' <;> simp [h']
   have sur : Function.Surjective f := by
     rintro ⟨⟨b,u,v⟩,h⟩
     obtain ⟨rfl,rfl | rfl⟩ := (NormalizedEuler.rotation_fixed_points K xi N hn z hz b u v).2.mp h

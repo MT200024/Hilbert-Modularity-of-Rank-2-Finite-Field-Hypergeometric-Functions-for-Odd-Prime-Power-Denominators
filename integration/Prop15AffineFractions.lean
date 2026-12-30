@@ -6,6 +6,19 @@ open Polynomial PaperIIClean PaperIIClean.Manuscript.ToricGeometry
 open PaperIIExternal.DicksonQuotient PaperIIExternal.NormalizedEuler
 noncomputable section
 universe u
+/-- Compare fraction fields before specializing to the chart. Keeping
+the base ring abstract avoids unfolding the chart when constructing
+the scalar action of the ring on itself. -/
+private theorem compare_chart_fractions
+    (B F S : Type u) [CommRing B] [IsDomain B] [Field F] [Field S]
+    [Algebra B F] [IsFractionRing B F] (e : FractionRing B ≃+* S) :
+    ∃ g : F ≃+* S, ∀ a : B, g (algebraMap B F a) =
+      e (algebraMap B (FractionRing B) a) := by
+  let j := (FractionRing.algEquiv B F).symm
+  refine ⟨j.toRingEquiv.trans e, ?_⟩
+  intro a
+  exact congrArg e (j.commutes a)
+
 section Fixed
 variable (L : Type u) [Field L] [CharZero L] (xi : ℚ) (k : ℕ)
 variable [Fact (Irreducible (kummerPolynomial L (xi : L) (2*k+1)))]
@@ -296,7 +309,6 @@ theorem quotient_affine_structural_map :
   rfl
 
 set_option maxHeartbeats 16000000 in
-set_option synthInstance.maxHeartbeats 400000 in
 set_option backward.isDefEq.respectTransparency false in
 /-- Compare the function field of the actual glued projective curve
 with the invariant Euler field. The L-algebra is the structural map
@@ -357,21 +369,14 @@ theorem glued_dickson_function_field_iso (hxi : (xi : L) ≠ 0)
   obtain ⟨f, hf, hz, hw, hdeg, fixed, e, he, hc⟩ :=
     actual_dickson_fraction_equiv L xi k hxi hs hpos
   let S := IntermediateField.adjoin L (Set.range f)
-  let e₀ : FractionRing R ≃ₐ[R] (Scheme.functionField Xc) :=
-    FractionRing.algEquiv R (Scheme.functionField Xc)
+  obtain ⟨g₀,hg₀⟩ := compare_chart_fractions R (Scheme.functionField Xc) S e
   let eL : (Scheme.functionField Xc) ≃ₐ[L] S :=
-    { toRingEquiv := e₀.symm.toRingEquiv.trans e
-      commutes' := by
-        intro c
-        apply Subtype.ext
-        change (e (e₀.symm (algebraMap L (Scheme.functionField Xc) c)) : A) =
-          algebraMap L A c
-        rw [← hscalar c, e₀.symm.commutes]
-        exact hc c }
+    AlgEquiv.ofRingEquiv (R := L) (f := g₀) (by
+      intro c
+      rw [← hscalar c, hg₀]
+      exact Subtype.ext (hc c))
   have heL (a : R) : (eL (algebraMap R (Scheme.functionField Xc) a) : A) = f a := by
-    change (e (e₀.symm (algebraMap R (Scheme.functionField Xc) a)) : A) = f a
-    rw [e₀.symm.commutes]
-    exact he a
+    exact (congrArg (fun y : S => (y : A)) (hg₀ a)).trans (he a)
   have same : IntermediateField.adjoin L (Set.range f) = D := by
     ext y
     exact (fixed y).symm.trans ((actual_euler_fixed_field L (xi : L) k hxi).2.1 y)
