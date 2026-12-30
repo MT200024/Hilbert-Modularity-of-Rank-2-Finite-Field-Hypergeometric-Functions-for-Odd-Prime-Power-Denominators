@@ -60,14 +60,12 @@ for m,c in [('DicksonOddGenusDimension',5),('ActualDicksonLaurentComparison',6),
             ('Prop15JacobianInvariant',19), ('Prop17JacobianRotation',3), ('Prop15GluedQuotient',6)]:
     if audit(geo,m,c) != audit(independent,m,c):
         failures.append('Geometry replay disagreement in ' + m)
-audit(geo, 'Prop15OddPowerIsogeny', 1)
-audit(geo, 'Prop15NormKernel', 5)
-audit(geo, 'Prop15KernelUnique', 1)
-audit(geo, 'Prop15LevelComparison', 1)
-audit(geo, 'Prop15JointModel', 1)
-audit(geo, 'Prop15PrimitiveDimension', 6)
-audit(geo, 'actual_primitive_isogeny', 3)
-audit(geo, 'actual_jacobian_maps', 6)
+for m,c in [('Prop15OddPowerIsogeny',1), ('Prop15NormKernel',5),
+            ('Prop15KernelUnique',1), ('Prop15LevelComparison',1),
+            ('Prop15JointModel',1), ('Prop15PrimitiveDimension',6),
+            ('actual_primitive_isogeny',3), ('actual_jacobian_maps',6)]:
+    if audit(geo,m,c) != audit(independent,m,c):
+        failures.append('Primitive factor replay disagreement in ' + m)
 for name, job in jobs.items():
     if job['result'] != 'success':
         failures.append(name + ' ' + job['result'])

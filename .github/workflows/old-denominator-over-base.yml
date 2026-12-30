@@ -1815,6 +1815,22 @@ jobs:
             test "${#names[@]}" -eq "$expected"
             python3 integration/audit_external.py "reports/$mod-axioms.log" "${names[@]}" | tee "reports/$mod-audit.txt"
           done
+      - name: Independently replay actual primitive factor and exact dimension
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Restore only the common audited prefix, then compile each of these
+          # modules from source in this independent job. Do not use the
+          # specialization worker's compiled conclusions.
+          for item in ActualDicksonJacobianConstruction:1:ActualDicksonJacobianConstruction JacobianNormInput:3:JacobianNormInput JacobianNormInputMaps:3:JacobianNormInputMaps ActualDicksonPointedJacobianInput:1:ActualDicksonPointedJacobianInput ActualDicksonNormInput:2:ActualDicksonNormInput ActualDicksonJacobianPair:1:ActualDicksonJacobianPair ActualDicksonJacobianNorm:1:ActualDicksonJacobianNorm ActualDicksonJacobianPullback:1:ActualDicksonJacobianPullback ActualDicksonJacobianMaps:6:actual_jacobian_maps PrimitiveJacobianInputImage:1:PrimitiveJacobianInputImage ActualPrimitiveJacobianImage:1:ActualPrimitiveJacobianImage PrimitiveJacobianInputIsogeny:2:PrimitiveJacobianInputIsogeny ActualPrimitiveJacobianIsogeny:3:actual_primitive_isogeny Prop15NormKernel:5:Prop15NormKernel Prop15KernelUnique:1:Prop15KernelUnique Prop15OddPowerIsogeny:1:Prop15OddPowerIsogeny Prop15LevelComparison:1:Prop15LevelComparison Prop15JointModel:1:Prop15JointModel Prop15PrimitiveDimension:6:Prop15PrimitiveDimension; do
+            IFS=: read -r mod expected stem <<< "$item"
+            remaining=$((21600 - $(date +%s) + $(cat "$RUNNER_TEMP/euler-geometry-start") - 600))
+            if (( remaining <= 0 )); then echo 'Hosted job budget exhausted; preserve existing evidence.'; exit 1; fi
+            bash integration/run_monitored_lean.sh "${remaining}s" "reports/$stem" lean -o ".lake/build/lib/lean/$mod.olean" "integration/$mod.lean"
+            mapfile -t names < <(sed -n 's/^#print axioms //p' "integration/$mod.lean")
+            test "${#names[@]}" -eq "$expected"
+            python3 integration/audit_external.py "reports/$stem-axioms.log" "${names[@]}" | tee "reports/$stem-audit.txt"
+          done
       - name: Bind the independent geometry evidence to this revision
         if: always()
         run: mkdir -p reports && echo "$GITHUB_SHA" > reports/revision.txt
