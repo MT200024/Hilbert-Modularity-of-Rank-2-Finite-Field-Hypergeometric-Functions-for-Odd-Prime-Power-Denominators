@@ -55,9 +55,9 @@ def quotientSectionInvolution {X Y : Scheme.{u}} (q : X ⟶ Y) (i : X ⟶ X)
       _ = (i ≫ i).appLE V V
           (hv.trans ((TopologicalSpace.Opens.map i.base).map (homOfLE hv)).le) :=
         Scheme.Hom.appLE_comp_appLE i i V V V hv hv
-      _ = (𝟙 X).appLE V V le_rfl :=
+      _ = (𝟙 X : X ⟶ X).appLE V V le_rfl :=
         quotient_appLE_congr hsq V V _ le_rfl
-      _ = (𝟙 X).app V := Scheme.Hom.appLE_eq_app (𝟙 X)
+      _ = (𝟙 X : X ⟶ X).app V := Scheme.Hom.appLE_eq_app (𝟙 X)
       _ = 𝟙 Γ(X, V) := Scheme.Hom.id_app V
   have hinv (x : Γ(X, V)) : j (j x) = x := by
     change (j ≫ j) x = (𝟙 Γ(X, V)) x
