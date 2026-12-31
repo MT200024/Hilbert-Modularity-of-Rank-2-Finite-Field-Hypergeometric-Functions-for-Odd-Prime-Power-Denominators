@@ -23,20 +23,20 @@ variable (i : X ⟶ X) (hi : i ≫ sX = sX)
 
 /-- Pass the pullback of the norm from line bundles to degree-zero
 classes modulo classes from the base, including the involution term. -/
-theorem quadratic_picZero_transfer (T : Over (Spec (.of L)))
-    (bundle : ∀ c : (bc sX T).picardGroup,
+/-- The comparison is needed only on the chosen representative of a
+degree-zero class, not on all line bundles over the test scheme. -/
+theorem quadratic_picZero_transfer_of_representative (T : Over (Spec (.of L)))
+    (w : degreeZero sX T)
+    (bundle : let c := smallEquiv (bc sX T) w.val
       pullbackPicardHom (overCurveMap sX sY q hq T)
         (overPicardNorm sX sY q hq 2 (by decide) T c) =
-      c + pullbackPicardHom (overCurveMap sX sX i hi T) c)
-    (z : (relativePicZeroFunctor L sX).obj (op T)) :
+      c + pullbackPicardHom (overCurveMap sX sX i hi T) c) :
+    let z : (relativePicZeroFunctor L sX).obj (op T) :=
+      QuotientAddGroup.mk' (baseClasses sX T) w
     (picZeroPullback sX sY q hq).app (op T)
       ((picZeroNorm sX sY q hq 2 (by decide)).app (op T) z) =
     z + (picZeroPullback sX sX i hi).app (op T) z := by
-  have hs : Function.Surjective (fun w : degreeZero sX T =>
-      (QuotientAddGroup.mk' (baseClasses sX T) w :
-        (relativePicZeroFunctor L sX).obj (op T))) :=
-    QuotientAddGroup.mk'_surjective (baseClasses sX T)
-  obtain ⟨w,rfl⟩ := hs z
+  dsimp only
   let P := degreeZeroHom sY sX
     (fun U => pullbackPicardHom (overCurveMap sX sY q hq U))
     (fun a c => overPicardPullback_natural sX sY q hq a c) T
@@ -54,16 +54,64 @@ theorem quadratic_picZero_transfer (T : Over (Spec (.of L)))
       smallEquiv _ (w.val + smallPicardMap sX sX
         (fun U => pullbackPicardHom (overCurveMap sX sX i hi U)) T w.val)
     rw [smallPicardMap_class,smallPicardMap_class,map_add,smallPicardMap_class]
-    exact bundle _
+    exact bundle
   change (QuotientAddGroup.mk' (baseClasses sX T)) (P (N w)) =
     (QuotientAddGroup.mk' (baseClasses sX T)) w +
     (QuotientAddGroup.mk' (baseClasses sX T)) (I w)
   rw [h,map_add]
 
+theorem quadratic_picZero_transfer (T : Over (Spec (.of L)))
+    (bundle : ∀ c : (bc sX T).picardGroup,
+      pullbackPicardHom (overCurveMap sX sY q hq T)
+        (overPicardNorm sX sY q hq 2 (by decide) T c) =
+      c + pullbackPicardHom (overCurveMap sX sX i hi T) c)
+    (z : (relativePicZeroFunctor L sX).obj (op T)) :
+    (picZeroPullback sX sY q hq).app (op T)
+      ((picZeroNorm sX sY q hq 2 (by decide)).app (op T) z) =
+    z + (picZeroPullback sX sX i hi).app (op T) z := by
+  have hs : Function.Surjective (fun w : degreeZero sX T =>
+      (QuotientAddGroup.mk' (baseClasses sX T) w :
+        (relativePicZeroFunctor L sX).obj (op T))) :=
+    QuotientAddGroup.mk'_surjective (baseClasses sX T)
+  obtain ⟨w,rfl⟩ := hs z
+  exact quadratic_picZero_transfer_of_representative sX sY q hq i hi T w (bundle _)
+
 variable (JX : Jacobian L sX) (JY : Jacobian L sY)
 variable (σX : Spec (.of L) ⟶ X) (hσX : σX ≫ sX = 𝟙 _)
 variable (σY : Spec (.of L) ⟶ Y) (hσY : σY ≫ sY = 𝟙 _)
 
+/-- It suffices to compare the actual norm on a single degree-zero
+representative of the universal point of the Jacobian. The condition
+on the representative is membership in the identity's Yoneda class,
+not the desired endomorphism identity. -/
+theorem quadratic_jacobian_transfer_of_universal_representative
+    (w : degreeZero sX JX.J)
+    (hw : JX.ι.app (op JX.J)
+      (QuotientAddGroup.mk' (baseClasses sX JX.J) w) = 𝟙 JX.J)
+    (bundle : let c := smallEquiv (bc sX JX.J) w.val
+      pullbackPicardHom (overCurveMap sX sY q hq JX.J)
+        (overPicardNorm sX sY q hq 2 (by decide) JX.J c) =
+      c + pullbackPicardHom (overCurveMap sX sX i hi JX.J) c) :
+    jacobianNorm sX sY q hq 2 (by decide) JX JY σX hσX ≫
+        jacobianPullback sX sY q hq JX JY σY hσY =
+      (𝟙 JX.J) * jacobianPullback sX sX i hi JX JX σX hσX := by
+  let z : (relativePicZeroFunctor L sX).obj (op JX.J) :=
+    QuotientAddGroup.mk' (baseClasses sX JX.J) w
+  have hz : JX.ι.app (op JX.J) z = 𝟙 JX.J := hw
+  have e : (picZeroPullback sX sY q hq).app (op JX.J)
+      ((picZeroNorm sX sY q hq 2 (by decide)).app (op JX.J) z) =
+    z + (picZeroPullback sX sX i hi).app (op JX.J) z :=
+    quadratic_picZero_transfer_of_representative sX sY q hq i hi JX.J w bundle
+  have h : JX.ι.app (op JX.J) z ≫ jacobianNorm sX sY q hq 2 (by decide) JX JY σX hσX ≫
+        jacobianPullback sX sY q hq JX JY σY hσY =
+      (show JX.J ⟶ JX.J from JX.ι.app (op JX.J) z) *
+        (JX.ι.app (op JX.J) z ≫ jacobianPullback sX sX i hi JX JX σX hσX) := by
+    unfold jacobianNorm jacobianPullback
+    rw [← Category.assoc,representedPicZeroMap_class,representedPicZeroMap_class,
+        representedPicZeroMap_class,e]
+    exact JX.map_add (op JX.J) z _
+  rw [hz,Category.id_comp,Category.id_comp] at h
+  exact h
 theorem quadratic_jacobian_transfer
     (bundle : ∀ c : (bc sX JX.J).picardGroup,
       pullbackPicardHom (overCurveMap sX sY q hq JX.J)
@@ -76,17 +124,16 @@ theorem quadratic_jacobian_transfer
     (pointedJacobianIso sX JX σX hσX).inv.app (op JX.J) (𝟙 JX.J)
   have hz : JX.ι.app (op JX.J) z = 𝟙 JX.J :=
     jacobian_iota_representative sX JX σX hσX JX.J (𝟙 JX.J)
-  have e := quadratic_picZero_transfer sX sY q hq i hi JX.J bundle z
-  have h : JX.ι.app (op JX.J) z ≫ jacobianNorm sX sY q hq 2 (by decide) JX JY σX hσX ≫
-        jacobianPullback sX sY q hq JX JY σY hσY =
-      (show JX.J ⟶ JX.J from JX.ι.app (op JX.J) z) *
-        (JX.ι.app (op JX.J) z ≫ jacobianPullback sX sX i hi JX JX σX hσX) := by
-    unfold jacobianNorm jacobianPullback
-    rw [← Category.assoc,representedPicZeroMap_class,representedPicZeroMap_class,
-        representedPicZeroMap_class,e]
-    exact JX.map_add (op JX.J) z _
-  rw [hz,Category.id_comp,Category.id_comp] at h
-  exact h
+  obtain ⟨w, hw⟩ := QuotientAddGroup.mk'_surjective (baseClasses sX JX.J) z
+  have hw' : JX.ι.app (op JX.J)
+      (QuotientAddGroup.mk' (baseClasses sX JX.J) w) = 𝟙 JX.J := by
+    change (QuotientAddGroup.mk' (baseClasses sX JX.J) w :
+      (relativePicZeroFunctor L sX).obj (op JX.J)) = z at hw
+    rw [hw]
+    exact hz
+  exact quadratic_jacobian_transfer_of_universal_representative
+    sX sY q hq i hi JX JY σX hσX σY hσY w hw' (bundle _)
+
 end Transfer
 
 section Euler
@@ -166,7 +213,9 @@ theorem euler_jacobian_norm_pullback_rank_proved :
 end EulerRankProved
 end
 end PaperIIExternal.RelativeNorm
+#print axioms PaperIIExternal.RelativeNorm.quadratic_picZero_transfer_of_representative
 #print axioms PaperIIExternal.RelativeNorm.quadratic_picZero_transfer
+#print axioms PaperIIExternal.RelativeNorm.quadratic_jacobian_transfer_of_universal_representative
 #print axioms PaperIIExternal.RelativeNorm.quadratic_jacobian_transfer
 #print axioms PaperIIExternal.RelativeNorm.euler_jacobian_norm_pullback
 #print axioms PaperIIExternal.RelativeNorm.euler_jacobian_pullback_norm
