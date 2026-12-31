@@ -105,6 +105,109 @@ theorem quadratic_section_norm_of_fixed_scalars {X Y : Scheme.{u}}
   exact PaperIIExternal.Priority17.quadratic_norm_of_invariant_scalars
     b (quotientSectionInvolution q i h hsq U.val) fixed x
 
+/-- A nontrivial algebra automorphism of a free quadratic domain
+extension computes the determinant norm. In contrast to the fixed-scalar
+version, this does not assume a description of the invariant ring. -/
+theorem quadratic_norm_of_nontrivial_action
+    {R S : Type u} [CommRing R] [CommRing S] [IsDomain S] [Algebra R S]
+    (b : Module.Basis (Fin 2) R S) (j : S ≃ₐ[R] S)
+    (moved : ∃ z : S, j z ≠ z) (x : S) :
+    algebraMap R S (Algebra.norm R x) = x * j x := by
+  classical
+  let tr (y : S) : S :=
+    algebraMap R S (Algebra.leftMulMatrix b y 0 0 +
+      Algebra.leftMulMatrix b y 1 1)
+  have tr_add (y z : S) : tr (y + z) = tr y + tr z := by
+    simp only [tr, Algebra.leftMulMatrix_eq_repr_mul, add_mul, map_add,
+      Finsupp.add_apply]
+    ring
+  have charEq (y : S) :
+      y*y - tr y*y + algebraMap R S (Algebra.norm R y) = 0 := by
+    let M := Algebra.leftMulMatrix b y
+    let a : S := algebraMap R S (M 0 0)
+    let c : S := algebraMap R S (M 1 0)
+    let e : S := algebraMap R S (M 0 1)
+    let d : S := algebraMap R S (M 1 1)
+    have coords (w : S) : w = b.repr w 0 • b 0 + b.repr w 1 • b 1 := by
+      apply b.repr.injective
+      ext i
+      fin_cases i <;> simp [Finsupp.smul_apply]
+    have h0 : y * b 0 = a * b 0 + c * b 1 := by
+      simpa only [a, c, M, Algebra.leftMulMatrix_eq_repr_mul, Algebra.smul_def]
+        using coords (y * b 0)
+    have h1 : y * b 1 = e * b 0 + d * b 1 := by
+      simpa only [e, d, M, Algebra.leftMulMatrix_eq_repr_mul, Algebra.smul_def]
+        using coords (y * b 1)
+    let P : S := y*y - (a+d)*y + (a*d-e*c)
+    have p0 : P * b 0 = 0 := by
+      dsimp only [P]
+      linear_combination (y-d)*h0 + c*h1
+    have p1 : P * b 1 = 0 := by
+      dsimp only [P]
+      linear_combination e*h0 + (y-a)*h1
+    have hp : P = 0 := by
+      calc
+        P = P * 1 := (mul_one P).symm
+        _ = P * (b.repr (1 : S) 0 • b 0 + b.repr (1 : S) 1 • b 1) :=
+          congrArg (fun w : S => P*w) (coords 1)
+        _ = algebraMap R S (b.repr (1 : S) 0) * (P * b 0) +
+            algebraMap R S (b.repr (1 : S) 1) * (P * b 1) := by
+          simp only [Algebra.smul_def]
+          ring
+        _ = 0 := by rw [p0, p1]; ring
+    rw [Algebra.norm_eq_matrix_det b, Matrix.det_fin_two, map_sub, map_mul, map_mul]
+    change y*y - tr y*y + (a*d-e*c) = 0
+    have hp' : y*y - (a+d)*y + (a*d-e*c) = 0 := hp
+    simpa only [tr, map_add, a, d, M] using hp'
+  have trace_moved (y : S) (hy : j y ≠ y) : tr y = y+j y := by
+    have hy0 := charEq y
+    have hjtr : j (tr y) = tr y := by
+      dsimp only [tr]
+      exact j.commutes _
+    have hjy := congrArg j hy0
+    simp only [map_mul, map_sub, map_add, map_zero, hjtr, AlgEquiv.commutes] at hjy
+    have hprod : (y-j y)*(y+j y-tr y) = 0 := by
+      linear_combination hy0 - hjy
+    have hsum := (mul_eq_zero.mp hprod).resolve_left
+      (sub_ne_zero.mpr (Ne.symm hy))
+    linear_combination -hsum
+  have htr : tr x = x+j x := by
+    by_cases hx : j x = x
+    · obtain ⟨z, hz⟩ := moved
+      have hxz : j (x+z) ≠ x+z := by
+        intro h
+        apply hz
+        exact add_left_cancel (by simpa only [map_add, hx] using h)
+      have h := trace_moved (x+z) hxz
+      rw [tr_add, trace_moved z hz, map_add] at h
+      linear_combination h
+    · exact trace_moved x hx
+  have he := charEq x
+  rw [htr] at he
+  linear_combination he
+
+/-- The actual section norm is the product with the actual deck action
+on a free affine chart, provided that action moves some section. -/
+theorem quadratic_section_norm_of_nontrivial_action {X Y : Scheme.{u}}
+    (q : X ⟶ Y) (i : X ⟶ X) [Stacks.Morphisms.IsFiniteLocallyFree q]
+    (h : i ≫ q = q) (hsq : i ≫ i = 𝟙 X) (U : Y.affineOpens) :
+    letI := (q.app U.val).hom.toAlgebra
+    ∀ (hD : IsDomain Γ(X, q ⁻¹ᵁ U.val))
+      (b : Module.Basis (Fin 2) Γ(Y, U.val) Γ(X, q ⁻¹ᵁ U.val))
+      (moved : ∃ z : Γ(X, q ⁻¹ᵁ U.val),
+        quotientSectionInvolution q i h hsq U.val z ≠ z)
+      (x : Γ(X, q ⁻¹ᵁ U.val)),
+      q.app U.val (Stacks.Norm.normApp q U.val x) =
+        x * quotientSectionInvolution q i h hsq U.val x := by
+  letI := (q.app U.val).hom.toAlgebra
+  intro hD b moved x
+  letI := hD
+  rw [Stacks.Norm.normApp_affine q U,
+    Stacks.Norm.affineLocalNorm_eq_norm_of_free q U (Module.Free.of_basis b)
+      (Stacks.Norm.module_finite_and_projective_sections q U).1]
+  exact quadratic_norm_of_nontrivial_action
+    b (quotientSectionInvolution q i h hsq U.val) moved x
+
 end QuotientSections
 
 section Transfer
@@ -316,3 +419,5 @@ end PaperIIExternal.RelativeNorm
 #print axioms PaperIIExternal.RelativeNorm.euler_jacobian_norm_pullback_rank_proved
 #print axioms PaperIIExternal.RelativeNorm.quotientSectionInvolution
 #print axioms PaperIIExternal.RelativeNorm.quadratic_section_norm_of_fixed_scalars
+#print axioms PaperIIExternal.RelativeNorm.quadratic_norm_of_nontrivial_action
+#print axioms PaperIIExternal.RelativeNorm.quadratic_section_norm_of_nontrivial_action
