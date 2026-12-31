@@ -288,6 +288,63 @@ theorem quadratic_section_norm_of_generic_action {X Y : Scheme.{u}} [IsIntegral 
 
 end QuotientSections
 
+section EulerGenericAction
+open PaperIIExternal.NormalizedEuler
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The actual Euler involution moves the generic stalk.  Transport the
+known Kummer-coordinate inequality through counit naturality and the
+comparison between the rational map and the actual dominant scheme map. -/
+theorem euler_generic_action_nontrivial (K : Type u) [Field K] (xi : K)
+    (n : ℕ) (hn : n ≠ 0) (hx : xi ≠ 0)
+    [Fact (Irreducible (kummerPolynomial K xi n))] :
+    let X := eulerProjectiveCurve K xi n hn
+    let f := eulerInvolutionCurveMap K xi n hn hx
+    let i := f.hom.hom.left
+    letI : IsCurve K X.obj.obj.hom := X.property.1
+    ∀ hsp : i (genericPoint X.obj.obj.left) ⤳ genericPoint X.obj.obj.left,
+      X.obj.obj.left.presheaf.stalkSpecializes hsp ≫
+        i.stalkMap (genericPoint X.obj.obj.left) ≠
+      𝟙 X.obj.obj.left.functionField := by
+  let X := eulerProjectiveCurve K xi n hn
+  let f : X ⟶ X := eulerInvolutionCurveMap K xi n hn hx
+  let i := f.hom.hom.left
+  letI : IsCurve K X.obj.obj.hom := X.property.1
+  letI : IsDominant i := f.hom.property
+  change ∀ hsp : i (genericPoint X.obj.obj.left) ⤳ genericPoint X.obj.obj.left,
+    X.obj.obj.left.presheaf.stalkSpecializes hsp ≫
+      i.stalkMap (genericPoint X.obj.obj.left) ≠ 𝟙 X.obj.obj.left.functionField
+  intro hsp hbad
+  let V := ((normalProjectiveCurveToCurve K).obj X).obj
+  let g : V.Hom V := ((normalProjectiveCurveToCurve K).map f).hom
+  have he : (fieldHomOfRationalMap V V g).toRingHom =
+      dominantFunctionFieldMap i :=
+    actualRationalMap_fieldHom_eq K V V g i rfl
+  rw [← functionFieldMap_eq_dominantFunctionFieldMap i] at he
+  have hidentity : (fieldHomOfRationalMap V V g).toRingHom =
+      RingHom.id V.toScheme.functionField := by
+    rw [he]
+    change (X.obj.obj.left.presheaf.stalkSpecializes hsp ≫
+      i.stalkMap (genericPoint X.obj.obj.left)).hom = RingHom.id _
+    exact congrArg CommRingCat.Hom.hom hbad
+  let A := (eulerProjectiveEquiv K).functor.obj X
+  let e : EulerField K xi n ≃+* A.unop.obj.obj :=
+    oppositeFieldIsoRingEquiv K (eulerProjectiveFieldIso K xi n hn)
+  let z := uCoordinate K xi n
+  have hc := congrArg
+    (fun t : A ⟶ Opposite.op (eulerFieldObject K xi n hn) =>
+      t.unop.hom.hom.hom z)
+    (eulerCurveHom_fieldIso_naturality K xi n n hn hn
+      (inversionHom K xi n hx))
+  change (fieldHomOfRationalMap V V g).toRingHom (e z) =
+    e (inversionHom K xi n hx z) at hc
+  rw [hidentity, RingHom.id_apply] at hc
+  have hz : z = inversionHom K xi n hx z := e.injective hc
+  rw [inversionHom_u] at hz
+  exact uCoordinate_inv_ne_self K xi n hn hz.symm
+
+end EulerGenericAction
+
 section Transfer
 variable {L : Type u} [Field L] [CharZero L] {X Y : Scheme.{u}}
 variable (sX : X ⟶ Spec (.of L)) (sY : Y ⟶ Spec (.of L))
@@ -502,3 +559,4 @@ end PaperIIExternal.RelativeNorm
 
 #print axioms PaperIIExternal.RelativeNorm.affine_action_nontrivial_of_generic
 #print axioms PaperIIExternal.RelativeNorm.quadratic_section_norm_of_generic_action
+#print axioms PaperIIExternal.RelativeNorm.euler_generic_action_nontrivial
