@@ -21,8 +21,6 @@ variable [IsSmoothProjectiveCurve L sX] [IsSmoothProjectiveCurve L sY]
 variable (q : X ⟶ Y) (hq : q ≫ sY = sX) [Stacks.Morphisms.IsFiniteLocallyFreeOfRank q 2]
 variable (i : X ⟶ X) (hi : i ≫ sX = sX)
 
-/-- Pass the pullback of the norm from line bundles to degree-zero
-classes modulo classes from the base, including the involution term. -/
 /-- The comparison is needed only on the chosen representative of a
 degree-zero class, not on all line bundles over the test scheme. -/
 theorem quadratic_picZero_transfer_of_representative (T : Over (Spec (.of L)))
@@ -60,6 +58,8 @@ theorem quadratic_picZero_transfer_of_representative (T : Over (Spec (.of L)))
     (QuotientAddGroup.mk' (baseClasses sX T)) (I w)
   rw [h,map_add]
 
+/-- Pass the pullback of the norm from line bundles to degree-zero
+classes modulo classes from the base, including the involution term. -/
 theorem quadratic_picZero_transfer (T : Over (Spec (.of L)))
     (bundle : ∀ c : (bc sX T).picardGroup,
       pullbackPicardHom (overCurveMap sX sY q hq T)
