@@ -1,5 +1,6 @@
 import Prop15GlobalQuotient
 import JacobianNormYoneda
+import Priority17
 
 /-! Transfer on represented Jacobians. The first identity uses the
 finite locally free rank. For the reverse identity it suffices to
@@ -13,6 +14,92 @@ universe u
 attribute [local instance] CategoryTheory.Hom.group
 set_option maxHeartbeats 16000000
 set_option synthInstance.maxHeartbeats 1000000
+
+
+section QuotientSections
+
+/-- Transport a section map between equal scheme morphisms, keeping the
+source and target open sets fixed. This avoids dependent rewriting of
+the inclusion proof in appLE. -/
+private theorem quotient_appLE_congr {X Y : Scheme.{u}} {f g : X ⟶ Y}
+    (h : f = g) (U : Y.Opens) (V : X.Opens)
+    (hf : V ≤ f ⁻¹ᵁ U) (hg : V ≤ g ⁻¹ᵁ U) :
+    f.appLE U V hf = g.appLE U V hg := by
+  subst g
+  rfl
+
+/-- The actual deck involution on the sections over an inverse-image
+open is an algebra automorphism over the target sections. The algebra
+structure is the one induced by the actual quotient map, not a
+separately supplied algebra structure or involution. -/
+def quotientSectionInvolution {X Y : Scheme.{u}} (q : X ⟶ Y) (i : X ⟶ X)
+    (h : i ≫ q = q) (hsq : i ≫ i = 𝟙 X) (U : Y.Opens) :
+    letI := (q.app U).hom.toAlgebra
+    Γ(X, q ⁻¹ᵁ U) ≃ₐ[Γ(Y, U)] Γ(X, q ⁻¹ᵁ U) := by
+  letI := (q.app U).hom.toAlgebra
+  let V := q ⁻¹ᵁ U
+  have hv : V ≤ i ⁻¹ᵁ V := by
+    intro x hx
+    change q (i x) ∈ U
+    rw [← Scheme.Hom.comp_apply, h]
+    exact hx
+  let j := i.appLE V V hv
+  have hfix : q.app U ≫ j = q.app U := by
+    calc
+      _ = (i ≫ q).appLE U V hv :=
+        (Scheme.Hom.comp_appLE i q U V hv).symm
+      _ = q.appLE U V le_rfl := quotient_appLE_congr h U V hv le_rfl
+      _ = q.app U := Scheme.Hom.appLE_eq_app q
+  have hcomp : j ≫ j = 𝟙 Γ(X, V) := by
+    calc
+      _ = (i ≫ i).appLE V V
+          (hv.trans ((Opens.map i.base).map (homOfLE hv)).le) :=
+        Scheme.Hom.appLE_comp_appLE i i V V V hv hv
+      _ = (𝟙 X).appLE V V le_rfl :=
+        quotient_appLE_congr hsq V V _ le_rfl
+      _ = (𝟙 X).app V := Scheme.Hom.appLE_eq_app (𝟙 X)
+      _ = 𝟙 Γ(X, V) := Scheme.Hom.id_app V
+  have hinv (x : Γ(X, V)) : j (j x) = x := by
+    simpa using congrArg (fun f : Γ(X, V) ⟶ Γ(X, V) => f x) hcomp
+  let e : Γ(X, V) ≃+* Γ(X, V) :=
+    { toFun := j
+      invFun := j
+      left_inv := hinv
+      right_inv := hinv
+      map_mul' := fun x y => map_mul j.hom x y
+      map_add' := fun x y => map_add j.hom x y }
+  exact { e with
+    commutes' := fun r => by
+      change j (q.app U r) = q.app U r
+      simpa only [CommRingCat.comp_apply] using
+        congrArg (fun f : Γ(Y, U) ⟶ Γ(X, V) => f r) hfix }
+
+/-- On a free affine chart of the actual quotient the canonical
+geometric norm is the algebra norm. The fixed-scalar and domain
+hypotheses are the remaining chart-level geometric inputs. Neither
+the norm comparison nor a line-bundle comparison is assumed. -/
+theorem quadratic_section_norm_of_fixed_scalars {X Y : Scheme.{u}}
+    (q : X ⟶ Y) (i : X ⟶ X) [Stacks.Morphisms.IsFiniteLocallyFree q]
+    (h : i ≫ q = q) (hsq : i ≫ i = 𝟙 X) (U : Y.affineOpens) :
+    letI := (q.app U.val).hom.toAlgebra
+    ∀ (hD : IsDomain Γ(X, q ⁻¹ᵁ U.val))
+      (b : Module.Basis (Fin 2) Γ(Y, U.val) Γ(X, q ⁻¹ᵁ U.val))
+      (fixed : ∀ y : Γ(X, q ⁻¹ᵁ U.val),
+        quotientSectionInvolution q i h hsq U.val y = y →
+          ∃ r : Γ(Y, U.val), algebraMap Γ(Y, U.val) Γ(X, q ⁻¹ᵁ U.val) r = y)
+      (x : Γ(X, q ⁻¹ᵁ U.val)),
+      q.app U.val (Stacks.Norm.normApp q U.val x) =
+        x * quotientSectionInvolution q i h hsq U.val x := by
+  letI := (q.app U.val).hom.toAlgebra
+  intro hD b fixed x
+  letI := hD
+  rw [Stacks.Norm.normApp_affine q U,
+    Stacks.Norm.affineLocalNorm_eq_norm_of_free q U (Module.Free.of_basis b)
+      (Stacks.Norm.module_finite_and_projective_sections q U).1]
+  exact PaperIIExternal.Priority17.quadratic_norm_of_invariant_scalars
+    b (quotientSectionInvolution q i h hsq U.val) fixed x
+
+end QuotientSections
 
 section Transfer
 variable {L : Type u} [Field L] [CharZero L] {X Y : Scheme.{u}}
@@ -221,3 +308,5 @@ end PaperIIExternal.RelativeNorm
 #print axioms PaperIIExternal.RelativeNorm.euler_jacobian_pullback_norm
 
 #print axioms PaperIIExternal.RelativeNorm.euler_jacobian_norm_pullback_rank_proved
+#print axioms PaperIIExternal.RelativeNorm.quotientSectionInvolution
+#print axioms PaperIIExternal.RelativeNorm.quadratic_section_norm_of_fixed_scalars
