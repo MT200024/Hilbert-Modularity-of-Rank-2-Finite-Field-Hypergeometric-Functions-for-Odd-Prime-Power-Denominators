@@ -1,11 +1,12 @@
 import Prop15GlobalQuotient
 import JacobianNormYoneda
 import Priority17
+import Mathlib.AlgebraicGeometry.FunctionField
 
 /-! Transfer on represented Jacobians. The first identity uses the
 finite locally free rank. For the reverse identity it suffices to
 compare line bundles after base change to the source Jacobian. -/
-open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
 open Stacks.RigidifiedPicard Stacks.Picard Stacks.SheafOfModules
 open Faltings Faltings.relativePicZeroFunctor
 namespace PaperIIExternal.RelativeNorm
@@ -207,6 +208,83 @@ theorem quadratic_section_norm_of_nontrivial_action {X Y : Scheme.{u}}
       (Stacks.Norm.module_finite_and_projective_sections q U).1]
   exact quadratic_norm_of_nontrivial_action
     b (quotientSectionInvolution q i h hsq U.val) moved x
+
+
+/-- Nontrivial action on the generic stalk forces nontriviality on
+every invariant nonempty affine open of an integral scheme. The
+generic action is the actual stalk map, with its source identified
+using specialization. No section-level nontriviality is assumed. -/
+theorem affine_action_nontrivial_of_generic {X : Scheme.{u}} [IsIntegral X]
+    (i : X ⟶ X) (V : X.Opens) [Nonempty V] (hV : IsAffineOpen V)
+    (hv : V ≤ i ⁻¹ᵁ V)
+    (hsp : i (genericPoint X) ⤳ genericPoint X)
+    (hn : X.presheaf.stalkSpecializes hsp ≫ i.stalkMap (genericPoint X) ≠
+      𝟙 X.functionField) :
+    ∃ z : Γ(X, V), i.appLE V V hv z ≠ z := by
+  classical
+  by_contra! hfix
+  letI := functionField_isFractionRing_of_isAffineOpen X V hV
+  have hη : genericPoint X ∈ V :=
+    ((genericPoint_spec X).mem_open_set_iff V.isOpen).mpr
+      (by simpa using (inferInstance : Nonempty V))
+  have hη' : i (genericPoint X) ∈ V := hv hη
+  let F : X.functionField ⟶ X.functionField :=
+    X.presheaf.stalkSpecializes hsp ≫ i.stalkMap (genericPoint X)
+  have hg (z : Γ(X, V)) : F (X.germToFunctionField V z) =
+      X.germToFunctionField V z := by
+    have e : X.presheaf.stalkSpecializes hsp (X.germToFunctionField V z) =
+        X.presheaf.germ V (i (genericPoint X)) hη' z := by
+      simpa only [CommRingCat.comp_apply] using
+        congrArg (fun f : Γ(X, V) ⟶ X.presheaf.stalk (i (genericPoint X)) => f z)
+          (X.presheaf.germ_stalkSpecializes hη hsp)
+    calc
+      F (X.germToFunctionField V z) =
+          X.presheaf.germ (i ⁻¹ᵁ V) (genericPoint X) hη' (i.app V z) := by
+        change i.stalkMap (genericPoint X)
+          (X.presheaf.stalkSpecializes hsp (X.germToFunctionField V z)) = _
+        rw [e, Scheme.Hom.germ_stalkMap_apply]
+      _ = X.germToFunctionField V (i.appLE V V hv z) := by
+        change _ = X.presheaf.germ V (genericPoint X) hη (i.appLE V V hv z)
+        simp only [Scheme.Hom.appLE, CommRingCat.comp_apply,
+          X.presheaf.germ_res_apply]
+      _ = X.germToFunctionField V z :=
+        congrArg (fun w : Γ(X, V) => X.germToFunctionField V w) (hfix z)
+  apply hn
+  change F = 𝟙 X.functionField
+  apply CommRingCat.hom_ext
+  apply IsFractionRing.ringHom_ext (A := Γ(X, V))
+  exact hg
+
+/-- The section norm on an invariant nonempty free affine chart of
+an integral source follows from the actual nontrivial generic action.
+The remaining generic-action and basis conditions are explicit. -/
+theorem quadratic_section_norm_of_generic_action {X Y : Scheme.{u}} [IsIntegral X]
+    (q : X ⟶ Y) (i : X ⟶ X) [Stacks.Morphisms.IsFiniteLocallyFree q]
+    (h : i ≫ q = q) (hsq : i ≫ i = 𝟙 X) (U : Y.affineOpens)
+    [Nonempty (q ⁻¹ᵁ U.val : X.Opens)]
+    (hV : IsAffineOpen (q ⁻¹ᵁ U.val))
+    (hsp : i (genericPoint X) ⤳ genericPoint X)
+    (hn : X.presheaf.stalkSpecializes hsp ≫ i.stalkMap (genericPoint X) ≠
+      𝟙 X.functionField) :
+    letI := (q.app U.val).hom.toAlgebra
+    ∀ (b : Module.Basis (Fin 2) Γ(Y, U.val) Γ(X, q ⁻¹ᵁ U.val))
+      (x : Γ(X, q ⁻¹ᵁ U.val)),
+      q.app U.val (Stacks.Norm.normApp q U.val x) =
+        x * quotientSectionInvolution q i h hsq U.val x := by
+  letI := (q.app U.val).hom.toAlgebra
+  intro b x
+  let V := q ⁻¹ᵁ U.val
+  have hv : V ≤ i ⁻¹ᵁ V := by
+    intro y hy
+    change q (i y) ∈ U.val
+    rw [← Scheme.Hom.comp_apply, h]
+    exact hy
+  obtain ⟨z, hz⟩ := affine_action_nontrivial_of_generic i V hV hv hsp hn
+  apply quadratic_section_norm_of_nontrivial_action q i h hsq U
+    (inferInstance : IsDomain Γ(X, q ⁻¹ᵁ U.val)) b _ x
+  refine ⟨z, ?_⟩
+  change i.appLE V V hv z ≠ z
+  exact hz
 
 end QuotientSections
 
@@ -421,3 +499,6 @@ end PaperIIExternal.RelativeNorm
 #print axioms PaperIIExternal.RelativeNorm.quadratic_section_norm_of_fixed_scalars
 #print axioms PaperIIExternal.RelativeNorm.quadratic_norm_of_nontrivial_action
 #print axioms PaperIIExternal.RelativeNorm.quadratic_section_norm_of_nontrivial_action
+
+#print axioms PaperIIExternal.RelativeNorm.affine_action_nontrivial_of_generic
+#print axioms PaperIIExternal.RelativeNorm.quadratic_section_norm_of_generic_action
