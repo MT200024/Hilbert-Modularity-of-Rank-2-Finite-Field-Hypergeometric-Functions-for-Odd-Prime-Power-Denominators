@@ -295,7 +295,7 @@ set_option backward.isDefEq.respectTransparency false in
 /-- The actual Euler involution moves the generic stalk.  Transport the
 known Kummer-coordinate inequality through counit naturality and the
 comparison between the rational map and the actual dominant scheme map. -/
-theorem euler_generic_action_nontrivial (K : Type u) [Field K] (xi : K)
+theorem euler_generic_action_nontrivial (K : Type u) [Field K] [CharZero K] (xi : K)
     (n : ℕ) (hn : n ≠ 0) (hx : xi ≠ 0)
     [Fact (Irreducible (kummerPolynomial K xi n))] :
     let X := eulerProjectiveCurve K xi n hn
