@@ -1,4 +1,5 @@
 import Prop15CyclicCharts
+import Mathlib.RingTheory.Norm.Transitivity
 
 /-! Concrete monic presentation of the cyclic Euler chart map.
 This file constructs the quotient map and develops its exact finite-free
@@ -269,6 +270,76 @@ def cyclicChartBasis (hn : n ≠ 0) (hp : p ≠ 0) :
         rw [hc, RingHom.id_apply] }
   exact ((AdjoinRoot.powerBasis' hm).basis.map l).reindex (finCongr hd)
 
+/-! The actual cyclic deck maps as embeddings over the old function
+field, and comparison of their product with the determinant field norm.
+No norm identity or normality of the extension is assumed. -/
+
+variable (z : K) (hz : IsPrimitiveRoot z p)
+include hz
+
+def cyclicRelativeDeck (j : Fin p) :
+    letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+    E →ₐ[F] E := by
+  letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+  exact {
+    toRingHom := (deckHom K xi (n*p) (z^(j : ℕ))
+      (cyclic_power K n p z (j : ℕ) hz)).toRingHom
+    commutes' := fun y => deck_oldPull K xi n p z hz (j : ℕ) y }
+
+theorem cyclicRelativeDeck_injective (hn : n ≠ 0) (hp : p ≠ 0) :
+    letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+    Function.Injective (cyclicRelativeDeck K xi n p z hz) := by
+  letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+  intro i j hij
+  have he := DFunLike.congr_fun hij (uCoordinate K xi (n*p))
+  change deckHom K xi (n*p) (z^(i : ℕ)) (cyclic_power K n p z i hz)
+      (uCoordinate K xi (n*p)) =
+    deckHom K xi (n*p) (z^(j : ℕ)) (cyclic_power K n p z j hz)
+      (uCoordinate K xi (n*p)) at he
+  rw [deckHom_u, deckHom_u] at he
+  have hpow : z^(i : ℕ) = z^(j : ℕ) :=
+    (algebraMap K E).injective
+      (mul_right_cancel₀ (uCoordinate_ne_zero K xi (n*p) (mul_ne_zero hn hp)) he)
+  exact Fin.ext (hz.pow_inj i.isLt j.isLt hpow)
+
+set_option maxHeartbeats 8000000 in
+theorem cyclicField_norm_eq_product [CharZero K] (hn : n ≠ 0)
+    (hp : p ≠ 0) (y : E) :
+    letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+    oldPull K xi n p (Algebra.norm F y) = cyclicProduct K xi n p z hz y := by
+  classical
+  letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+  letI : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  have hd : Module.finrank F E = p := cyclicField_degree K xi n p hn hp
+  letI : FiniteDimensional F E :=
+    FiniteDimensional.of_finrank_pos (hd.symm ▸ Nat.pos_of_ne_zero hp)
+  let C := AlgebraicClosure E
+  letI : Algebra F C := ((algebraMap E C).comp (algebraMap F E)).toAlgebra
+  let g : Fin p → (E →ₐ[F] C) := fun j =>
+    { toRingHom := (algebraMap E C).comp (cyclicRelativeDeck K xi n p z hz j).toRingHom
+      commutes' := fun x => congrArg (algebraMap E C)
+        ((cyclicRelativeDeck K xi n p z hz j).commutes x) }
+  have hg : Function.Injective g := by
+    intro i j hij
+    apply cyclicRelativeDeck_injective K xi n p z hz hn hp
+    ext x
+    apply (algebraMap E C).injective
+    exact DFunLike.congr_fun hij x
+  have hcard : Fintype.card (Fin p) = Fintype.card (E →ₐ[F] C) := by
+    rw [Fintype.card_fin, AlgHom.card F E C, hd]
+  let e := Equiv.ofBijective g
+    ((Fintype.bijective_iff_injective_and_card g).2 ⟨hg, hcard⟩)
+  apply (algebraMap E C).injective
+  calc
+    algebraMap E C (oldPull K xi n p (Algebra.norm F y)) =
+        ∏ t : E →ₐ[F] C, t y :=
+      Algebra.norm_eq_prod_embeddings F C y
+    _ = ∏ j : Fin p, g j y :=
+      (Fintype.prod_equiv e (fun j => g j y) (fun t => t y) (fun _ => rfl)).symm
+    _ = algebraMap E C (cyclicProduct K xi n p z hz y) := by
+      rw [cyclicProduct, map_prod, ← Fin.prod_univ_eq_prod_range]
+      rfl
+
 end
 end PaperIIExternal.NormalizedEuler
 
@@ -286,3 +357,7 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChartPresentation_injective
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChartPresentationEquiv
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChartBasis
+
+#print axioms PaperIIExternal.NormalizedEuler.cyclicRelativeDeck
+#print axioms PaperIIExternal.NormalizedEuler.cyclicRelativeDeck_injective
+#print axioms PaperIIExternal.NormalizedEuler.cyclicField_norm_eq_product
