@@ -28,11 +28,12 @@ for worker, mod, size in [('charts','Prop15QuotientCharts',5),
                           ('transfer','Prop15CyclicTransfer',14),
                           ('fixedtrace','Prop15FixedTrace',3),
                           ('fixedtrace','Priority14Index',6),
-                          ('fixedtrace','Priority14',11),
+                          ('fixedtrace','Priority14',16),
                           ('fixedtrace','Prop15InvariantField',6),
                           ('fixedtrace','Priority15',12),
                           ('characters','Priority16',10),
                           ('characters','Priority17',17),
+                          ('characters','Priority17Primitive',7),
                           ('transfer','Prop15CyclicCharts',19),
                           ('transfer','Prop15CyclicPresentation',12),
                           ('transfer','Prop15ChartRank',1),
@@ -57,7 +58,8 @@ for m,c in [('DicksonOddGenusDimension',5),('ActualDicksonLaurentComparison',6),
             ('Prop15Fractions',1), ('Prop15AffineFractions',8),
             ('ActualEulerProjectiveModel',33), ('Prop15InvariantField',6),
             ('Prop15GlobalQuotient',13), ('Priority17',17), ('ActualEulerJacobianTransfer',15),
-            ('Prop15JacobianInvariant',19), ('Prop17JacobianRotation',3), ('Prop15GluedQuotient',6)]:
+            ('Prop15JacobianInvariant',19), ('Prop17JacobianRotation',3), ('Prop15GluedQuotient',6),
+            ('Prop15LineBundle',2), ('Prop15RelativeSection',4), ('Prop15GlobalTransfer',3)]:
     if audit(geo,m,c) != audit(independent,m,c):
         failures.append('Geometry replay disagreement in ' + m)
 for m,c in [('Prop15OddPowerIsogeny',1), ('Prop15NormKernel',5),

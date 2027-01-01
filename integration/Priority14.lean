@@ -385,3 +385,235 @@ end PaperIIExternal.EulerCharacter
 #print axioms PaperIIExternal.EulerCharacter.rotationFixedCharts
 #print axioms PaperIIExternal.EulerCharacter.four_fixed_points
 #print axioms PaperIIExternal.EulerCharacter.euler_ranks_from_fixed_points
+
+namespace PaperIIExternal.NormalizedEuler
+noncomputable section
+open Polynomial Finset
+universe u
+variable (K : Type u) [Field K] (xi : K) (N : ℕ)
+variable [Fact (Irreducible (kummerPolynomial K xi N))]
+local notation "E" => EulerField K xi N
+local notation "U" => uCoordinate K xi N
+local notation "ι₀" => algebraMap (RatFunc K) E
+set_option maxHeartbeats 6000000
+
+/-- The actual rational function field extension is Galois, cyclic and
+of degree N over any ground field containing a primitive Nth root. -/
+theorem euler_cyclic_galois (z : K) (hz : IsPrimitiveRoot z N) (hn : 0 < N) :
+    IsGalois (RatFunc K) E ∧ IsCyclic (E ≃ₐ[RatFunc K] E) ∧
+      Module.finrank (RatFunc K) E = N := by
+  letI : NeZero N := ⟨hn.ne'⟩
+  have hζ : (primitiveRoots N (RatFunc K)).Nonempty :=
+    ⟨_, (mem_primitiveRoots hn).mpr
+      (hz.map_of_injective (algebraMap K (RatFunc K)).injective)⟩
+  have h : Irreducible ((X : Polynomial (RatFunc K)) ^ N - C (radicand K xi)) :=
+    (inferInstance : Fact (Irreducible (kummerPolynomial K xi N))).out
+  letI : IsSplittingField (RatFunc K) E ((X : Polynomial (RatFunc K)) ^ N - C (radicand K xi)) :=
+    isSplittingField_AdjoinRoot_X_pow_sub_C hζ h
+  exact ⟨isGalois_of_isSplittingField_X_pow_sub_C hζ h E,
+    isCyclic_of_isSplittingField_X_pow_sub_C hζ h E,
+    finrank_of_isSplittingField_X_pow_sub_C hζ h E⟩
+
+/-- On the entire Euler field, averaging over deck transformations
+without dividing by N lands in K(x). -/
+theorem euler_deck_sum_in_base (z : K) (hz : IsPrimitiveRoot z N) (y : E) :
+    ∃ b : RatFunc K, ι₀ b =
+      ∑ j ∈ range N, deckHom K xi N (z^j) (deck_power_root K N z hz.pow_eq_one j) y := by
+  let σ := fun j : ℕ => deckHom K xi N (z^j) (deck_power_root K N z hz.pow_eq_one j)
+  change ∃ b : RatFunc K, ι₀ b = ∑ j ∈ range N, σ j y
+  refine AdjoinRoot.induction_on (kummerPolynomial K xi N) y ?_
+  intro f
+  induction f using Polynomial.induction_on' with
+  | add f g hf hg =>
+    obtain ⟨a,ha⟩ := hf
+    obtain ⟨b,hb⟩ := hg
+    refine ⟨a+b, ?_⟩
+    simp only [map_add, ha, hb, sum_add_distrib]
+  | monomial m c =>
+    rw [← C_mul_X_pow_eq_monomial, map_mul, map_pow, AdjoinRoot.mk_C, AdjoinRoot.mk_X]
+    change ∃ b : RatFunc K, ι₀ b = ∑ j ∈ range N, σ j (ι₀ c * U^m)
+    have term : (∑ j ∈ range N, σ j (ι₀ c * U^m)) =
+        algebraMap K E (∑ j ∈ range N, (z^m)^j) * (ι₀ c * U^m) := by
+      rw [map_sum, sum_mul]
+      refine sum_congr rfl ?_
+      intro j _
+      have hc : σ j (ι₀ c) = ι₀ c := by
+        change deckHom K xi N (z^j) (deck_power_root K N z hz.pow_eq_one j)
+          (AdjoinRoot.of (kummerPolynomial K xi N) c) = _
+        unfold deckHom
+        set_option backward.isDefEq.respectTransparency false in
+          rw [AdjoinRoot.liftAlgHom_of]
+        rfl
+      rw [map_mul, hc, map_pow]
+      unfold σ
+      rw [deckHom_u, mul_pow, ← map_pow, ← pow_mul z j m, Nat.mul_comm j m, pow_mul]
+      ring
+    rw [term]
+    by_cases h : N ∣ m
+    · obtain ⟨a,rfl⟩ := h
+      refine ⟨(N : RatFunc K) * (c * radicand K xi ^ a), ?_⟩
+      rw [pow_mul z N a, hz.pow_eq_one, pow_mul U N a, uCoordinate_pow]
+      simp only [one_pow, sum_const, card_range, nsmul_eq_mul, mul_one, map_mul,
+        map_natCast, map_pow]
+    · have g := geom_sum_mul (z^m) N
+      rw [← pow_mul, Nat.mul_comm m N, pow_mul, hz.pow_eq_one, one_pow, sub_self] at g
+      have vanish := (mul_eq_zero.mp g).resolve_right
+        (sub_ne_zero.mpr (mt (hz.pow_eq_one_iff_dvd m).mp h))
+      exact ⟨0, by rw [vanish, map_zero, map_zero, zero_mul]⟩
+
+/-- The valuation at zero excludes every nontrivial Fourier mode from
+the relative algebraic closure. This uses the actual radicand rather
+than any assumption of geometric connectedness. -/
+theorem euler_algebraic_mode_zero (hn : N ≠ 0)
+    (k : ℕ) (hk : 0 < k) (hlt : k < N)
+    (w : E) (halg : w ∈ algebraicClosure K E)
+    (b : RatFunc K) (he : ι₀ b = w * U^k) : w = 0 := by
+  have hr := radicand_ne_zero K xi
+  let r := b^N / (radicand K xi)^k
+  have hpow : ι₀ r = w^N := by
+    unfold r
+    rw [map_div₀, map_pow, map_pow, he, mul_pow, ← pow_mul U k N,
+      Nat.mul_comm k N, pow_mul U N k, uCoordinate_pow,
+      mul_div_cancel_right₀ _ (pow_ne_zero _ ((map_ne_zero ι₀).mpr hr))]
+  have hrat : r ∈ algebraicClosure K (RatFunc K) := by
+    apply (map_mem_algebraicClosure_iff (AdjoinRoot.ofAlgHom K
+      (kummerPolynomial K xi N))).mp
+    change ι₀ r ∈ algebraicClosure K E
+    rw [hpow]
+    exact pow_mem halg _
+  obtain ⟨a,ha⟩ : ∃ a : K, r = RatFunc.C a := by
+    by_contra h
+    exact r.transcendental_of_ne_C h (mem_algebraicClosure_iff.mp hrat)
+  by_contra hw
+  have ha0 : a ≠ 0 := by
+    intro h
+    apply pow_ne_zero N hw
+    rw [← hpow, ha, h, map_zero, map_zero]
+  have eq : b^N = RatFunc.C a * (radicand K xi)^k :=
+    (div_eq_iff (pow_ne_zero _ hr)).mp ha
+  let v := RatFunc.polynomialValuationX K
+  have hc : v (RatFunc.C a) = 1 := by
+    change v (algebraMap K (RatFunc K) a) = 1
+    exact Valuation.IsTrivialOn.eq_one a ha0
+  have hv : v (radicand K xi) = WithZero.exp (-1 : ℤ) :=
+    PaperIIClean.Step9.euler_value K xi
+  have hvb := congrArg (fun x : RatFunc K => WithZero.log (v x)) eq
+  rw [map_pow, map_mul, hc, one_mul, map_pow, hv, WithZero.log_pow,
+      WithZero.log_pow, WithZero.log_exp, nsmul_eq_mul, nsmul_eq_mul, mul_neg_one] at hvb
+  have div : N ∣ k := by
+    have h := congrArg Int.natAbs hvb
+    rw [Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_neg, Int.natAbs_natCast] at h
+    exact ⟨_,h.symm⟩
+  exact (not_le_of_gt hlt) (Nat.le_of_dvd hk div)
+
+/-- The normalized Euler extension has no new algebraic constants.
+The argument decomposes an algebraic element under the actual deck
+group, applies the simple-zero obstruction to each nonzero label, and
+uses the relative algebraic closure of K in K(x) for label zero. -/
+theorem euler_constant_field [CharZero K] (z : K) (hz : IsPrimitiveRoot z N)
+    (hn : 0 < N) : algebraicClosure K E = ⊥ := by
+  apply bot_unique
+  intro y hy
+  let σ := fun j : ℕ => deckHom K xi N (z^j) (deck_power_root K N z hz.pow_eq_one j)
+  let W := fun k : ℕ => ∑ j ∈ range N, algebraMap K E ((z^j)^k) * σ j y
+  have mem (k : ℕ) : W k ∈ algebraicClosure K E := by
+    unfold W
+    refine (algebraicClosure K E).sum_mem ?_
+    intro j _
+    exact (algebraicClosure K E).mul_mem ((algebraicClosure K E).algebraMap_mem _)
+      ((map_mem_algebraicClosure_iff (σ j)).mpr hy)
+  have rational (k : ℕ) : ∃ b : RatFunc K, ι₀ b = W k * U^k := by
+    obtain ⟨b,hb⟩ := euler_deck_sum_in_base K xi N z hz (y * U^k)
+    refine ⟨b,hb.trans ?_⟩
+    unfold W σ
+    rw [sum_mul]
+    refine sum_congr rfl ?_
+    intro j _
+    rw [map_mul, map_pow, deckHom_u, mul_pow, ← map_pow]
+    ring
+  have zero (k : ℕ) (hk : k ∈ range N) (hne : k ≠ 0) : W k = 0 := by
+    obtain ⟨b,hb⟩ := rational k
+    exact euler_algebraic_mode_zero K xi N hn.ne' k (Nat.pos_of_ne_zero hne)
+      (mem_range.mp hk) _ (mem k) b hb
+  have sid : σ 0 = AlgHom.id K E := by
+    apply AdjoinRoot.algHom_ext'
+    · apply ratFunc_algHom_ext K
+      exact deckHom_x K xi N (z^0) (deck_power_root K N z hz.pow_eq_one 0)
+    · change σ 0 U = U
+      unfold σ
+      rw [deckHom_u, pow_zero, map_one, one_mul]
+  have orth (j : ℕ) (hj : j ∈ range N) :
+      (∑ k ∈ range N, algebraMap K E ((z^j)^k) * σ j y) =
+        if j = 0 then (N : E) * y else 0 := by
+    rw [← sum_mul, ← map_sum]
+    by_cases h : j = 0
+    · rw [if_pos h, h, sid]
+      simp only [pow_zero,one_pow,sum_const,card_range,nsmul_eq_mul,mul_one,map_natCast,
+        AlgHom.id_apply]
+    · have nz : z^j ≠ 1 := fun hjz => (not_le_of_gt (mem_range.mp hj))
+        (Nat.le_of_dvd (Nat.pos_of_ne_zero h) ((hz.pow_eq_one_iff_dvd j).mp hjz))
+      have g := geom_sum_mul (z^j) N
+      rw [← pow_mul, Nat.mul_comm j N, pow_mul, hz.pow_eq_one, one_pow, sub_self] at g
+      rw [if_neg h, (mul_eq_zero.mp g).resolve_right (sub_ne_zero.mpr nz), map_zero, zero_mul]
+  have total : W 0 = (N : E) * y := by
+    calc
+      _ = ∑ k ∈ range N, W k :=
+        (sum_eq_single_of_mem 0 (mem_range.mpr hn) zero).symm
+      _ = _ := by
+        unfold W
+        rw [sum_comm, sum_congr rfl orth, sum_ite_eq', if_pos (mem_range.mpr hn)]
+  obtain ⟨b,hb⟩ := rational 0
+  rw [pow_zero, mul_one] at hb
+  have halg : b ∈ algebraicClosure K (RatFunc K) := by
+    apply (map_mem_algebraicClosure_iff (AdjoinRoot.ofAlgHom K
+      (kummerPolynomial K xi N))).mp
+    change ι₀ b ∈ algebraicClosure K E
+    rw [hb]
+    exact mem 0
+  obtain ⟨c,hc⟩ : ∃ c : K, b = RatFunc.C c := by
+    by_contra h
+    exact b.transcendental_of_ne_C h (mem_algebraicClosure_iff.mp halg)
+  rw [hc,total] at hb
+  change algebraMap K E c = (N : E) * y at hb
+  have hnE : (N : E) ≠ 0 := by
+    intro h
+    exact (Nat.cast_ne_zero.mpr hn.ne' : (N : K) ≠ 0)
+      ((algebraMap K E).injective (by rw [map_natCast, h, map_zero]))
+  have he : algebraMap K E (c / (N : K)) = y := by
+    rw [map_div₀, map_natCast, hb, mul_comm, mul_div_cancel_right₀ _ hnE]
+  rw [← he]
+  exact (⊥ : IntermediateField K E).algebraMap_mem _
+
+omit [Fact (Irreducible (kummerPolynomial K xi N))] in
+/-- The cyclic-cover degree and constant-field properties hold at
+every odd level over any characteristic-zero field containing μ_N.
+In particular the irreducibility assumption is discharged here. -/
+theorem odd_euler_cover_field [CharZero K] (z : K) (hz : IsPrimitiveRoot z N)
+    (ho : Odd N) :
+    letI : Fact (Irreducible (kummerPolynomial K xi N)) := by
+      constructor
+      unfold kummerPolynomial
+      apply (irreducible_X_pow_sub_C_iff_forall_prime_of_odd ho).2
+      intro p hp _ b
+      exact PaperIIClean.Step9.euler_nonpower K xi p hp.two_le b
+    IsGalois (RatFunc K) E ∧ IsCyclic (E ≃ₐ[RatFunc K] E) ∧
+      Module.finrank (RatFunc K) E = N ∧ algebraicClosure K E = ⊥ := by
+  have hn : 0 < N := by obtain ⟨m,hm⟩ := ho; omega
+  letI : Fact (Irreducible (kummerPolynomial K xi N)) := by
+    constructor
+    unfold kummerPolynomial
+    apply (irreducible_X_pow_sub_C_iff_forall_prime_of_odd ho).2
+    intro p hp _ b
+    exact PaperIIClean.Step9.euler_nonpower K xi p hp.two_le b
+  obtain ⟨hgal,hcyc,hdeg⟩ := euler_cyclic_galois K xi N z hz hn
+  exact ⟨hgal,hcyc,hdeg,euler_constant_field K xi N z hz hn⟩
+
+end
+end PaperIIExternal.NormalizedEuler
+
+#print axioms PaperIIExternal.NormalizedEuler.euler_cyclic_galois
+#print axioms PaperIIExternal.NormalizedEuler.euler_deck_sum_in_base
+#print axioms PaperIIExternal.NormalizedEuler.euler_algebraic_mode_zero
+#print axioms PaperIIExternal.NormalizedEuler.euler_constant_field
+#print axioms PaperIIExternal.NormalizedEuler.odd_euler_cover_field
+
