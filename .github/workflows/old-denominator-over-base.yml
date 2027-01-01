@@ -1591,7 +1591,7 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
-          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient Priority17 ActualEulerJacobianTransfer Prop15JacobianInvariant Prop17JacobianRotation Prop15GluedQuotient Prop15LineBundle Prop15RelativeSection Prop15GlobalTransfer; do
+          for mod in Prop15CyclicTransfer Prop15CyclicCharts Prop15CyclicPresentation Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient Priority17 ActualEulerJacobianTransfer Prop15JacobianInvariant Prop17JacobianRotation Prop15GluedQuotient Prop15LineBundle Prop15RelativeSection Prop15GlobalTransfer; do
             remaining=$((21600 - $(date +%s) + $(cat "$RUNNER_TEMP/euler-geometry-start") - 600))
             if (( remaining <= 0 )); then echo 'Hosted job budget exhausted; preserve existing evidence.'; exit 1; fi
             if ! bash integration/run_monitored_lean.sh "${remaining}s" "reports/$mod" lean -o ".lake/build/lib/lean/$mod.olean" "integration/$mod.lean"; then
@@ -1604,6 +1604,8 @@ jobs:
             mapfile -t names < <(sed -n 's/^#print axioms //p' "integration/$mod.lean")
             case "$mod" in
               Prop15CyclicTransfer) expected=20 ;;
+              Prop15CyclicCharts) expected=19 ;;
+              Prop15CyclicPresentation) expected=15 ;;
               Prop15InvariantField) expected=6 ;;
               ActualEulerProjectiveModel) expected=33 ;;
               Prop15GlobalQuotient) expected=13 ;;
@@ -1809,7 +1811,7 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
-          for mod in Prop15CyclicTransfer Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient Priority17 ActualEulerJacobianTransfer Prop15JacobianInvariant Prop17JacobianRotation Prop15GluedQuotient Prop15LineBundle Prop15RelativeSection Prop15GlobalTransfer; do
+          for mod in Prop15CyclicTransfer Prop15CyclicCharts Prop15CyclicPresentation Prop15InvariantField ActualEulerProjectiveModel Prop15GlobalQuotient Priority17 ActualEulerJacobianTransfer Prop15JacobianInvariant Prop17JacobianRotation Prop15GluedQuotient Prop15LineBundle Prop15RelativeSection Prop15GlobalTransfer; do
             remaining=$((21600 - $(date +%s) + $(cat "$RUNNER_TEMP/euler-geometry-start") - 600))
             if (( remaining <= 0 )); then echo 'Hosted job budget exhausted; preserve existing evidence.'; exit 1; fi
             if ! bash integration/run_monitored_lean.sh "${remaining}s" "reports/$mod" lean -o ".lake/build/lib/lean/$mod.olean" "integration/$mod.lean"; then
@@ -1822,6 +1824,8 @@ jobs:
             mapfile -t names < <(sed -n 's/^#print axioms //p' "integration/$mod.lean")
             case "$mod" in
               Prop15CyclicTransfer) expected=20 ;;
+              Prop15CyclicCharts) expected=19 ;;
+              Prop15CyclicPresentation) expected=15 ;;
               Prop15InvariantField) expected=6 ;;
               ActualEulerProjectiveModel) expected=33 ;;
               Prop15GlobalQuotient) expected=13 ;;
