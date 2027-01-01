@@ -494,7 +494,12 @@ theorem euler_algebraic_mode_zero (hn : N ≠ 0)
   let v := RatFunc.polynomialValuationX K
   have hc : v (RatFunc.C a) = 1 := by
     change v (algebraMap K (RatFunc K) a) = 1
-    exact Valuation.IsTrivialOn.eq_one a ha0
+    rw [IsScalarTower.algebraMap_apply K (Polynomial K) (RatFunc K)]
+    apply ((Polynomial.idealX K).valuation_eq_one_iff_notMem (K := RatFunc K)).mpr
+    intro hmem
+    exact (Polynomial.idealX K).isPrime.ne_top
+      (Ideal.eq_top_of_isUnit_mem _ hmem
+        ((isUnit_iff_ne_zero.mpr ha0).map (algebraMap K (Polynomial K))))
   have hv : v (radicand K xi) = WithZero.exp (-1 : ℤ) :=
     PaperIIClean.Step9.euler_value K xi
   have hvb := congrArg (fun x : RatFunc K => WithZero.log (v x)) eq
@@ -593,7 +598,9 @@ theorem odd_euler_cover_field [CharZero K] (z : K) (hz : IsPrimitiveRoot z N)
     letI : Fact (Irreducible (kummerPolynomial K xi N)) := by
       constructor
       unfold kummerPolynomial
-      apply (irreducible_X_pow_sub_C_iff_forall_prime_of_odd ho).2
+      first
+      | apply (irreducible_X_pow_sub_C_iff_forall_prime_of_odd ho).2
+      | apply (X_pow_sub_C_irreducible_iff_forall_prime_of_odd ho).2
       intro p hp _ b
       exact PaperIIClean.Step9.euler_nonpower K xi p hp.two_le b
     IsGalois (RatFunc K) E ∧ IsCyclic (E ≃ₐ[RatFunc K] E) ∧
@@ -602,7 +609,9 @@ theorem odd_euler_cover_field [CharZero K] (z : K) (hz : IsPrimitiveRoot z N)
   letI : Fact (Irreducible (kummerPolynomial K xi N)) := by
     constructor
     unfold kummerPolynomial
-    apply (irreducible_X_pow_sub_C_iff_forall_prime_of_odd ho).2
+    first
+    | apply (irreducible_X_pow_sub_C_iff_forall_prime_of_odd ho).2
+    | apply (X_pow_sub_C_irreducible_iff_forall_prime_of_odd ho).2
     intro p hp _ b
     exact PaperIIClean.Step9.euler_nonpower K xi p hp.two_le b
   obtain ⟨hgal,hcyc,hdeg⟩ := euler_cyclic_galois K xi N z hz hn

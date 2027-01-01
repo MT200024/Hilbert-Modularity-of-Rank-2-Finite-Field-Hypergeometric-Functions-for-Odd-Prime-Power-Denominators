@@ -100,6 +100,56 @@ theorem euler_global_jacobian_pullback_norm :
     (euler_generic_action_nontrivial K xi (2*k+1)
       (Nat.succ_ne_zero (2*k)) hx hsp) JX JY σ hσ τ hτ
 
+/-- Pulling the quotient correspondence back to the Euler Jacobian
+recovers the symmetric rotation, using the proved Picard comparison. -/
+theorem euler_global_correspondence_intertwining (z : K) (hz : z^(2*k+1) = 1)
+    (h0 : z ≠ 0) :
+    let sX := (eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))).obj.obj.hom
+    let sY := (dicksonProjectiveModel K xi k hx).obj.obj.hom
+    let q := ((eulerGlobalQuotient K xi k hx).hom.hom).left
+    let hq := Over.w ((eulerGlobalQuotient K xi k hx).hom.hom)
+    let r := eulerRotationIso K xi (2*k+1) (Nat.succ_ne_zero (2*k)) z hz h0
+    letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank q 2 :=
+      eulerGlobalQuotient_finiteLocallyFree_rank_two K xi k hx
+    let τ := σ ≫ q
+    let hτ : τ ≫ sY = 𝟙 _ := by
+      dsimp [τ, q, sY]
+      rw [Category.assoc, Over.w ((eulerGlobalQuotient K xi k hx).hom.hom), hσ]
+    let P := jacobianPullback sX sY q hq JX JY τ hτ
+    let N := jacobianNorm sX sY q hq 2 (by decide) JX JY σ hσ
+    let R := jacobianPullback sX sX r.hom.hom.hom.left (Over.w r.hom.hom.hom) JX JX σ hσ
+    let S := jacobianPullback sX sX r.inv.hom.hom.left (Over.w r.inv.hom.hom) JX JX σ hσ
+    (P ≫ R ≫ N) ≫ P = P ≫ (R * S) := by
+  intro sX sY q hq r
+  intro τ hτ P N
+  letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank q 2 :=
+    eulerGlobalQuotient_finiteLocallyFree_rank_two K xi k hx
+  let i := eulerInvolutionCurveMap K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx
+  have hf : i.hom.hom.left ≫ q = q :=
+    congrArg (fun f : eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k)) ⟶
+      dicksonProjectiveModel K xi k hx => f.hom.hom.left)
+      (eulerGlobalQuotient_invariant K xi k hx)
+  have hsq : i.hom.hom.left ≫ i.hom.hom.left = 𝟙 _ :=
+    congrArg (fun f : eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k)) ⟶
+      eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k)) => f.hom.hom.left)
+      (eulerInvolutionCurveMap_square K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx)
+  have hdi : i.hom.hom.left ≫ r.hom.hom.hom.left =
+      r.inv.hom.hom.left ≫ i.hom.hom.left :=
+    congrArg (fun f : eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k)) ⟶
+      eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k)) => f.hom.hom.left)
+      (eulerCurve_dihedral K xi (2*k+1) (Nat.succ_ne_zero (2*k)) hx z hz h0)
+  let X := eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))
+  letI : IsCurve K X.obj.obj.hom := X.property.1
+  letI : IsDominant i.hom.hom.left := i.hom.property
+  have hsp : i.hom.hom.left (genericPoint X.obj.obj.left) ⤳ genericPoint X.obj.obj.left := by
+    rw [map_genericPoint_of_isDominant i.hom.hom.left]
+  exact quadratic_quotient_correspondence_intertwining sX sY JX σ hσ q hq JY τ hτ
+    i.hom.hom.left r.hom.hom.hom.left r.inv.hom.hom.left
+    (Over.w i.hom.hom) (Over.w r.hom.hom.hom) (Over.w r.inv.hom.hom) hf hdi
+    (quadratic_picard_norm_on_jacobian sX sY q hq i.hom.hom.left (Over.w i.hom.hom)
+      hf hsq hsp (euler_generic_action_nontrivial K xi (2*k+1)
+        (Nat.succ_ne_zero (2*k)) hx hsp) JX)
+
 end EulerRankProved
 end
 end PaperIIExternal.RelativeNorm
@@ -107,3 +157,4 @@ end PaperIIExternal.RelativeNorm
 #print axioms PaperIIExternal.RelativeNorm.quadratic_picard_norm_on_jacobian
 #print axioms PaperIIExternal.RelativeNorm.global_quadratic_jacobian_transfer
 #print axioms PaperIIExternal.RelativeNorm.euler_global_jacobian_pullback_norm
+#print axioms PaperIIExternal.RelativeNorm.euler_global_correspondence_intertwining

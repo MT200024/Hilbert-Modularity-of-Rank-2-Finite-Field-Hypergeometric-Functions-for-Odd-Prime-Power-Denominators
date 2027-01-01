@@ -1614,7 +1614,7 @@ jobs:
               Prop15GluedQuotient) expected=6 ;;
               Prop15LineBundle) expected=2 ;;
               Prop15RelativeSection) expected=4 ;;
-              Prop15GlobalTransfer) expected=3 ;;
+              Prop15GlobalTransfer) expected=4 ;;
               *) exit 1 ;;
             esac
             test "${#names[@]}" -eq "$expected"
@@ -1832,7 +1832,7 @@ jobs:
               Prop15GluedQuotient) expected=6 ;;
               Prop15LineBundle) expected=2 ;;
               Prop15RelativeSection) expected=4 ;;
-              Prop15GlobalTransfer) expected=3 ;;
+              Prop15GlobalTransfer) expected=4 ;;
               *) exit 1 ;;
             esac
             test "${#names[@]}" -eq "$expected"
