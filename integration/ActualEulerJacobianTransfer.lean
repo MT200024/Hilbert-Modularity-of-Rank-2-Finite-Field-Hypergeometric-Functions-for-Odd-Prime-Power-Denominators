@@ -393,7 +393,6 @@ theorem euler_section_norm_on_free_chart
         (Nat.succ_ne_zero (2*k)) hx)
   have hsp : i (genericPoint X.obj.obj.left) ⤳ genericPoint X.obj.obj.left := by
     rw [map_genericPoint_of_isDominant i]
-    exact (genericPoint_spec X.obj.obj.left).specializes trivial
   refine ⟨h, hsq, ?_⟩
   intro hne hV b x
   letI := hne
