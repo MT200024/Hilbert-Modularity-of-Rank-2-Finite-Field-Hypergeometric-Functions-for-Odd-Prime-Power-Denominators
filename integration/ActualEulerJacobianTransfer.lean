@@ -343,6 +343,64 @@ theorem euler_generic_action_nontrivial (K : Type u) [Field K] [CharZero K] (xi 
   rw [inversionHom_u] at hz
   exact uCoordinate_inv_ne_self K xi n hn hz.symm
 
+
+set_option backward.isDefEq.respectTransparency false in
+/-- On a nonempty free affine chart of the actual Euler--Dickson quotient,
+the geometric section norm equals the product with the actual involution.
+The quotient rank, deck relations and generic nontriviality are proved,
+rather than supplied by the caller. The local basis and affineness of the
+inverse-image chart are explicit prerequisites. -/
+theorem euler_section_norm_on_free_chart
+    (K : Type u) [Field K] [CharZero K] (xi : K) (k : ℕ) (hx : xi ≠ 0)
+    [Fact (Irreducible (kummerPolynomial K xi (2*k+1)))]
+    (U : (dicksonProjectiveModel K xi k hx).obj.obj.left.affineOpens) :
+    let X := eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))
+    let q := (eulerGlobalQuotient K xi k hx).hom.hom.left
+    let i := (eulerInvolutionCurveMap K xi (2*k+1)
+      (Nat.succ_ne_zero (2*k)) hx).hom.hom.left
+    letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank q 2 :=
+      eulerGlobalQuotient_finiteLocallyFree_rank_two K xi k hx
+    letI : Stacks.Morphisms.IsFiniteLocallyFree q :=
+      Stacks.Morphisms.IsFiniteLocallyFreeOfRank.isFiniteLocallyFree q 2
+    letI := (q.app U.val).hom.toAlgebra
+    ∃ (h : i ≫ q = q) (hsq : i ≫ i = 𝟙 X.obj.obj.left),
+      ∀ (_ : Nonempty (q ⁻¹ᵁ U.val : X.obj.obj.left.Opens))
+        (_ : IsAffineOpen (q ⁻¹ᵁ U.val))
+        (b : Module.Basis (Fin 2) Γ((dicksonProjectiveModel K xi k hx).obj.obj.left, U.val) Γ(X.obj.obj.left, q ⁻¹ᵁ U.val))
+        (x : Γ(X.obj.obj.left, q ⁻¹ᵁ U.val)),
+        q.app U.val (Stacks.Norm.normApp q U.val x) =
+          x * quotientSectionInvolution q i h hsq U.val x := by
+  let X := eulerProjectiveCurve K xi (2*k+1) (Nat.succ_ne_zero (2*k))
+  let Y := dicksonProjectiveModel K xi k hx
+  let f : X ⟶ Y := eulerGlobalQuotient K xi k hx
+  let g : X ⟶ X := eulerInvolutionCurveMap K xi (2*k+1)
+    (Nat.succ_ne_zero (2*k)) hx
+  let q := f.hom.hom.left
+  let i := g.hom.hom.left
+  letI : IsCurve K X.obj.obj.hom := X.property.1
+  letI : IsDominant i := g.hom.property
+  letI : Stacks.Morphisms.IsFiniteLocallyFreeOfRank q 2 :=
+    eulerGlobalQuotient_finiteLocallyFree_rank_two K xi k hx
+  letI : Stacks.Morphisms.IsFiniteLocallyFree q :=
+    Stacks.Morphisms.IsFiniteLocallyFreeOfRank.isFiniteLocallyFree q 2
+  letI := (q.app U.val).hom.toAlgebra
+  have h : i ≫ q = q := by
+    exact congrArg (fun a : X ⟶ Y => a.hom.hom.left)
+      (eulerGlobalQuotient_invariant K xi k hx)
+  have hsq : i ≫ i = 𝟙 X.obj.obj.left := by
+    exact congrArg (fun a : X ⟶ X => a.hom.hom.left)
+      (eulerInvolutionCurveMap_square K xi (2*k+1)
+        (Nat.succ_ne_zero (2*k)) hx)
+  have hsp : i (genericPoint X.obj.obj.left) ⤳ genericPoint X.obj.obj.left := by
+    rw [map_genericPoint_of_isDominant i]
+    exact (genericPoint_spec X.obj.obj.left).specializes trivial
+  refine ⟨h, hsq, ?_⟩
+  intro hne hV b x
+  letI := hne
+  exact quadratic_section_norm_of_generic_action q i h hsq U hV hsp
+    (euler_generic_action_nontrivial K xi (2*k+1)
+      (Nat.succ_ne_zero (2*k)) hx hsp) b x
+
 end EulerGenericAction
 
 section Transfer
@@ -560,3 +618,5 @@ end PaperIIExternal.RelativeNorm
 #print axioms PaperIIExternal.RelativeNorm.affine_action_nontrivial_of_generic
 #print axioms PaperIIExternal.RelativeNorm.quadratic_section_norm_of_generic_action
 #print axioms PaperIIExternal.RelativeNorm.euler_generic_action_nontrivial
+
+#print axioms PaperIIExternal.RelativeNorm.euler_section_norm_on_free_chart
