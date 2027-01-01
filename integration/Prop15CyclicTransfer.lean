@@ -172,6 +172,91 @@ theorem cyclic_invariants_eq_old [CharZero K] (hp : 0 < p) (y : E) :
     rw [map_div₀, map_natCast, hb, e, mul_comm (p : E) y, mul_div_cancel_right₀ _ hE]
   · rintro ⟨b, rfl⟩ j
     exact deck_oldPull K xi n p z hz j b
+
+/-! Multiplicative cyclic transfer in the actual Euler function field.
+The fixed-field descent below is not yet the determinant-norm comparison
+on the chart algebra or the global Picard norm. -/
+
+theorem cyclicDeck_comp (i j : ℕ) (y : E) :
+    deckHom K xi (n*p) (z^i) (cyclic_power K n p z i hz)
+      (deckHom K xi (n*p) (z^j) (cyclic_power K n p z j hz) y) =
+    deckHom K xi (n*p) (z^(j+i)) (cyclic_power K n p z (j+i) hz) y := by
+  let d := fun k : ℕ => deckHom K xi (n*p) (z^k) (cyclic_power K n p z k hz)
+  have h : (d i).comp (d j) = d (j+i) := by
+    apply AdjoinRoot.algHom_ext'
+    · apply ratFunc_algHom_ext K
+      change d i (d j (xCoordinate K xi (n*p))) = d (j+i) (xCoordinate K xi (n*p))
+      simp only [d, deckHom_x]
+    · change d i (d j U) = d (j+i) U
+      simp only [d, deckHom_u, map_mul, AlgHom.commutes]
+      rw [← mul_assoc, ← map_mul, ← pow_add]
+  exact DFunLike.congr_fun h y
+
+theorem cyclicDeck_zero (y : E) :
+    deckHom K xi (n*p) (z^0) (cyclic_power K n p z 0 hz) y = y := by
+  let d := deckHom K xi (n*p) (z^0) (cyclic_power K n p z 0 hz)
+  have h : d = AlgHom.id K E := by
+    apply AdjoinRoot.algHom_ext'
+    · apply ratFunc_algHom_ext K
+      change d (xCoordinate K xi (n*p)) = xCoordinate K xi (n*p)
+      exact deckHom_x K xi (n*p) _ _
+    · change d U = U
+      simp only [d, deckHom_u, pow_zero, map_one, one_mul]
+  exact DFunLike.congr_fun h y
+
+def cyclicProduct (y : E) : E :=
+  ∏ j ∈ Finset.range p, deckHom K xi (n*p) (z^j) (cyclic_power K n p z j hz) y
+
+theorem cyclicProduct_oldPull (y : F) :
+    cyclicProduct K xi n p z hz (oldPull K xi n p y) =
+      (oldPull K xi n p y)^p := by
+  simp only [cyclicProduct, deck_oldPull K xi n p z hz, Finset.prod_const,
+    Finset.card_range]
+
+theorem cyclicProduct_fixed (hp : 0 < p) (y : E) (j : ℕ) :
+    deckHom K xi (n*p) (z^j) (cyclic_power K n p z j hz)
+      (cyclicProduct K xi n p z hz y) = cyclicProduct K xi n p z hz y := by
+  let d := fun k : ℕ => deckHom K xi (n*p) (z^k) (cyclic_power K n p z k hz)
+  let f := fun k : ℕ => d k y
+  let w := cyclicProduct K xi n p z hz y
+  have hw : w = ∏ k ∈ Finset.range p, f k := rfl
+  have hperiod : f p = f 0 := by
+    have he : d p = d 0 := by
+      apply AdjoinRoot.algHom_ext'
+      · apply ratFunc_algHom_ext K
+        change d p (xCoordinate K xi (n*p)) = d 0 (xCoordinate K xi (n*p))
+        simp only [d, deckHom_x]
+      · change d p U = d 0 U
+        simp only [d, deckHom_u, hz.pow_eq_one, pow_zero]
+    exact DFunLike.congr_fun he y
+  have hgen : d 1 w = w := by
+    let m := p - 1
+    have hm : m + 1 = p := by omega
+    calc
+      d 1 w = ∏ k ∈ Finset.range p, f (k+1) := by
+        rw [hw, map_prod]
+        apply Finset.prod_congr rfl
+        intro k _
+        exact cyclicDeck_comp K xi n p z hz 1 k y
+      _ = ∏ k ∈ Finset.range (m+1), f (k+1) := by rw [hm]
+      _ = (∏ k ∈ Finset.range m, f (k+1)) * f (m+1) :=
+        Finset.prod_range_succ (fun k => f (k+1)) m
+      _ = (∏ k ∈ Finset.range m, f (k+1)) * f 0 := by rw [hm, hperiod]
+      _ = ∏ k ∈ Finset.range (m+1), f k := (Finset.prod_range_succ' f m).symm
+      _ = w := by rw [hm, ← hw]
+  change d j w = w
+  induction j with
+  | zero => exact cyclicDeck_zero K xi n p z hz w
+  | succ j ih =>
+    calc
+      d (j+1) w = d 1 (d j w) := (cyclicDeck_comp K xi n p z hz 1 j w).symm
+      _ = w := by rw [ih, hgen]
+
+theorem cyclicProduct_in_old [CharZero K] (hp : 0 < p) (y : E) :
+    ∃ b : F, oldPull K xi n p b = cyclicProduct K xi n p z hz y :=
+  (cyclic_invariants_eq_old K xi n p z hz hp _).mp
+    (fun j => cyclicProduct_fixed K xi n p z hz hp y j)
+
 end
 end PaperIIExternal.NormalizedEuler
 
@@ -189,3 +274,9 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.cyclicSum_monomial
 #print axioms PaperIIExternal.NormalizedEuler.cyclicSum_in_old
 #print axioms PaperIIExternal.NormalizedEuler.cyclic_invariants_eq_old
+#print axioms PaperIIExternal.NormalizedEuler.cyclicDeck_comp
+#print axioms PaperIIExternal.NormalizedEuler.cyclicDeck_zero
+#print axioms PaperIIExternal.NormalizedEuler.cyclicProduct
+#print axioms PaperIIExternal.NormalizedEuler.cyclicProduct_oldPull
+#print axioms PaperIIExternal.NormalizedEuler.cyclicProduct_fixed
+#print axioms PaperIIExternal.NormalizedEuler.cyclicProduct_in_old

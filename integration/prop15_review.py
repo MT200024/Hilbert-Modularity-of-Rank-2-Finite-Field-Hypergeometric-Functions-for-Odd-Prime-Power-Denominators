@@ -25,7 +25,7 @@ def audit(folder, stem, count):
     return rows
 
 for worker, mod, size in [('charts','Prop15QuotientCharts',5),
-                          ('transfer','Prop15CyclicTransfer',14),
+                          ('transfer','Prop15CyclicTransfer',20),
                           ('fixedtrace','Prop15FixedTrace',3),
                           ('fixedtrace','Priority14Index',6),
                           ('fixedtrace','Priority14',16),

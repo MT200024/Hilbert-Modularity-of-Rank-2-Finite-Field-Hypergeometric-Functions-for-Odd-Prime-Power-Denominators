@@ -1603,7 +1603,7 @@ jobs:
             fi
             mapfile -t names < <(sed -n 's/^#print axioms //p' "integration/$mod.lean")
             case "$mod" in
-              Prop15CyclicTransfer) expected=14 ;;
+              Prop15CyclicTransfer) expected=20 ;;
               Prop15InvariantField) expected=6 ;;
               ActualEulerProjectiveModel) expected=33 ;;
               Prop15GlobalQuotient) expected=13 ;;
@@ -1821,7 +1821,7 @@ jobs:
             fi
             mapfile -t names < <(sed -n 's/^#print axioms //p' "integration/$mod.lean")
             case "$mod" in
-              Prop15CyclicTransfer) expected=14 ;;
+              Prop15CyclicTransfer) expected=20 ;;
               Prop15InvariantField) expected=6 ;;
               ActualEulerProjectiveModel) expected=33 ;;
               Prop15GlobalQuotient) expected=13 ;;

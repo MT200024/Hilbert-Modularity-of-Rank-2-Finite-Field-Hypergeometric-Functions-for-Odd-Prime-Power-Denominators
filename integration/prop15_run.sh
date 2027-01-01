@@ -66,12 +66,12 @@ if [[ "$task" == probe-* ]]; then
       if [[ "$task" == probe-priority14 ]]; then
         check_module Priority14 16
       elif [[ "$task" == probe-priority15 ]]; then
-        check_module Prop15CyclicTransfer 14
+        check_module Prop15CyclicTransfer 20
         check_module Prop15FixedTrace 3
         check_module Priority15 12
         check_module Prop15InvariantField 6
       elif [[ "$task" == probe-chart ]]; then
-        check_module Prop15CyclicTransfer 14
+        check_module Prop15CyclicTransfer 20
         check_module Prop15CyclicCharts 19
         check_module Prop15CyclicPresentation 12
         check_module Prop15ChartRank 1
@@ -132,7 +132,7 @@ check_module DicksonQuotientFixedField 11
 check_module NormalizedEulerInvolution 47
 case "$task" in
   fixedtrace)
-    check_module Prop15CyclicTransfer 14
+    check_module Prop15CyclicTransfer 20
     check_module Prop15FixedTrace 3
     check_module Priority14Index 6
     check_module Priority14 16
@@ -146,7 +146,7 @@ case "$task" in
     check_module Prop15Fractions 1
     check_module Prop15AffineFractions 8 ;;
   charts) check_module Prop15QuotientCharts 5 ;;
-  transfer) check_module Prop15CyclicTransfer 14 ;;
+  transfer) check_module Prop15CyclicTransfer 20 ;;
   replay)
     check_module Prop15CharacterProjector 5
     check_module DicksonPrimitiveLabels 4
@@ -155,7 +155,7 @@ case "$task" in
     check_module Priority16 10
     check_module Priority17 17
     check_module Priority17Primitive 7
-    check_module Prop15CyclicTransfer 14
+    check_module Prop15CyclicTransfer 20
     check_module Prop15QuotientCharts 5
     check_module Prop15FixedTrace 3
     check_module Priority14Index 6
