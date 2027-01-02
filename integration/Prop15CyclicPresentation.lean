@@ -1,6 +1,8 @@
 import Prop15CyclicCharts
 import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.Algebra.MvPolynomial.Funext
+import Mathlib.LinearAlgebra.TensorProduct.Basis
+import Mathlib.RingTheory.TensorProduct.Maps
 
 /-! Concrete monic presentation of the cyclic Euler chart map.
 This file constructs the quotient map and develops its exact finite-free
@@ -670,6 +672,107 @@ theorem det_product_specializes_of_infinite_box
 
 end UniversalDeckNorm
 
+/-! Scalar extension of the cyclic determinant identity on the actual
+tensor product, including nonreduced base rings. -/
+section TensorDeckNorm
+open scoped TensorProduct
+variable {R S T I : Type*} [CommRing R] [Infinite R]
+  [CommRing S] [IsDomain S] [CommRing T] [Algebra R S] [Algebra R T]
+  [Fintype I] [DecidableEq I]
+
+set_option maxHeartbeats 10000000 in
+theorem norm_eq_deck_product_tensor
+    (hf : Function.Injective (algebraMap R S))
+    (c : Module.Basis I R S) (d : I → S →ₐ[R] S)
+    (h : ∀ x : S, algebraMap R S (Algebra.norm R x) = ∏ j : I, d j x)
+    (x : T ⊗[R] S) :
+    algebraMap T (T ⊗[R] S) (Algebra.norm T x) =
+      ∏ j : I, Algebra.TensorProduct.map (AlgHom.id T T) (d j) x := by
+  classical
+  let f := algebraMap R S
+  let g : S →ₐ[R] T ⊗[R] S := Algebra.TensorProduct.includeRight
+  let t := c.baseChange T
+  let D : I → (T ⊗[R] S →ₐ[T] T ⊗[R] S) :=
+    fun j => Algebra.TensorProduct.map (AlgHom.id T T) (d j)
+  have hsource (a : I → R) :
+      (Matrix.of (fun j k => ∑ i : I, f (a i) *
+        f (Algebra.leftMulMatrix c (c i) j k))).det =
+        ∏ j : I, ∑ i : I, f (a i) * d j (c i) := by
+    let y : S := ∑ i : I, a i • c i
+    have hm : f.mapMatrix (Algebra.leftMulMatrix c y) =
+        Matrix.of (fun j k => ∑ i : I, f (a i) *
+          f (Algebra.leftMulMatrix c (c i) j k)) := by
+      ext j k
+      change f (Algebra.leftMulMatrix c y j k) = _
+      simp [y, map_sum, map_smul, Matrix.sum_apply, Matrix.smul_apply,
+        smul_eq_mul, Matrix.of_apply]
+    have hd (j : I) : d j y = ∑ i : I, f (a i) * d j (c i) := by
+      simp only [y, map_sum, map_smul, Algebra.smul_def]
+
+    have hy := h y
+    change f (Algebra.norm R y) = _ at hy
+    rw [Algebra.norm_eq_matrix_det c, f.map_det, hm] at hy
+    simpa only [hd] using hy
+  have hg (a : R) :
+      g (f a) = algebraMap T (T ⊗[R] S) (algebraMap R T a) := by
+    change g (algebraMap R S a) = _
+    rw [g.commutes]
+    exact IsScalarTower.algebraMap_apply R T (T ⊗[R] S) a
+  have hmatrix (i j k : I) :
+      Algebra.leftMulMatrix t (t i) j k =
+        algebraMap R T (Algebra.leftMulMatrix c (c i) j k) := by
+    rw [Algebra.leftMulMatrix_eq_repr_mul, Algebra.leftMulMatrix_eq_repr_mul]
+    simp [t, Module.Basis.baseChange_apply, Algebra.TensorProduct.tmul_mul_tmul,
+      Module.Basis.baseChange_repr_tmul, Algebra.smul_def]
+  have hdeck (i j : I) : D j (t i) = g (d j (c i)) := by
+    simp [D, t, g, Module.Basis.baseChange_apply]
+  let a : I → T := fun i => t.repr x i
+  have hx : (∑ i : I, a i • t i) = x := t.sum_repr x
+  have hm : (algebraMap T (T ⊗[R] S)).mapMatrix
+      (Algebra.leftMulMatrix t x) =
+      Matrix.of (fun j k => ∑ i : I, algebraMap T (T ⊗[R] S) (a i) *
+        g (f (Algebra.leftMulMatrix c (c i) j k))) := by
+    ext j k
+    change algebraMap T (T ⊗[R] S) (Algebra.leftMulMatrix t x j k) = _
+    rw [← hx]
+    simp [map_sum, map_smul, Matrix.sum_apply, Matrix.smul_apply,
+      smul_eq_mul, Matrix.of_apply, hmatrix, hg]
+  have hd (j : I) : D j x =
+      ∑ i : I, algebraMap T (T ⊗[R] S) (a i) * g (d j (c i)) := by
+    rw [← hx]
+    simp only [map_sum, map_smul, Algebra.smul_def, hdeck]
+  have hh := det_product_specializes_of_infinite_box f hf
+    (fun i => f.mapMatrix (Algebra.leftMulMatrix c (c i)))
+    (fun j i => d j (c i)) hsource g.toRingHom
+    (fun i => algebraMap T (T ⊗[R] S) (a i))
+  change algebraMap T (T ⊗[R] S) (Algebra.norm T x) = ∏ j : I, D j x
+  rw [Algebra.norm_eq_matrix_det t, (algebraMap T (T ⊗[R] S)).map_det, hm]
+  simpa only [hd] using hh
+
+end TensorDeckNorm
+
+include hz
+open scoped TensorProduct in
+set_option maxHeartbeats 10000000 in
+theorem cyclicChart_tensor_norm [CharZero K] (hn : n ≠ 0) (hp : p ≠ 0)
+    (R : Type*) [CommRing R] [Algebra A R] :
+    letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+    ∀ x : R ⊗[A] B,
+      algebraMap R (R ⊗[A] B) (Algebra.norm R x) =
+        ∏ j : Fin p, Algebra.TensorProduct.map (AlgHom.id R R)
+          (cyclicChartRelativeDeck K xi n p b z hz j) x := by
+  letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+  letI : Infinite A := Infinite.of_injective (algebraMap K A) (algebraMap K A).injective
+  have hi : Function.Injective (algebraMap A B) := by
+    intro x y h
+    apply Subtype.ext
+    exact (oldPull K xi n p).injective (congrArg Subtype.val h)
+  intro x
+  exact norm_eq_deck_product_tensor hi
+    (cyclicChartBasis K xi n p b hn hp)
+    (cyclicChartRelativeDeck K xi n p b z hz)
+    (cyclicChart_relative_norm K xi n p b z hz hn hp) x
+
 end
 end PaperIIExternal.NormalizedEuler
 
@@ -707,3 +810,5 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChartRelativeDeck
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChart_relative_norm
 #print axioms PaperIIExternal.NormalizedEuler.det_product_specializes_of_infinite_box
+#print axioms PaperIIExternal.NormalizedEuler.norm_eq_deck_product_tensor
+#print axioms PaperIIExternal.NormalizedEuler.cyclicChart_tensor_norm
