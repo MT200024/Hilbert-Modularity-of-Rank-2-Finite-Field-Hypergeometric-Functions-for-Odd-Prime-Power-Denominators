@@ -1,5 +1,6 @@
 import Prop15CyclicCharts
 import Mathlib.RingTheory.Norm.Transitivity
+import Mathlib.Algebra.MvPolynomial.Funext
 
 /-! Concrete monic presentation of the cyclic Euler chart map.
 This file constructs the quotient map and develops its exact finite-free
@@ -608,6 +609,67 @@ theorem cyclicChart_relative_norm [CharZero K] (hn : n ≠ 0)
       (Fin.prod_univ_eq_prod_range
         (fun j : ℕ => cyclicChartDeck K xi n p b z hz j x) p).symm
 
+/-! Polynomial continuation of the chart norm identity.  Equality is
+proved over the original domain; the coefficient specialization need
+not be injective and its target need not be reduced. -/
+omit hz
+section UniversalDeckNorm
+variable {R S T I J : Type*} [CommRing R] [Infinite R]
+  [CommRing S] [IsDomain S] [CommRing T] [Fintype I]
+  [Fintype J] [DecidableEq J]
+
+set_option maxHeartbeats 8000000 in
+theorem det_product_specializes_of_infinite_box
+    (f : R →+* S) (hf : Function.Injective f)
+    (m : I → Matrix J J S) (d : J → I → S)
+    (h : ∀ a : I → R,
+      (Matrix.of (fun j k => ∑ i : I, f (a i) * m i j k)).det =
+        ∏ j : J, ∑ i : I, f (a i) * d j i)
+    (g : S →+* T) (v : I → T) :
+    (Matrix.of (fun j k => ∑ i : I, v i * g (m i j k))).det =
+      ∏ j : J, ∑ i : I, v i * g (d j i) := by
+  classical
+  let M : Matrix J J (MvPolynomial I S) :=
+    Matrix.of (fun j k => ∑ i : I, MvPolynomial.X i * MvPolynomial.C (m i j k))
+  let Q : MvPolynomial I S :=
+    ∏ j : J, ∑ i : I, MvPolynomial.X i * MvPolynomial.C (d j i)
+  have hp : M.det = Q := by
+    apply MvPolynomial.funext_set (fun _ : I => Set.range f)
+      (fun _ => Set.infinite_range_of_injective hf)
+    intro x hx
+    have hx' : ∀ i : I, ∃ a : R, f a = x i := by
+      intro i
+      exact hx i (Set.mem_univ i)
+    choose a ha using hx'
+    have hm : (MvPolynomial.eval x).mapMatrix M =
+        Matrix.of (fun j k => ∑ i : I, f (a i) * m i j k) := by
+      ext j k
+      change (MvPolynomial.eval x)
+        (∑ i : I, MvPolynomial.X i * MvPolynomial.C (m i j k)) = _
+      simp only [map_sum, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_C, ha,
+        Matrix.of_apply]
+    have hq : (MvPolynomial.eval x) Q =
+        ∏ j : J, ∑ i : I, f (a i) * d j i := by
+      simp only [Q, map_prod, map_sum, map_mul, MvPolynomial.eval_X,
+        MvPolynomial.eval_C, ha]
+    rw [(MvPolynomial.eval x).map_det, hm, hq]
+    exact h a
+  let e : MvPolynomial I S →+* T := MvPolynomial.eval₂Hom g v
+  have hm : e.mapMatrix M =
+      Matrix.of (fun j k => ∑ i : I, v i * g (m i j k)) := by
+    ext j k
+    change e (∑ i : I, MvPolynomial.X i * MvPolynomial.C (m i j k)) = _
+    simp only [e, map_sum, map_mul, MvPolynomial.eval₂Hom_X',
+      MvPolynomial.eval₂Hom_C, Matrix.of_apply]
+  have hq : e Q = ∏ j : J, ∑ i : I, v i * g (d j i) := by
+    simp only [Q, e, map_prod, map_sum, map_mul, MvPolynomial.eval₂Hom_X',
+      MvPolynomial.eval₂Hom_C]
+  have he := congrArg e hp
+  rw [e.map_det, hm, hq] at he
+  exact he
+
+end UniversalDeckNorm
+
 end
 end PaperIIExternal.NormalizedEuler
 
@@ -644,3 +706,4 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.norm_eq_product_of_matching_field_bases
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChartRelativeDeck
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChart_relative_norm
+#print axioms PaperIIExternal.NormalizedEuler.det_product_specializes_of_infinite_box
