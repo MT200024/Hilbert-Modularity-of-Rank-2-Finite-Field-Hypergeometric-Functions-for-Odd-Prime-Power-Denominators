@@ -376,6 +376,78 @@ theorem norm_map_of_matching_bases
 
 end MatrixNormComparison
 
+/-! A reusable generic-fibre comparison for the cyclic cover after
+base change to an integral parameter scheme. The degree, compatible
+bases, and the actual deck actions are hypotheses; the norm identity
+itself is a deduction, not an additional premise. -/
+section GenericDeckNorm
+variable {R S L M I : Type*} [CommRing R] [CommRing S]
+  [Field L] [Field M] [CharZero L] [Algebra R S] [Algebra L M]
+  [FiniteDimensional L M] [Fintype I] [DecidableEq I]
+
+set_option maxHeartbeats 8000000 in
+theorem norm_eq_product_of_distinct_field_decks
+    (d : I → (M →ₐ[L] M)) (hd : Function.Injective d)
+    (hcard : Fintype.card I = Module.finrank L M) (y : M) :
+    algebraMap L M (Algebra.norm L y) = ∏ i : I, d i y := by
+  classical
+  let C := AlgebraicClosure M
+  letI : Algebra L C := ((algebraMap M C).comp (algebraMap L M)).toAlgebra
+  let g : I → (M →ₐ[L] C) := fun j =>
+    { toRingHom := (algebraMap M C).comp (d j).toRingHom
+      commutes' := fun x => congrArg (algebraMap M C) ((d j).commutes x) }
+  have hg : Function.Injective g := by
+    intro i j hij
+    apply hd
+    ext x
+    apply (algebraMap M C).injective
+    exact DFunLike.congr_fun hij x
+  have hc : Fintype.card I = Fintype.card (M →ₐ[L] C) := by
+    rw [AlgHom.card L M C]
+    exact hcard
+  let e := Equiv.ofBijective g
+    ((Fintype.bijective_iff_injective_and_card g).2 ⟨hg, hc⟩)
+  apply (algebraMap M C).injective
+  calc
+    algebraMap M C (algebraMap L M (Algebra.norm L y)) =
+        ∏ t : M →ₐ[L] C, t y :=
+      Algebra.norm_eq_prod_embeddings L C y
+    _ = ∏ i : I, g i y :=
+      (Fintype.prod_equiv e (fun i => g i y) (fun t => t y) (fun _ => rfl)).symm
+    _ = algebraMap M C (∏ i : I, d i y) := by
+      rw [map_prod]
+      rfl
+
+/-- Compare the determinant norm on a finite free section ring with
+the actual deck product using a compatible generic field basis. -/
+set_option maxHeartbeats 8000000 in
+theorem norm_eq_product_of_matching_field_bases
+    (f : R →+* L) (g : S →+* M) (hg : Function.Injective g)
+    (c : Module.Basis I R S) (b : Module.Basis I L M)
+    (hc : ∀ a : R, g (algebraMap R S a) = algebraMap L M (f a))
+    (hb : ∀ i : I, g (c i) = b i)
+    (d : I → (M →ₐ[L] M)) (hd : Function.Injective d)
+    (hcard : Fintype.card I = Module.finrank L M)
+    (deck : I → (S →+* S))
+    (hdeck : ∀ i x, g (deck i x) = d i (g x)) (x : S) :
+    algebraMap R S (Algebra.norm R x) = ∏ i : I, deck i x := by
+  classical
+  apply hg
+  rw [map_prod]
+  calc
+    g (algebraMap R S (Algebra.norm R x)) =
+        algebraMap L M (f (Algebra.norm R x)) := hc _
+    _ = algebraMap L M (Algebra.norm L (g x)) :=
+      congrArg (algebraMap L M) (norm_map_of_matching_bases f g c b hc hb x)
+    _ = ∏ i : I, d i (g x) :=
+      norm_eq_product_of_distinct_field_decks d hd hcard (g x)
+    _ = ∏ i : I, g (deck i x) := by
+      apply Finset.prod_congr rfl
+      intro i _
+      exact (hdeck i x).symm
+
+end GenericDeckNorm
+
 set_option maxHeartbeats 10000000 in
 theorem cyclicChartBasis_apply (hn : n ≠ 0) (hp : p ≠ 0) (j : Fin p) :
     letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
@@ -508,6 +580,29 @@ theorem cyclicChart_norm_eq_deck_product [CharZero K] (hn : n ≠ 0)
   exact cyclicChart_norm_eq_product K xi n p b z hz hn hp x
 
 
+
+/-- The restricted deck maps are algebra endomorphisms over the old
+chart ring itself. This is the scalar structure required for base change. -/
+def cyclicChartRelativeDeck (j : Fin p) :
+    letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+    B →ₐ[A] B := by
+  letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+  exact {
+    toRingHom := (cyclicChartDeck K xi n p b z hz (j : ℕ)).toRingHom
+    commutes' := fun a => cyclicChartDeck_oldPull K xi n p b z hz (j : ℕ) a }
+
+set_option maxHeartbeats 10000000 in
+theorem cyclicChart_relative_norm [CharZero K] (hn : n ≠ 0)
+    (hp : p ≠ 0) (x : B) :
+    letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+    algebraMap A B (Algebra.norm A x) =
+      ∏ j : Fin p, cyclicChartRelativeDeck K xi n p b z hz j x := by
+  letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+  change oldPullChartHom K xi n p b (Algebra.norm A x) =
+    ∏ j : Fin p, cyclicChartDeck K xi n p b z hz (j : ℕ) x
+  rw [Fin.prod_univ_eq_prod_range]
+  exact cyclicChart_norm_eq_deck_product K xi n p b z hz hn hp x
+
 end
 end PaperIIExternal.NormalizedEuler
 
@@ -539,3 +634,8 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChartDeck
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChartDeck_oldPull
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChart_norm_eq_deck_product
+
+#print axioms PaperIIExternal.NormalizedEuler.norm_eq_product_of_distinct_field_decks
+#print axioms PaperIIExternal.NormalizedEuler.norm_eq_product_of_matching_field_bases
+#print axioms PaperIIExternal.NormalizedEuler.cyclicChartRelativeDeck
+#print axioms PaperIIExternal.NormalizedEuler.cyclicChart_relative_norm
