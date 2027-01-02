@@ -418,9 +418,9 @@ theorem norm_eq_product_of_distinct_field_decks
       rw [map_prod]
       rfl
 
+set_option maxHeartbeats 8000000 in
 /-- Compare the determinant norm on a finite free section ring with
 the actual deck product using a compatible generic field basis. -/
-set_option maxHeartbeats 8000000 in
 theorem norm_eq_product_of_matching_field_bases
     (f : R →+* L) (g : S →+* M) (hg : Function.Injective g)
     (c : Module.Basis I R S) (b : Module.Basis I L M)
@@ -600,8 +600,13 @@ theorem cyclicChart_relative_norm [CharZero K] (hn : n ≠ 0)
   letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
   change oldPullChartHom K xi n p b (Algebra.norm A x) =
     ∏ j : Fin p, cyclicChartDeck K xi n p b z hz (j : ℕ) x
-  rw [Fin.prod_univ_eq_prod_range]
-  exact cyclicChart_norm_eq_deck_product K xi n p b z hz hn hp x
+  calc
+    oldPullChartHom K xi n p b (Algebra.norm A x) =
+        ∏ j ∈ Finset.range p, cyclicChartDeck K xi n p b z hz j x :=
+      cyclicChart_norm_eq_deck_product K xi n p b z hz hn hp x
+    _ = ∏ j : Fin p, cyclicChartDeck K xi n p b z hz (j : ℕ) x :=
+      (Fin.prod_univ_eq_prod_range
+        (fun j : ℕ => cyclicChartDeck K xi n p b z hz j x) p).symm
 
 end
 end PaperIIExternal.NormalizedEuler
