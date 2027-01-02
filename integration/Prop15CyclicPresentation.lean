@@ -452,7 +452,7 @@ theorem cyclicDeck_chart_mem (j : ℕ) (y : E) (hy : y ∈ B) :
   let d := deckHom K xi (n*p) (z^j) (cyclic_power K n p z j hz)
   have hu : eulerChartU K xi (n*p) b ∈ B := Algebra.subset_adjoin (by simp)
   have hv : eulerChartV K xi (n*p) b ∈ B := Algebra.subset_adjoin (by simp)
-  have hle : B ≤ B.comap d := by
+  have hle : B ≤ (eulerChart K xi (n*p) b).comap d := by
     change Algebra.adjoin K _ ≤ _
     apply Algebra.adjoin_le_iff.mpr
     intro t ht
@@ -502,7 +502,8 @@ theorem cyclicChart_norm_eq_deck_product [CharZero K] (hn : n ≠ 0)
   letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
   apply Subtype.ext
   change oldPull K xi n p ((Algebra.norm A x : A) : F) =
-    (B.val) (∏ j ∈ Finset.range p, cyclicChartDeck K xi n p b z hz j x)
+    (eulerChart K xi (n*p) b).val
+      (∏ j ∈ Finset.range p, cyclicChartDeck K xi n p b z hz j x)
   rw [map_prod]
   exact cyclicChart_norm_eq_product K xi n p b z hz hn hp x
 
