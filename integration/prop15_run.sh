@@ -73,7 +73,7 @@ if [[ "$task" == probe-* ]]; then
       elif [[ "$task" == probe-chart ]]; then
         check_module Prop15CyclicTransfer 20
         check_module Prop15CyclicCharts 19
-        check_module Prop15CyclicPresentation 19
+        check_module Prop15CyclicPresentation 23
         check_module Prop15ChartRank 1
       else
         check_module DicksonEulerCoordinates 5

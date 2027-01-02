@@ -443,6 +443,70 @@ theorem cyclicChart_norm_eq_product [CharZero K] (hn : n ≠ 0)
   rw [cyclicChart_norm_field K xi n p b hn hp]
   exact cyclicField_norm_eq_product K xi n p z hz hn hp (x : E)
 
+
+/-! Restrict the actual field deck maps to each affine chart, and
+express the determinant identity inside the chart ring itself. -/
+set_option maxHeartbeats 10000000 in
+theorem cyclicDeck_chart_mem (j : ℕ) (y : E) (hy : y ∈ B) :
+    deckHom K xi (n*p) (z^j) (cyclic_power K n p z j hz) y ∈ B := by
+  let d := deckHom K xi (n*p) (z^j) (cyclic_power K n p z j hz)
+  have hu : eulerChartU K xi (n*p) b ∈ B := Algebra.subset_adjoin (by simp)
+  have hv : eulerChartV K xi (n*p) b ∈ B := Algebra.subset_adjoin (by simp)
+  have hle : B ≤ B.comap d := by
+    change Algebra.adjoin K _ ≤ _
+    apply Algebra.adjoin_le_iff.mpr
+    intro t ht
+    change t ∈ ({eulerChartU K xi (n*p) b, eulerChartV K xi (n*p) b} : Set E) at ht
+    change d t ∈ B
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ht
+    rcases ht with rfl | rfl
+    · cases b
+      · change d (uCoordinate K xi (n*p)) ∈ eulerChart K xi (n*p) false
+        dsimp only [d]
+        rw [deckHom_u]
+        exact (eulerChart K xi (n*p) false).mul_mem
+          ((eulerChart K xi (n*p) false).algebraMap_mem _) hu
+      · change d (uCoordinate K xi (n*p))⁻¹ ∈ eulerChart K xi (n*p) true
+        dsimp only [d]
+        rw [map_inv₀, deckHom_u, mul_inv_rev, ← map_inv₀]
+        exact (eulerChart K xi (n*p) true).mul_mem hu
+          ((eulerChart K xi (n*p) true).algebraMap_mem _)
+    · rw [← oldPull_chartV K xi n p b]
+      dsimp only [d]
+      rw [deck_oldPull K xi n p z hz j, oldPull_chartV K xi n p b]
+      exact hv
+  exact hle hy
+
+def cyclicChartDeck (j : ℕ) : B →ₐ[K] B where
+  toFun y := ⟨deckHom K xi (n*p) (z^j) (cyclic_power K n p z j hz) y,
+    cyclicDeck_chart_mem K xi n p b z hz j y y.property⟩
+  map_one' := Subtype.ext (map_one _)
+  map_mul' x y := Subtype.ext (map_mul _ (x : E) (y : E))
+  map_zero' := Subtype.ext (map_zero _)
+  map_add' x y := Subtype.ext (map_add _ (x : E) (y : E))
+  commutes' c := Subtype.ext ((deckHom K xi (n*p) (z^j)
+    (cyclic_power K n p z j hz)).commutes c)
+
+theorem cyclicChartDeck_oldPull (j : ℕ) (x : A) :
+    cyclicChartDeck K xi n p b z hz j (oldPullChartHom K xi n p b x) =
+      oldPullChartHom K xi n p b x := by
+  apply Subtype.ext
+  exact deck_oldPull K xi n p z hz j (x : F)
+
+set_option maxHeartbeats 10000000 in
+theorem cyclicChart_norm_eq_deck_product [CharZero K] (hn : n ≠ 0)
+    (hp : p ≠ 0) (x : B) :
+    letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+    oldPullChartHom K xi n p b (Algebra.norm A x) =
+      ∏ j ∈ Finset.range p, cyclicChartDeck K xi n p b z hz j x := by
+  letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+  apply Subtype.ext
+  change oldPull K xi n p ((Algebra.norm A x : A) : F) =
+    (B.val) (∏ j ∈ Finset.range p, cyclicChartDeck K xi n p b z hz j x)
+  rw [map_prod]
+  exact cyclicChart_norm_eq_product K xi n p b z hz hn hp x
+
+
 end
 end PaperIIExternal.NormalizedEuler
 
@@ -469,3 +533,8 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChartBasis_apply
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChart_norm_field
 #print axioms PaperIIExternal.NormalizedEuler.cyclicChart_norm_eq_product
+
+#print axioms PaperIIExternal.NormalizedEuler.cyclicDeck_chart_mem
+#print axioms PaperIIExternal.NormalizedEuler.cyclicChartDeck
+#print axioms PaperIIExternal.NormalizedEuler.cyclicChartDeck_oldPull
+#print axioms PaperIIExternal.NormalizedEuler.cyclicChart_norm_eq_deck_product
