@@ -118,7 +118,7 @@ jobs:
           bash integration/run_monitored_lean.sh 20m reports/Prop15CyclicPresentation lean \
             -o .lake/build/lib/lean/Prop15CyclicPresentation.olean integration/Prop15CyclicPresentation.lean
           mapfile -t names < <(sed -n 's/^#print axioms //p' integration/Prop15CyclicPresentation.lean)
-          test "${#names[@]}" -eq 15
+          test "${#names[@]}" -eq 19
           python3 integration/audit_external.py reports/Prop15CyclicPresentation-axioms.log "${names[@]}" | tee reports/Prop15CyclicPresentation-audit.txt
           bash integration/run_monitored_lean.sh 20m reports/Prop15ChartRank lean integration/Prop15ChartRank.lean
           python3 integration/audit_external.py reports/Prop15ChartRank-axioms.log PaperIIExternal.NormalizedEuler.cyclicChart_finite_free_rank | tee reports/Prop15ChartRank-audit.txt
@@ -1605,7 +1605,7 @@ jobs:
             case "$mod" in
               Prop15CyclicTransfer) expected=20 ;;
               Prop15CyclicCharts) expected=19 ;;
-              Prop15CyclicPresentation) expected=15 ;;
+              Prop15CyclicPresentation) expected=19 ;;
               Prop15InvariantField) expected=6 ;;
               ActualEulerProjectiveModel) expected=33 ;;
               Prop15GlobalQuotient) expected=13 ;;
@@ -1825,7 +1825,7 @@ jobs:
             case "$mod" in
               Prop15CyclicTransfer) expected=20 ;;
               Prop15CyclicCharts) expected=19 ;;
-              Prop15CyclicPresentation) expected=15 ;;
+              Prop15CyclicPresentation) expected=19 ;;
               Prop15InvariantField) expected=6 ;;
               ActualEulerProjectiveModel) expected=33 ;;
               Prop15GlobalQuotient) expected=13 ;;

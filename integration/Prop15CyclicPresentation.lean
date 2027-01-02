@@ -340,6 +340,109 @@ theorem cyclicField_norm_eq_product [CharZero K] (hn : n ≠ 0)
       rw [cyclicProduct, map_prod, ← Fin.prod_univ_eq_prod_range]
       rfl
 
+
+/-! Comparison of chart and generic-fibre norms using compatible power
+bases. In particular no etaleness of the original chart is required. -/
+omit hz
+section MatrixNormComparison
+variable {R S L M I : Type*} [CommRing R] [CommRing S]
+  [CommRing L] [CommRing M] [Algebra R S] [Algebra L M]
+  [Fintype I] [DecidableEq I]
+
+theorem norm_map_of_matching_bases
+    (f : R →+* L) (g : S →+* M)
+    (c : Module.Basis I R S) (d : Module.Basis I L M)
+    (hc : ∀ a : R, g (algebraMap R S a) = algebraMap L M (f a))
+    (hb : ∀ i : I, g (c i) = d i) (x : S) :
+    f (Algebra.norm R x) = Algebra.norm L (g x) := by
+  classical
+  have repr_map (y : S) (i : I) :
+      f (c.repr y i) = d.repr (g y) i := by
+    have h := congrArg g (c.sum_repr y)
+    simp only [map_sum, Algebra.smul_def, map_mul, hc, hb] at h
+    have hs : (∑ j : I, f (c.repr y j) • d j) = g y := by
+      simpa only [Algebra.smul_def] using h
+    have he := congrArg (fun t : M => (d.repr t : I → L)) hs
+    rw [Module.Basis.repr_sum_self] at he
+    exact congrFun he i
+  rw [Algebra.norm_eq_matrix_det c, Algebra.norm_eq_matrix_det d,
+    f.map_det]
+  congr 1
+  ext i j
+  change f (Algebra.leftMulMatrix c x i j) =
+    Algebra.leftMulMatrix d (g x) i j
+  rw [Algebra.leftMulMatrix_eq_repr_mul, Algebra.leftMulMatrix_eq_repr_mul,
+    repr_map, map_mul, hb]
+
+end MatrixNormComparison
+
+set_option maxHeartbeats 10000000 in
+theorem cyclicChartBasis_apply (hn : n ≠ 0) (hp : p ≠ 0) (j : Fin p) :
+    letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+    cyclicChartBasis K xi n p b hn hp j =
+      eulerChartCoordinate K xi (n*p) b ^ (j : ℕ) := by
+  letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+  unfold cyclicChartBasis
+  simp only [Module.Basis.reindex_apply, Module.Basis.map_apply,
+    PowerBasis.basis_eq_pow, AdjoinRoot.powerBasis'_gen]
+  change cyclicChartPresentationEquiv K xi n p b hn hp
+    (AdjoinRoot.root (cyclicChartPolynomial K xi n p b) ^ (j : ℕ)) = _
+  rw [map_pow]
+  congr 1
+  change cyclicChartPresentation K xi n p b
+    (AdjoinRoot.root (cyclicChartPolynomial K xi n p b)) = _
+  exact AdjoinRoot.liftAlgHom_root _ _ _ _
+
+set_option maxHeartbeats 10000000 in
+theorem cyclicChart_norm_field (hn : n ≠ 0) (hp : p ≠ 0) (x : B) :
+    letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+    letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+    ((Algebra.norm A x : A) : F) = Algebra.norm F (x : E) := by
+  classical
+  letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+  letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+  have hi : IsIntegral F (eulerChartU K xi (n*p) b) := by
+    refine ⟨X^p - C (eulerChartU K xi n b), Polynomial.monic_X_pow_sub_C _ hp, ?_⟩
+    rw [eval₂_sub, eval₂_pow, eval₂_X, eval₂_C]
+    change eulerChartU K xi (n*p) b ^ p -
+      oldPull K xi n p (eulerChartU K xi n b) = 0
+    rw [oldPull_chartU, sub_self]
+  let pb := PowerBasis.ofAdjoinSimpleEqTop hi (cyclicField_chart_generates K xi n p b)
+  have hd : pb.dim = p := by
+    rw [show pb.dim = (minpoly F (eulerChartU K xi (n*p) b)).natDegree from
+      PowerBasis.ofAdjoinSimpleEqTop_dim _ _]
+    exact cyclicField_chart_minpoly_degree K xi n p b hn hp
+  let d := pb.basis.reindex (finCongr hd)
+  let c := cyclicChartBasis K xi n p b hn hp
+  let i : A →+* F := (eulerChart K xi n b).val.toRingHom
+  let j : B →+* E := (eulerChart K xi (n*p) b).val.toRingHom
+  change i (Algebra.norm A x) = Algebra.norm F (j x)
+  apply norm_map_of_matching_bases i j c d
+  · intro a
+    rfl
+  · intro t
+    change j (cyclicChartBasis K xi n p b hn hp t) = d t
+    rw [cyclicChartBasis_apply]
+    rw [map_pow]
+    change eulerChartU K xi (n*p) b ^ (t : ℕ) = _
+    dsimp only [d]
+    rw [Module.Basis.reindex_apply, PowerBasis.basis_eq_pow]
+    change eulerChartU K xi (n*p) b ^ (t : ℕ) = pb.gen ^ (t : ℕ)
+    rw [show pb.gen = eulerChartU K xi (n*p) b from
+      PowerBasis.ofAdjoinSimpleEqTop_gen _ _]
+
+include hz
+set_option maxHeartbeats 10000000 in
+theorem cyclicChart_norm_eq_product [CharZero K] (hn : n ≠ 0)
+    (hp : p ≠ 0) (x : B) :
+    letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+    oldPull K xi n p ((Algebra.norm A x : A) : F) =
+      cyclicProduct K xi n p z hz (x : E) := by
+  letI : Algebra A B := (oldPullChartHom K xi n p b).toRingHom.toAlgebra
+  letI : Algebra F E := (oldPull K xi n p).toRingHom.toAlgebra
+  rw [cyclicChart_norm_field K xi n p b hn hp]
+  exact cyclicField_norm_eq_product K xi n p z hz hn hp (x : E)
+
 end
 end PaperIIExternal.NormalizedEuler
 
@@ -361,3 +464,8 @@ end PaperIIExternal.NormalizedEuler
 #print axioms PaperIIExternal.NormalizedEuler.cyclicRelativeDeck
 #print axioms PaperIIExternal.NormalizedEuler.cyclicRelativeDeck_injective
 #print axioms PaperIIExternal.NormalizedEuler.cyclicField_norm_eq_product
+
+#print axioms PaperIIExternal.NormalizedEuler.norm_map_of_matching_bases
+#print axioms PaperIIExternal.NormalizedEuler.cyclicChartBasis_apply
+#print axioms PaperIIExternal.NormalizedEuler.cyclicChart_norm_field
+#print axioms PaperIIExternal.NormalizedEuler.cyclicChart_norm_eq_product
